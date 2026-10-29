@@ -41,3 +41,6 @@ No new dependencies.
 ## Session — Layer 2 hook (2026-10-29, session 5d94b2b2)
 - Cost: $5.95 (subscription usage), 73 turns. Result: success.
 - phase-03-layer2-hook/: 26 tests pass. Demo: "visual-first single shot", 1 cut in first 3 s at 2.50 s (matches Layer 1), no on-screen text. No OCR/speech (heuristics; limits in README). Stdlib + ffmpeg only.
+
+## Session — Layer 3 loop (2026-10-29, session 3d7ac54c) — WIP
+- Cost so far: $1.15, 15 turns. Hit "5-hour limit · resets 6:10pm (America/Chicago)". Unfinished; see phase-04-layer3-loop/NOTES.md.
