@@ -37,3 +37,7 @@ No new dependencies.
 - Cost: $3.13 (subscription usage), 40 turns. Result: success.
 - Reorganized repo: Layer 1 frozen in phase-01-layer1-cuts/ (tag layer-1-done = 51a50e1; 9 tests still pass, same cuts).
 - Built phase-02-layer1b-template/: 21 tests pass. Demo outputs/demo_template_fill.mp4 = 26.30 s, 1080x1920@30; phase-01 re-detects cuts at 2.5,4.5,7,9,11.5,13,15.5,18,19,21 + end card at 24.3. Stdlib + ffmpeg only.
+
+## Session — Layer 2 hook (2026-10-29, session 5d94b2b2)
+- Cost: $5.95 (subscription usage), 73 turns. Result: success.
+- phase-03-layer2-hook/: 26 tests pass. Demo: "visual-first single shot", 1 cut in first 3 s at 2.50 s (matches Layer 1), no on-screen text. No OCR/speech (heuristics; limits in README). Stdlib + ffmpeg only.
