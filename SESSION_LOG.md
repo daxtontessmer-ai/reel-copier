@@ -32,3 +32,8 @@ The threshold is 2.8×.
 
 **Gate:** waiting for Daxton to check the "Works when" list. After that, tag `layer-1-done`.
 No new dependencies.
+
+## Session — Layer 1b (2026-10-29, session c8f3cdb7)
+- Cost: $3.13 (subscription usage), 40 turns. Result: success.
+- Reorganized repo: Layer 1 frozen in phase-01-layer1-cuts/ (tag layer-1-done = 51a50e1; 9 tests still pass, same cuts).
+- Built phase-02-layer1b-template/: 21 tests pass. Demo outputs/demo_template_fill.mp4 = 26.30 s, 1080x1920@30; phase-01 re-detects cuts at 2.5,4.5,7,9,11.5,13,15.5,18,19,21 + end card at 24.3. Stdlib + ffmpeg only.
