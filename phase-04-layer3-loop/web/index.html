@@ -86,12 +86,35 @@
   .slottips { font-size:11px; color:#fcd34d; margin-top:4px; }
   .textbox { position:absolute; border:2px dashed #fde047; pointer-events:none; }
   .hookoff .hookband, .hookoff .cutmark, .hookoff .textbox, .hookoff .hooktag, .hookoff .slottips { display:none !important; }
+  /* ---- Layer 3: loop point ---- */
+  :root { --loop:#22d3ee; }
+  .seammark { position:absolute; top:0; bottom:0; right:-1px; width:3px; background:var(--loop); pointer-events:none; }
+  .seammark span { position:absolute; right:4px; top:0; font-size:10px; font-weight:700; color:var(--loop); white-space:nowrap; }
+  .blendband { position:absolute; top:14px; bottom:4px; background:linear-gradient(90deg,transparent,rgba(34,211,238,.55));
+               pointer-events:none; border-right:2px solid var(--loop); }
+  .overlayband { position:absolute; top:46px; height:8px; background:repeating-linear-gradient(45deg,#ddd 0 4px,#888 4px 8px);
+                 border-radius:2px; pointer-events:none; opacity:.85; }
+  #loopPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--loop); border-radius:10px; padding:12px; }
+  #loopPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--loop); }
+  .loopgrid { display:grid; grid-template-columns:auto minmax(240px,1fr) 1.4fr; gap:16px; align-items:start; }
+  .seamthumbs { display:flex; gap:4px; align-items:center; }
+  .seamthumbs figure { margin:0; text-align:center; font-size:10px; color:var(--dim); }
+  .seamthumbs img { width:72px; height:128px; border-radius:4px; display:block; border:1px solid var(--line); }
+  .verdict { font-size:18px; font-weight:700; color:var(--loop); }
+  .verdict.no { color:var(--dim); }
+  #loopTips li { margin:3px 0; font-size:13px; }
+  .lead { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  .brandov { position:absolute; left:8%; width:84%; top:33%; height:34%; display:flex; flex-direction:column;
+             align-items:center; justify-content:center; gap:10px; border-radius:2px; pointer-events:none; text-align:center; }
+  .brandov img { position:static; max-width:50%; max-height:55%; object-fit:contain; }
+  .brandov .txt { font-size:22px; font-weight:700; }
+  .loopoff .seammark, .loopoff .blendband, .loopoff .overlayband { display:none !important; }
 </style>
 </head>
 <body>
 <!--SNAPSHOT-->
 <header>
-  <h1>Reel Copier · Layer 2 (hook)</h1>
+  <h1>Reel Copier · Layer 3 (loop)</h1>
   <span id="pickwrap"><select id="pick"></select>
     <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
   <button id="play" class="primary">▶ Play both</button>
@@ -99,6 +122,8 @@
   <label><input type="checkbox" id="showBeats" checked> beat markers</label>
   <label><input type="checkbox" id="layerOn" checked> Template layer</label>
   <label><input type="checkbox" id="hookOn" checked> Hook layer</label>
+  <label><input type="checkbox" id="loopOn" checked> Loop layer</label>
+  <label><input type="checkbox" id="loopPlay"> loop playback</label>
   <span id="status" class="dim"></span>
 </header>
 
@@ -137,6 +162,30 @@
   </div>
 </section>
 
+<section id="loopPanel" class="hidden">
+  <h2>Loop point · does the end flow back into the start?</h2>
+  <div class="loopgrid">
+    <div class="seamthumbs">
+      <figure><img id="seamLast" alt="last frame"><figcaption>last frame</figcaption></figure>
+      <span class="dim">↺</span>
+      <figure><img id="seamFirst" alt="first frame"><figcaption>first frame</figcaption></figure>
+    </div>
+    <div>
+      <div class="verdict" id="loopVerdict"></div>
+      <div id="loopTypes"></div>
+      <div class="hk dim" id="loopSummary" style="font-size:12px;margin-top:6px"></div>
+      <div class="row">verdict <select id="loopAssume"><option value="auto">as detected</option>
+        <option value="loop">it loops</option><option value="no-loop">it doesn't loop</option></select></div>
+      <div class="row">end card <select id="loopMode"><option value="auto">auto</option>
+        <option value="overlay">overlay (no extra slot)</option><option value="bridge">bridge (2 s slot dissolves into slot 1)</option>
+        <option value="end">end (plain, breaks the loop)</option><option value="off">off (no end card)</option></select>
+        dissolve <input type="number" id="loopBlend" min="0" max="2" step="0.1" value="0.5"> s</div>
+      <div class="row dim" id="loopPlan"></div>
+    </div>
+    <div><b class="dim" style="font-size:12px">TIPS FOR MAKING YOURS LOOP</b><ul id="loopTips"></ul></div>
+  </div>
+</section>
+
 <div id="slots"></div>
 
 <div id="actions">
@@ -163,7 +212,7 @@ let lastSlotKey = null;
 
 const fmt = s => (Math.round(s * 100) / 100).toFixed(2);
 const fpsNum = () => { const [n, d] = T.template.fps.split("/").map(Number); return n / d; };
-const cardLen = () => (card.enabled ? T.template.end_card.duration : 0);
+const cardLen = () => (card.enabled && !["overlay", "off"].includes(loopMode()) ? T.template.end_card.duration : 0);
 const total = () => T.template.duration + cardLen();
 function status(msg, cls = "dim") { const s = $("status"); s.textContent = msg; s.className = cls; }
 function el(tag, attrs = {}, kids = []) {
@@ -217,7 +266,7 @@ function load(data) {
   const b = T.beats;
   $("bpm").textContent = b ? ` · ~${b.bpm} bpm, song starts ${fmt(b.song_start)} s` : " · no audio";
   clock.t = 0; clock.playing = false;
-  buildTimelines(); buildSlots(); buildHook(); update(true);
+  buildTimelines(); buildSlots(); buildHook(); buildLoop(); update(true);
 }
 
 // ------------------------------------------------------------ timelines
@@ -235,7 +284,7 @@ function buildTimelines() {
       if (which === "tplTl") dropTarget(blk, s.index);
       tl.append(blk);
     }
-    if (card.enabled) tl.append(el("div", { class: "blk end",
+    if (cardLen()) tl.append(el("div", { class: "blk end",
       style: `left:${T.template.duration / tot * 100}%;width:${cardLen() / tot * 100}%`,
       text: which === "tplTl" ? "end card" : "(end card)" }));
     if (T.beats) {
@@ -251,6 +300,7 @@ function buildTimelines() {
       for (const c of H.cuts.list.filter(c => c.type !== "cut")) tl.append(el("div", { class: "cutmark", text: c.type[0].toUpperCase(),
         style: `left:${c.time / tot * 100}%`, title: `${fmt(c.time)} s: ${c.type}` }));
     }
+    loopTimeline(tl, which, tot);
     tl.append(el("div", { class: "playhead" }));
     tl.onclick = e => { const r = tl.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * tot); };
   }
@@ -309,7 +359,7 @@ function buildSlots() {
   const fg = el("input", { type: "color", value: card.text_color });
   fg.oninput = () => { card.text_color = fg.value; update(true); };
   const on = el("input", { type: "checkbox" }); on.checked = card.enabled;
-  on.onchange = () => { card.enabled = on.checked; buildTimelines(); update(true); };
+  on.onchange = () => { card.enabled = on.checked; buildTimelines(); showLoopPlan(); update(true); };
   box.append(el("div", { class: "card", id: "cardEnd" }, [
     el("h3", {}, [el("span", { text: "Brand end card" }), el("span", { class: "dim", text: `${fmt(T.template.end_card.duration)} s` })]),
     el("div", { class: "row" }, [el("label", {}, [on, document.createTextNode(" on")])]),
@@ -409,7 +459,7 @@ function syncRef(force) {
     if (!clock.playing && !ref.paused) ref.pause();
   } else {
     if (!ref.paused) ref.pause();
-    $("afterref").style.display = card.enabled && clock.t >= dur ? "flex" : "none";
+    $("afterref").style.display = cardLen() && clock.t >= dur ? "flex" : "none";
   }
 }
 
@@ -441,7 +491,7 @@ function update(force) {
         el("div", { class: "big", text: `SLOT ${s.index}` }),
         el("div", { class: "small", text: `${fmt(s.length)} s · drop a clip` })]));
     }
-  } else if (card.enabled) {
+  } else if (cardLen()) {
     const ec = el("div", { class: "endcard" + (key !== lastSlotKey ? " anim" : ""),
                            style: `background:${card.background};color:${card.text_color}` });
     if (card.logoUrl) ec.append(el("img", { src: card.logoUrl, alt: "" }));
@@ -452,6 +502,7 @@ function update(force) {
   const c = $(s ? `card${s.index}` : "cardEnd"); if (c) c.classList.add("active");
   lastSlotKey = key;
   updateHookOverlay(t);
+  updateLoopPreview(t, s);
   const tot = total();
   document.querySelectorAll(".playhead").forEach(p => p.style.left = `${Math.min(t, tot) / tot * 100}%`);
   $("time").textContent = `${fmt(t)} / ${fmt(tot)} s · ${s ? "slot " + s.index : "end card"}`;
@@ -464,7 +515,10 @@ function frameLoop(now) {
     // while the original plays, it is the master clock; afterwards (end card) we keep time ourselves
     if (ref.src && !ref.paused && ref.readyState >= 2 && clock.t < T.template.duration - 0.05) clock.t = ref.currentTime;
     else clock.t += dt;
-    if (clock.t >= total()) { clock.t = total(); setPlaying(false); }
+    if (clock.t >= total()) {
+      if ($("loopPlay").checked) { clock.t = 0; syncRef(true); update(true); }   // wrap like Instagram does
+      else { clock.t = total(); setPlaying(false); }
+    }
     syncRef(false); update(false);
   }
   clock.last = now;
@@ -504,7 +558,8 @@ $("renderBtn").onclick = async () => {
   if (pending.length) { $("renderMsg").textContent = "wait for uploads to finish"; return; }
   const body = { reference: refRef, beat_guide: $("beatGuide").checked, fills: {},
     end_card: { enabled: card.enabled, text: card.text, background: card.background,
-                text_color: card.text_color, logo: card.logoServer, audio: card.audioServer } };
+                text_color: card.text_color, logo: card.logoServer, audio: card.audioServer },
+    loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value };
   for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
   $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
   try {
@@ -517,6 +572,10 @@ $("renderBtn").onclick = async () => {
     const r = $("result"); r.innerHTML = "";
     r.append(el("div", { class: "dim", style: "font-size:12px;word-break:break-all", text: data.path }));
     for (const w of data.warnings) r.append(el("div", { class: "warn", style: "font-size:12px", text: w }));
+    if (data.seam) r.append(el("div", { class: data.seam.smooth ? "ok" : "warn", style: "font-size:12px",
+      text: `mode ${data.mode}: loop seam ${data.seam.ratio.toFixed(2)}× an ordinary frame step → ` +
+            (data.seam.smooth ? "loops smoothly" : "visible jump at the wrap") +
+            (data.seam_without_loop_pass ? ` (without the loop pass: ${data.seam_without_loop_pass.ratio.toFixed(2)}×)` : "") }));
     r.append(el("video", { src: data.url, controls: "", playsinline: "" }));
     r.append(el("a", { href: data.url, download: "", text: "download MP4", style: "color:#93c5fd;margin-right:10px" }));
     r.append(el("a", { href: data.cover, download: "", text: "cover JPG", style: "color:#93c5fd" }));
@@ -527,7 +586,8 @@ $("renderBtn").onclick = async () => {
 $("saveTpl").onclick = async () => {
   const res = await fetch("/api/save-template", { method: "POST",
     body: JSON.stringify({ name: $("tplName").value, reference: refRef,
-                           hook_wording: T && T.hook ? $("hookWording").value : null }), headers: { "Content-Type": "application/json" } });
+                           hook_wording: T && T.hook ? $("hookWording").value : null,
+                           loop: { mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value }), headers: { "Content-Type": "application/json" } });
   const data = await res.json();
   $("renderMsg").className = res.ok ? "ok" : "err";
   $("renderMsg").textContent = res.ok ? "saved " + data.path : data.error;
@@ -614,6 +674,132 @@ function updateHookOverlay(t) {
   for (const b of H.text.boxes) if (t >= b.start && t <= b.end)
     box.append(el("div", { class: "textbox", title: "on-screen text found here",
       style: `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%` }));
+}
+
+// ------------------------------------------------------------ Layer 3: loop point
+const loopOn = () => $("loopOn").checked && !!(T && T.loop);
+const loopBlend = () => Math.max(0, Math.min(2, +$("loopBlend").value || 0));
+// Same rules as layers/loop.py resolve_mode.
+function loopMode() {
+  if (!loopOn()) return "end";
+  let m = $("loopMode").value;
+  if (m === "auto") m = T.loop.loops ? "overlay" : "end";
+  if (!card.enabled && (m === "overlay" || m === "bridge")) m = "off";
+  return m;
+}
+const MODE_TEXT = {
+  overlay: "brand card shown as an overlay over the last 2 s (no extra slot), fading out before the wrap",
+  bridge: "2 s end slot kept; it dissolves into slot 1's opening frames so the wrap is smooth",
+  end: "plain ending: end card after the format, hard cut back to the start",
+  off: "no end card; the last slot dissolves into slot 1's opening frames" };
+function blendLen() {
+  const m = loopMode(); if (m === "end") return 0;
+  const seg = m === "bridge" ? T.template.end_card.duration : T.template.slots.at(-1).length;
+  return Math.min(loopBlend(), seg - 1 / fpsNum());
+}
+
+function loopTimeline(tl, which, tot) {
+  const L = T.loop; if (!L) return;
+  if (which === "refTl") {
+    tl.append(el("div", { class: "seammark", style: `right:${(1 - T.template.duration / tot) * 100}%`,
+      title: `loop seam: ${L.primary}` }, [el("span", { text: "↺ " + L.verdict })]));
+    return;
+  }
+  const m = loopMode(), b = blendLen();
+  if (m === "overlay") tl.append(el("div", { class: "overlayband", title: "brand card overlay (no extra slot)",
+    style: `left:${(T.template.duration - T.template.end_card.duration) / tot * 100}%;width:${T.template.end_card.duration / tot * 100}%` }));
+  if (b > 0) tl.append(el("div", { class: "blendband", title: `${fmt(b)} s dissolve into slot 1`,
+    style: `left:${(tot - b) / tot * 100}%;width:${b / tot * 100}%` }));
+  tl.append(el("div", { class: "seammark", title: m === "end" ? "hard cut back to the start" : "smooth wrap into slot 1" },
+    [el("span", { text: m === "end" ? "↺ hard wrap" : "↺ loops" })]));
+}
+
+function applyAssume() {           // same as layers/loop.py set_override
+  const L = T.loop, a = $("loopAssume").value, det = L.detected;
+  L.override = a === "auto" ? null : a;
+  if (a === "loop") { L.verdict = "loops"; L.types = det.types.length ? det.types : ["marked as looping"]; }
+  else if (a === "no-loop") { L.verdict = "no loop"; L.types = []; }
+  else { L.verdict = det.verdict; L.types = det.types.slice(); }
+  L.loops = L.verdict === "loops";
+}
+
+function buildLoop() {
+  const L = T.loop, panel = $("loopPanel");
+  document.body.classList.toggle("loopoff", !loopOn());
+  panel.classList.toggle("hidden", !loopOn());
+  if (!L) { if (T.loop_error) status("loop layer failed: " + T.loop_error, "warn"); return; }
+  $("seamLast").src = L.thumbs.last; $("seamFirst").src = L.thumbs.first;
+  $("loopAssume").value = L.override || "auto";
+  $("loopSummary").textContent = L.summary;
+  $("loopBlend").value = L.plan && L.plan.blend ? L.plan.blend : 0.5;
+  showLoopPlan();
+}
+
+function showLoopPlan() {
+  const L = T && T.loop; if (!L) return;
+  $("loopVerdict").textContent = L.verdict.toUpperCase();
+  $("loopVerdict").className = "verdict" + (L.verdict === "no loop" ? " no" : "");
+  const ty = $("loopTypes"); ty.innerHTML = "";
+  for (const x of L.types) ty.append(el("span", { class: "chip on", text: x }));
+  const m = loopMode(), b = blendLen();
+  $("loopPlan").textContent = `render: ${m}${b > 0 ? `, ${fmt(b)} s dissolve into slot 1` : ""}: ${MODE_TEXT[m]}. ` +
+    `Total ${fmt(total())} s.`;
+  const ul = $("loopTips"); ul.innerHTML = "";
+  for (const t of L.tips) ul.append(el("li", { text: t }));
+}
+
+function relayoutLoop() { buildTimelines(); showLoopPlan(); update(true); }
+$("loopOn").onchange = () => { if (!T) return; document.body.classList.toggle("loopoff", !loopOn());
+  $("loopPanel").classList.toggle("hidden", !loopOn()); relayoutLoop(); };
+$("loopMode").onchange = relayoutLoop;
+$("loopBlend").oninput = relayoutLoop;
+$("loopAssume").onchange = async () => {
+  applyAssume(); relayoutLoop();
+  if (!SNAP && refRef) {   // the server rebuilds the tips for the new verdict
+    const res = await fetch("/api/loop-assume", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: refRef, loop_assume: $("loopAssume").value }) });
+    if (res.ok) { T.loop = await res.json(); relayoutLoop(); }
+  }
+};
+
+// Live preview of the wrap: slot 1's lead-in dissolving in over the tail, and the brand overlay.
+let leadNode = null, leadKey = null;
+function leadFor(f) {
+  const key = f ? f.url : "ph";
+  if (leadKey !== key || !leadNode.isConnected) {
+    if (leadNode) leadNode.remove();
+    if (!f) leadNode = el("div", { class: "ph lead", style: `background:${T.template.slots[0].placeholder}` },
+      [el("div", { class: "big", text: "SLOT 1" })]);
+    else if (f.kind === "photo") leadNode = el("img", { src: f.url, alt: "", class: "lead" });
+    else { leadNode = el("video", { src: f.url, muted: "", playsinline: "", preload: "auto", class: "lead" }); leadNode.muted = true; }
+    leadKey = key; $("stage").append(leadNode);
+  }
+  return leadNode;
+}
+
+function updateLoopPreview(t, s) {
+  const stage = $("stage");
+  stage.querySelectorAll(".brandov").forEach(n => n.remove());
+  const tot = total(), b = blendLen(), m = loopMode();
+  if (m === "overlay" && card.enabled) {
+    const cs = T.template.end_card.duration, st = T.template.duration - cs, fo = Math.max(0.4, b);
+    if (t >= st && t < tot) {
+      const k = t - st, a = Math.min(1, k / 0.4, Math.max(0, (cs - k - 1 / fpsNum()) / fo)) * 0.9;
+      const ov = el("div", { class: "brandov", style: `background:${card.background};color:${card.text_color};opacity:${a}` });
+      if (card.logoUrl) ov.append(el("img", { src: card.logoUrl, alt: "" }));
+      ov.append(el("div", { class: "txt", text: card.text }));
+      stage.append(ov);
+    }
+  }
+  if (!(b > 0 && t >= tot - b && t < tot + 1e-6)) { if (leadNode) leadNode.style.display = "none"; return; }
+  const f = fills[1], node = leadFor(f), x = Math.min(1, (t - (tot - b)) / b + 1 / (b * fpsNum()));
+  node.style.display = ""; node.style.opacity = x * x * (3 - 2 * x);
+  if (f && f.kind === "video") {
+    const pre = (f.in || 0) >= b - 1e-6, want = pre ? (f.in || 0) - (tot - t) : (f.in || 0);
+    if (Math.abs(node.currentTime - want) > 0.15) try { node.currentTime = Math.max(0, want); } catch (e) {}
+    if (clock.playing && pre && node.paused) node.play().catch(() => {});
+    if ((!clock.playing || !pre) && !node.paused) node.pause();
+  }
 }
 
 requestAnimationFrame(frameLoop);
