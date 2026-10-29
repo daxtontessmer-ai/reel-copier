@@ -27,7 +27,7 @@ from layers import timing
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WEB_DIR = os.path.join(ROOT, "web")
-TEST_REELS = os.path.join(ROOT, "test_reels")
+TEST_REELS = os.path.join(os.path.dirname(ROOT), "test_reels")
 OUTPUTS = os.path.join(ROOT, "outputs")
 UPLOADS = os.path.join(OUTPUTS, "uploads")
 CACHE = os.path.join(OUTPUTS, "cache")

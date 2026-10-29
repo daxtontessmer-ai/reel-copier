@@ -15,7 +15,7 @@ sys.path.insert(0, ROOT)
 
 from layers import timing  # noqa: E402
 
-REEL = os.path.join(ROOT, "test_reels", "Story_RiversAndRoads.mp4")
+REEL = os.path.join(os.path.dirname(ROOT), "test_reels", "Story_RiversAndRoads.mp4")
 
 # Ground truth, checked frame by frame (frame N-1 is the old shot, frame N the new one).
 # The 13.00-15.50 s clip is one continuous whip-pan shot: it must NOT be split.
