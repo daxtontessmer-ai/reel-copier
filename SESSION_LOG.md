@@ -96,3 +96,5 @@ No new dependencies.
 
 ## Layer 11 — transitions (Oct 30)
 Sessions: 9c8f4d19-a2fa-43f9-a125-b48979c6ea45 $2.93 + resume $7.60 = $10.53 (overshot $10 cap by ~$0.53; budget check runs between turns). No fix session: the one error (copied test_layer7 test_page_render_choose) was a load timeout; passes alone and on a clean full rerun. 129 tests OK. Plan usage only.
+
+- Layer 12 (color): session 28f8c123-22a6-443a-a822-81c07d0ec4ff, $5.73 plan usage, 146 tests OK (Oct 30 CT)
