@@ -93,3 +93,6 @@ No new dependencies.
 - phase-11-layer10-layouts/: 115 tests pass (19 new; verified independently). Real reel: all 11 slots full screen. Detects split/PiP/clip-over-clip; render places clips in panel boxes. Stdlib + ffmpeg only.
 
 - Layer 11 (transitions) WIP, Oct 30 08:52 AM CT: hit 5-hour limit (resets 9:30am CT). Session 9c8f4d19-a2fa-43f9-a125-b48979c6ea45 spent $2.93; resume budget $7.06. Branch wip-layer-11.
+
+## Layer 11 — transitions (Oct 30)
+Sessions: 9c8f4d19-a2fa-43f9-a125-b48979c6ea45 $2.93 + resume $7.60 = $10.53 (overshot $10 cap by ~$0.53; budget check runs between turns). No fix session: the one error (copied test_layer7 test_page_render_choose) was a load timeout; passes alone and on a clean full rerun. 129 tests OK. Plan usage only.
