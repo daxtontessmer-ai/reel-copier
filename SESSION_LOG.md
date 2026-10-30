@@ -52,3 +52,8 @@ No new dependencies.
 
 ## Session — Layer 4 photo/video + carousel (2026-10-29, session 210d33d2)
 - Cost: $7.39 session total (subscription usage; final resume $0.26, 4 turns). Result: success. 28 tests pass. Commit 5699a84, tag layer-4-done.
+
+## Session — Layer 5 on-screen text (2026-10-29)
+- Result: success. phase-06-layer5-onscreen-text/: 15 tests pass (~2 min). No earlier phase folder changed (vendored copies byte-identical to phase-05, tested). Stdlib + ffmpeg only; no OCR installed (optional local tesseract hook, tested with a stand-in only; wording via sidecar `<reel>.text.txt` or typed).
+- Real reel: no text found (no false items). Synthetic text reel (reel footage + 3 known items): all found, frame-exact (15–84, 90–150, 126–192), size within 5 %, colour/box/weight/align correct; render with my wording re-measures the same.
+- Daxton to check: 3–5 real Reels with text (README Works-when table); approve an OCR dependency if wanted; click through the live page.
