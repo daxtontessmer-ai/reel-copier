@@ -61,3 +61,6 @@ No new dependencies.
 ## Session — Layer 5 on-screen text (2026-10-29, session d03a9f74)
 - Cost: $4.56 (subscription usage), 68 turns. Result: success. 15 tests pass (verified independently). Commit 3baf57e, tag layer-5-done.
 - Limits: no OCR installed (wording from user/.text.txt; tesseract would need approval), animated text deferred to Layer 13, font family not identified.
+
+## Session — Layer 6 voiceover (2026-10-29, session f5af4d73) — WIP
+- Cost so far: $2.43, 42 turns (subscription usage). Hit "5-hour limit · resets 11:20pm (America/Chicago)". Unfinished; resume with --resume f5af4d73-8d94-4285-b1dd-b23272ea7503 on wip-layer-6.
