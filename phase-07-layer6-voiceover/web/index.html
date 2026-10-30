@@ -149,12 +149,29 @@
   .tcard input[type=number] { width:64px; padding:2px 4px; } .tcard select { padding:1px 4px; }
   .tcard .tw div { margin-top:2px; }
   .textoff .textlayer, .textoff .tbar, .textoff #textPanel { display:none !important; }
+  /* ---- Layer 6: voiceover sections ---- */
+  :root { --vo6:#2dd4bf; }
+  .vbar { position:absolute; top:2px; height:9px; background:var(--vo6); border-radius:2px; font-size:8px; line-height:9px;
+          color:#000; font-weight:800; padding-left:2px; overflow:hidden; cursor:pointer; z-index:2; opacity:.9; }
+  .vbar.take { background:repeating-linear-gradient(45deg, var(--vo6) 0 6px, #99f6e4 6px 12px); }
+  .vtalk { position:absolute; left:6px; top:6px; z-index:4; background:var(--vo6); color:#000; font-size:11px;
+           font-weight:800; padding:2px 6px; border-radius:4px; pointer-events:none; }
+  .vslot { color:var(--vo6); font-size:12px; margin-top:4px; }
+  #voPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #voPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #voItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .vcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .vcard.active { border-color:var(--vo6); }
+  .vcard.rec { border-color:#ef4444; box-shadow:0 0 0 1px #ef4444; }
+  .vcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .vcard input[type=number] { width:64px; padding:2px 4px; }
+  .vooff .vbar, .vooff .vtalk, .vooff .vslot, .vooff #voPanel { display:none !important; }
 </style>
 </head>
 <body>
 <!--SNAPSHOT-->
 <header>
-  <h1>Reel Copier · Layer 5 (on-screen text)</h1>
+  <h1>Reel Copier · Layer 6 (voiceover)</h1>
   <span id="pickwrap"><select id="pick"></select>
     <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
   <button id="play" class="primary">▶ Play both</button>
@@ -166,6 +183,8 @@
   <label><input type="checkbox" id="loopPlay"> loop playback</label>
   <label><input type="checkbox" id="mediaOn" checked> Photo/video layer</label>
   <label><input type="checkbox" id="textOn" checked> Text layer</label>
+  <label><input type="checkbox" id="voOn" checked> Voiceover layer</label>
+  <label title="hear the original reel (it plays muted otherwise)"><input type="checkbox" id="refSound"> original sound</label>
   <a id="carouselLink" href="/carousel">Carousel copier →</a>
   <span id="status" class="dim"></span>
 </header>
@@ -173,7 +192,7 @@
 <main>
   <section class="col">
     <h2>Original</h2>
-    <div class="stage"><video id="ref" playsinline muted preload="auto"></video><div id="refBoxes"></div><div id="refText" class="textlayer"></div>
+    <div class="stage"><video id="ref" playsinline muted preload="auto"></video><div id="refBoxes"></div><div id="refText" class="textlayer"></div><div id="refTalk" class="vtalk hidden">🎙 talking</div>
       <div id="afterref" class="afterref">original has ended<br>(your end card plays on the right)</div></div>
     <div id="refTl" class="timeline"></div>
     <div class="legend"><i style="background:var(--cut)"></i>cut <i style="background:var(--beat)"></i>beat
@@ -237,6 +256,15 @@
   <div id="textItems"></div>
 </section>
 
+<section id="voPanel" class="hidden">
+  <h2>Voiceover · <span id="voSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Each section is where someone talks in the original. Record or upload
+    your own voiceover for it: it starts at the section start (silence before you speak is skipped) and is cut, with a fade, just
+    after the section ends. <b>Record</b> plays your Reel from 1 s before the section so you can talk to the picture, and stops at its end.
+    <button id="voAdd" style="margin-left:8px">+ Add section</button></div>
+  <div id="voItems"></div>
+</section>
+
 <div id="slots"></div>
 
 <div id="actions">
@@ -281,7 +309,7 @@ async function init() {
   if (SNAP) {
     $("pickwrap").classList.add("hidden"); $("carouselLink").classList.add("hidden");
     $("renderBtn").disabled = true; $("saveTpl").disabled = true;
-    $("renderMsg").textContent = "static snapshot: run `reelcopier5.py serve` to render";
+    $("renderMsg").textContent = "static snapshot: run `reelcopier6.py serve` to render";
     return load(SNAP);
   }
   const reels = await (await fetch("/api/reels")).json();
@@ -317,7 +345,7 @@ function load(data) {
   const b = T.beats;
   $("bpm").textContent = b ? ` · ~${b.bpm} bpm, song starts ${fmt(b.song_start)} s` : " · no audio";
   clock.t = 0; clock.playing = false;
-  buildMedia(); buildText(); buildTimelines(); buildSlots(); buildHook(); buildLoop(); update(true);
+  buildMedia(); buildText(); buildVoice(); buildTimelines(); buildSlots(); buildHook(); buildLoop(); update(true);
 }
 
 // ------------------------------------------------------------ timelines
@@ -357,7 +385,7 @@ function buildTimelines() {
     tl.onclick = e => { const r = tl.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * tot); };
   }
   paintSlotColours();
-  textTimelines();
+  textTimelines(); voTimelines();
 }
 
 function paintSlotColours() {
@@ -391,9 +419,11 @@ function buildSlots() {
       el("div", { class: "row dim", id: `need${s.index}`, text: `video needs ≥ ${fmt(s.length)} s` }),
       ...hookSlotInfo(s.index),
       ...mediaSlotInfo(s.index),
+      el("div", { class: "vslot", id: `vslot${s.index}` }),
     ]));
     if (fills[s.index]) showFill(s.index);
   }
+  voSlotMarks();
   // end card
   const logoIn = el("input", { type: "file", accept: "image/png,image/jpeg", hidden: "" });
   const audioIn = el("input", { type: "file", accept: "audio/*,.mp3,.wav,.m4a", hidden: "" });
@@ -559,7 +589,7 @@ function update(force) {
   lastSlotKey = key;
   updateHookOverlay(t);
   updateLoopPreview(t, s);
-  updateText(t);
+  updateText(t); updateVoice(t);
   const tot = total();
   document.querySelectorAll(".playhead").forEach(p => p.style.left = `${Math.min(t, tot) / tot * 100}%`);
   $("time").textContent = `${fmt(t)} / ${fmt(tot)} s · ${s ? "slot " + s.index : "end card"}`;
@@ -618,7 +648,7 @@ $("renderBtn").onclick = async () => {
                 text_color: card.text_color, logo: card.logoServer, audio: card.audioServer },
     loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
     media: { enabled: mediaOn() }, media_assume: mediaAssumes(),
-    onscreen_text: { enabled: textOn(), items: textEdits() } };
+    onscreen_text: { enabled: textOn(), items: textEdits() }, voiceover: { enabled: voOn(), sections: voEdits() } };
   for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
   $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
   try {
@@ -636,6 +666,9 @@ $("renderBtn").onclick = async () => {
     r.append(el("div", { class: "dim", style: "font-size:12px", text: `on-screen text: ${data.text_items || 0} item(s) drawn` }));
     for (const w of data.text_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
       style: "font-size:12px", text: "text: " + w.message }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `voiceover: ${data.voiceover_takes || 0} take(s) mixed in` }));
+    for (const w of data.voiceover_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "voiceover: " + w.message }));
     if (data.seam) r.append(el("div", { class: data.seam.smooth ? "ok" : "warn", style: "font-size:12px",
       text: `mode ${data.mode}: loop seam ${data.seam.ratio.toFixed(2)}× an ordinary frame step → ` +
             (data.seam.smooth ? "loops smoothly" : "visible jump at the wrap") +
@@ -653,7 +686,8 @@ $("saveTpl").onclick = async () => {
                            hook_wording: T && T.hook ? $("hookWording").value : null,
                            loop: { mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
                            media_assume: mediaAssumes(),
-                           onscreen_text: { enabled: textOn(), items: textEdits() } }),
+                           onscreen_text: { enabled: textOn(), items: textEdits() },
+                           voiceover: { enabled: voOn(), sections: voEdits() } }),
     headers: { "Content-Type": "application/json" } });
   const data = await res.json();
   $("renderMsg").className = res.ok ? "ok" : "err";
@@ -1157,6 +1191,195 @@ window.addEventListener("resize", () => T && update(true));
 
 requestAnimationFrame(frameLoop);
 init().catch(e => status(String(e), "err"));
+
+// ------------------------------------------------------------ Layer 6: voiceover sections
+function voTail() { return 0.25; }   // same as layers/voiceover.py TAIL: a take may run this far past its section
+// (the page's init runs before this part of the script, so state is `var` and set up in buildVoice)
+var VS = [];              // working copy of the sections (your edits and takes live here until render/save)
+var rec = null;           // {id, recorder, chunks, stopAt}
+function voOn() { return $("voOn").checked && !!(T && T.voiceover); }
+function buildVoice() {
+  const sec = T && T.voiceover;
+  (VS || []).forEach(v => v.audio && v.audio.pause());
+  VS = sec ? sec.sections.map(v => Object.assign({}, v, { take: v.take ? Object.assign({}, v.take, {
+    name: v.take.path.split("/").pop(), url: v.take.url || null, fromTemplate: true }) : null })) : [];
+  document.body.classList.toggle("vooff", !voOn());
+  $("voPanel").classList.toggle("hidden", !voOn());
+  if (T && !sec && T.voiceover_error) status("voiceover layer failed: " + T.voiceover_error, "warn");
+  buildVoCards();
+}
+function voSummary() {
+  const live = VS.filter(v => !v.removed);
+  if (T && T.voiceover && T.voiceover.has_audio === false) { $("voSummary").textContent = "the original has no audio track"; return; }
+  const talk = live.reduce((a, v) => a + v.end - v.start, 0), taken = live.filter(v => v.take).length;
+  $("voSummary").textContent = live.length ? `${live.length} section${live.length === 1 ? "" : "s"}, ${fmt(talk)} s of talking, ${taken} with your take`
+                                           : "no talking found in the original (add a section below if you want one)";
+}
+// Same rules as layers/voiceover.py check.
+function voWarnings(v) {
+  const len = v.end - v.start, tk = v.take;
+  if (v.end <= v.start) return [["warn", "end before start"]];
+  if (!tk) return [["dim", `no take yet (${fmt(len)} s to fill): silent in the render`]];
+  if (tk.silent) return [["warn", "the take sounds silent"]];
+  const talk = tk.speech_end - Math.max(tk.trim_in, tk.speech_start), room = len - (tk.offset || 0) + voTail();
+  if (talk > room + 1e-6) return [["warn", `your talking is ${fmt(talk)} s but the section is ${fmt(len)} s: the last ${fmt(talk - room)} s gets cut (fades out)`]];
+  if (talk < 0.6 * len) return [["dim", `your talking is ${fmt(talk)} s, the original talks for ${fmt(len)} s`]];
+  return [["ok", `your talking: ${fmt(talk)} s in a ${fmt(len)} s section`]];
+}
+function voSlotsOf(v) {
+  return T.template.slots.filter(s => Math.min(s.end, v.end) - Math.max(s.start, v.start) > 0.05).map(s => s.index);
+}
+function voSlotMarks() {
+  if (!T) return;
+  for (const s of T.template.slots) {
+    const node = $(`vslot${s.index}`); if (!node) continue;
+    const over = VS.filter(v => !v.removed).map(v => [v, Math.min(s.end, v.end) - Math.max(s.start, v.start)]).filter(([, o]) => o > 0.05);
+    node.textContent = over.length ? `🎙 record voiceover here: ${fmt(over.reduce((a, [, o]) => a + o, 0))} s of this ${fmt(s.end - s.start)} s slot (` +
+                                     over.map(([v]) => `VO${v.id}${v.take ? " ✓" : ""}`).join(", ") + ")" : "";
+  }
+}
+function buildVoCards() {
+  const box = $("voItems"); box.innerHTML = "";
+  for (const v of VS) {
+    if (v.removed) continue;
+    const num = (key) => { const inp = el("input", { type: "number", step: "0.01", min: "0", value: v[key] });
+      inp.oninput = () => { const n = parseFloat(inp.value); if (!Number.isFinite(n) || n < 0) return;
+        v[key] = +n.toFixed(2); v.dirty = true; refreshVoCard(v); voTimelines(); voSlotMarks(); }; return inp; };
+    const file = el("input", { type: "file", accept: "audio/*,.m4a,.mp3,.wav,.webm,.ogg", hidden: "" });
+    file.onchange = () => file.files[0] && voTakeFile(v, file.files[0]);
+    const recBtn = el("button", { id: `vrec${v.id}`, text: "● Record", onclick: () => rec ? stopRecording() : startRecording(v) });
+    const tk = v.take;
+    const off = el("input", { type: "number", step: "0.05", value: tk ? tk.offset || 0 : 0, title: "start this long after the section starts" });
+    off.oninput = () => { if (v.take) { const n = parseFloat(off.value); if (Number.isFinite(n) && n >= -2) { v.take.offset = n; v.dirty = true; refreshVoCard(v); } } };
+    const gain = el("input", { type: "number", step: "1", value: tk ? tk.gain_db || 0 : 0, title: "dB" });
+    gain.oninput = () => { if (v.take) { const n = parseFloat(gain.value); if (Number.isFinite(n) && n >= -30 && n <= 20) { v.take.gain_db = n; v.dirty = true; if (v.audio) v.audio.volume = Math.min(1, Math.pow(10, n / 20)); } } };
+    box.append(el("div", { class: "vcard", id: `vcard${v.id}` }, [
+      el("h3", {}, [el("span", { text: `VO${v.id}` }), el("span", { class: "dim", id: `vtime${v.id}` }),
+        el("span", {}, [el("button", { text: "▶", title: "jump to it", onclick: () => seek(v.start) }),
+          el("button", { text: "remove", title: "not a voiceover", onclick: () => { if (v.isNew) VS.splice(VS.indexOf(v), 1); else v.removed = true;
+            if (v.audio) v.audio.pause(); buildVoCards(); voTimelines(); voSlotMarks(); } })])]),
+      el("div", { class: "dim", id: `vinfo${v.id}` }),
+      el("div", { class: "row" }, [document.createTextNode("start"), num("start"), document.createTextNode("end"), num("end")]),
+      el("div", { class: "row" }, [recBtn, el("button", { text: "upload take…", onclick: () => file.click(), ...(SNAP ? { disabled: "" } : {}) }), file,
+        el("button", { text: "clear take", onclick: () => { if (v.audio) v.audio.pause(); v.take = null; v.audio = null; v.dirty = true; buildVoCards(); voTimelines(); voSlotMarks(); } })]),
+      el("div", { class: "row" + (tk ? "" : " hidden") }, [document.createTextNode("take: " + (tk ? tk.name : "") + " · offset"), off,
+        document.createTextNode("s · gain"), gain, document.createTextNode("dB")]),
+      el("div", { id: `vwarn${v.id}` })]));
+    if (SNAP) recBtn.disabled = true;
+    refreshVoCard(v);
+  }
+  voSummary();
+}
+function refreshVoCard(v) {
+  const tt = $(`vtime${v.id}`); if (!tt) return;
+  tt.textContent = `${fmt(v.start)}–${fmt(v.end)} s · ${fmt(v.end - v.start)} s`;
+  const slots = voSlotsOf(v);
+  $(`vinfo${v.id}`).textContent = "record voiceover here" + (slots.length ? ` · slot${slots.length > 1 ? "s" : ""} ${slots.join(", ")}` : "") +
+    (v.words_estimate && !v.dirty ? ` · original: roughly ${v.words_estimate}+ words` : "") +
+    (v.user_added || v.isNew ? " · added by you" : ` · ${v.confidence} confidence${v.over_music ? ", over music" : ""}`);
+  const w = $(`vwarn${v.id}`); w.innerHTML = "";
+  for (const [cls, msg] of voWarnings(v)) w.append(el("div", { class: cls, text: msg }));
+  voSummary();
+}
+function voTimelines() {
+  if (!T) return;
+  const tot = total();
+  document.querySelectorAll(".vbar").forEach(b => b.remove());
+  for (const v of VS) {
+    if (v.removed) continue;
+    for (const which of ["refTl", "tplTl"]) {
+      if (which === "refTl" && v.isNew) continue;
+      const src = which === "refTl" ? (T.voiceover.sections.find(o => o.id === v.id) || v) : v;
+      $(which).append(el("div", { class: "vbar" + (which === "tplTl" && v.take ? " take" : ""),
+        style: `left:${src.start / tot * 100}%;width:${Math.max(0.4, (src.end - src.start) / tot * 100)}%`,
+        title: `VO${v.id}: ${fmt(src.start)}–${fmt(src.end)} s` + (which === "tplTl" ? (v.take ? " · your take" : " · record voiceover here") : " · talking"),
+        text: `🎙VO${v.id} ${fmt(src.end - src.start)}s`,
+        onclick: ev => { ev.stopPropagation(); seek(src.start + 0.001); const c = $(`vcard${v.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } }));
+    }
+  }
+}
+function updateVoice(t) {
+  const on = voOn();
+  $("refTalk").classList.toggle("hidden", !on || !T.voiceover.sections.some(o => t >= o.start && t < o.end));
+  document.querySelectorAll(".vcard.active").forEach(c => c.classList.remove("active"));
+  for (const v of VS) {
+    const inside = !v.removed && t >= v.start && t < v.end;
+    if (inside) { const c = $(`vcard${v.id}`); if (c) c.classList.add("active"); }
+    if (!v.take || !v.take.url) continue;
+    if (!v.audio) { v.audio = new Audio(v.take.url); v.audio.preload = "auto"; v.audio.volume = Math.min(1, Math.pow(10, (v.take.gain_db || 0) / 20)); }
+    const at = v.start + (v.take.offset || 0), pos = t - at + v.take.trim_in;
+    const play = on && !v.removed && clock.playing && !rec && t >= at && t < v.end + voTail() && pos < v.take.duration;
+    if (play) {
+      if (Math.abs(v.audio.currentTime - pos) > 0.15) v.audio.currentTime = Math.max(0, pos);
+      if (v.audio.paused) v.audio.play().catch(() => {});
+    } else if (!v.audio.paused) v.audio.pause();
+  }
+  if (rec && clock.t >= rec.stopAt) stopRecording();
+}
+async function voAnalyseTake(v, up) {
+  const res = await fetch("/api/voiceover/take", { method: "POST", body: JSON.stringify({ name: up.name }),
+    headers: { "Content-Type": "application/json" } });
+  const info = await res.json();
+  if (!res.ok) throw new Error(info.error || "take check failed");
+  if (v.audio) v.audio.pause();
+  v.audio = null;
+  v.take = { name: up.name, url: info.url, trim_in: info.speech_start, offset: 0, gain_db: 0, duration: info.duration,
+             speech_start: info.speech_start, speech_end: info.speech_end, silent: info.silent };
+  v.dirty = true;
+  buildVoCards(); voTimelines(); voSlotMarks(); update(true);
+}
+async function voTakeFile(v, file) {
+  try { status(`uploading ${file.name}…`); await voAnalyseTake(v, await upload(file, "voice")); status(""); }
+  catch (e) { status(e.message, "err"); }
+}
+async function startRecording(v) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return status("this browser can't record here (use Safari/Chrome on http://127.0.0.1)", "err");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { return status("microphone not allowed: " + e.message, "err"); }
+  const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  rec = { id: v.id, recorder, chunks: [], stopAt: v.end + 0.3, stream };
+  recorder.ondataavailable = e => e.data.size && rec && rec.chunks.push(e.data);
+  recorder.onstop = async () => {
+    const r = rec; rec = null; r.stream.getTracks().forEach(tr => tr.stop());
+    document.querySelectorAll(".vcard.rec").forEach(c => c.classList.remove("rec"));
+    const ext = (recorder.mimeType || type).includes("mp4") ? "m4a" : (recorder.mimeType || type).includes("ogg") ? "ogg" : "webm";
+    const file = new File(r.chunks, `vo${v.id}_take_${Date.now()}.${ext}`, { type: recorder.mimeType || type });
+    $(`vrec${v.id}`).textContent = "● Record";
+    await voTakeFile(v, file);
+  };
+  $(`vcard${v.id}`).classList.add("rec"); $(`vrec${v.id}`).textContent = "■ Stop";
+  seek(Math.max(0, v.start - 1.0));   // 1 s pre-roll; the silence before you talk is skipped afterwards
+  recorder.start(250);
+  setPlaying(true);
+  status(`recording VO${v.id}: talk from ${fmt(v.start)} s (the 🎙 badge on the original), stops at ${fmt(v.end)} s`);
+}
+function stopRecording() {
+  if (!rec) return;
+  setPlaying(false);
+  if (rec.recorder.state !== "inactive") rec.recorder.stop();
+}
+// What render/save send: edited, removed or added sections and their takes (the server re-validates).
+function voEdits() {
+  const out = [];
+  for (const v of VS) {
+    if (v.isNew) { if (!v.removed) out.push({ new: true, start: v.start, end: v.end, take: voTakeOut(v) }); continue; }
+    if (v.removed) { out.push({ id: v.id, removed: true }); continue; }
+    if (v.dirty) out.push({ id: v.id, start: v.start, end: v.end, take: voTakeOut(v) });
+  }
+  return out;
+}
+function voTakeOut(v) { return v.take ? { name: v.take.name, trim_in: v.take.trim_in, offset: v.take.offset || 0, gain_db: v.take.gain_db || 0 } : null; }
+$("voAdd").onclick = () => {
+  if (!T || !T.voiceover) return;
+  const id = Math.max(0, ...VS.map(v => v.id)) + 1, t0 = Math.min(clock.t, T.template.duration - 1);
+  VS.push({ id, isNew: true, dirty: true, start: +Math.max(0, t0).toFixed(2), end: +Math.min(T.template.duration, t0 + 3).toFixed(2), take: null });
+  buildVoCards(); voTimelines(); voSlotMarks(); update(true);
+};
+$("voOn").onchange = () => { if (!T) return; document.body.classList.toggle("vooff", !voOn());
+  $("voPanel").classList.toggle("hidden", !voOn()); update(true); };
+$("refSound").onchange = () => { $("ref").muted = !$("refSound").checked; };
 </script>
 </body>
 </html>

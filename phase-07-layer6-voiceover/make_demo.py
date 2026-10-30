@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Layer 5 demo -> outputs/ (~1.5 min).
+"""Layer 6 demo -> outputs/ (~3 min).
 
-The reference reel (../test_reels/Story_RiversAndRoads.mp4) has no on-screen text, so the demo also
-builds a text reel: its first 7 s with three known text items burned in (tests/fixtures.py).
+The reference reel (../test_reels/Story_RiversAndRoads.mp4) is a song with sung vocals and no one
+talking, so the demo also builds a voiceover reel: its first 16 s (footage + song) with two
+stretches of synthetic talking mixed 8 dB over the song (tests/fixtures.py; truth in demo_summary.json).
 
-  outputs/rivers_text.json             the real reel: no text found (no false items)
-  outputs/demo_text_reel.mp4           the "original" with text (ground truth in demo_summary.json)
-  outputs/text_template.json           Layer 4 template + the new `onscreen_text` section
-  outputs/text_filled.json             with my wording typed in and text-free clips in the slots
-  outputs/text_render.mp4 (+ _cover.jpg, _result.json)   my render, text burned in
-  outputs/text_render_reanalysed.json  Layer 5 run on my render: same timing/place/style
-  outputs/text_snapshot.html           the comparison page (static)
-  outputs/page_screenshot.png          headless screenshot of it at 4.6 s (if Chrome is installed)
+  outputs/rivers_template.json         the real reel through Layers 1b-6: no voiceover sections
+  outputs/demo_vo_reel.mp4             the "original" with talking over the song
+  outputs/vo_template.json             Layer 5 template + the new `voiceover` section
+  outputs/vo_filled.json               with my two takes (synthetic, with silence before I talk)
+  outputs/vo_render.mp4 (+ _cover.jpg, _result.json)   my render, takes mixed in
+  outputs/vo_render_reanalysed.json    Layer 6 run on my render: talking where my takes went
+  outputs/vo_snapshot.html             the comparison page (static)
+  outputs/page_screenshot.png          headless screenshot of it at 2.5 s (if Chrome is installed)
   outputs/demo_summary.json            truth vs detected vs re-detected
 """
 
@@ -29,15 +30,12 @@ os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
 sys.dont_write_bytecode = True
 
 import fixtures as fx  # noqa: E402
-from layers import media  # noqa: E402
-
-MINE = ["2 LAKES\\nNOBODY KNOWS", "ask the ranger", "worth every mile"]
 
 
 def run(*args):
     shown = " ".join(os.path.relpath(a, ROOT) if os.path.isabs(a) else a for a in args)
-    print(f"$ python3 reelcopier5.py {shown}", flush=True)
-    res = subprocess.run([sys.executable, os.path.join(ROOT, "reelcopier5.py"), *args],
+    print(f"$ python3 reelcopier6.py {shown}", flush=True)
+    res = subprocess.run([sys.executable, os.path.join(ROOT, "reelcopier6.py"), *args],
                          capture_output=True, text=True, cwd=ROOT)
     if res.returncode != 0:
         sys.exit(res.stderr)
@@ -48,60 +46,67 @@ def o(*names):
     return os.path.join(OUT, *names)
 
 
-def brief(it):
-    return {k: it[k] for k in ("id", "start", "end", "x", "y", "w", "font_size", "color", "box", "weight", "align",
-                               "position") if k in it} | {"lines": len(it["lines"])}
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def brief(s):
+    return {k: s[k] for k in ("id", "start", "end", "length", "slots", "confidence", "score", "words_estimate",
+                              "pace", "over_music") if k in s}
 
 
 def main():
     os.makedirs(o("demo_clips"), exist_ok=True)
-    print(run("text", fx.REEL, "-o", o("rivers_text.json")))
+    out = run("template", fx.REEL, "-o", o("rivers_template.json"))
+    print(out[out.rindex("\n", 0, out.rindex("\n", 0, len(out) - 1) - 1):])
 
-    reel = fx.make_text_reel(o("demo_text_reel.mp4"), o("demo_clips", "fx"))
-    tj, fj = o("text_template.json"), o("text_filled.json")
+    reel, truth = fx.make_vo_reel(o("demo_vo_reel.mp4"), o("demo_clips", "fx"))
+    tj, fj = o("vo_template.json"), o("vo_filled.json")
     print(run("template", reel, "-o", tj))
     shutil.copy(tj, fj)
-    for k, text in enumerate(MINE, 1):
-        run("text-set", fj, str(k), text)
-    ff = media.find_tool("ffmpeg")
-    for k, (a, b) in enumerate([(0.0, 2.5), (2.5, 4.5), (4.5, 7.0)], 1):   # text-free footage for my slots
-        clip = o("demo_clips", f"plain{k}.mp4")
-        subprocess.run([ff, "-y", "-v", "error", "-nostdin", "-ss", f"{a}", "-i", fx.REEL, "-t", f"{b - a}",
-                        "-vf", "scale=1080:1920,setsar=1,fps=30", "-an", "-c:v", "libx264", "-crf", "18", clip],
-                       check=True)
-        run("fill", fj, str(k), clip, "--quick")
+    t1, s1, _ = fx.make_take(o("demo_clips", "my_take_1.wav"), seconds=3.5, lead_silence=0.8, seed=21)
+    t2, s2, _ = fx.make_take(o("demo_clips", "my_take_2.wav"), seconds=4.0, lead_silence=0.4, seed=22,
+                             voice="female")
+    print(run("vo-take", fj, "1", t1))
+    print(run("vo-take", fj, "2", t2))
     print(run("show", fj))
-    print(run("render", fj, "-o", o("text_render.mp4"), "--no-labels", "--end-text", "Rivers & Roads"))
-    print(run("text", o("text_render.mp4"), "-o", o("text_render_reanalysed.json")))
-    run("snapshot", fj, o("text_snapshot.html"))
+    print(run("render", fj, "-o", o("vo_render.mp4"), "--no-labels", "--end-text", "Rivers & Roads"))
+    print(run("voice", o("vo_render.mp4"), "-o", o("vo_render_reanalysed.json")))
+    run("snapshot", fj, o("vo_snapshot.html"))
 
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
     if chrome:
-        with open(o("text_snapshot.html"), encoding="utf-8") as f:
-            page = f.read().replace("</body>", "<script>setTimeout(() => seek(4.6), 800)</script></body>", 1)
+        with open(o("vo_snapshot.html"), encoding="utf-8") as f:
+            page = f.read().replace("</body>", "<script>setTimeout(() => seek(2.5), 800)</script></body>", 1)
         with open(o("_shot.html"), "w", encoding="utf-8") as f:
             f.write(page)
         subprocess.run([chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
-                        "--window-size=1400,2300", "--virtual-time-budget=4000",
+                        "--window-size=1400,2600", "--virtual-time-budget=4000",
                         f"--screenshot={o('page_screenshot.png')}", "file://" + o("_shot.html")],
                        capture_output=True, timeout=120)
         os.remove(o("_shot.html"))
 
-    with open(tj, encoding="utf-8") as f:
-        detected = json.load(f)["onscreen_text"]["items"]
-    with open(o("text_render_reanalysed.json"), encoding="utf-8") as f:
-        again = json.load(f)["onscreen_text"]["items"]
-    with open(o("text_render_result.json"), encoding="utf-8") as f:
-        result = json.load(f)
-    with open(o("rivers_text.json"), encoding="utf-8") as f:
-        rivers = json.load(f)["onscreen_text"]
-    summary = {"reference_reel": rivers["summary"],
-               "truth": [{k: v for k, v in t.items()} for t in fx.TRUTH],
-               "detected": [brief(i) for i in detected],
-               "my_wording": MINE,
-               "render": {"frames": result["frames"], "duration": result["duration"],
-                          "text_items": result["text_items"], "text_warnings": result["text_warnings"]},
-               "redetected_in_render": [brief(i) for i in again]}
+    rivers = load(o("rivers_template.json"))
+    detected = load(tj)["voiceover"]
+    filled = load(fj)["voiceover"]
+    again = load(o("vo_render_reanalysed.json"))["voiceover"]
+    result = load(o("vo_render_result.json"))
+    summary = {
+        "reference_reel": {"voiceover": rivers["voiceover"]["summary"], "stereo": rivers["voiceover"]["stereo"],
+                           "highest_window_score": max(rivers["voiceover"]["scores"]["values"]),
+                           "section_needs_mean_score": 1.2},
+        "truth": [{"start": a, "end": b} for a, b in truth],
+        "detected": [brief(s) for s in detected["sections"]],
+        "slot_marks": [{k: m[k] for k in ("slot", "seconds", "label")} for m in detected["slot_marks"]],
+        "my_takes": [{"section": s["id"], "file": os.path.basename(s["take"]["path"]),
+                      "talking_starts_in_file": s["take"]["speech_start"], "placed_at": s["start"] + s["take"]["offset"]}
+                     for s in filled["sections"]],
+        "render": {"frames": result["frames"], "duration": result["duration"],
+                   "voiceover_takes": result["voiceover_takes"],
+                   "voiceover_warnings": [w["message"] for w in result["voiceover_warnings"]]},
+        "redetected_in_render": [brief(s) for s in again["sections"]],
+    }
     with open(o("demo_summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
     print(json.dumps(summary, indent=2))

@@ -1,213 +1,197 @@
-# Reel Format Copier, Layer 5: on-screen text
+# Reel Format Copier, Layer 6: voiceover sections
 
-Layer 5 finds every piece of **on-screen text** in a reference Reel. For each one it measures:
+Layer 6 finds where someone is **talking** in a reference Reel, as opposed to music (sung vocals
+included), ambience or sound effects. Each stretch of talking becomes a **voiceover section**:
 
-- **timing**: first and last frame
-- **position**: box, top/middle/bottom, alignment
-- **size**: font size at 1080x1920, line count, line spacing
-- **colour**, plus the colour of any **label box** behind it
-- **style**: bold or regular
+- its start, end and length
+- which slots it covers. Each of those slots is marked **"record voiceover here: 2.0 s of this 2.0 s slot (VO1)"**
+- a confidence, and whether it sits over music
 
-Each piece becomes an **editable placeholder** on your template. Type your wording, change anything
-else if you like, and the render burns it in with the same place, size, style and timing.
+You can then **upload or record your own voiceover** for each section. Your take starts at the
+section start (the silence before you speak is skipped automatically). It plays in the live preview
+and is mixed into the render.
 
-Everything runs locally with the Python 3 standard library plus `ffmpeg`/`ffprobe` (5.1+). There
-are no pip installs and no network calls. **No OCR engine is installed or bundled** (see
-*Wording*).
+Everything runs locally with the Python 3 standard library plus `ffmpeg`/`ffprobe`. There are no
+pip installs, no network calls and no speech recognition model.
 
 How the earlier layers are reused:
 
 - **Layer 1** (`../phase-01-layer1-cuts`) runs read-only as a subprocess.
-- **Layers 1b–4** are **verbatim copies** of phase-05: `reelcopier1b.py` … `reelcopier4.py`, all of
-  `layers/*.py` except the new `onscreen_text.py`, and `web/carousel.html`. A test checks they're
+- **Layers 1b–5** are **verbatim copies** of phase-06: `reelcopier1b.py` … `reelcopier5.py`, every
+  `layers/*.py` except the new `voiceover.py`, and `web/carousel.html`. A test checks they're
   byte-identical.
-- `web/index.html` is the Layer 4 page plus the Layer 5 additions.
+- `web/index.html` is the Layer 5 page plus the Layer 6 additions.
+- `tests/test_layer5.py` is phase-06's test with one line changed: the page header now says
+  "Layer 6".
 
 ## Files
 
 | Path | What |
 |---|---|
-| `reelcopier5.py` | Layer 5 CLI and web server (wraps Layer 4; any Layer 4 command passes through unchanged) |
-| `layers/onscreen_text.py` | detection, tracking, frame-exact timing, editing, checks, render text pass |
-| `web/index.html` | comparison page with a **Text layer** toggle, T-boxes on the original, live text on your preview, text bars on both timelines, and an editor card per item |
-| `make_demo.py` | builds the demo in `outputs/` (~70 s) |
-| `tests/fixtures.py` | builds the text reel with known ground truth |
-| `tests/test_layer5.py` | 15 unittest tests (~2 min) |
+| `reelcopier6.py` | Layer 6 CLI and web server (wraps Layer 5; any earlier command passes through unchanged) |
+| `layers/voiceover.py` | detection, sections, slot marks, takes, edits, checks, render mix |
+| `web/index.html` | comparison page with a **Voiceover layer** toggle, 🎙 bars on both timelines, a "talking" badge on the original, slot marks, and a card per section with **Record** / **upload take** |
+| `tests/speech_synth.py` | small formant speech synthesizer (test ground truth; there's no recorded speech or TTS here) |
+| `tests/fixtures.py` | Layer 5 fixtures, plus reels with talking at known times, and takes |
+| `tests/test_layer6.py` | Layer 6 tests |
+| `make_demo.py` | builds the demo in `outputs/` (~1–2 min) |
 
-## How it works
+## How detection works
 
-1. **Coarse pass.** Every 4th frame is decoded at 540x960. Every 8th frame goes through Layer 4's
-   carousel text detector, and only *static* edges count: edge pixels that are unchanged 4 frames
-   before or after. Overlay text sits still while the footage moves, so a moving background can't
-   form fake lines or break real ones.
-2. **Tracks.** Each detected block gets a colour mask: the pixels in its box that have the text's
-   colour (M), and the ones that clearly don't (B). On every 4th frame the item counts as
-   **present** when `share of M still text-coloured − share of B now text-coloured ≥ 0.5`.
-   - This keeps an item alive through frames where the detector misses it.
-   - It ends the item when the wording changes in the same spot, because the old mask stops
-     matching. Two captions back to back become two items, split at the change.
-3. **Frame-exact timing.** The same presence test runs on every frame around each start and end, at
-   native fps.
-4. **Style** comes from each item's detections:
-   - the most common left and right edges (a detection that drops a word or takes in background
-     only moves one edge)
-   - the median size and colour
-   - the majority for weight, line count and box
-   - when the text sits on a label box, only the detections that found the box
-5. Weak duplicates (a bad merge of text with the background) are dropped. So are items shorter than
-   0.3 s, and items under 1 s that were detected only once.
+1. ffmpeg decodes the audio at 16 kHz into three bands:
+   - the **speech band** (250–3500 Hz) of the mid signal (L+R)
+   - the same band of the side signal (L−R)
+   - a 180–1000 Hz pitch band
+2. **Per 10 ms:** loudness of mid and side. **Per 20 ms:** pitch and periodicity (autocorrelation,
+   60–400 Hz).
+3. **Per 1 s window, every 0.1 s**, seven cues of talking go into one weighted score:
 
-The **render** first renders with Layer 4 (slots, loop, end card). It then runs one more ffmpeg pass
-that draws each item with `drawtext`, timed with `enable=`, using the carousel's layout rules
-(`carousel.layout`). Audio is copied and the cover is redone. The page's preview uses a JS copy of
-the same layout, and a node test checks they match.
+   | Cue | What it measures |
+   |---|---|
+   | syllable peaks | loudness peaks ≥ 4 dB above the dips on either side |
+   | loudness range | gaps between syllables and words |
+   | modulation | share of the loudness envelope's modulation at 3–8 Hz |
+   | voiced share | how much of the window is voiced |
+   | short voiced runs | spoken vowels are short; sung notes are long |
+   | centre-panning | stereo tracks only: a voiceover sits mono in the middle, music is usually wide |
+   | pitch glide | how much the pitch moves inside voiced runs |
 
-## Wording (no OCR by default)
+   The weights are plain constants. They were fitted offline (see NOTES.md); nothing is learned at
+   run time.
+4. **Sections.** A section needs a stretch of windows whose smoothed score reaches 0.6, stays above
+   0.3, lasts at least 0.6 s and averages at least 1.2. Pauses shorter than 1 s stay inside a
+   section. Sections shorter than 0.8 s are dropped.
+5. **Edges.** An edge is where the smoothed score crosses 1.0, which is about ±0.3 s over music.
+   Mono tracks without a wide music bed are then snapped to the first and last syllable at 10 ms.
 
-The spec allows "local OCR if available". None is installed here, so the wording is filled in this
-order:
+## Your takes
 
-1. A **sidecar** file `<reel>.text.txt` next to the reel: one paragraph per item, in time order,
-   with a blank line between items.
-2. **tesseract**, only if a local `tesseract` binary is already on your PATH. Layer 5 calls it on a
-   crop of the middle frame. It never downloads anything. **This path is only tested with a stand-in
-   script**, because there's no tesseract in this environment.
-3. **You**: type it on the page or use `text-set`.
+**On the page (`serve`).** Each section card has three controls:
 
-Until then, each item shows a placeholder like `line 1: ~3 words`. Items with no wording are left
-out of the render (or drawn as `TEXT n` with `--placeholders`).
+- **● Record.** The browser asks for the microphone. The page then plays your Reel from 1 s before
+  the section, records while it plays, and stops 0.3 s after the section ends.
+  - Watch the 🎙 badge and the playhead to talk to the picture.
+  - Safari records m4a; Chrome records webm/opus. Both are fine.
+- **upload take…** for any audio file: m4a, mp3, wav, webm, ogg, and so on.
+- **offset** and **gain**.
+
+The server measures each take: its length, and where the talking in it starts and ends. Your take
+then plays in the live preview at the right moment. Warnings show when your talking is longer than
+the section (it would be cut with a fade) or much shorter.
+
+**In the render.** Takes are placed at `section start + offset`:
+
+- The leading silence is skipped.
+- Each take is cut 0.25 s after its section ends, with a 20 ms fade-in and a 120 ms fade-out.
+- Takes are mixed over the render's own audio (end-card sound or beat guide). The video stream is
+  copied, not re-encoded.
+
+> Spec §2 says the output is silent apart from the end card. Your own voiceover is the exception
+> this layer asks for. `--no-voiceover`, or the **Voiceover layer** checkbox, renders without it.
 
 ## CLI
 
 Run these from this folder:
 
 ```sh
-python3 reelcopier5.py text ../test_reels/Story_RiversAndRoads.mp4          # list the text items
-python3 reelcopier5.py template reel.mp4 -o tpl.json                         # L4 template + onscreen_text
-python3 reelcopier5.py add tpl.json                                          # (re)analyse an existing template
-python3 reelcopier5.py text-set tpl.json 1 "2 LAKES\nNOBODY KNOWS"           # your wording (\n = new line)
-python3 reelcopier5.py text-edit tpl.json 2 --color "#ff0000" --size 80 --start 3.2 --box none
-python3 reelcopier5.py text-add tpl.json "swipe →" --start 5 --end 7 --x 0.6 --y 0.85 --size 48
-python3 reelcopier5.py text-remove tpl.json 3
-python3 reelcopier5.py text-check tpl.json      # wording missing, wraps to more lines, or has to shrink
-python3 reelcopier5.py fill tpl.json 1 ~/Movies/clip.mov                     # Layer 4 commands work as before
-python3 reelcopier5.py render tpl.json -o out.mp4 [--no-text] [--placeholders] [Layer 4 render options]
-python3 reelcopier5.py serve --open             # http://127.0.0.1:8770/ (local only)
-python3 reelcopier5.py snapshot tpl.json page.html
+python3 reelcopier6.py voice ../test_reels/Story_RiversAndRoads.mp4      # list the talking sections
+python3 reelcopier6.py template reel.mp4 -o tpl.json                     # L5 template + voiceover
+python3 reelcopier6.py add tpl.json                                      # (re)analyse an existing template
+python3 reelcopier6.py vo-take tpl.json 1 ~/Desktop/vo1.m4a [--offset 0.2] [--gain -3] [--trim-in auto|S]
+python3 reelcopier6.py vo-clear tpl.json 1
+python3 reelcopier6.py vo-edit tpl.json 2 --start 8.9 --end 13.4
+python3 reelcopier6.py vo-add tpl.json --start 17 --end 19.5              # a section the detector missed
+python3 reelcopier6.py vo-remove tpl.json 3                               # not actually talking
+python3 reelcopier6.py vo-check tpl.json
+python3 reelcopier6.py render tpl.json -o out.mp4 [--no-voiceover] [Layer 5/4 render options]
+python3 reelcopier6.py serve --open             # http://127.0.0.1:8771/ (local only)
+python3 reelcopier6.py snapshot tpl.json page.html
 ```
-
-How editing works:
-
-- Positions (`--x`/`--y`) are shares of the frame (0–1). Sizes are pixels at 1080x1920.
-- Every edit is validated: a colour must be `#rrggbb`, end must come after start, a value can't be
-  off-frame, and so on.
-- When your wording is longer than the original's, it wraps to the original's width. If it still
-  doesn't fit, it shrinks, and `text-check` tells you.
-
-## The page
-
-On the page (`serve`):
-
-- **Text layer** checkbox: turns the whole layer off, and the render then has no text.
-- **Original**: a pink `T1`, `T2`… box wherever the original has text, at that moment.
-- **Your Reel**: your wording, drawn live at the original's place, size, colour, weight, alignment
-  and label box. Items without wording show their placeholder, faded.
-- **Timelines**: one pink bar per item, stacked when items overlap. Click a bar to jump to it.
-- **On-screen text panel**: one card per item. It shows the original's style, a wording box, and
-  start, end, x, y, size, colour, weight, align and box controls. It also has jump (▶) and remove
-  buttons, live warnings, and **+ Add text** for text the detector missed.
-- **Render** and **Save template** send your edits. The server checks them again before using them.
 
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -v        # 15 tests, ~2 min
+python3 -m unittest discover -s tests -v        # Layer 5 + Layer 6 tests, ~5 min
 ```
 
-**Ground truth.** `tests/fixtures.py` takes the first 7 s of the reference reel, which is real moving
-footage with cuts at 2.50 and 4.50 s, and burns in three known items:
+**Ground truth.** The tests use synthetic talking from `tests/speech_synth.py`, mixed at known times
+over the reference reel's **real song**, which has sung vocals. A male voice at 1.5–5.5 s and a
+female voice at 9.0–13.5 s go over the reel's first 16 s.
 
-- a white bold 2-line title
-- black bold text on a white label box
-- a yellow regular line, over a grey car interior where its contrast is low
-
-The tests check:
-
-- **All 3 items found**, with no extras, and **frame-exact timing**: frames 15–84, 90–150, 126–192.
-- Position within 2 % of the frame, size within 10 %, plus colour, box, weight, alignment and line
-  count.
-- **The real reference reel**: no text found, so no false items on real footage.
-- **A wording change in the same spot** splits into two items at the right frame.
-- The sidecar wording, and the tesseract plumbing (with a stand-in script).
-- Editing, validation, add/remove and page edits; the checks (no wording, more lines, shrunk); and
-  JS-vs-Python layout parity (node).
-- **A round trip through the CLI**: template → `text-set` → fill with text-free clips → render.
-  Layer 5 is then run on the render, and it measures the same timing, place and style as the
-  original. `--no-text` renders without the text.
-- **The server**: the template carries `onscreen_text`; a bad edit gets a 400; a render with edited,
-  removed and added items draws exactly those; and save keeps the edits.
-- Snapshot escaping, and that Layer 4 commands still pass through.
-- The vendored files are byte-identical to phase-05.
+| Test | What it checks |
+|---|---|
+| talking 8 dB over the song | both sections found, edges within 0.35 s, marked as over music |
+| talking alone (room tone) | both sections, edges within 0.10 s, high confidence |
+| talking only 4 dB over the song | both sections, each covering more than half the truth |
+| **the real reference reel** | a song with singing and nobody talking: **no sections** |
+| no audio track | handled, with a clear summary |
+| slot marks | slots 1–3 and 5–7 marked, with seconds per slot that add up to the section lengths |
+| take analysis | 0.6 s of silence before you talk is detected and skipped |
+| edits and checks | validation errors, add/remove, "no take yet", "your talking gets cut" |
+| CLI round trip | template → `vo-take` ×2 → render → Layer 6 on the render finds talking where the takes went (within 0.12 s, offset honoured); `--no-voiceover`; snapshot |
+| server | page has the layer; a webm "browser recording" uploads and is measured; bad edits, unknown take names and path tricks get 400; render with an edited take and a removed section; save keeps it |
+| vendored files | byte-identical to phase-06 |
 
 ## Demo (`python3 make_demo.py`)
 
-**Real reel (`Story_RiversAndRoads.mp4`):** "no on-screen text found". That matches the footage and
-Layer 2's hook result.
+- **Real reel (`Story_RiversAndRoads.mp4`):** "no talking found (music/sound only)". The song's sung
+  parts reach a window score of 2.1, but no stretch of them averages the 1.2 a section needs.
+- **Voiceover reel (`outputs/demo_vo_reel.mp4`, talking 8 dB over the song):**
 
-**Text reel (`outputs/demo_text_reel.mp4`):**
+  | | Truth | Detected | Slots |
+  |---|---|---|---|
+  | VO1 | 1.50–5.50 s | 1.40–5.82 s, high confidence, over music | 1, 2, 3 |
+  | VO2 | 9.00–13.50 s | 8.80–13.60 s, high confidence, over music | (4 by 0.2 s), 5, 6, 7 |
 
-| | Truth | Detected |
-|---|---|---|
-| T1 | 0.50–2.80 s, white bold 96 px, 2 lines, centred, top | 0.50–2.80 s, `#fafafa` bold 99 px, 2 lines, centred, top |
-| T2 | 3.00–5.00 s, black bold 64 px on a white box, left | 3.00–5.00 s, `#090909` bold 67 px on a `#fdfdfd` box, left, bottom |
-| T3 | 4.20–6.40 s, `#ffd400` regular 72 px, centred | 4.20–6.40 s, `#eecd1a` regular 75 px, centred, middle |
-
-**My version:**
-
-- My wording: "2 LAKES / NOBODY KNOWS", "ask the ranger", "worth every mile", over text-free clips.
-- The render `outputs/text_render.mp4` is 270 frames, 9.00 s, with 3 items drawn and no warnings.
-- Re-running Layer 5 on the render finds the same 3 items at the same frames, positions and styles,
-  plus the end-card text from 7.37 s (it fades in).
-- The page: `outputs/text_snapshot.html`, and its screenshot `outputs/page_screenshot.png`.
-
-`outputs/` is gitignored, so regenerate it locally.
+- **My takes:** two synthetic recordings with 0.8 s and 0.4 s of silence before the talking. They're
+  detected at 0.81 s and 0.41 s and skipped.
+- **The render:** `outputs/vo_render.mp4` is 540 frames, 18.0 s (16 s plus the 2 s end card), with 2
+  takes mixed in. Layer 6 run on the render finds talking at **1.43 s** and **8.83 s**, where the
+  sections start (1.40 s and 8.80 s).
+- **The page:** `outputs/vo_snapshot.html`, and its screenshot `outputs/page_screenshot.png` at
+  2.5 s.
 
 ## Works when (for Daxton to check)
 
-*Spec, Layer 5: "Wording, position, size, color, style, and timing, as editable placeholders."*
-(The spec gives no "Works when" for this layer; this is the check I suggest.)
+*Spec, Layer 6: "Detect where someone is talking and mark those slots 'record voiceover here' with
+the length. Let me upload or record my own voiceover."*
 
-Run `python3 reelcopier5.py serve --open` with 3–5 real Reels that have on-screen text.
+Run `python3 reelcopier6.py serve --open` with 3–5 real Reels: some with voiceover over music, one
+talking-head, and one music-only (with singing).
 
 | Check | Reel 1 | Reel 2 | Reel 3 |
 |---|---|---|---|
-| Every text block in the original gets a T box, and there are no extra boxes | | | |
-| Each item's start/end matches when the text appears and disappears (scrub, ±1 frame) | | | |
-| Your preview text sits in the same place at the same size, colour, weight and box | | | |
-| Editing wording, size, colour or timing updates the preview, and the render matches the preview | | | |
-| Wording: typed, or from `reel.text.txt` (no OCR unless tesseract is installed) | | | |
+| Every stretch of talking gets a 🎙 VO bar, and nothing else does (singing, drums, crowd noise) | | | |
+| Each section's start/end matches when the talking starts/stops (tick "original sound" and scrub; ±0.3 s over music) | | | |
+| The slots under it say "record voiceover here" with the right seconds | | | |
+| ● Record (Safari): mic prompt, the Reel plays from 1 s before, it stops at the section end, and your take plays back in the preview at the right moment | | | |
+| Upload a take: same | | | |
+| Render: your voice in the MP4 at the right times, cut cleanly at section ends | | | |
 
 ## Limitations (honest list)
 
-- **No OCR here.** Wording comes from you, from a sidecar file, or from tesseract if you install it
-  yourself. That's a new dependency, so it needs your approval under spec §2. Suggested:
-  `brew install tesseract`, pinned. The tesseract path is untested against a real tesseract.
-- **Tuned on one synthetic text reel plus one real reel with no text.** Please try real Reels with
-  text before the gate.
-- **What it misses:**
-  - Text that's the same colour as what's behind it, like white text over white clouds. It starts
-    late or isn't found (seen in development).
-  - Thin script fonts, outlined-only text, and heavy drop shadows.
-  - Text that moves or animates: pops, slides, typewriter. A track only follows still text, so
-    animated text may split into pieces or be missed. That's Layer 13.
-  - Text shown for less than 0.3 s.
-- **Real text in the footage** (signs, logos, a watermark) is reported as an item too. Remove it
-  with `text-remove`, or on the page.
-- **Measurements:**
-  - Font size is within about 5–10 %, calibrated on DejaVu Sans.
-  - The font *family* isn't identified. The render uses DejaVu Sans, or Arial/Helvetica on the Mac.
-  - Word counts in the placeholders are estimates.
-- Non-9:16 references are analysed stretched to 9:16.
-- Speed: about 35 s for the 24 s reference reel. It's cached per reel on the server.
-- The live server page was tested through the API and a headless screenshot of the static snapshot.
-  Typing, dragging and playback weren't clicked through in a real browser.
+- **Tested on synthetic speech plus one real narration.**
+  - The tests use a formant synthesizer, because this machine has no recorded speech and no TTS.
+  - The weights were fitted on that synthetic speech and checked on one real narration (your Group
+    Project Video's audio). Trained on synthetic speech only, the score caught that narration's
+    windows 77 % of the time on its own, 97 % with the song 10 dB under it, and 88 % at 4 dB under.
+    That's a single speaker, so **please try real Reels before the gate.**
+- **Music that is only a little quieter than the talking** (4 dB or less) gives shorter sections or
+  splits them at pauses. Talking *under* louder music is often missed.
+- **False sections:**
+  - The real song gave none.
+  - Of 100 s of mixed sound effects, a conga solo and a bird recording became sections. They have
+    syllable-like pitched bursts.
+  - Expect the same from some percussion-heavy tracks and from animals.
+  - Remove false ones with `vo-remove` or on the page.
+- **Rap or spoken-word music** will likely count as talking.
+- **Edges over stereo music** are about ±0.3 s; on talking without music, about ±0.1 s.
+  - Over **mono** music, centre-panning can't help, so detection relies on the other cues.
+- **The word estimate undercounts**, especially over music. Treat it as "at least".
+- **The original's voice isn't removed.** You record a new voiceover for your render; the
+  reference's audio is never used in the output.
+- **Recording is untested in a real browser here.**
+  - The page's recording code (MediaRecorder) parses, but has never actually recorded.
+  - The server side was tested with a webm/opus file like Chrome's.
+  - Safari's m4a uploads are accepted but untested. Please click through it on the Mac.
+- **Speed:** about 2 s per 24 s of audio. It's cached per reel on the server.

@@ -339,7 +339,7 @@ class TestServer(unittest.TestCase):
     def test_page_template_render_save(self):
         page = self.get("/").decode()
         self.assertIn('id="textOn"', page)
-        self.assertIn("Layer 5", page)
+        self.assertIn("Layer 6", page)   # phase-07: the page now carries Layer 6 too
         t = json.loads(self.get("/api/template?src=reel&name=text.mp4"))
         self.assertEqual(len(t["onscreen_text"]["items"]), 3)
         self.assertIn("media_type", t)
