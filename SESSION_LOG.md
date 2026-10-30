@@ -57,3 +57,7 @@ No new dependencies.
 - Result: success. phase-06-layer5-onscreen-text/: 15 tests pass (~2 min). No earlier phase folder changed (vendored copies byte-identical to phase-05, tested). Stdlib + ffmpeg only; no OCR installed (optional local tesseract hook, tested with a stand-in only; wording via sidecar `<reel>.text.txt` or typed).
 - Real reel: no text found (no false items). Synthetic text reel (reel footage + 3 known items): all found, frame-exact (15–84, 90–150, 126–192), size within 5 %, colour/box/weight/align correct; render with my wording re-measures the same.
 - Daxton to check: 3–5 real Reels with text (README Works-when table); approve an OCR dependency if wanted; click through the live page.
+
+## Session — Layer 5 on-screen text (2026-10-29, session d03a9f74)
+- Cost: $4.56 (subscription usage), 68 turns. Result: success. 15 tests pass (verified independently). Commit 3baf57e, tag layer-5-done.
+- Limits: no OCR installed (wording from user/.text.txt; tesseract would need approval), animated text deferred to Layer 13, font family not identified.
