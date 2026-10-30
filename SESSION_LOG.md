@@ -49,3 +49,6 @@ No new dependencies.
 - Cost: $5.22 this run (45 turns) + $1.15 earlier = $6.37 session total (subscription usage). Result: success.
 - phase-04-layer3-loop/: 29 tests pass (verified independently). Demo on Story_RiversAndRoads.mp4: verdict "no loop" (wrap jump 17.4× a normal frame step, 1.08× real cuts; opposite camera motion; music faded to −50 dB) — matches footage (mountain pan → face close-up). Forced-loop renders wrap smoothly (bridge 1.02×, overlay 1.03×). rivers_render.mp4 1080x1920, 789 frames, 26.30 s. No earlier phase folder changed. Stdlib + ffmpeg only.
 - Daxton to check: try 2–3 real looping Reels; auto mode uses end-card overlay (not separate 2 s slot) for looping originals; click through live page.
+
+## Session — Layer 4 photo/video + carousel (2026-10-29, session 210d33d2)
+- Cost: $7.39 session total (subscription usage; final resume $0.26, 4 turns). Result: success. 28 tests pass. Commit 5699a84, tag layer-4-done.
