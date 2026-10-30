@@ -79,3 +79,6 @@ No new dependencies.
 - Cost: first run unknown (its JSON output /workspace/l8_run.json is empty; the run was interrupted) + $1.62 resume (22 turns) (subscription usage). Result: success.
 - phase-09-layer8-sfx/: 74 tests pass (verified independently, ~7.5 min). Real reel: no sound effects found (46 candidates rejected; correct, song only). Synthetic FX reel with 5 known effects (whoosh/boom/click/riser/whoosh) detected. Render 1080x1920, 26.30 s. 13-WAV synthetic sfx library. Stdlib + ffmpeg only. No earlier phase folder changed.
 - Limits: quiet clicks under loud music missed; riser start approximate; beat-synced clicks rejected as drums; page only checked headless. Spec has no Works-when for Layer 8; README proposes one for Daxton to confirm.
+
+## Session — Layer 9 zoom (2026-10-30, session aeb7ee5e) — WIP
+- Cost so far: $2.65, 33 turns (subscription usage). Hit "5-hour limit · resets 4:20am (America/Chicago)". Unfinished; resume with --resume aeb7ee5e-176c-4fd3-91e1-b51a4caf04f4 --max-budget-usd 7.35 on wip-layer-9.
