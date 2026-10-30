@@ -74,3 +74,8 @@ No new dependencies.
 - Cost: $4.08 (61 turns, hit max turns) + $4.23 resume (2 turns) = $8.31 session total (subscription usage). Result: success.
 - phase-08-layer7-cover/: 49 tests pass (22 new; verified independently, ~5 min). Demo render 1080x1920, 26.30 s; cover = 16.50 s slot 8 (silhouettes on foggy boardwalk, score 0.91), then 23.33 s (0.85), 11.33 s (0.82); same picks on the original reel; no end-card frames scored. No face detector/OCR (heuristics). Stdlib + ffmpeg only. No earlier phase folder changed.
 - Daxton to check: render 3–5 real Reels and go through the README Works-when list.
+
+## Session — Layer 8 sound effects (2026-10-30, session a41c0ba3)
+- Cost: first run unknown (its JSON output /workspace/l8_run.json is empty; the run was interrupted) + $1.62 resume (22 turns) (subscription usage). Result: success.
+- phase-09-layer8-sfx/: 74 tests pass (verified independently, ~7.5 min). Real reel: no sound effects found (46 candidates rejected; correct, song only). Synthetic FX reel with 5 known effects (whoosh/boom/click/riser/whoosh) detected. Render 1080x1920, 26.30 s. 13-WAV synthetic sfx library. Stdlib + ffmpeg only. No earlier phase folder changed.
+- Limits: quiet clicks under loud music missed; riser start approximate; beat-synced clicks rejected as drums; page only checked headless. Spec has no Works-when for Layer 8; README proposes one for Daxton to confirm.
