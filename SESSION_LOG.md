@@ -64,3 +64,8 @@ No new dependencies.
 
 ## Session — Layer 6 voiceover (2026-10-29, session f5af4d73) — WIP
 - Cost so far: $2.43, 42 turns (subscription usage). Hit "5-hour limit · resets 11:20pm (America/Chicago)". Unfinished; resume with --resume f5af4d73-8d94-4285-b1dd-b23272ea7503 on wip-layer-6.
+
+## Session — Layer 6 voiceover (2026-10-29/30, session f5af4d73, resumed after 11:20 PM CT reset)
+- Cost: $7.11 this run (44 turns) + $2.43 earlier = $9.54 session total (subscription usage). Result: success.
+- phase-07-layer6-voiceover/: 27 tests pass (verified independently). Real reel: no talking found (correct, song only). Synthetic VO reel: VO1 1.50–5.50 s detected 1.40–5.82 s; VO2 9.00–13.50 s detected 8.80–13.60 s. Render 1080x1920, 18.0 s, takes re-detected at 1.43/8.83 s. Stdlib + ffmpeg only. Only earlier-phase change: none (vendored test_layer5.py copy inside phase-07 has one header-string line updated).
+- Daxton to check: 3–5 real Reels (VO over music, talking head, rap/singing); click ● Record in Safari (never tested in a real browser).
