@@ -69,3 +69,8 @@ No new dependencies.
 - Cost: $7.11 this run (44 turns) + $2.43 earlier = $9.54 session total (subscription usage). Result: success.
 - phase-07-layer6-voiceover/: 27 tests pass (verified independently). Real reel: no talking found (correct, song only). Synthetic VO reel: VO1 1.50–5.50 s detected 1.40–5.82 s; VO2 9.00–13.50 s detected 8.80–13.60 s. Render 1080x1920, 18.0 s, takes re-detected at 1.43/8.83 s. Stdlib + ffmpeg only. Only earlier-phase change: none (vendored test_layer5.py copy inside phase-07 has one header-string line updated).
 - Daxton to check: 3–5 real Reels (VO over music, talking head, rap/singing); click ● Record in Safari (never tested in a real browser).
+
+## Session — Layer 7 cover frame (2026-10-30, session bb7fe92e)
+- Cost: $4.08 (61 turns, hit max turns) + $4.23 resume (2 turns) = $8.31 session total (subscription usage). Result: success.
+- phase-08-layer7-cover/: 49 tests pass (22 new; verified independently, ~5 min). Demo render 1080x1920, 26.30 s; cover = 16.50 s slot 8 (silhouettes on foggy boardwalk, score 0.91), then 23.33 s (0.85), 11.33 s (0.82); same picks on the original reel; no end-card frames scored. No face detector/OCR (heuristics). Stdlib + ffmpeg only. No earlier phase folder changed.
+- Daxton to check: render 3–5 real Reels and go through the README Works-when list.
