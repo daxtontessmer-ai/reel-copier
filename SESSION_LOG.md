@@ -87,3 +87,7 @@ No new dependencies.
 - Cost: $6.92 this run (31 turns) + $2.65 earlier = $9.57 session total (subscription usage). Result: success.
 - phase-10-layer9-zoom/: 96 tests pass (22 new; verified independently, ~9 min). Real reel: 0 editing moves, 29 camera moves (12 shake, 9 pan, 3 slow zoom in, 2 slow zoom out, 3 punch-out) shown but not copied; render 1080x1920, 26.30 s. Synthetic reel: all 8 known moves found (e.g. punch-in x1.35 → x1.34, pan 30 % → 28 %, shake 2.5 % → 2.6 %), no false moves; render re-detects them. Stdlib + ffmpeg only. No earlier phase folder changed.
 - Limits: editing-vs-camera split is a fit-quality heuristic; zoom + shift only (no rotation/perspective); ~75 s analysis on handheld footage; live page only checked headless. Spec has no Works-when for Layer 9; README proposes one for Daxton to confirm.
+
+## Session — Layer 10 layouts (2026-10-30, session 128120ff)
+- Cost: $7.98 (subscription usage). Result: success.
+- phase-11-layer10-layouts/: 115 tests pass (19 new; verified independently). Real reel: all 11 slots full screen. Detects split/PiP/clip-over-clip; render places clips in panel boxes. Stdlib + ffmpeg only.
