@@ -200,12 +200,33 @@
   .fxcard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
   .fxcard input[type=number] { width:64px; padding:2px 4px; }
   .sfxoff .fxmark, .sfxoff #sfxPanel { display:none !important; }
+  /* ---- Layer 9: zoom and motion ---- */
+  :root { --zm9:#38bdf8; }
+  #stage { overflow:hidden; }
+  #stage video, #stage img { transform-origin:50% 50%; will-change:transform; }
+  .zband { position:absolute; top:-2px; height:6px; background:var(--zm9); border-radius:3px; z-index:2; cursor:pointer; min-width:4px; }
+  .zband.camera { background:repeating-linear-gradient(90deg, var(--zm9) 0 4px, transparent 4px 7px); opacity:.7; }
+  .zband.skip { opacity:.35; }
+  .zband b { position:absolute; top:-13px; left:0; font-size:10px; color:var(--zm9); font-weight:800; }
+  #zoomPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #zoomPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #zoomItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .zcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .zcard.active { border-color:var(--zm9); box-shadow:0 0 0 1px var(--zm9); }
+  .zcard.camera { border-style:dashed; }
+  .zcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .zcard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .zcard input[type=number] { width:64px; padding:2px 4px; }
+  .zmotion { font-size:12px; color:var(--zm9); margin-top:4px; }
+  .phzoom { position:absolute; inset:-30%; background-image:linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px); background-size:40px 40px; background-position:center; }
+  .zoomoff .zband, .zoomoff #zoomPanel, .zoomoff .zmotion { display:none !important; }
 </style>
 </head>
 <body>
 <!--SNAPSHOT-->
 <header>
-  <h1>Reel Copier · Layer 8 (sound effects)</h1>
+  <h1>Reel Copier · Layer 9 (zoom &amp; motion)</h1>
   <span id="pickwrap"><select id="pick"></select>
     <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
   <button id="play" class="primary">▶ Play both</button>
@@ -220,6 +241,7 @@
   <label><input type="checkbox" id="voOn" checked> Voiceover layer</label>
   <label title="pick the best cover frame from your render, and suggest the top 3"><input type="checkbox" id="coverOn" checked> Cover layer</label>
   <label title="mark where sound effects hit, and fill each from the built-in CC0 library"><input type="checkbox" id="sfxOn" checked> SFX layer</label>
+  <label title="copy the original's punch-ins, slow zooms, pans and shake onto your clips"><input type="checkbox" id="zoomOn" checked> Zoom layer</label>
   <label title="hear the original reel (it plays muted otherwise)"><input type="checkbox" id="refSound"> original sound</label>
   <a id="carouselLink" href="/carousel">Carousel copier →</a>
   <span id="status" class="dim"></span>
@@ -310,6 +332,20 @@
     <option value="click">• click</option><option value="riser">↗ riser</option></select> <button id="sfxAddBtn">+ add</button></div>
   <div id="sfxItems"></div>
 </section>
+<section id="zoomPanel" class="hidden">
+  <h2>Zoom &amp; motion · <span id="zoomSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">The original's punch-ins (⊕/⊖), slow zooms (↗/↙), pans (⇄) and
+    shake (≈), measured in every slot and marked on both timelines. <b>Editing moves</b> (the whole frame moves rigidly, as
+    an editing app does it) are copied onto your clips in the preview and the render. <b>Camera moves</b> (dashed: the
+    original's own handheld or moving camera) are shown but left out; tick <i>copy</i> to copy one anyway, or film that move.
+    Change any amount, timing or easing.
+    Add one to the slot at the playhead: <select id="zoomAddType"><option value="punch_in">⊕ punch-in</option>
+    <option value="punch_out">⊖ punch-out</option><option value="zoom_in">↗ slow zoom in</option>
+    <option value="zoom_out">↙ slow zoom out</option><option value="pan">⇄ pan</option><option value="shake">≈ shake</option></select>
+    <button id="zoomAddBtn">+ add</button></div>
+  <div id="zoomItems"></div>
+</section>
+
 
 <section id="coverPanel" class="hidden">
   <h2>Cover frame · <span id="coverSummary"></span></h2>
@@ -707,7 +743,7 @@ $("renderBtn").onclick = async () => {
     loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
     media: { enabled: mediaOn() }, media_assume: mediaAssumes(),
     onscreen_text: { enabled: textOn(), items: textEdits() }, voiceover: { enabled: voOn(), sections: voEdits() },
-    cover: { enabled: coverOn() }, sfx: { enabled: sfxOn(), hits: sfxEdits() } };
+    cover: { enabled: coverOn() }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody() };
   for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
   $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
   try {
@@ -737,6 +773,8 @@ $("renderBtn").onclick = async () => {
     r.append(el("a", { id: "coverLink", href: data.cover, download: "", text: "cover JPG", style: "color:#93c5fd" }));
     showCover(data.cover_layer || null, data.render_name || null, data.url);
     r.append(el("div", { class: "dim", style: "font-size:12px", text: `sound effects: ${(data.sfx_placed || []).length} mixed in` }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `zoom / motion: applied to ${(data.zoom_placed || []).length} slot(s)` }));
+    for (const w of data.zoom_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "zoom: " + w.message }));
     for (const w of data.sfx_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
       style: "font-size:12px", text: "sfx: " + w.message }));
     if (data.cover_error) r.append(el("div", { class: "warn", style: "font-size:12px", text: "cover: " + data.cover_error }));
@@ -752,7 +790,7 @@ $("saveTpl").onclick = async () => {
                            media_assume: mediaAssumes(),
                            onscreen_text: { enabled: textOn(), items: textEdits() },
                            voiceover: { enabled: voOn(), sections: voEdits() },
-                           sfx: { enabled: sfxOn(), hits: sfxEdits() } }),
+                           sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody() }),
     headers: { "Content-Type": "application/json" } });
   const data = await res.json();
   $("renderMsg").className = res.ok ? "ok" : "err";
@@ -1682,6 +1720,159 @@ const _buildTimelines7 = buildTimelines;
 buildTimelines = function () { _buildTimelines7(); fxTimelines(); };
 const _update7 = update;
 update = function (force) { _update7(force); if (T && T.sfx) updateSfx(clock.t); };
+
+// ------------------------------------------------------------ Layer 9: zoom and motion
+// Same rules as layers/zoom.py render_path: zoom = product of the zoom moves (eased), view centre = sum of the
+// pans + shake; normalised so the zoom never drops below 1 and a base zoom leaves room for the pans/shake.
+const ZM_ICON = { punch_in: "⊕", punch_out: "⊖", zoom_in: "↗", zoom_out: "↙", pan: "⇄", shake: "≈" };
+const ZM_NAME = { punch_in: "punch-in", punch_out: "punch-out", zoom_in: "slow zoom in", zoom_out: "slow zoom out", pan: "pan", shake: "shake" };
+let ZM = [];             // editable copy of T.zoom.moves
+function zoomOn() { return $("zoomOn").checked && !!(T && T.zoom); }
+function zEase(u, e) { u = Math.min(1, Math.max(0, u));
+  return e === "ease_in" ? u * u : e === "ease_out" ? 1 - (1 - u) * (1 - u) : e === "ease_in_out" ? u * u * (3 - 2 * u) : u; }
+function zJit(k, a) { return a === 0 ? (0.95 * Math.sin(k * 2.71 + 0.3) + 0.95 * Math.sin(k * 1.37 + 1.9) + 0.45 * Math.sin(k * 4.9)) / 1.004
+                                      : (0.95 * Math.sin(k * 2.03 + 1.1) + 0.95 * Math.sin(k * 3.11 + 0.5) + 0.45 * Math.sin(k * 4.3 + 2)) / 1.004; }
+function zPath(s) {      // {zoom[], cx[], cy[]} per frame of slot s, or null
+  const ms = ZM.filter(m => !m.removed && m.apply && m.slot === s.index); if (!ms.length) return null;
+  const n = s.frames, fps = fpsNum(), S = new Array(n).fill(1), CX = new Array(n).fill(0), CY = new Array(n).fill(0);
+  let cut = 1;
+  for (const m of ms) {
+    if (m.at_cut) { cut *= Math.max(1, m.scale); continue; }
+    const f0 = Math.min(n - 1, Math.max(0, Math.round((m.start - s.start) * fps))), f1 = Math.min(n - 1, Math.max(0, Math.round((m.end - s.start) * fps)));
+    for (let k = 0; k < n; k++) {
+      const u = f1 > f0 ? (k - f0) / (f1 - f0) : (k >= f0 ? 1 : 0), e = zEase(u, m.easing);
+      if (m.type === "pan") { CX[k] += m.dx * e; CY[k] += m.dy * e; }
+      else if (m.type === "shake") { if (k >= f0 && k <= f1) { CX[k] += m.amplitude * zJit(k, 0); CY[k] += m.amplitude * zJit(k, 1); } }
+      else S[k] *= Math.exp(Math.log(m.scale) * e);
+    }
+  }
+  const smin = Math.min(...S) / cut, mx = (Math.max(...CX) + Math.min(...CX)) / 2, my = (Math.max(...CY) + Math.min(...CY)) / 2;
+  let base = 1;
+  for (let k = 0; k < n; k++) { S[k] /= smin; CX[k] -= mx; CY[k] -= my;
+    base = Math.max(base, 2 * Math.abs(CX[k]) + 1 / S[k], 2 * Math.abs(CY[k]) + 1 / S[k]); }
+  base = Math.min(base, 4);
+  return { zoom: S.map(v => Math.min(4, base * v)), cx: CX.map(v => v / base), cy: CY.map(v => v / base) };
+}
+function zLabel(m) {
+  const t = m.type, dur = (m.end - m.start).toFixed(2) + " s", ez = (m.easing || "linear").replace(/_/g, " ");
+  let s;
+  if (t === "pan") { const p = []; const big = Math.max(Math.abs(m.dx), Math.abs(m.dy));
+    if (Math.abs(m.dx) >= 0.5 * big) p.push(m.dx > 0 ? "pan right" : "pan left");
+    if (Math.abs(m.dy) >= 0.5 * big) p.push(m.dy > 0 ? "tilt down" : "tilt up");
+    s = `${p.join(" + ")} ${Math.round(Math.hypot(m.dx, m.dy) * 100)} % of the frame, ${dur}, ${ez}`; }
+  else if (t === "shake") s = `shake ${(m.amplitude * 100).toFixed(1)} %, ${dur}`;
+  else s = `${ZM_NAME[t]} x${(+m.scale).toFixed(2)}` + (m.at_cut ? " at the cut" : `, ${dur}, ${ez}`);
+  return (m.origin === "camera" ? "camera: " : "") + s;
+}
+function buildZoom() {
+  ZM = T && T.zoom ? T.zoom.moves.map(m => Object.assign({}, m)) : [];
+  document.body.classList.toggle("zoomoff", !zoomOn());
+  $("zoomPanel").classList.toggle("hidden", !zoomOn());
+  if (T && !T.zoom && T.zoom_error) status("zoom layer failed: " + T.zoom_error, "warn");
+  if (!T || !T.zoom) return;
+  refreshZoom();
+}
+function zSummary() {
+  const live = ZM.filter(m => !m.removed);
+  if (!live.length) return "no zoom or camera motion found: every slot is still";
+  const ed = live.filter(m => m.origin !== "camera").length, cp = live.filter(m => m.apply).length;
+  return `${live.length} moves: ${ed} editing, ${live.length - ed} camera; ${cp} copied into your Reel`;
+}
+function buildZoomCards() {
+  $("zoomSummary").textContent = zSummary();
+  const box = $("zoomItems"); box.innerHTML = "";
+  for (const m of ZM) {
+    if (m.removed) continue;
+    const s = T.template.slots[m.slot - 1];
+    const num = (key, step, lo, hi, title) => { const i = el("input", { type: "number", step, min: lo, max: hi, value: m[key], title });
+      i.onchange = () => { const v = parseFloat(i.value); if (!isNaN(v)) { m[key] = Math.max(lo, Math.min(hi, v)); m.dirty = true; refreshZoom(); } }; return i; };
+    const amount = el("span", { class: "row" });
+    if (m.type === "pan") amount.append("dx", num("dx", 0.01, -1, 1, "frame widths, + = right"), "dy", num("dy", 0.01, -1, 1, "frame heights, + = down"));
+    else if (m.type === "shake") amount.append("amplitude", num("amplitude", 0.005, 0, 0.15, "RMS, frame widths"));
+    else amount.append("scale x", num("scale", 0.01, m.type.endsWith("_in") ? 1 : 0.25, m.type.endsWith("_in") ? 4 : 1, "x1.2 = 20 % in"));
+    const timing = el("span", { class: "row" });
+    if (!m.at_cut) {
+      timing.append("from", num("start", 0.01, s.start, s.end, "s"), "to", num("end", 0.01, s.start, s.end, "s"));
+      const ez = el("select", {}); for (const e of ["linear", "ease_in", "ease_out", "ease_in_out"]) ez.append(el("option", { value: e, text: e.replace(/_/g, " ") }));
+      ez.value = m.easing || "linear"; ez.onchange = () => { m.easing = ez.value; m.dirty = true; refreshZoom(); };
+      timing.append(ez);
+    }
+    const cb = el("input", { type: "checkbox" }); cb.checked = !!m.apply;
+    cb.onchange = () => { m.apply = cb.checked; refreshZoom(); };
+    box.append(el("div", { class: "zcard" + (m.origin === "camera" ? " camera" : ""), id: `zcard${m.id}` }, [
+      el("h3", {}, [el("span", { text: `${ZM_ICON[m.type]} M${m.id} · slot ${m.slot}` }),
+        el("span", { class: "dim", text: m.origin === "camera" ? "camera move" : (m.source === "detected" ? "editing move" : "yours") })]),
+      el("div", { text: zLabel(m) }),
+      el("div", { class: "dim", text: `${fmt(m.start)}–${fmt(m.end)} s` + (m.confidence != null ? ` · confidence ${(+m.confidence).toFixed(2)}` : "") }),
+      amount, timing,
+      el("div", { class: "row" }, [el("label", {}, [cb, " copy into my Reel"]),
+        el("button", { text: "▶ see it", onclick: () => seek(Math.max(s.start, m.start - 0.3)) }),
+        el("button", { text: "remove", onclick: () => { m.removed = true; refreshZoom(); } })])]));
+  }
+}
+function zoomTimelines() {
+  document.querySelectorAll(".zband").forEach(n => n.remove());
+  document.querySelectorAll(".zmotion").forEach(n => n.remove());
+  if (!T || !T.zoom) return;
+  const tot = total();
+  const band = (m, which) => el("div", { class: "zband" + (m.origin === "camera" ? " camera" : "") + (which === "tplTl" && !m.apply ? " skip" : ""),
+    style: `left:${m.start / tot * 100}%;width:${Math.max(0.3, (m.end - m.start) / tot * 100)}%`,
+    title: `M${m.id}: ${zLabel(m)}` + (which === "tplTl" ? (m.apply ? " · copied" : " · not copied") : ""),
+    onclick: ev => { ev.stopPropagation(); seek(Math.max(0, m.start - 0.3)); const c = $(`zcard${m.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } },
+    [el("b", { text: ZM_ICON[m.type] })]);
+  for (const m of T.zoom.moves) $("refTl").append(band(m, "refTl"));
+  for (const m of ZM) if (!m.removed) $("tplTl").append(band(m, "tplTl"));
+  for (const s of T.template.slots) {
+    const c = $(`card${s.index}`); if (!c) continue;
+    const ms = ZM.filter(m => !m.removed && m.slot === s.index);
+    c.append(el("div", { class: "zmotion", text: "Zoom / motion: " + (ms.length ? ms.map(m => (m.apply ? "" : "(not copied) ") + zLabel(m)).join("; ") : "still") }));
+  }
+}
+function refreshZoom() { buildZoomCards(); zoomTimelines(); update(true); }
+function updateZoom(t) {
+  const s = slotAt(t), on = zoomOn();
+  for (const [i, f] of Object.entries(fills)) if (f.el) f.el.style.transform = "";
+  document.querySelectorAll(".zcard.active").forEach(c => c.classList.remove("active"));
+  for (const m of ZM) if (!m.removed && t >= m.start - 0.05 && t <= m.end + 0.05) { const c = $(`zcard${m.id}`); if (c) c.classList.add("active"); }
+  if (!s || !on) return;
+  const p = zPath(s); if (!p) return;
+  const k = Math.min(s.frames - 1, Math.max(0, Math.floor((t - s.start) * fpsNum() + 1e-6)));
+  const z = p.zoom[k], st = $("stage"), W = st.clientWidth, H = st.clientHeight;
+  const tf = `translate(${(-p.cx[k] * z * W).toFixed(2)}px,${(-p.cy[k] * z * H).toFixed(2)}px) scale(${z.toFixed(4)})`;
+  const f = fills[s.index];
+  if (f && f.el) f.el.style.transform = tf;
+  else { const ph = st.querySelector(".ph"); if (ph && !ph.querySelector(".phzoom")) { const g = el("div", { class: "phzoom" }); ph.prepend(g); }
+         const g = st.querySelector(".ph .phzoom"); if (g) g.style.transform = tf; }
+}
+function zoomBody() {
+  return { enabled: zoomOn(), moves: ZM.filter(m => !m.removed).map(m => {
+    const o = { id: m.id, type: m.type, slot: m.slot, start: m.start, end: m.end, easing: m.easing || "linear", at_cut: !!m.at_cut,
+                apply: !!m.apply, origin: m.origin, confidence: m.confidence, source: m.dirty && m.source === "detected" ? "edited" : m.source };
+    for (const k of ["scale", "dx", "dy", "amplitude", "frequency", "fit", "match_err"]) if (m[k] != null) o[k] = m[k];
+    return o; }) };
+}
+$("zoomAddBtn").onclick = () => {
+  if (!T || !T.zoom) return;
+  const s = slotAt(Math.min(clock.t, T.template.duration - 0.01)); if (!s) return;
+  const type = $("zoomAddType").value, id = Math.max(0, ...ZM.map(m => m.id)) + 1;
+  const m = { id, type, slot: s.index, start: s.start, end: s.end, easing: type.startsWith("punch") ? "ease_out" : "linear",
+              at_cut: false, apply: true, origin: "edit", source: "added", confidence: 1 };
+  if (type.startsWith("punch")) { m.start = Math.max(s.start, Math.min(s.end - 0.2, clock.t)); m.end = Math.min(s.end, m.start + 0.2); }
+  if (type === "punch_in") m.scale = 1.3; else if (type === "punch_out") m.scale = 0.77;
+  else if (type === "zoom_in") m.scale = 1.15; else if (type === "zoom_out") m.scale = 0.87;
+  else if (type === "pan") { m.dx = 0.15; m.dy = 0; } else { m.amplitude = 0.02; m.frequency = 12; }
+  ZM.push(m); refreshZoom();
+};
+$("zoomOn").onchange = () => { if (!T) return; document.body.classList.toggle("zoomoff", !zoomOn());
+  $("zoomPanel").classList.toggle("hidden", !zoomOn()); update(true); };
+const _load8 = load;
+load = function (data) { _load8(data); buildZoom(); };
+const _buildTimelines8 = buildTimelines;
+buildTimelines = function () { _buildTimelines8(); zoomTimelines(); };
+const _buildSlots8 = buildSlots;
+buildSlots = function () { _buildSlots8(); zoomTimelines(); };
+const _update8 = update;
+update = function (force) { _update8(force); if (T && T.zoom) updateZoom(clock.t); };
 
 init().catch(e => status(String(e), "err"));   // last, so every layer's code above is defined
 </script>
