@@ -242,12 +242,29 @@
   .lyp > video, .lyp > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .lyline { font-size:12px; color:var(--ly10); margin-top:4px; }
   .layoutoff .lyband, .layoutoff #layoutPanel, .layoutoff .lyline, .layoutoff .lybox { display:none !important; }
+  /* ---- Layer 11: transitions ---- */
+  :root { --tr11:#facc15; }
+  .trmark { position:absolute; top:-3px; bottom:-3px; background:color-mix(in srgb, var(--tr11) 35%, transparent);
+    border-left:2px solid var(--tr11); z-index:3; cursor:pointer; min-width:3px; }
+  .trmark.skip { opacity:.35; }
+  .trmark b { position:absolute; top:-15px; left:-4px; font-size:11px; color:var(--tr11); font-weight:800; }
+  #trPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #trPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #trItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; }
+  .trcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .trcard.active { border-color:var(--tr11); box-shadow:0 0 0 1px var(--tr11); }
+  .trcard h3 { margin:0 0 4px; font-size:13px; }
+  .trcard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .trcard input[type=number] { width:56px; }
+  .trline { font-size:12px; color:var(--tr11); margin-top:4px; }
+  #trFx { position:absolute; inset:0; pointer-events:none; z-index:20; opacity:0; }
+  .troff .trmark, .troff #trPanel, .troff .trline { display:none !important; }
 </style>
 </head>
 <body>
 <!--SNAPSHOT-->
 <header>
-  <h1>Reel Copier · Layer 10 (layouts)</h1>
+  <h1>Reel Copier · Layer 11 (transitions)</h1>
   <span id="pickwrap"><select id="pick"></select>
     <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
   <button id="play" class="primary">▶ Play both</button>
@@ -264,6 +281,7 @@
   <label title="mark where sound effects hit, and fill each from the built-in CC0 library"><input type="checkbox" id="sfxOn" checked> SFX layer</label>
   <label title="copy the original's punch-ins, slow zooms, pans and shake onto your clips"><input type="checkbox" id="zoomOn" checked> Zoom layer</label>
   <label title="copy the original's split screens, picture-in-picture and clips over clips"><input type="checkbox" id="layoutOn" checked> Layout layer</label>
+  <label title="copy the original's transitions: crossfade, dip, flash, whip, zoom and glitch"><input type="checkbox" id="trOn" checked> Transitions layer</label>
   <label title="hear the original reel (it plays muted otherwise)"><input type="checkbox" id="refSound"> original sound</label>
   <a id="carouselLink" href="/carousel">Carousel copier →</a>
   <span id="status" class="dim"></span>
@@ -375,6 +393,15 @@
     found in every slot and marked on both timelines and as pink boxes on the original. <b>P1</b> is the slot's own clip (drop it on
     the slot card); drop a clip or photo on <b>P2</b>, <b>P3</b>… below. Change the type, or untick <i>copy</i> to render the slot full screen.</div>
   <div id="layoutItems"></div>
+</section>
+
+<section id="trPanel" class="hidden">
+  <h2>Transitions · <span id="trSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">The transition at every boundary between two slots, marked in yellow
+    on both timelines. Each one is centred on its boundary, so no slot moves and the song still lines up. Change the type,
+    length, direction or colour, or untick <i>copy</i> for a hard cut. A crossfade borrows frames from before your next clip's
+    in-point (set an in-point to give it some).</div>
+  <div id="trItems"></div>
 </section>
 
 <section id="coverPanel" class="hidden">
@@ -773,7 +800,7 @@ $("renderBtn").onclick = async () => {
     loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
     media: { enabled: mediaOn() }, media_assume: mediaAssumes(),
     onscreen_text: { enabled: textOn(), items: textEdits() }, voiceover: { enabled: voOn(), sections: voEdits() },
-    cover: { enabled: coverOn() }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody() };
+    cover: { enabled: coverOn() }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody() };
   for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
   $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
   try {
@@ -805,6 +832,8 @@ $("renderBtn").onclick = async () => {
     r.append(el("div", { class: "dim", style: "font-size:12px", text: `sound effects: ${(data.sfx_placed || []).length} mixed in` }));
     r.append(el("div", { class: "dim", style: "font-size:12px", text: `zoom / motion: applied to ${(data.zoom_placed || []).length} slot(s)` }));
     r.append(el("div", { class: "dim", style: "font-size:12px", text: `layouts: composited ${(data.layout_placed || []).length} slot(s)` }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `transitions: ${(data.transitions_placed || []).length} rendered` }));
+    for (const w of data.transitions_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "transition: " + w.message }));
     for (const w of data.layout_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "layout: " + w.message }));
     for (const w of data.zoom_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "zoom: " + w.message }));
     for (const w of data.sfx_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
@@ -822,7 +851,7 @@ $("saveTpl").onclick = async () => {
                            media_assume: mediaAssumes(),
                            onscreen_text: { enabled: textOn(), items: textEdits() },
                            voiceover: { enabled: voOn(), sections: voEdits() },
-                           sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody() }),
+                           sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody() }),
     headers: { "Content-Type": "application/json" } });
   const data = await res.json();
   $("renderMsg").className = res.ok ? "ok" : "err";
@@ -2069,6 +2098,122 @@ const _buildSlots9 = buildSlots;
 buildSlots = function () { _buildSlots9(); layoutTimelines(); };
 const _update9 = update;
 update = function (force) { _update9(force); if (T && T.layout) updateLayout(clock.t); };
+
+// ------------------------------------------------------------ Layer 11: transitions
+// Same fields as layers/transition.py: boundary k joins slot k and k+1 at `time`; `pre` frames before, `post` after.
+const TR_TYPES = ["cut", "crossfade", "dip", "flash", "whip", "zoom", "glitch"];
+const TR_ICON = { cut: "|", crossfade: "⨯", dip: "◐", flash: "✸", whip: "⇶", zoom: "⊕", glitch: "▚" };
+const TR_DIRS = { whip: ["left", "right", "up", "down"], zoom: ["in", "out"] };
+const TR_DEFAULT = { crossfade: 0.5, dip: 0.4, flash: 0.2, whip: 0.27, zoom: 0.33, glitch: 0.2 };
+let TRB = [];            // editable copy of T.transitions.boundaries
+function trOn() { return $("trOn").checked && !!(T && T.transitions && T.transitions.enabled !== false); }
+function trFps() { const f = String((T && T.template.fps) || "30/1").split("/"); return f.length > 1 ? (+f[0] / +f[1]) : +f[0]; }
+function trTiming(b) {
+  const fps = trFps(); b.duration = (b.pre + b.post) / fps; b.start = b.time - b.pre / fps; b.end = b.time + b.post / fps;
+  const d = b.duration.toFixed(2) + " s", col = { "#ffffff": "white", "#000000": "black" }[(b.color || "").toLowerCase()] || b.color;
+  b.label = b.type === "cut" ? "hard cut" : b.type === "flash" ? `${col} flash ${d}` : b.type === "dip" ? `dip to ${col} ${d}`
+    : TR_DIRS[b.type] ? `${b.type} ${b.direction || ""} ${d}` : `${b.type} ${d}`;
+  return b;
+}
+function trSummary() {
+  const sp = TRB.filter(b => b.type !== "cut");
+  return sp.length ? `${TRB.length} boundaries: ${sp.length} transitions (${sp.filter(b => b.apply !== false).length} copied), ${TRB.length - sp.length} hard cuts`
+                   : `all ${TRB.length} boundaries are hard cuts`;
+}
+function buildTransitions() {
+  TRB = T && T.transitions ? T.transitions.boundaries.map(b => JSON.parse(JSON.stringify(b))) : [];
+  document.body.classList.toggle("troff", !trOn());
+  $("trPanel").classList.toggle("hidden", !trOn());
+  if (T && !T.transitions && T.transitions_error) status("transitions layer failed: " + T.transitions_error, "warn");
+  buildTrCards(); trTimelines();
+}
+function buildTrCards() {
+  const box = $("trItems"); box.innerHTML = "";
+  if (!T || !T.transitions) return;
+  $("trSummary").textContent = trSummary();
+  for (const b of TRB) {
+    const type = el("select", {}, TR_TYPES.map(t => el("option", { value: t, text: TR_ICON[t] + " " + t })));
+    type.value = b.type;
+    type.onchange = () => { const fps = trFps(); b.type = type.value; b.source = "edited"; b.apply = b.type !== "cut";
+      const n = b.type === "cut" ? 0 : Math.max(2, Math.round(TR_DEFAULT[b.type] * fps)); b.pre = Math.floor(n / 2); b.post = n - b.pre;
+      b.direction = TR_DIRS[b.type] ? TR_DIRS[b.type][0] : null; b.color = b.type === "flash" ? "#ffffff" : b.type === "dip" ? "#000000" : null;
+      refreshTr(); };
+    const dur = el("input", { type: "number", min: "0.03", max: "2", step: "0.03", value: (b.pre + b.post) / trFps() });
+    dur.onchange = () => { const n = Math.max(2, Math.round(Math.min(2, Math.max(0.03, +dur.value || 0)) * trFps()));
+      b.pre = Math.floor(n / 2); b.post = n - b.pre; b.source = "edited"; refreshTr(); };
+    const cb = el("input", { type: "checkbox" }); cb.checked = b.apply !== false && b.type !== "cut";
+    cb.onchange = () => { b.apply = cb.checked; refreshTr(); };
+    const row = [type];
+    if (b.type !== "cut") row.push(el("label", {}, [dur, " s"]));
+    if (TR_DIRS[b.type]) { const d = el("select", {}, TR_DIRS[b.type].map(x => el("option", { value: x, text: x }))); d.value = b.direction || TR_DIRS[b.type][0];
+      d.onchange = () => { b.direction = d.value; b.source = "edited"; refreshTr(); }; row.push(d); }
+    if (b.type === "flash" || b.type === "dip") { const c = el("input", { type: "color", value: b.color || "#ffffff" });
+      c.onchange = () => { b.color = c.value; b.source = "edited"; refreshTr(); }; row.push(c); }
+    box.append(el("div", { class: "trcard", id: `trcard${b.index}` }, [
+      el("h3", { text: `${TR_ICON[b.type]} slot ${b.after_slot} → ${b.before_slot} at ${fmt(b.time)} s` }),
+      el("div", { class: "dim", text: trTiming(b).label + (b.type !== "cut" ? ` (${fmt(b.start)}–${fmt(b.end)} s)` : "") +
+        (b.source === "detected" && b.type !== "cut" ? ` · confidence ${(+b.confidence || 0).toFixed(2)}` : b.source === "edited" ? " · edited" : "") }),
+      el("div", { class: "row" }, row),
+      el("div", { class: "row" }, [el("label", {}, [cb, " copy into my Reel"]),
+        el("button", { text: "▶ see it", onclick: () => seek(Math.max(0, b.start - 0.4)) })])]));
+  }
+  for (const h of (T.transitions.hidden || [])) box.append(el("div", { class: "trcard dim", text: `inside a slot at ${fmt(h.time)} s: ${h.label}. ${h.note}` }));
+  if (!TRB.length) box.append(el("div", { class: "dim", text: "One slot: no boundaries." }));
+}
+function trTimelines() {
+  document.querySelectorAll(".trmark,.trline").forEach(n => n.remove());
+  if (!T || !T.transitions) return;
+  const tot = total();
+  const mark = (b, which) => el("div", { class: "trmark" + (which === "tplTl" && b.apply === false ? " skip" : ""),
+    style: `left:${b.start / tot * 100}%;width:${Math.max(0.25, (b.end - b.start) / tot * 100)}%`, title: `${b.label} at ${fmt(b.time)} s`,
+    onclick: ev => { ev.stopPropagation(); seek(Math.max(0, b.start - 0.4)); const c = $(`trcard${b.index}`); if (c) c.scrollIntoView({ block: "nearest" }); } },
+    [el("b", { text: TR_ICON[b.type] })]);
+  for (const b of T.transitions.boundaries) if (b.type !== "cut") $("refTl").append(mark(b, "refTl"));
+  for (const b of TRB) if (b.type !== "cut") $("tplTl").append(mark(b, "tplTl"));
+  for (const b of TRB) {
+    const c = $(`card${b.after_slot}`); if (!c) continue;
+    c.append(el("div", { class: "trline", text: "Transition out: " + trTiming(b).label + (b.type !== "cut" && b.apply === false ? " (not copied)" : "") }));
+  }
+}
+function refreshTr() { buildTrCards(); trTimelines(); update(true); }
+// live preview: a CSS approximation of each transition (the render uses ffmpeg; see layers/transition.py)
+function updateTransition(t) {
+  const st = $("stage");
+  let fx = $("trFx"); if (!fx) { fx = el("div", { id: "trFx" }); st.append(fx); }
+  document.querySelectorAll(".trcard.active").forEach(c => c.classList.remove("active"));
+  st.style.filter = ""; st.style.scale = ""; st.style.translate = ""; fx.style.opacity = 0;
+  if (!trOn()) return;
+  const b = TRB.find(x => x.type !== "cut" && x.apply !== false && t >= x.start && t < x.end);
+  if (!b) return;
+  const c = $(`trcard${b.index}`); if (c) c.classList.add("active");
+  st.parentElement.style.overflow = "hidden";
+  const before = t < b.time, u = before ? (t - b.start) / Math.max(1e-6, b.time - b.start) : (b.end - t) / Math.max(1e-6, b.end - b.time);  // 0 -> 1 at the boundary
+  if (b.type === "flash" || b.type === "dip") { fx.style.background = b.color || "#000"; fx.style.opacity = u; }
+  else if (b.type === "crossfade") { fx.style.background = "#000"; fx.style.opacity = 0.35 * u; }
+  else if (b.type === "whip") { const sgn = { left: -1, right: 1, up: -1, down: 1 }[b.direction] || -1, d = (before ? 1 : -1) * sgn * 60 * u * u;
+    st.style.translate = (b.direction === "up" || b.direction === "down") ? `0 ${d}%` : `${d}% 0`; st.style.filter = `blur(${8 * u}px)`; }
+  else if (b.type === "zoom") { st.style.scale = String(1 + 0.6 * u * u); st.style.filter = `blur(${4 * u}px)`; }
+  else if (b.type === "glitch") { st.style.filter = `hue-rotate(${Math.round(Math.sin(t * 97) * 90)}deg) saturate(2)`;
+    st.style.translate = `${Math.round(Math.sin(t * 131) * 4)}% 0`; }
+}
+function trBody() {
+  return { enabled: trOn(), boundaries: TRB.map(b => {
+    const o = { index: b.index, type: b.type, apply: b.apply !== false };
+    if (b.type !== "cut") o.duration = (b.pre + b.post) / trFps();
+    if (TR_DIRS[b.type]) o.direction = b.direction;
+    if (b.type === "flash" || b.type === "dip") o.color = b.color;
+    return o; }) };
+}
+$("trOn").onchange = () => { if (!T) return; document.body.classList.toggle("troff", !trOn());
+  $("trPanel").classList.toggle("hidden", !trOn()); update(true); };
+const _load10 = load;
+load = function (data) { _load10(data); buildTransitions(); };
+const _buildTimelines10 = buildTimelines;
+buildTimelines = function () { _buildTimelines10(); trTimelines(); };
+const _buildSlots10 = buildSlots;
+buildSlots = function () { _buildSlots10(); trTimelines(); };
+const _update10 = update;
+update = function (force) { _update10(force); if (T && T.transitions) updateTransition(clock.t); };
 
 init().catch(e => status(String(e), "err"));   // last, so every layer's code above is defined
 </script>

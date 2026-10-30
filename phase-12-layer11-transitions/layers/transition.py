@@ -60,16 +60,19 @@ MAX_SECONDS = 2.0
 FLASH_RISE = 40                  # flash: this much brighter than both sides ...
 FLASH_MIN = 150                  # ... and at least this bright
 DIP_DROP = 30                    # dip: this much darker than both sides ...
-DIP_MAX = 60                     # ... and at most this bright
+FLAT = 0.15                      # or: a frame with < 15 % of the calm frames' detail (a flat colour)
+DIP_MAX = 30                     # ... and at most this bright (near black)
 MIX_RATIO = 0.3                  # crossfade: |frame - mix| <= 30 % of |A - B|
 MIX_CHANGE = 10.0                # ... and A and B differ by >= this (mean |diff|)
+HIDDEN_RATIO = 0.2                # ... 20 % (at 2+ distances) for a crossfade with no Layer 1 cut near it
 MIX_SPREAD = 0.5                 # ... and no single frame step carries more than half the change
 MIX_MOTION = 0.5                 # ... and the best shift of A explains < 50 % of it (not a pan)
-WHIP_ANISO = 0.55                # whip: detail along the slide < 55 % of detail across it (vs calm)
-WHIP_BLUR = 0.75                 # ... and the frame is less detailed than the calm frames
+WHIP_SHIFT = 0.08                # whip: the picture slides >= 8 % of the frame per frame ...
+WHIP_FIT = 0.6                   # ... and that slide explains >= 40 % of the change
+WHIP_BLUR = 0.75                 # (evidence) frames with < 75 % of the calm frames' detail along the slide
 ZOOM_STEP = 0.04                 # zoom: >= 4 % scale change per frame ...
-ZOOM_GAIN = 0.85                 # ... that fits >= 15 % better than no zoom
-SPLIT_GAIN = 0.08                # glitch: red/blue edges line up better shifted than in place
+ZOOM_GAIN = 0.7                  # ... that fits >= 30 % better than no zoom
+SPLIT_GAIN = 0.25                # glitch: red/blue edges line up better shifted than in place
 NOISE_GAIN = 1.5                 # glitch: fine detail jumps to 1.5x the calm frames
 MATCH = 2                        # a template boundary within 2 frames of a transition gets it
 
@@ -141,6 +144,36 @@ def _shift_mad(a, b, w, h, r=4):
     return best
 
 
+def _cols(f):
+    return [sum(f[y * AW + x] for y in range(0, AH, 2)) / (AH / 2) for x in range(AW)]
+
+
+def _rows_p(f):
+    return [sum(f[y * AW:(y + 1) * AW]) / AW for y in range(AH)]
+
+
+def _mc(fa, fb):
+    """Mean |diff| of fb against fa moved by its best global shift (found from row/column profiles)."""
+    sx = _profile_shift(_cols(fa), _cols(fb), AW // 4)
+    sy = _profile_shift(_rows_p(fa), _rows_p(fb), AH // 4)
+    best = 1e9
+    m = 4
+    for dy in (sy - 1, sy, sy + 1):
+        for dx in (sx - 1, sx, sx + 1):
+            x0, x1 = max(m, m + dx), min(AW - m, AW - m + dx)
+            y0, y1 = max(m, m + dy), min(AH - m, AH - m + dy)
+            if x1 - x0 < AW // 3 or y1 - y0 < AH // 3:
+                continue
+            tot = cnt = 0
+            for y in range(y0, y1, 2):
+                rb = fb[y * AW + x0:y * AW + x1]
+                ra = fa[(y - dy) * AW + x0 - dx:(y - dy) * AW + x1 - dx]
+                tot += sum(map(abs, map(sub, ra, rb)))
+                cnt += len(rb)
+            best = min(best, tot / cnt)
+    return best
+
+
 def _profile_shift(pa, pb, r):
     """Shift s (|s| <= r) that best maps profile pa onto pb (pb[x] ~ pa[x - s])."""
     n = len(pa)
@@ -203,7 +236,9 @@ def _color_measures(rgb):
     norm = math.sqrt(max(1, nr) * max(1, nb))
     c = {s: v / norm for s, v in num.items()}
     best = max((s for s in c if abs(s) >= 2), key=lambda s: c[s])
-    return c[best] - c[0], best, hf / (len(range(4, CH - 4, 8)) * (CW - 1))
+    n = len(R)
+    mean = (sum(R) / n, sum(G) / n, sum(B) / n)
+    return c[best] - c[0], best, hf / (len(range(4, CH - 4, 8)) * (CW - 1)), mean
 
 
 # ------------------------------------------------------------------ classifying
@@ -229,10 +264,29 @@ def _luma(fr, c):
     jmin = min(near, key=lambda j: fr.L[j])
     up = fr.L[jmax] - max(la, lb)
     down = min(la, lb) - fr.L[jmin]
+    det = {j: fr.gx[j] + fr.gy[j] for j in range(max(0, c - WIN), min(fr.n, c + WIN))}
+    da, db = median(det.get(j, 1) for j in A), median(det.get(j, 1) for j in B)
+    jflat = min(near, key=lambda j: det.get(j, 1e9))
     if up >= FLASH_RISE and fr.L[jmax] >= FLASH_MIN:
         kind, j0, ex = "flash", jmax, up
     elif down >= DIP_DROP and fr.L[jmin] <= DIP_MAX:
         kind, j0, ex = "dip", jmin, down
+    elif det[jflat] <= FLAT * min(da, db):
+        # through a flat colour that is neither white nor black (e.g. a dip to red)
+        kind = "flash" if fr.L[jflat] >= max(la, lb) + 20 else "dip"
+        j0, ex = jflat, 1.0
+
+        def dev(j):
+            base = da if j < j0 else db
+            return (base - det.get(j, base)) / base
+        lo = hi = j0
+        while lo - 1 > c - WIN and dev(lo - 1) > 0.12:
+            lo -= 1
+        while hi + 1 < min(fr.n, c + WIN) and dev(hi + 1) > 0.12:
+            hi += 1
+        if hi < c - 1 or lo > c:
+            return None
+        return kind, lo, hi, j0, 0.8
     else:
         return None
 
@@ -244,6 +298,8 @@ def _luma(fr, c):
         lo -= 1
     while hi + 1 < min(fr.n, c + WIN) and dev(hi + 1) > 0.12 * ex:
         hi += 1
+    if hi < c - 1 or lo > c:
+        return None              # a dark (bright) stretch that ends before the cut: lighting, not a transition
     return kind, lo, hi, j0, min(1.0, ex / (2 * (FLASH_RISE if kind == "flash" else DIP_DROP)))
 
 
@@ -257,65 +313,69 @@ def _glitch(fr, c):
     for j in range(max(0, c - 8), min(fr.n, c + 8)):
         if j not in fr.color:
             continue
-        split, shift, hf = fr.color[j]
+        split, shift, hf = fr.color[j][:3]
         rs, rh = ref["a" if j < c else "b"]
-        hit = (split - rs >= SPLIT_GAIN and abs(shift) >= 2) or hf >= NOISE_GAIN * max(0.5, rh)
+        hit = (split - rs >= SPLIT_GAIN and abs(shift) >= 3 and hf >= 0.8 * max(ref["a"][1], ref["b"][1])) or hf >= NOISE_GAIN * max(0.5, ref['a'][1], ref['b'][1])
         if hit:
             flagged.append(j)
             ev.append({"frame": j, "rgb_split": round(split - rs, 3), "split_px": shift,
-                       "noise": round(hf / max(0.5, rh), 2)})
+                       "noise": round(hf / max(0.5, ref['a'][1], ref['b'][1]), 2)})
     if len(flagged) < 2:
         return None
-    return "glitch", flagged[0], flagged[-1], None, min(1.0, len(flagged) / 4), ev
+    return "glitch", flagged[0], flagged[-1], None, min(1.0, len(flagged) / 4), {"frames": ev}
 
 
-def _whip(fr, c):
-    A, B = _calm(fr, c)
-    ref = {"a": (median(fr.gx[j] for j in A), median(fr.gy[j] for j in A)),
-           "b": (median(fr.gx[j] for j in B), median(fr.gy[j] for j in B))}
-    hor, ver = [], []
-    for j in range(max(0, c - 8), min(fr.n, c + 8)):
-        gx0, gy0 = ref["a" if j < c else "b"]
-        rx, ry = fr.gx[j] / gx0, fr.gy[j] / gy0
-        if rx < WHIP_ANISO * ry and rx < WHIP_BLUR:
-            hor.append(j)
-        elif ry < WHIP_ANISO * rx and ry < WHIP_BLUR:
-            ver.append(j)
-    js, axis = (hor, "x") if len(hor) >= len(ver) else (ver, "y")
-    if len(js) < 2 or min(abs(j - c + 0.5) for j in js) > 3:
-        return None
-    lo, hi = js[0], js[-1]
-    shifts = []
-    for j in range(max(1, lo), min(fr.n, hi + 1)):
-        if j == c:
+def _whip(fr, c, cl=None):
+    """A fast slide of the whole picture (>= WHIP_SHIFT of the frame per frame) on both sides of the cut
+    (or between Layer 1's cuts when it found several close together). Camera moves usually happen on
+    one side of a cut only."""
+    c0, c1 = cl or (c, c)
+    hor, ver, sh = [], [], {}
+    for j in range(max(1, c0 - 5), min(fr.n, c1 + 6)):
+        if j in (c0, c1):
             continue             # the cut itself is not motion
         fa, fb = fr.gray[j - 1], fr.gray[j]
-        if axis == "x":
-            pa = [sum(fa[y * AW + x] for y in range(0, AH, 2)) / (AH / 2) for x in range(AW)]
-            pb = [sum(fb[y * AW + x] for y in range(0, AH, 2)) / (AH / 2) for x in range(AW)]
-            shifts.append(_profile_shift(pa, pb, AW // 3))
+        sx = _profile_shift(_cols(fa), _cols(fb), AW // 3)
+        sy = _profile_shift(_rows_p(fa), _rows_p(fb), AH // 3)
+        if max(abs(sx) / AW, abs(sy) / AH) < WHIP_SHIFT:
+            continue
+        if _mc(fa, fb) > WHIP_FIT * _mad(fa, fb):
+            continue             # the shift does not explain the change
+        if abs(sx) / AW >= abs(sy) / AH:
+            hor.append(j)
+            sh[j] = sx
         else:
-            pa = [sum(fa[y * AW:(y + 1) * AW]) / AW for y in range(AH)]
-            pb = [sum(fb[y * AW:(y + 1) * AW]) / AW for y in range(AH)]
-            shifts.append(_profile_shift(pa, pb, AH // 3))
-    s = median(shifts) if shifts else 0
-    if axis == "x":
-        direction = "left" if s < 0 else "right"
-    else:
-        direction = "up" if s < 0 else "down"
-    return "whip", lo, hi, direction, min(1.0, len(js) / 4), {"blurred_frames": js, "axis": axis,
-                                                              "slide_px_per_frame": s * 1080 / AW}
+            ver.append(j)
+            sh[j] = sy
+    js, axis = (hor, "x") if len(hor) >= len(ver) else (ver, "y")
+    if not js:
+        return None
+    s = median(sh[j] for j in js)
+    js = [j for j in js if (sh[j] < 0) == (s < 0)]          # one direction
+    before = sum(1 for j in js if j < c0)
+    after = sum(1 for j in js if j > c1)
+    inside = sum(1 for j in js if c0 < j < c1)
+    if not (inside >= 3 or (before >= 2 and after >= 2)):
+        return None
+    direction = ("left" if s < 0 else "right") if axis == "x" else ("up" if s < 0 else "down")
+    blurred = [j for j in js if (fr.gx[j] if axis == "x" else fr.gy[j]) <
+               WHIP_BLUR * median(fr.gx[i] if axis == "x" else fr.gy[i] for i in _calm(fr, c)[0 if j < c else 1])]
+    return "whip", js[0] - 1, js[-1], direction, min(1.0, len(js) / 4), {
+        "sliding_frames": js, "axis": axis, "slide_per_frame": round(s / (AW if axis == "x" else AH), 3),
+        "blurred_frames": blurred}
 
 
-def _zoom(fr, c):
+def _zoom(fr, c, cl=None):
+    """The picture scales fast (>= 4 % per frame, fitting much better than no zoom) right at the cut."""
+    c0, c1 = cl or (c, c)
     steps = []
-    for j in range(max(0, c - 8), min(fr.n - 1, c + 7)):
-        if j + 1 == c:
+    for j in range(max(0, c0 - 4), min(fr.n - 1, c1 + 4)):
+        if j + 1 in (c0, c1):
             continue
         s, gain = _scale_step(fr.gray[j], fr.gray[j + 1])
         if abs(s - 1) >= ZOOM_STEP - 1e-9 and gain <= ZOOM_GAIN:
             steps.append((j, s))
-    if len(steps) < 2:
+    if len(steps) < 2 or min(min(abs(j + 1 - c0), abs(j - c1)) for j, _ in steps) > 2:
         return None
     before = [s for j, s in steps if j < c]
     if before:
@@ -344,41 +404,51 @@ def _crossfade_at(fr, c, ks=(2, 3, 4, 6, 8, 10, 12, 15)):
     if best is None:
         return None
     r, k, cc, D = best
-    mc = _shift_mad(fr.small[cc - k], fr.small[cc + k], SW, SH)
-    if mc < MIX_MOTION * D:
+    if _mc(fr.gray[cc - k], fr.gray[cc + k]) < MIX_MOTION * _mad(fr.gray[cc - k], fr.gray[cc + k]):
         return None              # one shot moving, not two shots mixing
     return best
 
 
-def _crossfade_span(fr, cc, k):
-    """Frames of a mix around centre cc: alpha of every frame between A and B."""
-    K = min(k + 4, cc, fr.n - 1 - cc)
+def _alpha(fr, cc, K):
     a, b = fr.small[cc - K], fr.small[cc + K]
     ab = list(map(sub, b, a))
     den = sum(map(mul, ab, ab)) or 1
-    alpha = {}
-    for j in range(cc - K, cc + K + 1):
-        alpha[j] = sum(map(mul, map(sub, fr.small[j], a), ab)) / den
-    inside = [j for j in alpha if 0.1 < alpha[j] < 0.9]
-    if not inside:
-        return cc, cc - 1, cc
-    dur = max(1, int(round(len(inside) / 0.8)))
-    # where alpha crosses 0.5
-    js = sorted(alpha)
-    mid = cc
-    for j0, j1 in zip(js, js[1:]):
-        if alpha[j0] < 0.5 <= alpha[j1]:
-            mid = j1 if (alpha[j1] - 0.5) < (0.5 - alpha[j0]) else j0
-            mid = j0 + (0.5 - alpha[j0]) / max(1e-6, alpha[j1] - alpha[j0])
+    return {j: sum(map(mul, map(sub, fr.small[j], a), ab)) / den for j in range(cc - K, cc + K + 1)}
+
+
+def _crossfade_span(fr, cc, k):
+    """(first frame, last frame, alpha) of a mix around cc: alpha of every frame between A and B,
+    with A and B moved out until both ends are flat (outside the mix)."""
+    for _ in range(2):
+        alpha = None
+        for K in range(k + 2, 31):
+            if cc - K < 0 or cc + K >= fr.n:
+                break
+            alpha = _alpha(fr, cc, K)
+            if sum(1 for j in alpha if alpha[j] <= 0.08) >= 3 and sum(1 for j in alpha if alpha[j] >= 0.92) >= 3:
+                break
+        if alpha is None:
+            return cc - 1, cc, {}
+        js = sorted(alpha)
+        mid = cc
+        for j0, j1 in zip(js, js[1:]):
+            if alpha[j0] < 0.5 <= alpha[j1]:
+                mid = j0 + (0.5 - alpha[j0]) / max(1e-6, alpha[j1] - alpha[j0])
+                break
+        if abs(round(mid) - cc) <= 1:
             break
-    lo = int(round(mid - dur / 2))
+        cc = int(round(mid))
+    inside = [j for j in alpha if 0.1 < alpha[j] < 0.9]
+    dur = max(2, int(round(len(inside) / 0.8)))
+    lo = int(round(mid + 0.5 - dur / 2))
     return lo, lo + dur - 1, alpha
 
 
-def classify(fr, c):
-    """The transition around a Layer 1 cut at frame c (first frame of the next shot)."""
-    for test in (_luma, _glitch, _whip, _zoom):
-        r = test(fr, c)
+def classify(fr, c, cl=None):
+    """The transition around a Layer 1 cut at frame c (first frame of the next shot). `cl`: the first and
+    last of Layer 1's cuts close to c (several cuts inside one transition)."""
+    for test in (_luma, _zoom, _whip, _glitch):
+        r = test(fr, c, cl) if test in (_zoom, _whip) else test(fr, c)
         if r:
             ev = r[5] if len(r) > 5 else {}
             extra = {"color": None, "direction": None}
@@ -400,8 +470,7 @@ def _peak_color(fr, j):
     if f is None:
         v = int(round(fr.L[j]))
         return "#{0:02x}{0:02x}{0:02x}".format(max(0, min(255, v)))
-    n = len(f) // 3
-    r, g, b = (sum(f[i::3]) / n for i in range(3))
+    r, g, b = f[3]
     # snap near-white / near-black to pure (a fade's peak frame is rarely exactly 255 or 0)
     if min(r, g, b) > 225:
         return "#ffffff"
@@ -422,18 +491,28 @@ def _hidden(fr, cut_frames):
         if c in near:
             continue
         L = fr.L
+        L = fr.L
+        lum = False
         for k in (3, 5, 8, 12):
             if c - k < 0 or c + k >= fr.n:
                 continue
             if (L[c] - max(L[c - k], L[c + k]) >= FLASH_RISE and L[c] >= FLASH_MIN) or \
                (min(L[c - k], L[c + k]) - L[c] >= DIP_DROP and L[c] <= DIP_MAX):
-                if _mad(fr.small[c - k], fr.small[c + k]) >= MIX_CHANGE / 2 or True:
-                    cands.append((0.0, c))
+                cands.append((0.0, c))
+                lum = True
                 break
+        if lum:
+            continue
+        passes = []
+        for k in (2, 3, 5, 8, 12):
+            if c - k < 0 or c + k >= fr.n:
+                continue
             D, r = fr.mix(c, k)
-            if D >= MIX_CHANGE and r <= MIX_RATIO and max(fr.d[c - k + 1:c + k + 1]) <= MIX_SPREAD * D:
-                cands.append((r, c))
-                break
+            if D >= MIX_CHANGE and r <= HIDDEN_RATIO and max(fr.d[c - k + 1:c + k + 1]) <= MIX_SPREAD * D \
+                    and _mc(fr.gray[c - k], fr.gray[c + k]) >= MIX_MOTION * _mad(fr.gray[c - k], fr.gray[c + k]):
+                passes.append(r)
+        if len(passes) >= 2:          # a real mix holds at several distances; a pan only at one
+            cands.append((min(passes), c))
     out = []
     for r, c in sorted(cands):
         if any(abs(c - o) < 8 for o in out):
@@ -461,8 +540,15 @@ def scan(video, cuts=None):
     for j, f in _decode(video, CW, CH, "rgb24", keep).items():
         fr.color[j] = _color_measures(f)
     groups = []
+    clusters, cur = {}, []
     for c in l1:
-        g = classify(fr, c)
+        if cur and c - cur[-1] > 10:
+            cur = []
+        cur.append(c)
+        for x in cur:
+            clusters[x] = (cur[0], cur[-1])
+    for c in l1:
+        g = classify(fr, c, clusters[c])
         g["cuts"] = [c]
         groups.append(g)
     for c in hidden:
@@ -473,7 +559,7 @@ def scan(video, cuts=None):
             groups.append(g)
     groups = _merge(groups)
     for g in groups:
-        g["frame"] = _boundary_frame(g)
+        g["frame"] = _boundary_frame(g, fr.d)
     return {"video": video, "fps": fps, "frames": fr.n, "width": int(info["width"]), "height": int(info["height"]),
             "layer1": timing, "layer1_cuts": l1, "groups": groups, "measure": fr}
 
@@ -508,13 +594,16 @@ def _merge(groups):
     return out
 
 
-def _boundary_frame(g):
-    """Where the next slot starts: Layer 1's cut if there is exactly one inside, else the middle."""
+def _boundary_frame(g, d=None):
+    """Where the next slot starts. A hard cut, glitch or zoom: Layer 1's cut (the biggest jump if it
+    found several inside); a crossfade, dip, flash or whip: the middle of the transition."""
     if g["type"] == "cut":
         return g["cuts"][0]
-    inside = [c for c in g["cuts"] if g["lo"] <= c <= g["hi"] + 1]
+    inside = [c for c in g["cuts"] if g["lo"] - 1 <= c <= g["hi"] + 1]
     if len(inside) == 1 and g["type"] in ("glitch", "zoom", "whip"):
         return inside[0]
+    if inside and g["type"] in ("glitch", "zoom"):
+        return max(inside, key=lambda c: d[c] if d else 0)
     return g["lo"] + int(round((g["hi"] - g["lo"] + 1) / 2))
 
 
@@ -588,7 +677,8 @@ def analyze(video, template, sc=None):
     used, bounds = set(), []
     for k in range(1, len(slots)):
         C = slots[k]["start_frame"]
-        g = min((g for g in sc["groups"] if abs(g["frame"] - C) <= MATCH),
+        g = min((g for g in sc["groups"] if abs(g["frame"] - C) <= MATCH or
+                 (g["type"] != "cut" and g["lo"] <= C <= g["hi"] + 1)),
                 key=lambda g: abs(g["frame"] - C), default=None)
         if g is None:
             g = classify(fr, C) if 0 < C < fr.n else {"type": "cut", "lo": C, "hi": C - 1, "confidence": 0.5}
