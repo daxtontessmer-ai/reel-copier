@@ -100,3 +100,5 @@ Sessions: 9c8f4d19-a2fa-43f9-a125-b48979c6ea45 $2.93 + resume $7.60 = $10.53 (ov
 - Layer 12 (color): session 28f8c123-22a6-443a-a822-81c07d0ec4ff, $5.73 plan usage, 146 tests OK (Oct 30 CT)
 
 - Layer 13 (text animation) WIP, Oct 30 2:33 PM CT: hit 5-hour limit (resets 2:40pm CT). Session b01101cd-0410-44b9-be0f-d595a47c2e7e spent $4.17; resume budget $4.8. Branch wip-layer-13.
+
+- Layer 13 (text animation): session b01101cd-0410-44b9-be0f-d595a47c2e7e, $4.17 + resume $5.61 = $9.78 plan usage (under $10 cap). 162 tests OK (verified independently, ~20 min). Real reel: no on-screen text; synthetic 7-item reel: all 7 animation types classified correctly. Page only syntax-checked, not opened in a browser. All 13 layers done (Oct 30 CT).
