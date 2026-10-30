@@ -82,3 +82,8 @@ No new dependencies.
 
 ## Session — Layer 9 zoom (2026-10-30, session aeb7ee5e) — WIP
 - Cost so far: $2.65, 33 turns (subscription usage). Hit "5-hour limit · resets 4:20am (America/Chicago)". Unfinished; resume with --resume aeb7ee5e-176c-4fd3-91e1-b51a4caf04f4 --max-budget-usd 7.35 on wip-layer-9.
+
+## Session — Layer 9 zoom and motion (2026-10-30, session aeb7ee5e, resumed after 4:20 AM CT reset)
+- Cost: $6.92 this run (31 turns) + $2.65 earlier = $9.57 session total (subscription usage). Result: success.
+- phase-10-layer9-zoom/: 96 tests pass (22 new; verified independently, ~9 min). Real reel: 0 editing moves, 29 camera moves (12 shake, 9 pan, 3 slow zoom in, 2 slow zoom out, 3 punch-out) shown but not copied; render 1080x1920, 26.30 s. Synthetic reel: all 8 known moves found (e.g. punch-in x1.35 → x1.34, pan 30 % → 28 %, shake 2.5 % → 2.6 %), no false moves; render re-detects them. Stdlib + ffmpeg only. No earlier phase folder changed.
+- Limits: editing-vs-camera split is a fit-quality heuristic; zoom + shift only (no rotation/perspective); ~75 s analysis on handheld footage; live page only checked headless. Spec has no Works-when for Layer 9; README proposes one for Daxton to confirm.
