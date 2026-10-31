@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reel copier</title>
+<style>
+body{margin:0;font:20px/1.5 -apple-system,system-ui,sans-serif;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#drop{margin-top:12vh;width:340px;height:340px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;font-size:28px;font-weight:700;transition:.2s}
+#drop:hover,#drop.over{transform:scale(1.04);background:#2563eb}#drop small{font-size:16px;font-weight:400;opacity:.7}
+#res{display:none;width:min(560px,92vw);margin-top:5vh}#res h1{font-size:30px;margin:0 0 4px}
+.shot{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #eee}.n{width:36px;height:36px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+.big{font-size:22px;font-weight:600}.sub{font-size:15px;color:#777}
+#ex{margin:24px 0 60px;width:100%;padding:18px;border:0;border-radius:14px;background:#111;color:#fff;font-size:22px;font-weight:700;cursor:pointer}
+#again{background:none;border:0;color:#777;font-size:16px;cursor:pointer;text-decoration:underline}
+</style></head><body>
+<div id="drop"><div>⬇ Drop a reel</div><small>or tap</small></div><input type="file" id="f" accept="video/*" hidden>
+<div id="res"><h1 id="ttl"></h1><div class="sub" id="meta"></div><div id="list"></div><button id="ex">Export recipe</button><center><button id="again">another reel</button></center></div>
+<script>/* Reel copier UI core: talks to the unchanged Layer 13 server API. */
+const RC = {
+  async reels() { return (await fetch('/api/reels')).json(); },
+  async upload(file) {
+    const r = await fetch('/api/upload?kind=reel', {method: 'POST', headers: {'X-Filename': file.name}, body: file});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  async template(src, name) {
+    const r = await fetch('/api/template?src=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(name));
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  t2(s) { s = +s || 0; const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); },
+  tc(s, fps) { fps = fps || 30; const f = Math.round(s * fps), ff = f % Math.round(fps), ss = Math.floor(f / Math.round(fps));
+    return [Math.floor(ss / 3600), Math.floor(ss / 60) % 60, ss % 60, ff].map(v => String(v).padStart(2, '0')).join(':'); },
+  esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); },
+  recipe(t) {
+    const slots = (t.template && t.template.slots) || [];
+    const by = (arr, k, i) => (arr || []).find(x => x[k] === i) || {};
+    const texts = (t.onscreen_text && t.onscreen_text.items) || [];
+    return slots.map(s => {
+      const mt = by(t.media_type && t.media_type.slots, 'index', s.index);
+      const z = by(t.zoom && t.zoom.slots, 'index', s.index);
+      const ly = by(t.layout && t.layout.slots, 'slot', s.index);
+      const tr = by(t.transitions && t.transitions.boundaries, 'before_slot', s.index);
+      const co = by(t.color && t.color.slots, 'index', s.index);
+      return {
+        i: s.index, start: s.start, end: s.end, len: s.length, frame: s.start_frame, frames: s.frames, swatch: s.placeholder,
+        type: mt.type || 'video', motion: mt.motion || '', zoom: z.motion || '', layout: ly.label || ly.type || 'full screen',
+        transIn: tr.label || (s.index === 1 ? 'start' : 'cut'), look: co.look || {},
+        color: (co.look && co.look.average_color) || '#555',
+        role: ((t.hook && t.hook.slots) || []).filter(h => h.index === s.index).map(h => h.role)[0] || '',
+        text: texts.filter(x => x.start < s.end && x.end > s.start),
+      };
+    });
+  },
+  summary(t) {
+    const g = (o, k) => (o && o[k]) || '';
+    return [
+      ['Cuts', ((t.timing && t.timing.cuts) || []).length + ' cuts, ' + ((t.template && t.template.slots) || []).length + ' shots, ' + RC.t2(t.timing && t.timing.duration)],
+      ['Beat', t.beats && t.beats.bpm ? Math.round(t.beats.bpm) + ' BPM' : 'no beat found'],
+      ['Hook', g(t.hook, 'summary')], ['Loop', g(t.loop, 'verdict')],
+      ['Text', g(t.onscreen_text, 'summary')], ['Voice', g(t.voiceover, 'summary')],
+      ['SFX', g(t.sfx, 'summary')], ['Zoom', g(t.zoom, 'summary')], ['Layout', g(t.layout, 'summary')],
+      ['Transitions', g(t.transitions, 'summary')], ['Color', g(t.color, 'summary')], ['Text anim', g(t.textanim, 'summary')],
+    ];
+  },
+  exportJSON(t) {
+    const b = new Blob([JSON.stringify(t, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = (t.source || 'reel').replace(/\.[^.]+$/, '') + '.recipe.json'; a.click();
+  },
+  autoload() { const p = new URLSearchParams(location.search); return p.get('name') ? {src: p.get('src') || 'test', name: p.get('name')} : null; },
+};
+</script>
+<script>
+let T;const $=id=>document.getElementById(id),d=$('drop');
+d.onclick=()=>$('f').click();d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+d.ondrop=e=>{e.preventDefault();go(e.dataTransfer.files[0])};$('f').onchange=e=>go(e.target.files[0]);
+async function go(file){if(!file)return;d.innerHTML='<div>Reading…</div><small>a minute or two</small>';try{const u=await RC.upload(file);show(await RC.template(u.src,u.name))}catch(e){d.innerHTML='<div>Try again</div><small>'+RC.esc(e.message)+'</small>'}}
+function show(t){T=t;d.style.display='none';$('res').style.display='block';const R=RC.recipe(t);
+ $('ttl').textContent=R.length+' shots · '+t.timing.duration.toFixed(1)+' s';
+ $('meta').textContent=(t.beats&&t.beats.bpm?Math.round(t.beats.bpm)+' BPM · ':'')+(t.transitions.summary||'').split(':')[0];
+ $('list').innerHTML=R.map(x=>`<div class="shot"><div class="n" style="background:${x.swatch}">${x.i}</div><div><div class="big">${x.len.toFixed(2)} s</div><div class="sub">${RC.esc([x.type,x.text.length?'text':'' ,x.layout!=='full screen'?x.layout:''].filter(Boolean).join(' · '))}</div></div></div>`).join('')}
+$('ex').onclick=()=>RC.exportJSON(T);$('again').onclick=()=>location.href='/';
+const a=RC.autoload();if(a){d.innerHTML='<div>Reading…</div>';RC.template(a.src,a.name).then(show)}
+</script></body></html>

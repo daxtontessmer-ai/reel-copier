@@ -1,0 +1,115 @@
+<!doctype html><html><head><meta charset="utf-8"><title>REELCOPIER // pro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#c9d1d9;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+header{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#11151a;border-bottom:1px solid #222a33}
+header b{color:#39ff88}select,button,input{background:#161b22;color:#c9d1d9;border:1px solid #30363d;font:inherit;padding:3px 6px}
+button:hover{border-color:#39ff88}#st{color:#8b949e;margin-left:auto}
+main{display:grid;grid-template-columns:300px 1fr 360px;grid-template-rows:auto 1fr;height:calc(100vh - 33px)}
+.pane{border-right:1px solid #222a33;overflow:auto;padding:8px}h3{margin:0 0 6px;color:#58a6ff;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+video{width:100%;background:#000;max-height:300px}#tc{font-size:20px;color:#39ff88;text-align:center;margin:4px 0}
+#tl{grid-column:1/4;border-bottom:1px solid #222a33;padding:6px 8px 8px 90px;position:relative;background:#0d1117}
+.trk{position:relative;height:18px;margin:2px 0;background:#0b0d10}.trk>span.l{position:absolute;left:-84px;width:80px;color:#8b949e;font-size:10px;text-align:right}
+.blk{position:absolute;top:1px;bottom:1px;border:1px solid #000;font-size:9px;overflow:hidden;white-space:nowrap;color:#000;padding-left:2px;cursor:pointer}
+.mk{position:absolute;top:0;bottom:0;width:2px;background:#ff7b72}#ph{position:absolute;top:0;bottom:0;width:1px;background:#39ff88;pointer-events:none}
+#ruler{height:14px;position:relative;color:#6e7681;font-size:9px}#ruler i{position:absolute;border-left:1px solid #30363d;padding-left:2px;height:14px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #1c2128;padding:2px 4px;text-align:left;vertical-align:top}th{color:#8b949e;font-weight:normal}
+tr.sel td{background:#13261b}pre{margin:0;white-space:pre-wrap;font-size:11px;color:#a5d6ff}.k{color:#8b949e}.tabs button.on{border-color:#58a6ff;color:#58a6ff}
+</style></head><body>
+<header><b>▌REELCOPIER</b><span class="k">v13 // 13 layers</span>
+<select id="reel"></select><button id="go">ANALYZE</button><input type="file" id="f" accept="video/*"><button id="ex">EXPORT .json</button><span id="st">idle</span></header>
+<main>
+<div id="tl"><div id="ruler"></div><div id="tracks"></div><div id="ph"></div></div>
+<div class="pane"><h3>Monitor</h3><video id="v" controls muted></video><div id="tc">00:00:00:00</div><table id="sum"></table></div>
+<div class="pane"><h3>Shot table (frame-accurate)</h3><table id="shots"></table></div>
+<div class="pane"><h3>Layer data</h3><div class="tabs" id="tabs"></div><pre id="json">// load a reel</pre></div>
+</main>
+<script>/* Reel copier UI core: talks to the unchanged Layer 13 server API. */
+const RC = {
+  async reels() { return (await fetch('/api/reels')).json(); },
+  async upload(file) {
+    const r = await fetch('/api/upload?kind=reel', {method: 'POST', headers: {'X-Filename': file.name}, body: file});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  async template(src, name) {
+    const r = await fetch('/api/template?src=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(name));
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  t2(s) { s = +s || 0; const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); },
+  tc(s, fps) { fps = fps || 30; const f = Math.round(s * fps), ff = f % Math.round(fps), ss = Math.floor(f / Math.round(fps));
+    return [Math.floor(ss / 3600), Math.floor(ss / 60) % 60, ss % 60, ff].map(v => String(v).padStart(2, '0')).join(':'); },
+  esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); },
+  recipe(t) {
+    const slots = (t.template && t.template.slots) || [];
+    const by = (arr, k, i) => (arr || []).find(x => x[k] === i) || {};
+    const texts = (t.onscreen_text && t.onscreen_text.items) || [];
+    return slots.map(s => {
+      const mt = by(t.media_type && t.media_type.slots, 'index', s.index);
+      const z = by(t.zoom && t.zoom.slots, 'index', s.index);
+      const ly = by(t.layout && t.layout.slots, 'slot', s.index);
+      const tr = by(t.transitions && t.transitions.boundaries, 'before_slot', s.index);
+      const co = by(t.color && t.color.slots, 'index', s.index);
+      return {
+        i: s.index, start: s.start, end: s.end, len: s.length, frame: s.start_frame, frames: s.frames, swatch: s.placeholder,
+        type: mt.type || 'video', motion: mt.motion || '', zoom: z.motion || '', layout: ly.label || ly.type || 'full screen',
+        transIn: tr.label || (s.index === 1 ? 'start' : 'cut'), look: co.look || {},
+        color: (co.look && co.look.average_color) || '#555',
+        role: ((t.hook && t.hook.slots) || []).filter(h => h.index === s.index).map(h => h.role)[0] || '',
+        text: texts.filter(x => x.start < s.end && x.end > s.start),
+      };
+    });
+  },
+  summary(t) {
+    const g = (o, k) => (o && o[k]) || '';
+    return [
+      ['Cuts', ((t.timing && t.timing.cuts) || []).length + ' cuts, ' + ((t.template && t.template.slots) || []).length + ' shots, ' + RC.t2(t.timing && t.timing.duration)],
+      ['Beat', t.beats && t.beats.bpm ? Math.round(t.beats.bpm) + ' BPM' : 'no beat found'],
+      ['Hook', g(t.hook, 'summary')], ['Loop', g(t.loop, 'verdict')],
+      ['Text', g(t.onscreen_text, 'summary')], ['Voice', g(t.voiceover, 'summary')],
+      ['SFX', g(t.sfx, 'summary')], ['Zoom', g(t.zoom, 'summary')], ['Layout', g(t.layout, 'summary')],
+      ['Transitions', g(t.transitions, 'summary')], ['Color', g(t.color, 'summary')], ['Text anim', g(t.textanim, 'summary')],
+    ];
+  },
+  exportJSON(t) {
+    const b = new Blob([JSON.stringify(t, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = (t.source || 'reel').replace(/\.[^.]+$/, '') + '.recipe.json'; a.click();
+  },
+  autoload() { const p = new URLSearchParams(location.search); return p.get('name') ? {src: p.get('src') || 'test', name: p.get('name')} : null; },
+};
+</script>
+<script>
+let T=null,R=[];const $=id=>document.getElementById(id);
+const LAYERS=['timing','template','beats','hook','loop','media_type','onscreen_text','voiceover','sfx','zoom','layout','transitions','color','textanim'];
+async function init(){const rs=await RC.reels();$('reel').innerHTML=rs.map(r=>`<option value="${r.src}|${r.name}">${r.src}/${r.name}</option>`).join('');
+ const a=RC.autoload();if(a){$('reel').value=a.src+'|'+a.name;load(a.src,a.name)}}
+async function load(src,name){$('st').textContent='analyzing '+name+' … (first run takes minutes)';const t0=performance.now();
+ try{T=await RC.template(src,name)}catch(e){$('st').textContent='ERR '+e.message;return}
+ $('st').textContent='ok '+name+' in '+((performance.now()-t0)/1000).toFixed(2)+'s';render()}
+function render(){R=RC.recipe(T);const fps=T.timing.fps,D=T.timing.duration,pct=s=>(s/D*100)+'%';$('v').src=T.reference_url;
+ let ru='';for(let s=0;s<=D;s+=2)ru+=`<i style="left:${pct(s)}">${s}s</i>`;$('ruler').innerHTML=ru;
+ const tr=(lab,html)=>`<div class="trk"><span class="l">${lab}</span>${html}</div>`;
+ const blocks=(arr,col,txt)=>arr.map((x,k)=>`<div class="blk" data-t="${x.start}" style="left:${pct(x.start)};width:${pct(x.end-x.start)};background:${col(x,k)}">${RC.esc(txt(x))}</div>`).join('');
+ let h=tr('SHOTS',blocks(R,x=>x.swatch,x=>'#'+x.i+' '+x.len.toFixed(2)));
+ h+=tr('CUTS',(T.timing.cuts||[]).map(c=>`<div class="mk" style="left:${pct(c.time)}" title="${c.time}s f${c.frame}"></div>`).join(''));
+ h+=tr('BEATS',((T.beats&&T.beats.onsets)||[]).map(o=>`<div class="mk" style="left:${pct(o.time)};background:#d29922;opacity:${.25+o.strength*.75};width:1px"></div>`).join(''));
+ h+=tr('MEDIA',blocks(R,x=>x.type==='video'?'#3fb950':'#bc8cff',x=>x.type));
+ h+=tr('ZOOM',blocks(R,x=>x.zoom?'#58a6ff':'#30363d',x=>x.zoom.split(';')[0]));
+ h+=tr('LAYOUT',blocks(R,()=>'#a371f7',x=>x.layout));
+ h+=tr('COLOR',blocks(R,x=>x.color,x=>x.color));
+ h+=tr('TEXT',blocks((T.onscreen_text.items||[]),()=>'#f0883e',x=>x.text||'text'));
+ h+=tr('VOICE',blocks((T.voiceover.sections||[]),()=>'#ff7b72',()=>'vo'));
+ h+=tr('SFX',((T.sfx.hits)||[]).map(o=>`<div class="mk" style="left:${pct(o.start||o.time||0)};background:#f778ba"></div>`).join(''));
+ $('tracks').innerHTML=h;
+ document.querySelectorAll('.blk').forEach(b=>b.onclick=()=>{$('v').currentTime=+b.dataset.t});
+ $('shots').innerHTML='<tr><th>#</th><th>in (tc)</th><th>frame</th><th>len</th><th>trans</th><th>type</th></tr>'+R.map(x=>`<tr data-i="${x.i}"><td>${x.i}</td><td>${RC.tc(x.start,fps)}</td><td>${x.frame}+${x.frames}</td><td>${x.len.toFixed(2)}s</td><td>${RC.esc(x.transIn)}</td><td>${x.type}</td></tr>`).join('');
+ $('sum').innerHTML=RC.summary(T).map(([k,v])=>`<tr><th>${k}</th><td>${RC.esc(v)}</td></tr>`).join('');
+ $('tabs').innerHTML=LAYERS.map(l=>`<button data-l="${l}">${l}</button>`).join(' ');
+ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.l));show('timing')}
+function show(l){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));$('json').textContent=JSON.stringify(T[l],null,1).slice(0,20000)}
+$('v').ontimeupdate=()=>{if(!T)return;const t=$('v').currentTime;$('tc').textContent=RC.tc(t,T.timing.fps);
+ $('ph').style.left=`calc(90px + (100% - 98px) * ${t/T.timing.duration})`;
+ document.querySelectorAll('#shots tr[data-i]').forEach(r=>{const x=R[r.dataset.i-1];r.classList.toggle('sel',t>=x.start&&t<x.end)})};
+$('go').onclick=()=>{const [s,n]=$('reel').value.split('|');load(s,n)};
+$('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('st').textContent='uploading…';try{const u=await RC.upload(f);await init();load(u.src,u.name)}catch(er){$('st').textContent='ERR '+er.message}};
+$('ex').onclick=()=>T&&RC.exportJSON(T);init();
+</script></body></html>

@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reel copier — guided</title>
+<style>
+body{margin:0;background:#f4f1ea;font:16px/1.55 Georgia,'Times New Roman',serif;color:#2b2b2b}
+.wrap{max-width:760px;margin:30px auto;padding:0 20px}.steps{display:flex;gap:6px;margin-bottom:24px}
+.steps div{flex:1;height:6px;border-radius:3px;background:#ddd6c8}.steps div.on{background:#2f6f4f}
+.card{background:#fffdf8;border:1px solid #e3dccb;border-radius:12px;padding:28px 32px;box-shadow:0 4px 18px #0001}
+h2{margin:0 0 4px;font-size:28px}.lead{color:#6b6458;margin:0 0 18px;font-style:italic}
+.nav{display:flex;justify-content:space-between;margin-top:22px}button{font:600 15px system-ui,sans-serif;padding:10px 18px;border-radius:8px;border:1px solid #2f6f4f;background:#fff;color:#2f6f4f;cursor:pointer}
+button.p{background:#2f6f4f;color:#fff}ul{padding-left:20px}li{margin:4px 0}.tip{background:#eef5ef;border-left:4px solid #2f6f4f;padding:10px 14px;margin:10px 0;font-size:15px}
+select{font:inherit;padding:6px}.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:15px}.kv b{font-family:system-ui;font-size:13px;color:#6b6458;text-transform:uppercase}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:10px 0}.bar div{color:#fff;font:11px system-ui;display:flex;align-items:center;justify-content:center;border-right:1px solid #fff}
+</style></head><body><div class="wrap"><div class="steps" id="steps"></div><div class="card" id="card"></div></div>
+<script>/* Reel copier UI core: talks to the unchanged Layer 13 server API. */
+const RC = {
+  async reels() { return (await fetch('/api/reels')).json(); },
+  async upload(file) {
+    const r = await fetch('/api/upload?kind=reel', {method: 'POST', headers: {'X-Filename': file.name}, body: file});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  async template(src, name) {
+    const r = await fetch('/api/template?src=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(name));
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  t2(s) { s = +s || 0; const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); },
+  tc(s, fps) { fps = fps || 30; const f = Math.round(s * fps), ff = f % Math.round(fps), ss = Math.floor(f / Math.round(fps));
+    return [Math.floor(ss / 3600), Math.floor(ss / 60) % 60, ss % 60, ff].map(v => String(v).padStart(2, '0')).join(':'); },
+  esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); },
+  recipe(t) {
+    const slots = (t.template && t.template.slots) || [];
+    const by = (arr, k, i) => (arr || []).find(x => x[k] === i) || {};
+    const texts = (t.onscreen_text && t.onscreen_text.items) || [];
+    return slots.map(s => {
+      const mt = by(t.media_type && t.media_type.slots, 'index', s.index);
+      const z = by(t.zoom && t.zoom.slots, 'index', s.index);
+      const ly = by(t.layout && t.layout.slots, 'slot', s.index);
+      const tr = by(t.transitions && t.transitions.boundaries, 'before_slot', s.index);
+      const co = by(t.color && t.color.slots, 'index', s.index);
+      return {
+        i: s.index, start: s.start, end: s.end, len: s.length, frame: s.start_frame, frames: s.frames, swatch: s.placeholder,
+        type: mt.type || 'video', motion: mt.motion || '', zoom: z.motion || '', layout: ly.label || ly.type || 'full screen',
+        transIn: tr.label || (s.index === 1 ? 'start' : 'cut'), look: co.look || {},
+        color: (co.look && co.look.average_color) || '#555',
+        role: ((t.hook && t.hook.slots) || []).filter(h => h.index === s.index).map(h => h.role)[0] || '',
+        text: texts.filter(x => x.start < s.end && x.end > s.start),
+      };
+    });
+  },
+  summary(t) {
+    const g = (o, k) => (o && o[k]) || '';
+    return [
+      ['Cuts', ((t.timing && t.timing.cuts) || []).length + ' cuts, ' + ((t.template && t.template.slots) || []).length + ' shots, ' + RC.t2(t.timing && t.timing.duration)],
+      ['Beat', t.beats && t.beats.bpm ? Math.round(t.beats.bpm) + ' BPM' : 'no beat found'],
+      ['Hook', g(t.hook, 'summary')], ['Loop', g(t.loop, 'verdict')],
+      ['Text', g(t.onscreen_text, 'summary')], ['Voice', g(t.voiceover, 'summary')],
+      ['SFX', g(t.sfx, 'summary')], ['Zoom', g(t.zoom, 'summary')], ['Layout', g(t.layout, 'summary')],
+      ['Transitions', g(t.transitions, 'summary')], ['Color', g(t.color, 'summary')], ['Text anim', g(t.textanim, 'summary')],
+    ];
+  },
+  exportJSON(t) {
+    const b = new Blob([JSON.stringify(t, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = (t.source || 'reel').replace(/\.[^.]+$/, '') + '.recipe.json'; a.click();
+  },
+  autoload() { const p = new URLSearchParams(location.search); return p.get('name') ? {src: p.get('src') || 'test', name: p.get('name')} : null; },
+};
+</script>
+<script>
+let T,R,step=0;const $=id=>document.getElementById(id);
+const S=[
+ ()=>`<h2>Step 1 · Pick a reel</h2><p class="lead">Choose the Reel whose editing you want to copy.</p><p><select id="sel"></select> or upload <input type="file" id="f" accept="video/*"></p><p id="msg"></p>`,
+ ()=>`<h2>Step 2 · The rhythm</h2><p class="lead">Where the cuts land, to the frame.</p><div class="bar">${R.map(x=>`<div style="flex:${x.len};background:${x.swatch}">${x.len.toFixed(2)}</div>`).join('')}</div>
+   <div class="kv"><b>Length</b><span>${T.timing.duration.toFixed(2)} s · ${T.timing.frames} frames @ ${T.timing.fps} fps</span><b>Shots</b><span>${R.length}</span><b>Beat</b><span>${T.beats.bpm?T.beats.bpm.toFixed(1)+' BPM':'none'}</span><b>Cuts at</b><span>${T.timing.cuts.map(c=>c.time.toFixed(2)+'s').join(', ')}</span></div>`,
+ ()=>`<h2>Step 3 · The hook</h2><p class="lead">${RC.esc(T.hook.summary)}</p>${(T.hook.tips||[]).map(x=>`<div class="tip">${RC.esc(x)}</div>`).join('')}<div class="kv"><b>Loop</b><span>${RC.esc(T.loop.verdict)}</span></div>`,
+ ()=>`<h2>Step 4 · The look & motion</h2><p class="lead">How it moves, frames and colours.</p><div class="kv">${RC.summary(T).slice(4).map(([k,v])=>`<b>${k}</b><span>${RC.esc(v)}</span>`).join('')}</div>`,
+ ()=>`<h2>Step 5 · Your shot list</h2><p class="lead">Film or pick these clips, in order.</p><ul>${R.map(x=>`<li><b>Shot ${x.i}</b> — ${x.len.toFixed(2)} s ${x.type}${x.role?' ('+RC.esc(x.role)+')':''}; enters with ${RC.esc(x.transIn)}${x.layout!=='full screen'?'; '+RC.esc(x.layout):''}</li>`).join('')}</ul><button class="p" id="ex">Download the recipe</button>`];
+function draw(){$('steps').innerHTML=S.map((_,i)=>`<div class="${i<=step?'on':''}"></div>`).join('');
+ $('card').innerHTML=S[step]()+`<div class="nav"><button id="bk" ${step?'':'style="visibility:hidden"'}>← Back</button><button class="p" id="nx">${step===0?'Analyze →':step===S.length-1?'Start over':'Next →'}</button></div>`;
+ $('bk').onclick=()=>{step--;draw()};$('nx').onclick=next;if($('ex'))$('ex').onclick=()=>RC.exportJSON(T);
+ if(step===0)RC.reels().then(rs=>{$('sel').innerHTML=rs.map(r=>`<option value="${r.src}|${r.name}">${r.name}</option>`).join('')})}
+async function next(){if(step===S.length-1){step=0;return draw()}
+ if(step===0){$('msg').textContent='Studying the reel… the first time takes a couple of minutes.';try{const f=$('f').files[0];let src,name;
+  if(f){const u=await RC.upload(f);src=u.src;name=u.name}else[src,name]=$('sel').value.split('|');await load(src,name)}catch(e){$('msg').textContent=e.message;return}}
+ step++;draw()}
+async function load(s,n){T=await RC.template(s,n);R=RC.recipe(T)}
+const a=RC.autoload();if(a){load(a.src,a.name).then(()=>{step=Math.min(S.length-1,Math.max(1,+(new URLSearchParams(location.search).get('step')||2)-1));draw()})}else draw();
+</script></body></html>

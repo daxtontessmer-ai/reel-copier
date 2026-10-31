@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reel copier ✦ creator</title>
+<style>
+body{margin:0;background:radial-gradient(circle at 30% 10%,#3b0764,#000 60%);font:15px/1.4 -apple-system,system-ui,sans-serif;color:#fff;display:flex;justify-content:center;min-height:100vh}
+.phone{width:400px;margin:20px 0;border-radius:36px;background:#0a0a0a;border:1px solid #333;overflow:hidden;box-shadow:0 20px 60px #a21caf55;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}.logo{font-weight:800;font-size:20px;background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af);-webkit-background-clip:text;color:transparent}
+.pill{background:#222;border-radius:20px;padding:6px 12px;font-size:13px;border:0;color:#fff;cursor:pointer}
+.stage{position:relative;margin:0 14px;border-radius:20px;overflow:hidden;aspect-ratio:9/16;max-height:440px;background:#111}
+.stage video{width:100%;height:100%;object-fit:cover}.badges{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;right:10px}
+.b{background:#0008;backdrop-filter:blur(6px);border-radius:12px;padding:4px 9px;font-size:12px}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:12px 14px}.chip{flex:none;height:62px;border-radius:10px;display:flex;align-items:flex-end;padding:4px;font-size:11px;font-weight:700;cursor:pointer;border:2px solid transparent}
+.chip.on{border-color:#fff}.sheet{background:#151515;border-radius:22px 22px 0 0;padding:14px 18px 22px;flex:1}
+.sheet h4{margin:0 0 8px;font-size:13px;color:#aaa;font-weight:600}.row{display:flex;gap:8px;flex-wrap:wrap}
+.tag{background:linear-gradient(135deg,#dd2a7b33,#8134af33);border:1px solid #dd2a7b66;border-radius:14px;padding:5px 10px;font-size:13px}
+.cta{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:16px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af);cursor:pointer}
+#up{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-weight:700;cursor:pointer}
+</style></head><body><div class="phone">
+<div class="top"><span class="logo">reelcopier</span><button class="pill" id="pick">＋ New</button></div>
+<div class="stage"><video id="v" autoplay muted loop playsinline></video><div class="badges" id="bd"></div><div id="up"><div style="font-size:44px">✦</div>Tap to copy a reel's vibe</div></div>
+<div class="strip" id="strip"></div>
+<div class="sheet"><h4 id="sh">THE FORMULA</h4><div class="row" id="tags"></div><h4 style="margin-top:14px">THIS SHOT</h4><div class="row" id="shot"></div>
+<button class="cta" id="ex">Save recipe ✦</button></div>
+</div><input type="file" id="f" accept="video/*" hidden>
+<script>/* Reel copier UI core: talks to the unchanged Layer 13 server API. */
+const RC = {
+  async reels() { return (await fetch('/api/reels')).json(); },
+  async upload(file) {
+    const r = await fetch('/api/upload?kind=reel', {method: 'POST', headers: {'X-Filename': file.name}, body: file});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  async template(src, name) {
+    const r = await fetch('/api/template?src=' + encodeURIComponent(src) + '&name=' + encodeURIComponent(name));
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+  },
+  t2(s) { s = +s || 0; const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); },
+  tc(s, fps) { fps = fps || 30; const f = Math.round(s * fps), ff = f % Math.round(fps), ss = Math.floor(f / Math.round(fps));
+    return [Math.floor(ss / 3600), Math.floor(ss / 60) % 60, ss % 60, ff].map(v => String(v).padStart(2, '0')).join(':'); },
+  esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); },
+  recipe(t) {
+    const slots = (t.template && t.template.slots) || [];
+    const by = (arr, k, i) => (arr || []).find(x => x[k] === i) || {};
+    const texts = (t.onscreen_text && t.onscreen_text.items) || [];
+    return slots.map(s => {
+      const mt = by(t.media_type && t.media_type.slots, 'index', s.index);
+      const z = by(t.zoom && t.zoom.slots, 'index', s.index);
+      const ly = by(t.layout && t.layout.slots, 'slot', s.index);
+      const tr = by(t.transitions && t.transitions.boundaries, 'before_slot', s.index);
+      const co = by(t.color && t.color.slots, 'index', s.index);
+      return {
+        i: s.index, start: s.start, end: s.end, len: s.length, frame: s.start_frame, frames: s.frames, swatch: s.placeholder,
+        type: mt.type || 'video', motion: mt.motion || '', zoom: z.motion || '', layout: ly.label || ly.type || 'full screen',
+        transIn: tr.label || (s.index === 1 ? 'start' : 'cut'), look: co.look || {},
+        color: (co.look && co.look.average_color) || '#555',
+        role: ((t.hook && t.hook.slots) || []).filter(h => h.index === s.index).map(h => h.role)[0] || '',
+        text: texts.filter(x => x.start < s.end && x.end > s.start),
+      };
+    });
+  },
+  summary(t) {
+    const g = (o, k) => (o && o[k]) || '';
+    return [
+      ['Cuts', ((t.timing && t.timing.cuts) || []).length + ' cuts, ' + ((t.template && t.template.slots) || []).length + ' shots, ' + RC.t2(t.timing && t.timing.duration)],
+      ['Beat', t.beats && t.beats.bpm ? Math.round(t.beats.bpm) + ' BPM' : 'no beat found'],
+      ['Hook', g(t.hook, 'summary')], ['Loop', g(t.loop, 'verdict')],
+      ['Text', g(t.onscreen_text, 'summary')], ['Voice', g(t.voiceover, 'summary')],
+      ['SFX', g(t.sfx, 'summary')], ['Zoom', g(t.zoom, 'summary')], ['Layout', g(t.layout, 'summary')],
+      ['Transitions', g(t.transitions, 'summary')], ['Color', g(t.color, 'summary')], ['Text anim', g(t.textanim, 'summary')],
+    ];
+  },
+  exportJSON(t) {
+    const b = new Blob([JSON.stringify(t, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = (t.source || 'reel').replace(/\.[^.]+$/, '') + '.recipe.json'; a.click();
+  },
+  autoload() { const p = new URLSearchParams(location.search); return p.get('name') ? {src: p.get('src') || 'test', name: p.get('name')} : null; },
+};
+</script>
+<script>
+let T,R;const $=id=>document.getElementById(id);
+$('pick').onclick=$('up').onclick=()=>$('f').click();
+$('f').onchange=async e=>{const fi=e.target.files[0];if(!fi)return;$('up').innerHTML='Copying the vibe… ✦';try{const u=await RC.upload(fi);show(await RC.template(u.src,u.name))}catch(er){$('up').textContent=er.message}};
+function show(t){T=t;R=RC.recipe(t);$('up').style.display='none';$('v').src=t.reference_url;
+ const tg=[R.length+' shots',t.beats&&t.beats.bpm?Math.round(t.beats.bpm)+' BPM':'',t.hook.primary,t.loop.verdict,(t.color.summary||'').split(';')[0].replace('look: ',''),(t.transitions.summary||'').split(':')[0],(t.onscreen_text.summary||'')].filter(Boolean);
+ $('tags').innerHTML=tg.map(x=>`<span class="tag">${RC.esc(x)}</span>`).join('');
+ $('bd').innerHTML=`<span class="b">⏱ ${t.timing.duration.toFixed(1)}s</span><span class="b">✂ ${t.timing.cuts.length} cuts</span>`;
+ $('strip').innerHTML=R.map(x=>`<div class="chip" data-i="${x.i}" style="width:${Math.max(34,x.len*22)}px;background:linear-gradient(180deg,${x.color},${x.swatch})">${x.len.toFixed(1)}s</div>`).join('');
+ document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>pick(+c.dataset.i));pick(1)}
+function pick(i){const x=R[i-1];$('v').currentTime=x.start;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.i===i));
+ $('shot').innerHTML=['#'+i+' · '+x.len.toFixed(2)+'s',x.type,x.role,x.transIn,x.layout,(x.zoom.split(';')[0]||'').replace('camera: ','')].filter(Boolean).map(s=>`<span class="tag">${RC.esc(s)}</span>`).join('')}
+$('ex').onclick=()=>T&&RC.exportJSON(T);
+const a=RC.autoload();if(a){$('up').innerHTML='Copying the vibe… ✦';RC.template(a.src,a.name).then(show)}
+</script></body></html>
