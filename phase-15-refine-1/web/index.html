@@ -1,0 +1,2619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Copier · Template</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e6e8ee; --dim:#8a92a6;
+          --accent:#3b82f6; --cut:#ef4444; --beat:#facc15; --song:#22c55e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:10px 16px;
+           border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  button, select, input[type=text], input[type=number] { background:#232733; color:var(--text);
+           border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .dim { color:var(--dim); } .warn { color:#fbbf24; } .err { color:#f87171; } .ok { color:#4ade80; }
+  #time { font-variant-numeric:tabular-nums; min-width:210px; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px; }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  .col h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  .stage { position:relative; height:min(58vh, 640px); aspect-ratio:9/16; margin:0 auto; background:#000;
+           border-radius:8px; overflow:hidden; }
+  .stage video, .stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .ph { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; text-align:center; font-weight:700; color:#fff; text-shadow:0 1px 3px #0008; }
+  .ph .big { font-size:28px; } .ph .small { font-size:13px; font-weight:500; opacity:.85; margin-top:4px; }
+  .endcard { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+             justify-content:center; gap:18px; padding:20px; text-align:center; }
+  .endcard img { position:static; width:60%; height:auto; max-height:45%; object-fit:contain; }
+  .endcard .txt { font-size:30px; font-weight:700; word-break:break-word; }
+  .endcard.anim { animation:fadein .4s ease-out; }
+  @keyframes fadein { from { opacity:0; transform:scale(1.04);} to { opacity:1; transform:scale(1);} }
+  .afterref { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+              color:var(--dim); background:#000c; font-size:13px; text-align:center; padding:12px; }
+  .timeline { position:relative; height:58px; margin-top:12px; background:#11141a; border:1px solid var(--line);
+              border-radius:6px; cursor:pointer; user-select:none; }
+  .blk { position:absolute; top:14px; bottom:4px; border-right:2px solid var(--cut); overflow:hidden;
+         font-size:11px; padding:2px 4px; color:#fff; white-space:nowrap; }
+  .blk.ref { background:#2b3242; } .blk.end { background:repeating-linear-gradient(45deg,#333 0 6px,#2a2a2a 6px 12px);
+         border-right:none; }
+  .blk.drop { outline:2px dashed #fff; outline-offset:-3px; }
+  .beat { position:absolute; top:0; height:12px; width:1px; background:var(--beat); opacity:.7; }
+  .songstart { position:absolute; top:0; bottom:0; width:2px; background:var(--song); }
+  .playhead { position:absolute; top:0; bottom:0; width:2px; background:#fff; pointer-events:none; }
+  .legend { font-size:11px; color:var(--dim); margin-top:4px; }
+  .legend i { display:inline-block; width:10px; height:3px; vertical-align:middle; margin:0 3px 0 10px; }
+  #slots { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; padding:0 16px 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .card.active { border-color:#fff; }
+  .card h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .dz { border:1.5px dashed #3a4150; border-radius:6px; padding:8px; margin:6px 0; min-height:54px;
+        font-size:12px; color:var(--dim); text-align:center; cursor:pointer; word-break:break-all; }
+  .dz.over { border-color:var(--accent); background:#1d2433; }
+  .dz.filled { border-style:solid; color:var(--text); }
+  .row { display:flex; gap:6px; align-items:center; font-size:12px; margin-top:4px; flex-wrap:wrap; }
+  .row input[type=number] { width:72px; padding:3px 6px; }
+  .row input[type=text] { flex:1; min-width:0; }
+  #actions { padding:0 16px 24px; display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #result video { height:320px; aspect-ratio:9/16; background:#000; border-radius:6px; display:block; margin-top:6px; }
+  .hidden { display:none !important; }
+  .off .blk:not(.end), .off .beat, .off .songstart { display:none; }
+  /* ---- Layer 2: hook pattern ---- */
+  :root { --hook:#f59e0b; }
+  .hookband { position:absolute; top:0; bottom:0; left:0; background:rgba(245,158,11,.16);
+              border-right:2px dashed var(--hook); pointer-events:none; }
+  .hookband span { position:absolute; left:4px; top:0; font-size:10px; font-weight:700; color:var(--hook);
+                   white-space:nowrap; text-shadow:0 1px 2px #000; }
+  .cutmark { position:absolute; bottom:0; height:12px; width:12px; margin-left:-6px; font-size:9px; text-align:center;
+             color:#fff; background:var(--cut); border-radius:2px; pointer-events:none; }
+  #hookPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--hook); border-radius:10px; padding:12px; }
+  #hookPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--hook); }
+  .hookgrid { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:16px; }
+  .primary { font-size:20px; font-weight:800; color:#fde68a; text-transform:uppercase; margin-bottom:6px; }
+  .chip { display:inline-block; font-size:11px; padding:2px 8px; margin:0 4px 4px 0; border-radius:999px;
+          background:#2a2f3a; border:1px solid #3a4150; }
+  .chip.on { background:#78350f; border-color:var(--hook); }
+  .hk { font-size:12px; margin:4px 0; } .hk b { color:var(--dim); font-weight:600; }
+  #hookTips li { margin:3px 0; font-size:13px; }
+  .hooktag { font-size:10px; font-weight:700; color:#111; background:var(--hook); border-radius:3px; padding:1px 5px; margin-left:6px; }
+  .slottips { font-size:11px; color:#fcd34d; margin-top:4px; }
+  .textbox { position:absolute; border:2px dashed #fde047; pointer-events:none; }
+  .hookoff .hookband, .hookoff .cutmark, .hookoff .textbox, .hookoff .hooktag, .hookoff .slottips { display:none !important; }
+  /* ---- Layer 3: loop point ---- */
+  :root { --loop:#22d3ee; }
+  .seammark { position:absolute; top:0; bottom:0; right:-1px; width:3px; background:var(--loop); pointer-events:none; }
+  .seammark span { position:absolute; right:4px; top:0; font-size:10px; font-weight:700; color:var(--loop); white-space:nowrap; }
+  .blendband { position:absolute; top:14px; bottom:4px; background:linear-gradient(90deg,transparent,rgba(34,211,238,.55));
+               pointer-events:none; border-right:2px solid var(--loop); }
+  .overlayband { position:absolute; top:46px; height:8px; background:repeating-linear-gradient(45deg,#ddd 0 4px,#888 4px 8px);
+                 border-radius:2px; pointer-events:none; opacity:.85; }
+  #loopPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--loop); border-radius:10px; padding:12px; }
+  #loopPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--loop); }
+  .loopgrid { display:grid; grid-template-columns:auto minmax(240px,1fr) 1.4fr; gap:16px; align-items:start; }
+  .seamthumbs { display:flex; gap:4px; align-items:center; }
+  .seamthumbs figure { margin:0; text-align:center; font-size:10px; color:var(--dim); }
+  .seamthumbs img { width:72px; height:128px; border-radius:4px; display:block; border:1px solid var(--line); }
+  .verdict { font-size:18px; font-weight:700; color:var(--loop); }
+  .verdict.no { color:var(--dim); }
+  #loopTips li { margin:3px 0; font-size:13px; }
+  .lead { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  .brandov { position:absolute; left:8%; width:84%; top:33%; height:34%; display:flex; flex-direction:column;
+             align-items:center; justify-content:center; gap:10px; border-radius:2px; pointer-events:none; text-align:center; }
+  .brandov img { position:static; max-width:50%; max-height:55%; object-fit:contain; }
+  .brandov .txt { font-size:22px; font-weight:700; }
+  .loopoff .seammark, .loopoff .blendband, .loopoff .overlayband { display:none !important; }
+  /* ---- Layer 4: photo or video ---- */
+  :root { --photo:#a855f7; --video:#14b8a6; }
+  .mtag { position:absolute; left:2px; top:-13px; font-size:9px; font-weight:800; letter-spacing:.04em; padding:0 4px;
+          border-radius:3px; color:#fff; pointer-events:none; }
+  .blk .mtag { top:auto; bottom:1px; left:auto; right:2px; }
+  .mtag.photo { background:var(--photo); } .mtag.video { background:var(--video); }
+  .mtag.black { background:#111; } .mtag.screen { background:#64748b; }  /* phase 15 */
+  .mtag.low { outline:1px dashed #fff; }
+  .mtag.bad { background:#dc2626; }
+  .mtype { display:flex; gap:6px; align-items:center; font-size:12px; margin-top:4px; flex-wrap:wrap; }
+  .mtype b { font-size:11px; padding:1px 6px; border-radius:3px; color:#fff; }
+  .mtype b.photo { background:var(--photo); } .mtype b.video { background:var(--video); }
+  .mtype select { padding:1px 4px; font-size:11px; }
+  .mwarn { font-size:11px; margin-top:3px; } .mwarn div { margin-top:2px; }
+  .mwarn .warn::before, .mwarn .err::before { content:"⚠ "; }
+  .mediaoff .mtag, .mediaoff .mtype, .mediaoff .mwarn { display:none !important; }
+  #carouselLink { color:#93c5fd; font-size:13px; text-decoration:none; }
+  /* ---- Layer 5: on-screen text ---- */
+  :root { --text5:#f472b6; }
+  .textlayer { position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden; }
+  .tline { position:absolute; white-space:pre; line-height:1; font-family:"DejaVu Sans", Arial, Helvetica, sans-serif; }
+  .tline.ph5 { opacity:.55; font-style:italic; }
+  .tref { position:absolute; border:2px solid var(--text5); border-radius:2px; }
+  .tref span { position:absolute; left:-2px; top:-15px; background:var(--text5); color:#000; font-size:10px;
+               font-weight:800; padding:0 3px; border-radius:2px; }
+  body:not(.textoff) .timeline { height:80px; } body:not(.textoff) .timeline .blk { bottom:24px; }
+  .tbar { position:absolute; height:9px; background:var(--text5); border-radius:2px; font-size:8px; line-height:9px;
+          color:#000; font-weight:800; padding-left:2px; overflow:hidden; cursor:pointer; z-index:2; opacity:.9; }
+  .tbar.sel { outline:2px solid #fff; }
+  #textPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #textPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #textItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .tcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .tcard.active { border-color:var(--text5); }
+  .tcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .tcard textarea { width:100%; min-height:44px; background:#232733; color:var(--text); border:1px solid var(--line);
+                    border-radius:6px; font:inherit; padding:4px 6px; }
+  .tcard .grid { display:grid; grid-template-columns:repeat(4, auto); gap:4px 6px; align-items:center; margin-top:4px; }
+  .tcard input[type=number] { width:64px; padding:2px 4px; } .tcard select { padding:1px 4px; }
+  .tcard .tw div { margin-top:2px; }
+  .textoff .textlayer, .textoff .tbar, .textoff #textPanel { display:none !important; }
+  /* ---- Layer 6: voiceover sections ---- */
+  :root { --vo6:#2dd4bf; }
+  .vbar { position:absolute; top:2px; height:9px; background:var(--vo6); border-radius:2px; font-size:8px; line-height:9px;
+          color:#000; font-weight:800; padding-left:2px; overflow:hidden; cursor:pointer; z-index:2; opacity:.9; }
+  .vbar.take { background:repeating-linear-gradient(45deg, var(--vo6) 0 6px, #99f6e4 6px 12px); }
+  .vtalk { position:absolute; left:6px; top:6px; z-index:4; background:var(--vo6); color:#000; font-size:11px;
+           font-weight:800; padding:2px 6px; border-radius:4px; pointer-events:none; }
+  .vslot { color:var(--vo6); font-size:12px; margin-top:4px; }
+  #voPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #voPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #voItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .vcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .vcard.active { border-color:var(--vo6); }
+  .vcard.rec { border-color:#ef4444; box-shadow:0 0 0 1px #ef4444; }
+  .vcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .vcard input[type=number] { width:64px; padding:2px 4px; }
+  .vooff .vbar, .vooff .vtalk, .vooff .vslot, .vooff #voPanel { display:none !important; }
+  /* ---- Layer 7: cover frame ---- */
+  :root { --cov7:#facc15; }
+  #coverPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #coverPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #coverPicks { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
+  .ccard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .ccard.chosen { border-color:var(--cov7); box-shadow:0 0 0 1px var(--cov7); }
+  .ccard h3 { margin:0 0 6px; font-size:13px; display:flex; justify-content:space-between; }
+  .cthumb { position:relative; width:100%; aspect-ratio:9/16; background:#000; border-radius:4px; overflow:hidden; cursor:pointer; }
+  .cthumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cthumb .grid34 { position:absolute; left:0; right:0; top:12.5%; bottom:12.5%; border-top:1px dashed #fff8; border-bottom:1px dashed #fff8;
+                    pointer-events:none; }
+  .cthumb .cbox { position:absolute; border:2px solid var(--cov7); pointer-events:none; }
+  .cbar { display:flex; align-items:center; gap:6px; margin:2px 0; }
+  .cbar span { width:52px; color:var(--dim); }
+  .cbar i { display:block; height:6px; background:var(--cov7); border-radius:3px; }
+  .cgood { color:#86efac; } .cbad { color:#fca5a5; }
+  .cstar { position:absolute; top:-3px; width:12px; margin-left:-6px; text-align:center; color:var(--cov7); font-size:12px;
+           cursor:pointer; z-index:3; text-shadow:0 0 2px #000; }
+  .coveroff .cstar, .coveroff #coverPanel { display:none !important; }
+  /* ---- Layer 8: sound effects ---- */
+  :root { --fx8:#fb7185; }
+  .fxmark { position:absolute; bottom:-2px; width:16px; margin-left:-8px; text-align:center; font-size:11px; line-height:14px;
+            color:#000; background:var(--fx8); border-radius:7px; cursor:pointer; z-index:3; font-weight:800; }
+  .fxmark.boom { background:#f97316; } .fxmark.click { background:#e879f9; } .fxmark.riser { background:#a3e635; }
+  #sfxPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #sfxPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #sfxItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .fxcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .fxcard.active { border-color:var(--fx8); box-shadow:0 0 0 1px var(--fx8); }
+  .fxcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .fxcard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .fxcard input[type=number] { width:64px; padding:2px 4px; }
+  .sfxoff .fxmark, .sfxoff #sfxPanel { display:none !important; }
+  /* ---- Layer 9: zoom and motion ---- */
+  :root { --zm9:#38bdf8; }
+  #stage { overflow:hidden; }
+  #stage video, #stage img { transform-origin:50% 50%; will-change:transform; }
+  .zband { position:absolute; top:-2px; height:6px; background:var(--zm9); border-radius:3px; z-index:2; cursor:pointer; min-width:4px; }
+  .zband.camera { background:repeating-linear-gradient(90deg, var(--zm9) 0 4px, transparent 4px 7px); opacity:.7; }
+  .zband.skip { opacity:.35; }
+  .zband b { position:absolute; top:-13px; left:0; font-size:10px; color:var(--zm9); font-weight:800; }
+  #zoomPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #zoomPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #zoomItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .zcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .zcard.active { border-color:var(--zm9); box-shadow:0 0 0 1px var(--zm9); }
+  .zcard.camera { border-style:dashed; }
+  .zcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .zcard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .zcard input[type=number] { width:64px; padding:2px 4px; }
+  .zmotion { font-size:12px; color:var(--zm9); margin-top:4px; }
+  .phzoom { position:absolute; inset:-30%; background-image:linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px); background-size:40px 40px; background-position:center; }
+  .zoomoff .zband, .zoomoff #zoomPanel, .zoomoff .zmotion { display:none !important; }
+  /* ---- Layer 10: layouts ---- */
+  :root { --ly10:#f472b6; }
+  .lyband { position:absolute; bottom:-2px; height:5px; background:var(--ly10); border-radius:3px; z-index:2; cursor:pointer; min-width:4px; }
+  .lyband.skip { opacity:.35; }
+  .lyband b { position:absolute; bottom:6px; left:0; font-size:10px; color:var(--ly10); font-weight:800; }
+  #layoutPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #layoutPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #layoutItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .lycard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; display:flex; gap:10px; }
+  .lycard.active { border-color:var(--ly10); box-shadow:0 0 0 1px var(--ly10); }
+  .lycard h3 { margin:0 0 4px; font-size:13px; }
+  .lycard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .lymini { position:relative; width:54px; height:96px; flex:none; background:#222; border:1px solid var(--line); }
+  .lymini i, .lybox { position:absolute; box-sizing:border-box; border:1px dashed var(--ly10); font-style:normal;
+    font-size:10px; color:var(--ly10); display:flex; align-items:center; justify-content:center; }
+  .lybox { border-width:2px; z-index:4; pointer-events:none; font-size:13px; font-weight:800; text-shadow:0 0 3px #000; }
+  .lyp { position:absolute; overflow:hidden; z-index:3; display:flex; align-items:center; justify-content:center;
+    color:#ddd; font:700 14px system-ui; }
+  .lyp > video, .lyp > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .lyline { font-size:12px; color:var(--ly10); margin-top:4px; }
+  .layoutoff .lyband, .layoutoff #layoutPanel, .layoutoff .lyline, .layoutoff .lybox { display:none !important; }
+  /* ---- Layer 11: transitions ---- */
+  :root { --tr11:#facc15; }
+  .trmark { position:absolute; top:-3px; bottom:-3px; background:color-mix(in srgb, var(--tr11) 35%, transparent);
+    border-left:2px solid var(--tr11); z-index:3; cursor:pointer; min-width:3px; }
+  .trmark.skip { opacity:.35; }
+  .trmark b { position:absolute; top:-15px; left:-4px; font-size:11px; color:var(--tr11); font-weight:800; }
+  #trPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #trPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #trItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; }
+  .trcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .trcard.active { border-color:var(--tr11); box-shadow:0 0 0 1px var(--tr11); }
+  .trcard h3 { margin:0 0 4px; font-size:13px; }
+  .trcard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .trcard input[type=number] { width:56px; }
+  .trline { font-size:12px; color:var(--tr11); margin-top:4px; }
+  #trFx { position:absolute; inset:0; pointer-events:none; z-index:20; opacity:0; }
+  .troff .trmark, .troff #trPanel, .troff .trline { display:none !important; }
+  /* ---- Layer 12: colour grade and overlays ---- */
+  :root { --col12:#fb923c; }
+  .colband { position:absolute; bottom:0; height:7px; z-index:2; border-right:1px solid #0006; }
+  .colleak { position:absolute; top:0; bottom:0; z-index:2; background:linear-gradient(90deg, transparent, #fb923c88, transparent);
+    border-top:2px solid var(--col12); cursor:pointer; }
+  #colPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #colPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #colPanel .row { display:flex; gap:10px; align-items:center; margin:4px 0; flex-wrap:wrap; font-size:12px; }
+  #colPanel input[type=number] { width:64px; }
+  #colSlots { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px; margin-top:8px; }
+  .colcard { border:1px solid var(--line); border-radius:8px; padding:7px; font-size:12px; }
+  .colcard.active { border-color:var(--col12); box-shadow:0 0 0 1px var(--col12); }
+  .colcard h3 { margin:0 0 3px; font-size:13px; display:flex; gap:6px; align-items:center; }
+  .colsw { display:inline-block; width:16px; height:16px; border-radius:4px; border:1px solid #fff4; vertical-align:middle; }
+  .colline { font-size:12px; color:var(--col12); margin-top:4px; }
+  .coltag { display:inline-block; padding:0 6px; margin:1px 2px 1px 0; border-radius:9px; background:#fb923c22; color:var(--col12); }
+  #colFx { position:absolute; inset:0; pointer-events:none; z-index:19; }
+  #colFx > div { position:absolute; inset:0; }
+  .coloff .colband, .coloff .colleak, .coloff #colPanel, .coloff .colline, .coloff #colFx { display:none !important; }
+  /* Layer 13: text animation */
+  #taPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #taPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #taItems { display:flex; gap:10px; flex-wrap:wrap; }
+  .tacard { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; min-width:260px; }
+  .tacard.active { border-color:#8ab4ff; }
+  .tacard h3 { font-size:12px; margin:0 0 4px; display:flex; gap:8px; align-items:center; }
+  .tacard .row { display:flex; gap:6px; align-items:center; margin:3px 0; flex-wrap:wrap; }
+  .tacard input[type=number] { width:56px; }
+  .tatag { display:inline-block; background:#2b3550; border-radius:4px; padding:1px 5px; margin:0 3px 3px 0; }
+  .tamark { position:absolute; top:0; height:6px; background:#c77dff; opacity:.85; pointer-events:none; }
+  .taoff .tamark, .taoff #taPanel { display:none !important; }
+</style>
+</head>
+<body>
+<!--SNAPSHOT-->
+<header>
+  <h1>Reel Copier · Layer 12 (color)</h1>
+  <span id="pickwrap"><select id="pick"></select>
+    <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
+  <button id="play" class="primary">▶ Play both</button>
+  <span id="time" class="dim">0.00 / 0.00</span>
+  <label><input type="checkbox" id="showBeats" checked> beat markers</label>
+  <label><input type="checkbox" id="layerOn" checked> Template layer</label>
+  <label><input type="checkbox" id="hookOn" checked> Hook layer</label>
+  <label><input type="checkbox" id="loopOn" checked> Loop layer</label>
+  <label><input type="checkbox" id="loopPlay"> loop playback</label>
+  <label><input type="checkbox" id="mediaOn" checked> Photo/video layer</label>
+  <label><input type="checkbox" id="textOn" checked> Text layer</label>
+  <label><input type="checkbox" id="voOn" checked> Voiceover layer</label>
+  <label title="pick the best cover frame from your render, and suggest the top 3"><input type="checkbox" id="coverOn" checked> Cover layer</label>
+  <label title="mark where sound effects hit, and fill each from the built-in CC0 library"><input type="checkbox" id="sfxOn" checked> SFX layer</label>
+  <label title="copy the original's punch-ins, slow zooms, pans and shake onto your clips"><input type="checkbox" id="zoomOn" checked> Zoom layer</label>
+  <label title="copy the original's split screens, picture-in-picture and clips over clips"><input type="checkbox" id="layoutOn" checked> Layout layer</label>
+  <label title="copy the original's transitions: crossfade, dip, flash, whip, zoom and glitch"><input type="checkbox" id="trOn" checked> Transitions layer</label>
+  <label title="copy the original's look: brightness, contrast, colour tone, grain, light leaks and vignette"><input type="checkbox" id="colOn" checked> Color layer</label>
+  <label title="copy how the original's text moves: pop, slide, fade, typewriter, word-by-word, highlights, outlines, shadows"><input type="checkbox" id="taOn" checked> Text animation layer</label>
+  <label title="hear the original reel (it plays muted otherwise)"><input type="checkbox" id="refSound"> original sound</label>
+  <a id="carouselLink" href="/carousel">Carousel copier →</a>
+  <span id="status" class="dim"></span>
+</header>
+
+<main>
+  <section class="col">
+    <h2>Original</h2>
+    <div class="stage"><video id="ref" playsinline muted preload="auto"></video><div id="refBoxes"></div><div id="refText" class="textlayer"></div><div id="refTalk" class="vtalk hidden">🎙 talking</div>
+      <div id="afterref" class="afterref">original has ended<br>(your end card plays on the right)</div></div>
+    <div id="refTl" class="timeline"></div>
+    <div class="legend"><i style="background:var(--cut)"></i>cut <i style="background:var(--beat)"></i>beat
+      <i style="background:var(--song)"></i>song start <span id="bpm"></span></div>
+  </section>
+  <section class="col">
+    <h2>Your Reel (live preview)</h2>
+    <div class="stage" id="stage"></div>
+    <div id="tplTl" class="timeline"></div>
+    <div class="legend">Drop clips on a slot (below or on this timeline). Empty slots render as the colour shown.</div>
+  </section>
+</main>
+
+<section id="hookPanel" class="hidden">
+  <h2>Hook pattern · first <span id="hookWin"></span> s</h2>
+  <div class="hookgrid">
+    <div>
+      <div class="primary" id="hookPrimary"></div>
+      <div id="hookLabels"></div>
+      <div class="hk" id="hookSummary"></div>
+      <div class="hk"><b>Cuts:</b> <span id="hookCuts"></span></div>
+      <div class="hk"><b>Zoom / camera:</b> <span id="hookZoom"></span></div>
+      <div class="hk"><b>On-screen text:</b> <span id="hookText"></span></div>
+      <div class="row"><input type="text" id="hookWording" placeholder="type the original's hook text, if any">
+      </div>
+      <div class="hk" id="hookWordingType"></div>
+    </div>
+    <div><b class="dim" style="font-size:12px">TIPS FOR FILLING THE HOOK</b><ul id="hookTips"></ul></div>
+  </div>
+</section>
+
+<section id="loopPanel" class="hidden">
+  <h2>Loop point · does the end flow back into the start?</h2>
+  <div class="loopgrid">
+    <div class="seamthumbs">
+      <figure><img id="seamLast" alt="last frame"><figcaption>last frame</figcaption></figure>
+      <span class="dim">↺</span>
+      <figure><img id="seamFirst" alt="first frame"><figcaption>first frame</figcaption></figure>
+    </div>
+    <div>
+      <div class="verdict" id="loopVerdict"></div>
+      <div id="loopTypes"></div>
+      <div class="hk dim" id="loopSummary" style="font-size:12px;margin-top:6px"></div>
+      <div class="row">verdict <select id="loopAssume"><option value="auto">as detected</option>
+        <option value="loop">it loops</option><option value="no-loop">it doesn't loop</option></select></div>
+      <div class="row">end card <select id="loopMode"><option value="auto">auto</option>
+        <option value="overlay">overlay (no extra slot)</option><option value="bridge">bridge (2 s slot dissolves into slot 1)</option>
+        <option value="end">end (plain, breaks the loop)</option><option value="off">off (no end card)</option></select>
+        dissolve <input type="number" id="loopBlend" min="0" max="2" step="0.1" value="0.5"> s</div>
+      <div class="row dim" id="loopPlan"></div>
+    </div>
+    <div><b class="dim" style="font-size:12px">TIPS FOR MAKING YOURS LOOP</b><ul id="loopTips"></ul></div>
+  </div>
+</section>
+
+<section id="textPanel" class="hidden">
+  <h2>On-screen text · <span id="textSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Each box is the original's text as a placeholder: same place, size,
+    colour, style and timing. Type your wording; change anything else if you like. Text without wording is left out of the render.
+    <button id="textAdd" style="margin-left:8px">+ Add text</button></div>
+  <div id="textItems"></div>
+</section>
+
+<section id="voPanel" class="hidden">
+  <h2>Voiceover · <span id="voSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Each section is where someone talks in the original. Record or upload
+    your own voiceover for it: it starts at the section start (silence before you speak is skipped) and is cut, with a fade, just
+    after the section ends. <b>Record</b> plays your Reel from 1 s before the section so you can talk to the picture, and stops at its end.
+    <button id="voAdd" style="margin-left:8px">+ Add section</button></div>
+  <div id="voItems"></div>
+</section>
+
+<section id="sfxPanel" class="hidden">
+  <h2>Sound effects · <span id="sfxSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Where the original's sound effects hit (〰 whoosh, 💥 boom, • click,
+    ↗ riser) on both timelines. Each one is filled from the built-in CC0 library and mixed into your render at the same moment;
+    pick another sound, change the type or time, or remove one that is really music.
+    Add one at the playhead: <select id="sfxAddType"><option value="whoosh">〰 whoosh</option><option value="boom">💥 boom</option>
+    <option value="click">• click</option><option value="riser">↗ riser</option></select> <button id="sfxAddBtn">+ add</button></div>
+  <div id="sfxItems"></div>
+</section>
+<section id="zoomPanel" class="hidden">
+  <h2>Zoom &amp; motion · <span id="zoomSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">The original's punch-ins (⊕/⊖), slow zooms (↗/↙), pans (⇄) and
+    shake (≈), measured in every slot and marked on both timelines. <b>Editing moves</b> (the whole frame moves rigidly, as
+    an editing app does it) are copied onto your clips in the preview and the render. <b>Camera moves</b> (dashed: the
+    original's own handheld or moving camera) are shown but left out; tick <i>copy</i> to copy one anyway, or film that move.
+    Change any amount, timing or easing.
+    Add one to the slot at the playhead: <select id="zoomAddType"><option value="punch_in">⊕ punch-in</option>
+    <option value="punch_out">⊖ punch-out</option><option value="zoom_in">↗ slow zoom in</option>
+    <option value="zoom_out">↙ slow zoom out</option><option value="pan">⇄ pan</option><option value="shake">≈ shake</option></select>
+    <button id="zoomAddBtn">+ add</button></div>
+  <div id="zoomItems"></div>
+</section>
+
+
+<section id="layoutPanel" class="hidden">
+  <h2>Layouts · <span id="layoutSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Split screens (▤), picture-in-picture (◳) and a clip over a clip (⧉),
+    found in every slot and marked on both timelines and as pink boxes on the original. <b>P1</b> is the slot's own clip (drop it on
+    the slot card); drop a clip or photo on <b>P2</b>, <b>P3</b>… below. Change the type, or untick <i>copy</i> to render the slot full screen.</div>
+  <div id="layoutItems"></div>
+</section>
+
+<section id="trPanel" class="hidden">
+  <h2>Transitions · <span id="trSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">The transition at every boundary between two slots, marked in yellow
+    on both timelines. Each one is centred on its boundary, so no slot moves and the song still lines up. Change the type,
+    length, direction or colour, or untick <i>copy</i> for a hard cut. A crossfade borrows frames from before your next clip's
+    in-point (set an in-point to give it some).</div>
+  <div id="trItems"></div>
+</section>
+
+<section id="taPanel" class="hidden">
+  <h2>Text animation · <span id="taSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">How each of the original's text items (Layer 5) comes in and goes out
+    (cut, pop, slide, fade, typewriter, word-by-word), its word-by-word highlight, outline, shadow and label box. The render animates
+    your wording the same way; purple marks on the timelines are the entrances and exits. The preview here is a CSS approximation.</div>
+  <div id="taItems"></div>
+</section>
+
+<section id="colPanel" class="hidden">
+  <h2>Color grade and overlays · <span id="colSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">The original's look, measured slot by slot: brightness, contrast,
+    colour tone (warm/cool, tint) and saturation, plus its grain, light leaks and vignette. The render grades each of your
+    clips to the look of its slot (or of the whole reel), then adds the overlays. The strip under each timeline is each
+    slot's average colour; orange marks are light leaks. The preview here is a CSS approximation.</div>
+  <div class="row">
+    <label><input type="checkbox" id="colGrade" checked> match the colour of</label>
+    <select id="colMode"><option value="slot">each slot</option><option value="reel">the whole reel</option></select>
+    <label>strength <input type="range" id="colStrength" min="0" max="1" step="0.05" value="0.8"> <span id="colStrengthV"></span></label>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="colVig"> vignette</label> <input type="number" id="colVigAmt" min="0" max="0.8" step="0.02"> <span class="dim">corner darkening (0–0.8)</span>
+    <label><input type="checkbox" id="colGrain"> grain</label> <input type="number" id="colGrainAmt" min="0" max="20" step="0.5"> <span class="dim">levels</span>
+    <label><input type="checkbox" id="colLeaks"> light leaks</label> <span id="colLeakList" class="dim"></span>
+  </div>
+  <div id="colSlots"></div>
+</section>
+
+<section id="coverPanel" class="hidden">
+  <h2>Cover frame · <span id="coverSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">The best frames of your render: sharp, well lit, a face or clear
+    subject, readable text, nothing cut off. They come from different slots. The dashed lines show the 3:4 crop of your profile
+    grid. Click a picture to see it in your render, and <b>Use as cover</b> to make it the cover JPG.
+    <span id="coverOwn">Or use the frame at <input type="number" id="coverAt" min="0" step="0.05" style="width:70px"> s
+    <button id="coverAtBtn">use</button></span></div>
+  <div id="coverPicks"></div>
+  <div id="coverMsg" class="dim" style="font-size:12px;margin-top:6px"></div>
+</section>
+
+<div id="slots"></div>
+
+<div id="actions">
+  <div class="card" style="min-width:300px">
+    <h3>Render</h3>
+    <div class="row"><label><input type="checkbox" id="beatGuide"> beat-guide click track (preview only)</label></div>
+    <div class="row"><button id="renderBtn" class="primary">Render MP4</button><span id="renderMsg" class="dim"></span></div>
+    <div class="row"><input type="text" id="tplName" placeholder="template name, e.g. sunset reveal">
+      <button id="saveTpl">Save template</button></div>
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SNAP = window.REEL_SNAPSHOT || null;
+const $ = id => document.getElementById(id);
+let T = null;            // template JSON from the server / snapshot
+let fills = {};          // slot index -> {url, kind, name, server, in, duration, el}
+let card = {};           // end card settings (editable)
+let clock = { t: 0, playing: false, last: 0 };
+let refRef = null;       // {src, name} of the reference on the server
+let lastSlotKey = null;
+
+const fmt = s => (Math.round(s * 100) / 100).toFixed(2);
+const fpsNum = () => { const [n, d] = T.template.fps.split("/").map(Number); return n / d; };
+const cardLen = () => (card.enabled && !["overlay", "off"].includes(loopMode()) ? T.template.end_card.duration : 0);
+const total = () => T.template.duration + cardLen();
+function status(msg, cls = "dim") { const s = $("status"); s.textContent = msg; s.className = cls; }
+function el(tag, attrs = {}, kids = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") e.style.cssText = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const c of kids) e.append(c);
+  return e;
+}
+
+// ------------------------------------------------------------ loading
+async function init() {
+  if (SNAP) {
+    $("pickwrap").classList.add("hidden"); $("carouselLink").classList.add("hidden");
+    $("renderBtn").disabled = true; $("saveTpl").disabled = true;
+    $("renderMsg").textContent = "static snapshot: run `reelcopier8.py serve` to render";
+    return load(SNAP);
+  }
+  const reels = await (await fetch("/api/reels")).json();
+  const pick = $("pick");
+  pick.innerHTML = "";
+  for (const r of reels) pick.append(el("option", { value: JSON.stringify(r), text: `${r.name} (${r.src})` }));
+  pick.onchange = () => loadServer(JSON.parse(pick.value));
+  if (reels.length) loadServer(reels[0]); else status("no reels yet: upload one");
+}
+
+async function loadServer(r) {
+  status("analysing " + r.name + "… (cuts + beats)");
+  const res = await fetch(`/api/template?src=${encodeURIComponent(r.src)}&name=${encodeURIComponent(r.name)}`);
+  const data = await res.json();
+  if (!res.ok) return status(data.error || "failed", "err");
+  refRef = r;
+  load(data);
+  status("");
+}
+
+function load(data) {
+  T = data;
+  Object.values(fills).forEach(f => f.el && f.el.remove());
+  fills = {};
+  card = Object.assign({}, T.template.end_card);
+  card.logoUrl = null; card.logoServer = null; card.audioServer = null;
+  for (const s of T.template.slots) {
+    if (s.fill && s.fill.url) setFill(s.index, { url: s.fill.url, kind: s.fill.kind,
+      name: s.fill.path.split("/").pop(), in: s.fill.in || 0 });
+  }
+  const ref = $("ref");
+  ref.src = T.reference_url || "";
+  const b = T.beats;
+  $("bpm").textContent = b ? ` · ~${b.bpm} bpm, song starts ${fmt(b.song_start)} s` : " · no audio";
+  clock.t = 0; clock.playing = false;
+  buildMedia(); buildText(); buildVoice(); buildTimelines(); buildSlots(); buildHook(); buildLoop(); update(true);
+  showCover(T.cover_render || null, null, T.cover_render ? T.cover_render.video : null);
+}
+
+// ------------------------------------------------------------ timelines
+function buildTimelines() {
+  const tot = total();
+  for (const which of ["refTl", "tplTl"]) {
+    const tl = $(which); tl.innerHTML = "";
+    for (const s of T.template.slots) {
+      const blk = el("div", { class: "blk" + (which === "refTl" ? " ref" : ""),
+        style: `left:${s.start / tot * 100}%;width:${s.length / tot * 100}%;` +
+               (which === "tplTl" ? `background:${s.placeholder}` : ""),
+        title: `slot ${s.index}: ${fmt(s.start)}–${fmt(s.end)} s (${fmt(s.length)} s)`,
+        text: `${s.index} · ${fmt(s.length)}s` });
+      blk.dataset.slot = s.index;
+      mediaTimeline(blk, s.index);
+      if (which === "tplTl") dropTarget(blk, s.index);
+      tl.append(blk);
+    }
+    if (cardLen()) tl.append(el("div", { class: "blk end",
+      style: `left:${T.template.duration / tot * 100}%;width:${cardLen() / tot * 100}%`,
+      text: which === "tplTl" ? "end card" : "(end card)" }));
+    if (T.beats) {
+      for (const bt of T.beats.beats) tl.append(el("div", { class: "beat", style: `left:${bt / tot * 100}%` }));
+      tl.append(el("div", { class: "songstart", style: `left:${T.beats.song_start / tot * 100}%`,
+                             title: `song start ${fmt(T.beats.song_start)} s` }));
+    }
+    const H = T.hook;
+    if (H) {
+      tl.append(el("div", { class: "hookband", style: `width:${H.window.end / tot * 100}%`,
+                            title: `hook window 0–${fmt(H.window.end)} s: ${H.primary}` },
+                   [el("span", { text: "HOOK · " + H.primary })]));
+      for (const c of H.cuts.list.filter(c => c.type !== "cut")) tl.append(el("div", { class: "cutmark", text: c.type[0].toUpperCase(),
+        style: `left:${c.time / tot * 100}%`, title: `${fmt(c.time)} s: ${c.type}` }));
+    }
+    loopTimeline(tl, which, tot);
+    tl.append(el("div", { class: "playhead" }));
+    tl.onclick = e => { const r = tl.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * tot); };
+  }
+  paintSlotColours();
+  textTimelines(); voTimelines();
+}
+
+function paintSlotColours() {
+  document.querySelectorAll("#tplTl .blk[data-slot]").forEach(b => {
+    const f = fills[b.dataset.slot];
+    b.style.background = f ? "#475569" : T.template.slots[b.dataset.slot - 1].placeholder;
+    b.textContent = `${b.dataset.slot} · ${f ? f.name : fmt(T.template.slots[b.dataset.slot - 1].length) + "s"}`;
+    mediaTimeline(b, +b.dataset.slot);
+  });
+}
+
+// ------------------------------------------------------------ slot cards
+function buildSlots() {
+  const box = $("slots"); box.innerHTML = "";
+  for (const s of T.template.slots) {
+    const dz = el("div", { class: "dz", id: `dz${s.index}`, text: "drop a clip or photo, or click" });
+    const input = el("input", { type: "file", accept: "video/*,image/*", hidden: "" });
+    input.onchange = () => input.files[0] && takeFile(s.index, input.files[0]);
+    dz.onclick = () => input.click();
+    dropTarget(dz, s.index);
+    const inPt = el("input", { type: "number", min: "0", step: String(1 / fpsNum()), value: "0", id: `in${s.index}` });
+    inPt.oninput = () => { if (fills[s.index]) { fills[s.index].in = Math.max(0, +inPt.value || 0); checkLen(s.index); update(true); } };
+    box.append(el("div", { class: "card", id: `card${s.index}` }, [
+      el("h3", {}, [el("span", {}, [el("span", { class: "swatch", style: `background:${s.placeholder}` }),
+                                    document.createTextNode(`Slot ${s.index}`)]),
+                    el("span", { class: "dim", text: `${fmt(s.length)} s · ${s.frames} fr` })]),
+      el("div", { class: "dim", style: "font-size:12px", text: `${fmt(s.start)} → ${fmt(s.end)} s` }),
+      dz, input,
+      el("div", { class: "row" }, [document.createTextNode("in-point"), inPt, document.createTextNode("s"),
+        el("button", { text: "clear", onclick: () => clearFill(s.index) })]),
+      el("div", { class: "row dim", id: `need${s.index}`, text: `video needs ≥ ${fmt(s.length)} s` }),
+      ...hookSlotInfo(s.index),
+      ...mediaSlotInfo(s.index),
+      el("div", { class: "vslot", id: `vslot${s.index}` }),
+    ]));
+    if (fills[s.index]) showFill(s.index);
+  }
+  voSlotMarks();
+  // end card
+  const logoIn = el("input", { type: "file", accept: "image/png,image/jpeg", hidden: "" });
+  const audioIn = el("input", { type: "file", accept: "audio/*,.mp3,.wav,.m4a", hidden: "" });
+  logoIn.onchange = async () => {
+    const f = logoIn.files[0]; if (!f) return;
+    card.logoUrl = URL.createObjectURL(f); update(true);
+    if (!SNAP) card.logoServer = (await upload(f, "brand")).name;
+  };
+  audioIn.onchange = async () => {
+    const f = audioIn.files[0]; if (!f) return;
+    $("audioName").textContent = f.name;
+    if (!SNAP) card.audioServer = (await upload(f, "brand")).name;
+  };
+  const txt = el("input", { type: "text", value: card.text });
+  txt.oninput = () => { card.text = txt.value; update(true); };
+  const bg = el("input", { type: "color", value: card.background });
+  bg.oninput = () => { card.background = bg.value; update(true); };
+  const fg = el("input", { type: "color", value: card.text_color });
+  fg.oninput = () => { card.text_color = fg.value; update(true); };
+  const on = el("input", { type: "checkbox" }); on.checked = card.enabled;
+  on.onchange = () => { card.enabled = on.checked; buildTimelines(); showLoopPlan(); update(true); };
+  box.append(el("div", { class: "card", id: "cardEnd" }, [
+    el("h3", {}, [el("span", { text: "Brand end card" }), el("span", { class: "dim", text: `${fmt(T.template.end_card.duration)} s` })]),
+    el("div", { class: "row" }, [el("label", {}, [on, document.createTextNode(" on")])]),
+    el("div", { class: "row" }, [document.createTextNode("text"), txt]),
+    el("div", { class: "row" }, [document.createTextNode("bg"), bg, document.createTextNode("text"), fg]),
+    el("div", { class: "row" }, [el("button", { text: "logo…", onclick: () => logoIn.click() }), logoIn,
+      el("button", { text: "sound…", onclick: () => audioIn.click(), ...(SNAP ? { disabled: "" } : {}) }), audioIn,
+      el("span", { id: "audioName", class: "dim" })]),
+  ]));
+}
+
+function dropTarget(node, idx) {
+  node.addEventListener("dragover", e => { e.preventDefault(); node.classList.add(node.classList.contains("dz") ? "over" : "drop"); });
+  node.addEventListener("dragleave", () => node.classList.remove("over", "drop"));
+  node.addEventListener("drop", e => {
+    e.preventDefault(); e.stopPropagation(); node.classList.remove("over", "drop");
+    const f = e.dataTransfer.files[0]; if (f) takeFile(idx, f);
+  });
+}
+
+async function takeFile(idx, file) {
+  const kind = file.type.startsWith("image/") ? "photo" : "video";
+  setFill(idx, { url: URL.createObjectURL(file), kind, name: file.name, in: 0 });
+  showFill(idx); paintSlotColours(); update(true);
+  if (!SNAP) {
+    $(`dz${idx}`).textContent = file.name + " (uploading…)";
+    try {
+      const info = await upload(file, "clip");
+      if (fills[idx] && fills[idx].name === file.name) { fills[idx].server = info.name; showFill(idx); }
+    } catch (e) { $(`dz${idx}`).textContent = file.name + " (upload failed: " + e.message + ")"; }
+  }
+}
+
+async function upload(file, kind) {
+  const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body: file,
+    headers: { "X-Filename": encodeURIComponent(file.name) } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "upload failed");
+  return data;
+}
+
+function setFill(idx, f) {
+  if (fills[idx] && fills[idx].el) fills[idx].el.remove();
+  if (f.kind === "photo") f.el = el("img", { src: f.url, alt: "" });
+  else {
+    f.el = el("video", { src: f.url, muted: "", playsinline: "", preload: "auto" });
+    f.el.muted = true;
+    f.el.addEventListener("loadedmetadata", () => { f.duration = f.el.duration; checkLen(idx); });
+  }
+  f.el.classList.add("hidden");
+  $("stage").append(f.el);
+  fills[idx] = f;
+}
+
+function showFill(idx) {
+  const f = fills[idx], dz = $(`dz${idx}`); if (!dz) return;
+  dz.className = "dz filled";
+  dz.textContent = `${f.kind === "photo" ? "PHOTO" : "VIDEO"}: ${f.name}` + (SNAP ? "" : (f.server ? " ✓" : ""));
+  $(`in${idx}`).value = f.in || 0;
+  checkLen(idx);
+}
+
+function checkLen(idx) {
+  mediaCheck(idx);
+  const s = T.template.slots[idx - 1], f = fills[idx], need = $(`need${idx}`);
+  if (!need) return;
+  if (!f || f.kind === "photo" || !f.duration) {
+    need.className = "row dim"; need.textContent = `video needs ≥ ${fmt(s.length + (f ? f.in : 0))} s`; return;
+  }
+  const have = f.duration - f.in;
+  need.className = "row " + (have + 1e-3 >= s.length ? "ok" : "warn");
+  need.textContent = have + 1e-3 >= s.length ? `clip ${fmt(f.duration)} s, ok`
+    : `clip too short by ${fmt(s.length - have)} s (last frame is held)`;
+}
+
+function clearFill(idx) {
+  if (fills[idx]) { fills[idx].el.remove(); delete fills[idx]; }
+  const dz = $(`dz${idx}`); dz.className = "dz"; dz.textContent = "drop a clip or photo, or click";
+  checkLen(idx); paintSlotColours(); update(true);
+}
+
+// ------------------------------------------------------------ playback (synced)
+function slotAt(t) {
+  const fr = Math.floor(t * fpsNum() + 1e-6);
+  if (fr >= T.template.frames) return null;
+  return T.template.slots.find(s => fr >= s.start_frame && fr < s.start_frame + s.frames) || T.template.slots.at(-1);
+}
+
+function seek(t) { clock.t = Math.max(0, Math.min(total(), t)); syncRef(true); update(true); }
+
+function syncRef(force) {
+  const ref = $("ref"), dur = T.template.duration;
+  if (!ref.src) return;
+  if (clock.t < dur - 0.02) {
+    $("afterref").style.display = "none";
+    if (force || Math.abs(ref.currentTime - clock.t) > 0.2) ref.currentTime = clock.t;
+    if (clock.playing && ref.paused) ref.play().catch(() => {});
+    if (!clock.playing && !ref.paused) ref.pause();
+  } else {
+    if (!ref.paused) ref.pause();
+    $("afterref").style.display = cardLen() && clock.t >= dur ? "flex" : "none";
+  }
+}
+
+function update(force) {
+  if (!T) return;
+  const t = clock.t, s = slotAt(t), stage = $("stage");
+  const key = s ? `s${s.index}` : "end";
+  const on = $("layerOn").checked;
+  document.querySelectorAll(".timeline").forEach(tl => tl.classList.toggle("off", !on));
+  const beatsShown = $("showBeats").checked;
+  document.querySelectorAll(".beat,.songstart").forEach(b => b.style.display = beatsShown ? "" : "none");
+  // stage content
+  stage.querySelectorAll(".ph,.endcard").forEach(n => n.remove());
+  for (const [i, f] of Object.entries(fills)) {
+    const active = s && +i === s.index;
+    f.el.classList.toggle("hidden", !active);
+    if (!active && f.kind === "video" && !f.el.paused) f.el.pause();
+  }
+  if (s) {
+    const f = fills[s.index];
+    if (f && f.kind === "video") {
+      const want = (f.in || 0) + (t - s.start);
+      if (force || key !== lastSlotKey || Math.abs(f.el.currentTime - want) > 0.25)
+        try { f.el.currentTime = Math.min(want, (f.duration || want + 1) - 0.01); } catch (e) {}
+      if (clock.playing && f.el.paused) f.el.play().catch(() => {});
+      if (!clock.playing && !f.el.paused) f.el.pause();
+    } else if (!f) {
+      stage.append(el("div", { class: "ph", style: `background:${s.placeholder}` }, [
+        el("div", { class: "big", text: `SLOT ${s.index}` }),
+        el("div", { class: "small", text: mediaHint(s) })]));
+    }
+  } else if (cardLen()) {
+    const ec = el("div", { class: "endcard" + (key !== lastSlotKey ? " anim" : ""),
+                           style: `background:${card.background};color:${card.text_color}` });
+    if (card.logoUrl) ec.append(el("img", { src: card.logoUrl, alt: "" }));
+    ec.append(el("div", { class: "txt", text: card.text }));
+    stage.append(ec);
+  }
+  document.querySelectorAll(".card.active").forEach(c => c.classList.remove("active"));
+  const c = $(s ? `card${s.index}` : "cardEnd"); if (c) c.classList.add("active");
+  lastSlotKey = key;
+  updateHookOverlay(t);
+  updateLoopPreview(t, s);
+  updateText(t); updateVoice(t);
+  const tot = total();
+  document.querySelectorAll(".playhead").forEach(p => p.style.left = `${Math.min(t, tot) / tot * 100}%`);
+  $("time").textContent = `${fmt(t)} / ${fmt(tot)} s · ${s ? "slot " + s.index : "end card"}`;
+}
+
+function frameLoop(now) {
+  if (clock.playing) {
+    const ref = $("ref");
+    const dt = (now - clock.last) / 1000;
+    // while the original plays, it is the master clock; afterwards (end card) we keep time ourselves
+    if (ref.src && !ref.paused && ref.readyState >= 2 && clock.t < T.template.duration - 0.05) clock.t = ref.currentTime;
+    else clock.t += dt;
+    if (clock.t >= total()) {
+      if ($("loopPlay").checked) { clock.t = 0; syncRef(true); update(true); }   // wrap like Instagram does
+      else { clock.t = total(); setPlaying(false); }
+    }
+    syncRef(false); update(false);
+  }
+  clock.last = now;
+  requestAnimationFrame(frameLoop);
+}
+
+function setPlaying(p) {
+  if (p && clock.t >= total() - 0.01) clock.t = 0;
+  clock.playing = p;
+  $("play").textContent = p ? "❚❚ Pause" : "▶ Play both";
+  syncRef(true); update(true);
+}
+
+$("play").onclick = () => T && setPlaying(!clock.playing);
+$("showBeats").onchange = () => update(true);
+$("layerOn").onchange = () => update(true);
+$("hookOn").onchange = () => { document.body.classList.toggle("hookoff", !$("hookOn").checked);
+                               $("hookPanel").classList.toggle("hidden", !$("hookOn").checked || !T || !T.hook); };
+document.addEventListener("keydown", e => {
+  if (!T || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!clock.playing); }
+  if (e.code === "ArrowRight") seek(clock.t + 1 / fpsNum());
+  if (e.code === "ArrowLeft") seek(clock.t - 1 / fpsNum());
+});
+
+// ------------------------------------------------------------ server actions
+$("uploadReelBtn").onclick = () => $("uploadReel").click();
+$("uploadReel").onchange = async () => {
+  const f = $("uploadReel").files[0]; if (!f) return;
+  status("uploading " + f.name + "…");
+  try { const info = await upload(f, "reel"); await init(); $("pick").value = JSON.stringify({ src: info.src, name: info.name }); loadServer(info); }
+  catch (e) { status(e.message, "err"); }
+};
+
+$("renderBtn").onclick = async () => {
+  const pending = Object.entries(fills).filter(([, f]) => !f.server).concat(lyPending());
+  if (pending.length) { $("renderMsg").textContent = "wait for uploads to finish"; return; }
+  const body = { reference: refRef, beat_guide: $("beatGuide").checked, fills: {},
+    end_card: { enabled: card.enabled, text: card.text, background: card.background,
+                text_color: card.text_color, logo: card.logoServer, audio: card.audioServer },
+    loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
+    media: { enabled: mediaOn() }, media_assume: mediaAssumes(),
+    onscreen_text: { enabled: textOn(), items: textEdits() }, voiceover: { enabled: voOn(), sections: voEdits() },
+    cover: { enabled: coverOn() }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody(), color: colBody(), textanim: taBody() };
+  for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
+  $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
+  try {
+    const res = await fetch("/api/render", { method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "render failed");
+    $("renderMsg").className = "ok";
+    $("renderMsg").textContent = `done: ${data.frames} frames, ${fmt(data.duration)} s`;
+    const r = $("result"); r.innerHTML = "";
+    r.append(el("div", { class: "dim", style: "font-size:12px;word-break:break-all", text: data.path }));
+    for (const w of data.warnings) r.append(el("div", { class: "warn", style: "font-size:12px", text: w }));
+    for (const w of data.media_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "photo/video: " + w.message }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `on-screen text: ${data.text_items || 0} item(s) drawn` }));
+    for (const w of data.text_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "text: " + w.message }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `voiceover: ${data.voiceover_takes || 0} take(s) mixed in` }));
+    for (const w of data.voiceover_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "voiceover: " + w.message }));
+    if (data.seam) r.append(el("div", { class: data.seam.smooth ? "ok" : "warn", style: "font-size:12px",
+      text: `mode ${data.mode}: loop seam ${data.seam.ratio.toFixed(2)}× an ordinary frame step → ` +
+            (data.seam.smooth ? "loops smoothly" : "visible jump at the wrap") +
+            (data.seam_without_loop_pass ? ` (without the loop pass: ${data.seam_without_loop_pass.ratio.toFixed(2)}×)` : "") }));
+    r.append(el("video", { src: data.url, controls: "", playsinline: "" }));
+    r.append(el("a", { href: data.url, download: "", text: "download MP4", style: "color:#93c5fd;margin-right:10px" }));
+    r.append(el("a", { id: "coverLink", href: data.cover, download: "", text: "cover JPG", style: "color:#93c5fd" }));
+    showCover(data.cover_layer || null, data.render_name || null, data.url);
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `sound effects: ${(data.sfx_placed || []).length} mixed in` }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `zoom / motion: applied to ${(data.zoom_placed || []).length} slot(s)` }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `layouts: composited ${(data.layout_placed || []).length} slot(s)` }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `transitions: ${(data.transitions_placed || []).length} rendered` }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `colour: ${(data.color_placed || []).length} slot(s) graded / overlaid` }));
+    for (const w of data.color_warnings || []) r.append(el("div", { class: "warn", style: "font-size:12px", text: "colour: " + w.message }));
+    for (const w of data.transitions_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "transition: " + w.message }));
+    for (const w of data.layout_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "layout: " + w.message }));
+    for (const w of data.zoom_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn", style: "font-size:12px", text: "zoom: " + w.message }));
+    for (const w of data.sfx_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "sfx: " + w.message }));
+    if (data.cover_error) r.append(el("div", { class: "warn", style: "font-size:12px", text: "cover: " + data.cover_error }));
+  } catch (e) { $("renderMsg").className = "err"; $("renderMsg").textContent = e.message; }
+  $("renderBtn").disabled = false;
+};
+
+$("saveTpl").onclick = async () => {
+  const res = await fetch("/api/save-template", { method: "POST",
+    body: JSON.stringify({ name: $("tplName").value, reference: refRef,
+                           hook_wording: T && T.hook ? $("hookWording").value : null,
+                           loop: { mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
+                           media_assume: mediaAssumes(),
+                           onscreen_text: { enabled: textOn(), items: textEdits() },
+                           voiceover: { enabled: voOn(), sections: voEdits() },
+                           sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody(), color: colBody(), textanim: taBody() }),
+    headers: { "Content-Type": "application/json" } });
+  const data = await res.json();
+  $("renderMsg").className = res.ok ? "ok" : "err";
+  $("renderMsg").textContent = res.ok ? "saved " + data.path : data.error;
+};
+
+// ------------------------------------------------------------ Layer 2: hook pattern
+function hookSlotInfo(idx) {
+  const H = T.hook; if (!H) return [];
+  const hs = H.slots.find(x => x.index === idx); if (!hs) return [];
+  return [el("div", { class: "slottips" }, [el("span", { class: "hooktag", text: "HOOK" }),
+          document.createTextNode(" " + hs.role)]),
+          el("div", { class: "slottips", id: `hooktips${idx}`, text: hs.tips.join(" ") })];
+}
+
+// Same rules as layers/hook.py classify_wording (word lists come from the template JSON).
+function classifyWording(text, rules) {
+  text = (text || "").trim(); if (!text) return [null, []];
+  const low = text.toLowerCase(), words = low.match(/[a-z0-9']+/g) || [], cues = [];
+  if (text.includes("?")) cues.push("question mark");
+  if (words.length && rules.question_words.includes(words[0])) cues.push(`opens with '${words[0]}'`);
+  if (cues.length) return ["question", cues];
+  if (text.includes("!")) cues.push("exclamation");
+  const padded = " " + words.join(" ") + " ";
+  for (const w of rules.bold_words) if (padded.includes(` ${w} `)) cues.push(`'${w}'`);
+  if (/\d/.test(text)) cues.push("number");
+  if ((text.match(/[A-Za-z]{2,}/g) || []).filter(w => w === w.toUpperCase()).length >= 2) cues.push("ALL CAPS");
+  return cues.length ? ["bold statement", cues] : ["statement", []];
+}
+
+function buildHook() {
+  const H = T.hook, panel = $("hookPanel");
+  panel.classList.toggle("hidden", !H || !$("hookOn").checked);
+  document.querySelectorAll(".hookband,.cutmark").forEach(n => n.style.display = H ? "" : "none");
+  if (!H) { if (T.hook_error) status("hook layer failed: " + T.hook_error, "warn"); return; }
+  $("hookWin").textContent = fmt(H.window.end);
+  $("hookPrimary").textContent = H.primary;
+  const lab = $("hookLabels"); lab.innerHTML = "";
+  for (const l of H.labels) lab.append(el("span", { class: "chip" + (H.primary.includes(l) ? " on" : ""), text: l }));
+  $("hookSummary").textContent = H.summary;
+  $("hookCuts").textContent = H.cuts.count ? `${H.cuts.count} (${H.cuts.pace}): ` +
+    H.cuts.list.map(c => `${fmt(c.time)} s ${c.type}`).join(", ") : `none (${H.cuts.pace})`;
+  $("hookZoom").textContent = H.zoom.shots.map(s => `${fmt(s.start)}–${fmt(s.end)} s: ` +
+    (s.fast_zooms.length ? s.fast_zooms.map(e => `${e.type} ×${e.scale.toFixed(2)}`).join(", ") : s.zoom === "none" ? "no zoom" : s.zoom) +
+    `, ${s.camera}`).join(" · ");
+  const tx = H.text;
+  $("hookText").textContent = tx.detected ? `${H.opening}; first seen ${fmt(tx.first_seen)} s` +
+    (tx.boxes.length ? ` (${tx.boxes[0].position})` : "") + (tx.title_card ? ", title card" : "") : "none found (" + H.opening + ")";
+  const w = $("hookWording");
+  w.value = tx.wording || "";
+  w.oninput = () => showWording(true);
+  showWording(false);
+}
+
+let wordingTimer = null;
+function showWording(changed) {
+  const H = T.hook, w = $("hookWording").value;
+  const [type, cues] = classifyWording(w, H.text.wording_rules);
+  $("hookWordingType").innerHTML = "";
+  $("hookWordingType").append(type ? el("span", { class: "chip on", text: type }) : el("span", { class: "dim",
+    text: H.text.detected ? "text was found on screen: type it here to label it (question / bold statement)" : "no text needed" }),
+    document.createTextNode(cues.length ? " " + cues.join(", ") : ""));
+  renderTips(H.tips);
+  if (changed && !SNAP && refRef) {   // server relabels with the full Python rules
+    clearTimeout(wordingTimer);
+    wordingTimer = setTimeout(async () => {
+      const res = await fetch("/api/hook-wording", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: refRef, wording: w }) });
+      if (res.ok) { T.hook = await res.json(); const keep = $("hookWording").value; buildTimelines(); buildHook();
+                    $("hookWording").value = keep; update(true);
+                    for (const s of T.hook.slots) { const n = $(`hooktips${s.index}`); if (n) n.textContent = s.tips.join(" "); } }
+    }, 400);
+  }
+}
+
+function renderTips(tips) {
+  const ul = $("hookTips"); ul.innerHTML = "";
+  for (const t of tips) ul.append(el("li", { text: t }));
+}
+
+function updateHookOverlay(t) {
+  const box = $("refBoxes"); if (!box) return;
+  box.innerHTML = "";
+  const H = T && T.hook; if (!H || !$("hookOn").checked) return;
+  for (const b of H.text.boxes) if (t >= b.start && t <= b.end)
+    box.append(el("div", { class: "textbox", title: "on-screen text found here",
+      style: `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%` }));
+}
+
+// ------------------------------------------------------------ Layer 3: loop point
+const loopOn = () => $("loopOn").checked && !!(T && T.loop);
+const loopBlend = () => Math.max(0, Math.min(2, +$("loopBlend").value || 0));
+// Same rules as layers/loop.py resolve_mode.
+function loopMode() {
+  if (!loopOn()) return "end";
+  let m = $("loopMode").value;
+  if (m === "auto") m = T.loop.loops ? "overlay" : "end";
+  if (!card.enabled && (m === "overlay" || m === "bridge")) m = "off";
+  return m;
+}
+const MODE_TEXT = {
+  overlay: "brand card shown as an overlay over the last 2 s (no extra slot), fading out before the wrap",
+  bridge: "2 s end slot kept; it dissolves into slot 1's opening frames so the wrap is smooth",
+  end: "plain ending: end card after the format, hard cut back to the start",
+  off: "no end card; the last slot dissolves into slot 1's opening frames" };
+function blendLen() {
+  const m = loopMode(); if (m === "end") return 0;
+  const seg = m === "bridge" ? T.template.end_card.duration : T.template.slots.at(-1).length;
+  return Math.min(loopBlend(), seg - 1 / fpsNum());
+}
+
+function loopTimeline(tl, which, tot) {
+  const L = T.loop; if (!L) return;
+  if (which === "refTl") {
+    tl.append(el("div", { class: "seammark", style: `right:${(1 - T.template.duration / tot) * 100}%`,
+      title: `loop seam: ${L.primary}` }, [el("span", { text: "↺ " + L.verdict })]));
+    return;
+  }
+  const m = loopMode(), b = blendLen();
+  if (m === "overlay") tl.append(el("div", { class: "overlayband", title: "brand card overlay (no extra slot)",
+    style: `left:${(T.template.duration - T.template.end_card.duration) / tot * 100}%;width:${T.template.end_card.duration / tot * 100}%` }));
+  if (b > 0) tl.append(el("div", { class: "blendband", title: `${fmt(b)} s dissolve into slot 1`,
+    style: `left:${(tot - b) / tot * 100}%;width:${b / tot * 100}%` }));
+  tl.append(el("div", { class: "seammark", title: m === "end" ? "hard cut back to the start" : "smooth wrap into slot 1" },
+    [el("span", { text: m === "end" ? "↺ hard wrap" : "↺ loops" })]));
+}
+
+function applyAssume() {           // same as layers/loop.py set_override
+  const L = T.loop, a = $("loopAssume").value, det = L.detected;
+  L.override = a === "auto" ? null : a;
+  if (a === "loop") { L.verdict = "loops"; L.types = det.types.length ? det.types : ["marked as looping"]; }
+  else if (a === "no-loop") { L.verdict = "no loop"; L.types = []; }
+  else { L.verdict = det.verdict; L.types = det.types.slice(); }
+  L.loops = L.verdict === "loops";
+}
+
+function buildLoop() {
+  const L = T.loop, panel = $("loopPanel");
+  document.body.classList.toggle("loopoff", !loopOn());
+  panel.classList.toggle("hidden", !loopOn());
+  if (!L) { if (T.loop_error) status("loop layer failed: " + T.loop_error, "warn"); return; }
+  $("seamLast").src = L.thumbs.last; $("seamFirst").src = L.thumbs.first;
+  $("loopAssume").value = L.override || "auto";
+  $("loopSummary").textContent = L.summary;
+  $("loopBlend").value = L.plan && L.plan.blend ? L.plan.blend : 0.5;
+  showLoopPlan();
+}
+
+function showLoopPlan() {
+  const L = T && T.loop; if (!L) return;
+  $("loopVerdict").textContent = L.verdict.toUpperCase();
+  $("loopVerdict").className = "verdict" + (L.verdict === "no loop" ? " no" : "");
+  const ty = $("loopTypes"); ty.innerHTML = "";
+  for (const x of L.types) ty.append(el("span", { class: "chip on", text: x }));
+  const m = loopMode(), b = blendLen();
+  $("loopPlan").textContent = `render: ${m}${b > 0 ? `, ${fmt(b)} s dissolve into slot 1` : ""}: ${MODE_TEXT[m]}. ` +
+    `Total ${fmt(total())} s.`;
+  const ul = $("loopTips"); ul.innerHTML = "";
+  for (const t of L.tips) ul.append(el("li", { text: t }));
+}
+
+function relayoutLoop() { buildTimelines(); showLoopPlan(); update(true); }
+$("loopOn").onchange = () => { if (!T) return; document.body.classList.toggle("loopoff", !loopOn());
+  $("loopPanel").classList.toggle("hidden", !loopOn()); relayoutLoop(); };
+$("loopMode").onchange = relayoutLoop;
+$("loopBlend").oninput = relayoutLoop;
+$("loopAssume").onchange = async () => {
+  applyAssume(); relayoutLoop();
+  if (!SNAP && refRef) {   // the server rebuilds the tips for the new verdict
+    const res = await fetch("/api/loop-assume", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: refRef, loop_assume: $("loopAssume").value }) });
+    if (res.ok) { T.loop = await res.json(); relayoutLoop(); }
+  }
+};
+
+// Live preview of the wrap: slot 1's lead-in dissolving in over the tail, and the brand overlay.
+let leadNode = null, leadKey = null;
+function leadFor(f) {
+  const key = f ? f.url : "ph";
+  if (leadKey !== key || !leadNode.isConnected) {
+    if (leadNode) leadNode.remove();
+    if (!f) leadNode = el("div", { class: "ph lead", style: `background:${T.template.slots[0].placeholder}` },
+      [el("div", { class: "big", text: "SLOT 1" })]);
+    else if (f.kind === "photo") leadNode = el("img", { src: f.url, alt: "", class: "lead" });
+    else { leadNode = el("video", { src: f.url, muted: "", playsinline: "", preload: "auto", class: "lead" }); leadNode.muted = true; }
+    leadKey = key; $("stage").append(leadNode);
+  }
+  return leadNode;
+}
+
+function updateLoopPreview(t, s) {
+  const stage = $("stage");
+  stage.querySelectorAll(".brandov").forEach(n => n.remove());
+  const tot = total(), b = blendLen(), m = loopMode();
+  if (m === "overlay" && card.enabled) {
+    const cs = T.template.end_card.duration, st = T.template.duration - cs, fo = Math.max(0.4, b);
+    if (t >= st && t < tot) {
+      const k = t - st, a = Math.min(1, k / 0.4, Math.max(0, (cs - k - 1 / fpsNum()) / fo)) * 0.9;
+      const ov = el("div", { class: "brandov", style: `background:${card.background};color:${card.text_color};opacity:${a}` });
+      if (card.logoUrl) ov.append(el("img", { src: card.logoUrl, alt: "" }));
+      ov.append(el("div", { class: "txt", text: card.text }));
+      stage.append(ov);
+    }
+  }
+  if (!(b > 0 && t >= tot - b && t < tot + 1e-6)) { if (leadNode) leadNode.style.display = "none"; return; }
+  const f = fills[1], node = leadFor(f), x = Math.min(1, (t - (tot - b)) / b + 1 / (b * fpsNum()));
+  node.style.display = ""; node.style.opacity = x * x * (3 - 2 * x);
+  if (f && f.kind === "video") {
+    const pre = (f.in || 0) >= b - 1e-6, want = pre ? (f.in || 0) - (tot - t) : (f.in || 0);
+    if (Math.abs(node.currentTime - want) > 0.15) try { node.currentTime = Math.max(0, want); } catch (e) {}
+    if (clock.playing && pre && node.paused) node.play().catch(() => {});
+    if ((!clock.playing || !pre) && !node.paused) node.pause();
+  }
+}
+
+// ------------------------------------------------------------ Layer 4: photo or video
+const mediaOn = () => $("mediaOn").checked && !!(T && T.media_type);
+let serverMediaWarn = {};       // slot -> warnings from the server (incl. "looks still")
+const mEntry = idx => T.media_type && T.media_type.slots.find(e => e.index === +idx);
+function mediaAssumes() {
+  const out = {}; if (!T || !T.media_type) return out;
+  for (const e of T.media_type.slots) if (e.override) out[e.index] = e.override;
+  return out;
+}
+function mediaTimeline(blk, idx) {
+  blk.querySelectorAll(".mtag").forEach(n => n.remove());
+  const e = mEntry(idx); if (!e) return;
+  const bad = blk.closest("#tplTl") && mediaWarnings(idx).some(w => w.level !== "info");
+  blk.append(el("span", { class: `mtag ${e.type}` + (e.confidence !== "high" && !e.override ? " low" : "") + (bad ? " bad" : ""),
+    title: `${e.type.toUpperCase()}${e.override ? " (your call)" : ` (${e.confidence} confidence)`}: ${e.motion}`,
+    text: e.type === "photo" ? "PHOTO" : "VIDEO" }));
+}
+function mediaHint(s) {
+  const e = mEntry(s.index);
+  if (!e || !mediaOn()) return `${fmt(s.length)} s · drop a clip`;
+  return e.type === "photo" ? `${fmt(s.length)} s · PHOTO (${e.motion})` : `${fmt(s.length)} s · VIDEO ≥ ${fmt(e.min_clip)} s`;
+}
+function mediaSlotInfo(idx) {
+  const e = mEntry(idx); if (!e) return [];
+  const sel = el("select", { title: "your call beats the heuristic" }, [
+    el("option", { value: "auto", text: `as detected (${e.detected})` }), el("option", { value: "photo", text: "photo" }),
+    el("option", { value: "video", text: "video" })]);
+  sel.value = e.override || "auto";
+  sel.onchange = () => mediaAssume(idx, sel.value);
+  return [el("div", { class: "mtype", id: `mtype${idx}` }, []), el("div", { class: "mtype" }, [document.createTextNode("label"), sel]),
+          el("div", { class: "mwarn", id: `mwarn${idx}` })];
+}
+function showMediaType(idx) {
+  const e = mEntry(idx), box = $(`mtype${idx}`); if (!e || !box) return;
+  box.innerHTML = "";
+  box.append(el("b", { class: e.type, text: e.type.toUpperCase() }),
+    document.createTextNode(e.type === "video" ? ` needs a clip ≥ ${fmt(e.min_clip)} s` : ` ${e.motion}`),
+    el("span", { class: "dim", text: e.override ? " · your call" : e.confidence === "high" ? "" : ` · ${e.confidence} confidence, check by eye` }));
+}
+// Same rules as layers/media_type.py check_fill (the server adds "looks still").
+function mediaWarnings(idx) {
+  const e = mEntry(idx), f = fills[idx], s = T.template.slots[idx - 1];
+  if (!e || !f || !mediaOn()) return [];
+  const out = [], name = f.name, inPt = f.in || 0;
+  if (f.kind !== e.type) out.push({ level: "warn", code: "wrong_type", message: e.type === "video"
+    ? `the original used VIDEO here (${e.motion}); your photo will be a still for ${fmt(s.length)} s`
+    : `the original used a PHOTO here (${e.motion}); your video will move where the original held still` });
+  if (f.kind === "video" && f.duration) {
+    const have = f.duration - inPt;
+    if (have <= 1e-3) out.push({ level: "error", code: "bad_in", message: `in-point ${fmt(inPt)} s is past the end of ${name} (${fmt(f.duration)} s)` });
+    else if (have + 1e-3 < s.length) out.push({ level: "warn", code: "too_short",
+      message: `${name} is too short: ${fmt(have)} s from the in-point, the slot needs ${fmt(s.length)} s (short by ${fmt(s.length - have)} s)` });
+  }
+  for (const w of serverMediaWarn[idx] || []) if (w.code === "looks_still" && f.kind === "video") out.push(w);
+  return out;
+}
+let mediaTimer = {};
+function mediaCheck(idx) {
+  showMediaType(idx);
+  const box = $(`mwarn${idx}`); if (!box) return;
+  box.innerHTML = "";
+  for (const w of mediaWarnings(idx)) box.append(el("div", { class: w.level === "info" ? "dim" : w.level === "error" ? "err" : "warn",
+    text: w.message.replace(/^slot \d+: /, "") }));
+  const blk = document.querySelector(`#tplTl .blk[data-slot="${idx}"]`); if (blk) mediaTimeline(blk, idx);
+  const f = fills[idx];
+  if (!SNAP && refRef && f && f.server && f.kind === "video" && mediaOn()) {   // server: is the used part a still?
+    const key = `${f.server}|${f.in}`;
+    if (f.checked === key) return;
+    clearTimeout(mediaTimer[idx]);
+    mediaTimer[idx] = setTimeout(async () => {
+      const res = await fetch("/api/media-check", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: refRef, media_assume: mediaAssumes(), fills: { [idx]: { name: f.server, in: f.in || 0 } } }) });
+      if (!res.ok || fills[idx] !== f) return;
+      f.checked = key; serverMediaWarn[idx] = (await res.json()).warnings; mediaCheck(idx);
+    }, 500);
+  } else if (!f) delete serverMediaWarn[idx];
+}
+function applyMediaAssume(idx, v) {   // same as layers/media_type.py set_override
+  const e = mEntry(idx); e.override = v === "auto" ? null : v; e.type = e.override || e.detected;
+}
+async function mediaAssume(idx, v) {
+  applyMediaAssume(idx, v);
+  if (fills[idx]) fills[idx].checked = null;
+  buildTimelines(); mediaCheck(idx); update(true);
+  if (!SNAP && refRef) {
+    const res = await fetch("/api/media-assume", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: refRef, media_assume: mediaAssumes() }) });
+    if (res.ok) { const keep = mediaAssumes(); T.media_type = await res.json();
+                  for (const e of T.media_type.slots) applyMediaAssume(e.index, keep[e.index] || "auto"); buildMedia(); }
+  }
+}
+function buildMedia() {
+  serverMediaWarn = {};
+  document.body.classList.toggle("mediaoff", !mediaOn());
+  if (T && !T.media_type && T.media_type_error) status("photo/video layer failed: " + T.media_type_error, "warn");
+  if (T && T.media_type) $("mediaOn").title = T.media_type.summary;
+}
+$("mediaOn").onchange = () => { if (!T) return; document.body.classList.toggle("mediaoff", !mediaOn());
+  for (const s of T.template.slots) mediaCheck(s.index); update(true); };
+
+// ------------------------------------------------------------ Layer 5: on-screen text
+const LINE_EM = 0.75, CHAR_W = 0.60;        // same as layers/carousel.py
+const TFIELDS = ["x", "y", "w", "h", "font_size", "color", "box", "weight", "align", "position", "start", "end", "wording"];
+let TX = [];            // working copy of the text items (your edits live here until render/save)
+let textSel = null;
+const textOn = () => $("textOn").checked && !!(T && T.onscreen_text);
+const textDims = () => ({ width: (T.onscreen_text && T.onscreen_text.width) || 1080, height: (T.onscreen_text && T.onscreen_text.height) || 1920 });
+// layout: same rules as layers/carousel.py wrap + layout (the render uses those)
+function wrap(text, nLines, maxChars) {
+  if (text.includes("\n")) return text.split("\n").map(l => l.trim());
+  const words = text.split(/\s+/).filter(Boolean); if (!words.length) return [];
+  let n = Math.max(1, nLines);
+  if (maxChars) n = Math.max(n, Math.ceil(text.length / maxChars));
+  n = Math.min(n, words.length);
+  const target = text.length / n, lines = []; let cur = "";
+  for (const w of words) {
+    const cand = (cur + " " + w).trim();
+    if (cur && cand.length > target * 1.15 && lines.length < n - 1) { lines.push(cur); cur = w; } else cur = cand;
+  }
+  lines.push(cur); return lines;
+}
+function layout(c, b, text) {
+  const W = c.width, H = c.height, bx0 = b.x * W, by0 = b.y * H, bw = b.w * W, bh = b.h * H, margin = 0.05 * W;
+  let size = b.font_size, room;
+  if (b.align === "center") room = Math.max(bw, 2 * Math.min(bx0 + bw / 2, W - bx0 - bw / 2) - 2 * margin);
+  else if (b.align === "right") room = Math.max(bw, bx0 + bw - margin);
+  else room = Math.max(bw, W - bx0 - margin);
+  const lines = wrap(text, b.lines.length, Math.max(4, Math.floor(room / (CHAR_W * size))));
+  const longest = Math.max(1, ...lines.map(l => l.length));
+  if (longest * CHAR_W * size > room) size = Math.max(Math.floor(b.font_size * 0.5), Math.floor(room / (CHAR_W * longest)));
+  const pitch = b.line_pitch * size / b.font_size, lh = size * (b.line_em || LINE_EM), total = (lines.length - 1) * pitch + lh;
+  let top = b.position === "bottom" ? by0 + bh - total : b.position === "middle" ? by0 + bh / 2 - total / 2 : by0;
+  top = Math.max(10, Math.min(H - total - 10, top));
+  const anchor = { left: bx0, center: bx0 + bw / 2, right: bx0 + bw }[b.align];
+  return { lines, size, pitch, top, anchor, height: total };
+}
+// Same rules as layers/onscreen_text.py check.
+function textWarnings(it) {
+  if (!it.wording) return [["dim", "no wording yet: left out of the render"]];
+  const lay = layout(textDims(), it, it.wording), out = [];
+  if (lay.lines.length > it.lines.length && !it.wording.includes("\n"))
+    out.push(["dim", `wraps to ${lay.lines.length} lines (the original has ${it.lines.length})`]);
+  if (lay.size < 0.8 * it.font_size) out.push(["warn", `longer than the original: shrinks from ${it.font_size} to ${lay.size} px`]);
+  return out;
+}
+function describeText(it) {
+  return `${it.weight} ${it.color}, ${it.font_size} px, ${it.lines.length} line${it.lines.length === 1 ? "" : "s"}, ` +
+         `${{ center: "centred", left: "left", right: "right" }[it.align]}, ${it.position}` + (it.box ? `, on a ${it.box} box` : "");
+}
+function buildText() {
+  const sec = T && T.onscreen_text;
+  TX = sec ? sec.items.map(it => Object.assign({}, it, { lines: it.lines.map(l => Object.assign({}, l)) })) : [];
+  textSel = null;
+  if (!$("tplText")) $("stage").append(el("div", { id: "tplText", class: "textlayer" }));
+  document.body.classList.toggle("textoff", !textOn());
+  $("textPanel").classList.toggle("hidden", !textOn());
+  if (T && !sec && T.onscreen_text_error) status("text layer failed: " + T.onscreen_text_error, "warn");
+  buildTextCards();
+}
+function textSummary() {
+  const live = TX.filter(i => !i.removed), named = live.filter(i => i.wording).length;
+  $("textSummary").textContent = live.length ? `${live.length} item${live.length === 1 ? "" : "s"}, ${named} with your wording`
+                                             : "no on-screen text found (add your own below)";
+}
+function textField(it, key, attrs, parse = v => v) {
+  const tag = attrs.tag || "input"; delete attrs.tag;
+  const inp = el(tag, attrs);
+  if (tag === "select") for (const o of attrs.options.split(",")) inp.append(el("option", { value: o, text: o }));
+  inp.value = it[key] == null ? "" : it[key];
+  inp.oninput = () => { const v = parse(inp.value); if (v === undefined) return;
+    it[key] = v; it.dirty = true; if (["start", "end"].includes(key)) textTimelines(); refreshTextCard(it); update(true); };
+  return inp;
+}
+function buildTextCards() {
+  const box = $("textItems"); box.innerHTML = "";
+  for (const it of TX) {
+    if (it.removed) continue;
+    const num = (lo, hi) => v => { const n = parseFloat(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : undefined; };
+    const wording = textField(it, "wording", { tag: "textarea", placeholder: it.placeholder || "your wording" },
+                              v => v.trim() ? v : null);
+    const boxOn = el("input", { type: "checkbox" }); boxOn.checked = !!it.box;
+    const boxCol = el("input", { type: "color", value: it.box || "#ffffff" });
+    const setBox = () => { it.box = boxOn.checked ? boxCol.value : null; it.dirty = true; refreshTextCard(it); update(true); };
+    boxOn.onchange = setBox; boxCol.oninput = setBox;
+    const rm = el("button", { text: "remove", title: "leave this text out", onclick: () => {
+      if (it.isNew) TX.splice(TX.indexOf(it), 1); else it.removed = true;
+      buildTextCards(); textTimelines(); update(true); } });
+    const go = el("button", { text: "▶", title: "jump to it", onclick: () => { textSel = it.id; seek(it.start); } });
+    box.append(el("div", { class: "tcard", id: `tcard${it.id}` }, [
+      el("h3", {}, [el("span", { text: `T${it.id}` + (it.slot ? ` · slot ${it.slot}` : "") }),
+                    el("span", { class: "dim", id: `ttime${it.id}` }), el("span", {}, [go, rm])]),
+      el("div", { class: "dim", id: `tstyle${it.id}` }),
+      it.original_wording ? el("div", { class: "dim", text: "original: " + it.original_wording.replace(/\n/g, " / ") }) : el("span"),
+      wording,
+      el("div", { class: "grid" }, [
+        document.createTextNode("start"), textField(it, "start", { type: "number", step: "0.01", min: "0" }, num(0, 600)),
+        document.createTextNode("end"), textField(it, "end", { type: "number", step: "0.01", min: "0" }, num(0, 600)),
+        document.createTextNode("x"), textField(it, "x", { type: "number", step: "0.01", min: "0", max: "1" }, num(0, 1)),
+        document.createTextNode("y"), textField(it, "y", { type: "number", step: "0.01", min: "0", max: "1" }, num(0, 1)),
+        document.createTextNode("size"), textField(it, "font_size", { type: "number", step: "1", min: "8", max: "400" },
+          v => { const n = parseInt(v, 10); if (!(n >= 8 && n <= 400)) return undefined;
+                 it.line_pitch = Math.round(it.line_pitch * n / it.font_size); return n; }),
+        document.createTextNode("colour"), textField(it, "color", { type: "color" }),
+        document.createTextNode("weight"), textField(it, "weight", { tag: "select", options: "bold,regular" }),
+        document.createTextNode("align"), textField(it, "align", { tag: "select", options: "left,center,right" }),
+        document.createTextNode("box"), el("span", {}, [boxOn, boxCol])]),
+      el("div", { class: "tw", id: `twarn${it.id}` })]));
+    refreshTextCard(it);
+  }
+  textSummary();
+}
+function refreshTextCard(it) {
+  const tt = $(`ttime${it.id}`); if (!tt) return;
+  tt.textContent = `${fmt(it.start)}–${fmt(it.end)} s` + (it.end <= it.start ? " ⚠ end before start" : "");
+  $(`tstyle${it.id}`).textContent = describeText(it) + (it.confidence === "low" ? " · low confidence" : "");
+  const w = $(`twarn${it.id}`); w.innerHTML = "";
+  for (const [cls, msg] of textWarnings(it)) w.append(el("div", { class: cls, text: msg }));
+  textSummary();
+}
+function textTimelines() {
+  if (!T) return;
+  const tot = total();
+  document.querySelectorAll(".tbar").forEach(b => b.remove());
+  const rows = [];   // stack overlapping items
+  for (const it of TX.filter(i => !i.removed).sort((a, b) => a.start - b.start)) {
+    let r = rows.findIndex(end => end <= it.start + 1e-6); if (r < 0) { r = rows.length; rows.push(0); } rows[r] = it.end;
+    for (const which of ["refTl", "tplTl"]) {
+      if (which === "refTl" && it.isNew) continue;
+      const src = which === "refTl" ? T.onscreen_text.items.find(o => o.id === it.id) || it : it;
+      $(which).append(el("div", { class: "tbar" + (textSel === it.id ? " sel" : ""),
+        style: `left:${src.start / tot * 100}%;width:${Math.max(0.4, (src.end - src.start) / tot * 100)}%;bottom:${3 + r * 10}px`,
+        title: `T${it.id}: ${fmt(src.start)}–${fmt(src.end)} s · ${(it.wording || it.placeholder || "").replace(/\n/g, " / ")}`,
+        text: `T${it.id}`, onclick: ev => { ev.stopPropagation(); textSel = it.id; seek(src.start + 0.001); textTimelines();
+          const c = $(`tcard${it.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } }));
+    }
+  }
+}
+function drawText(layer, it, text, ph) {
+  const c = textDims(), k = layer.clientHeight / c.height, lay = layout(c, it, text);
+  lay.lines.forEach((line, i) => {
+    const pad = it.box ? lay.size * 0.3 * k : 0;
+    const tr = { left: "", center: "translateX(-50%)", right: "translateX(-100%)" }[it.align];
+    layer.append(el("div", { class: "tline" + (ph ? " ph5" : ""), text: line,
+      style: `left:${lay.anchor / c.width * 100}%;top:${(lay.top + i * lay.pitch) / c.height * 100}%;` +
+             `font-size:${lay.size * k}px;font-weight:${it.weight === "bold" ? 700 : 400};color:${it.color};` +
+             (tr ? `transform:${tr};` : "") + (it.box ? `background:${it.box};padding:${pad}px;margin:-${pad}px;` : "") }));
+  });
+}
+function updateText(t) {
+  const ref = $("refText"), mine = $("tplText"); if (!ref || !mine) return;
+  ref.innerHTML = ""; mine.innerHTML = "";
+  document.querySelectorAll(".tcard.active").forEach(c => c.classList.remove("active"));
+  if (!textOn()) return;
+  for (const o of T.onscreen_text.items) if (t >= o.start && t < o.end)
+    ref.append(el("div", { class: "tref", style: `left:${o.x * 100}%;top:${o.y * 100}%;width:${o.w * 100}%;height:${o.h * 100}%` },
+                      [el("span", { text: `T${o.id}` })]));
+  for (const it of TX) {
+    if (it.removed || !(t >= it.start && t < it.end)) continue;
+    drawText(mine, it, it.wording || (it.placeholder || "TEXT").split("\n").map(l => l.replace(/^line \d+: /, "")).join("\n"), !it.wording);
+    const c = $(`tcard${it.id}`); if (c) c.classList.add("active");
+  }
+}
+// What render/save send: every edited, removed or added item (the server re-validates).
+function textEdits() {
+  const out = [];
+  for (const it of TX) {
+    if (it.isNew) { if (!it.removed) out.push(Object.assign({ new: true }, pick(it), { box: it.box || "" })); continue; }
+    if (it.removed) { out.push({ id: it.id, removed: true }); continue; }
+    if (it.dirty) out.push(Object.assign({ id: it.id }, pick(it), { box: it.box || "", wording: it.wording || "" }));
+  }
+  return out;
+}
+const pick = it => Object.fromEntries(TFIELDS.filter(k => k in it).map(k => [k, it[k]]));
+$("textAdd").onclick = () => {
+  if (!T) return;
+  const id = Math.max(0, ...TX.map(i => i.id)) + 1, t0 = Math.min(clock.t, T.template.duration - 0.5);
+  TX.push({ id, isNew: true, dirty: true, x: 0.1, y: 0.1, w: 0.5, h: 0.03, font_size: 72, line_em: LINE_EM, line_pitch: 86,
+            lines: [{ words: 2 }], color: "#ffffff", box: null, weight: "bold", align: "left", position: "top",
+            start: Math.max(0, +t0.toFixed(2)), end: +Math.min(T.template.duration, t0 + 2).toFixed(2),
+            wording: null, placeholder: "your text" });
+  buildTextCards(); textTimelines(); update(true);
+};
+$("textOn").onchange = () => { if (!T) return; document.body.classList.toggle("textoff", !textOn());
+  $("textPanel").classList.toggle("hidden", !textOn()); update(true); };
+window.addEventListener("resize", () => T && update(true));
+
+requestAnimationFrame(frameLoop);
+
+// ------------------------------------------------------------ Layer 6: voiceover sections
+function voTail() { return 0.25; }   // same as layers/voiceover.py TAIL: a take may run this far past its section
+// (the page's init runs before this part of the script, so state is `var` and set up in buildVoice)
+var VS = [];              // working copy of the sections (your edits and takes live here until render/save)
+var rec = null;           // {id, recorder, chunks, stopAt}
+function voOn() { return $("voOn").checked && !!(T && T.voiceover); }
+function buildVoice() {
+  const sec = T && T.voiceover;
+  (VS || []).forEach(v => v.audio && v.audio.pause());
+  VS = sec ? sec.sections.map(v => Object.assign({}, v, { take: v.take ? Object.assign({}, v.take, {
+    name: v.take.path.split("/").pop(), url: v.take.url || null, fromTemplate: true }) : null })) : [];
+  document.body.classList.toggle("vooff", !voOn());
+  $("voPanel").classList.toggle("hidden", !voOn());
+  if (T && !sec && T.voiceover_error) status("voiceover layer failed: " + T.voiceover_error, "warn");
+  buildVoCards();
+}
+function voSummary() {
+  const live = VS.filter(v => !v.removed);
+  if (T && T.voiceover && T.voiceover.has_audio === false) { $("voSummary").textContent = "the original has no audio track"; return; }
+  const talk = live.reduce((a, v) => a + v.end - v.start, 0), taken = live.filter(v => v.take).length;
+  $("voSummary").textContent = live.length ? `${live.length} section${live.length === 1 ? "" : "s"}, ${fmt(talk)} s of talking, ${taken} with your take`
+                                           : "no talking found in the original (add a section below if you want one)";
+}
+// Same rules as layers/voiceover.py check.
+function voWarnings(v) {
+  const len = v.end - v.start, tk = v.take;
+  if (v.end <= v.start) return [["warn", "end before start"]];
+  if (!tk) return [["dim", `no take yet (${fmt(len)} s to fill): silent in the render`]];
+  if (tk.silent) return [["warn", "the take sounds silent"]];
+  const talk = tk.speech_end - Math.max(tk.trim_in, tk.speech_start), room = len - (tk.offset || 0) + voTail();
+  if (talk > room + 1e-6) return [["warn", `your talking is ${fmt(talk)} s but the section is ${fmt(len)} s: the last ${fmt(talk - room)} s gets cut (fades out)`]];
+  if (talk < 0.6 * len) return [["dim", `your talking is ${fmt(talk)} s, the original talks for ${fmt(len)} s`]];
+  return [["ok", `your talking: ${fmt(talk)} s in a ${fmt(len)} s section`]];
+}
+function voSlotsOf(v) {
+  return T.template.slots.filter(s => Math.min(s.end, v.end) - Math.max(s.start, v.start) > 0.05).map(s => s.index);
+}
+function voSlotMarks() {
+  if (!T) return;
+  for (const s of T.template.slots) {
+    const node = $(`vslot${s.index}`); if (!node) continue;
+    const over = VS.filter(v => !v.removed).map(v => [v, Math.min(s.end, v.end) - Math.max(s.start, v.start)]).filter(([, o]) => o > 0.05);
+    node.textContent = over.length ? `🎙 record voiceover here: ${fmt(over.reduce((a, [, o]) => a + o, 0))} s of this ${fmt(s.end - s.start)} s slot (` +
+                                     over.map(([v]) => `VO${v.id}${v.take ? " ✓" : ""}`).join(", ") + ")" : "";
+  }
+}
+function buildVoCards() {
+  const box = $("voItems"); box.innerHTML = "";
+  for (const v of VS) {
+    if (v.removed) continue;
+    const num = (key) => { const inp = el("input", { type: "number", step: "0.01", min: "0", value: v[key] });
+      inp.oninput = () => { const n = parseFloat(inp.value); if (!Number.isFinite(n) || n < 0) return;
+        v[key] = +n.toFixed(2); v.dirty = true; refreshVoCard(v); voTimelines(); voSlotMarks(); }; return inp; };
+    const file = el("input", { type: "file", accept: "audio/*,.m4a,.mp3,.wav,.webm,.ogg", hidden: "" });
+    file.onchange = () => file.files[0] && voTakeFile(v, file.files[0]);
+    const recBtn = el("button", { id: `vrec${v.id}`, text: "● Record", onclick: () => rec ? stopRecording() : startRecording(v) });
+    const tk = v.take;
+    const off = el("input", { type: "number", step: "0.05", value: tk ? tk.offset || 0 : 0, title: "start this long after the section starts" });
+    off.oninput = () => { if (v.take) { const n = parseFloat(off.value); if (Number.isFinite(n) && n >= -2) { v.take.offset = n; v.dirty = true; refreshVoCard(v); } } };
+    const gain = el("input", { type: "number", step: "1", value: tk ? tk.gain_db || 0 : 0, title: "dB" });
+    gain.oninput = () => { if (v.take) { const n = parseFloat(gain.value); if (Number.isFinite(n) && n >= -30 && n <= 20) { v.take.gain_db = n; v.dirty = true; if (v.audio) v.audio.volume = Math.min(1, Math.pow(10, n / 20)); } } };
+    box.append(el("div", { class: "vcard", id: `vcard${v.id}` }, [
+      el("h3", {}, [el("span", { text: `VO${v.id}` }), el("span", { class: "dim", id: `vtime${v.id}` }),
+        el("span", {}, [el("button", { text: "▶", title: "jump to it", onclick: () => seek(v.start) }),
+          el("button", { text: "remove", title: "not a voiceover", onclick: () => { if (v.isNew) VS.splice(VS.indexOf(v), 1); else v.removed = true;
+            if (v.audio) v.audio.pause(); buildVoCards(); voTimelines(); voSlotMarks(); } })])]),
+      el("div", { class: "dim", id: `vinfo${v.id}` }),
+      el("div", { class: "row" }, [document.createTextNode("start"), num("start"), document.createTextNode("end"), num("end")]),
+      el("div", { class: "row" }, [recBtn, el("button", { text: "upload take…", onclick: () => file.click(), ...(SNAP ? { disabled: "" } : {}) }), file,
+        el("button", { text: "clear take", onclick: () => { if (v.audio) v.audio.pause(); v.take = null; v.audio = null; v.dirty = true; buildVoCards(); voTimelines(); voSlotMarks(); } })]),
+      el("div", { class: "row" + (tk ? "" : " hidden") }, [document.createTextNode("take: " + (tk ? tk.name : "") + " · offset"), off,
+        document.createTextNode("s · gain"), gain, document.createTextNode("dB")]),
+      el("div", { id: `vwarn${v.id}` })]));
+    if (SNAP) recBtn.disabled = true;
+    refreshVoCard(v);
+  }
+  voSummary();
+}
+function refreshVoCard(v) {
+  const tt = $(`vtime${v.id}`); if (!tt) return;
+  tt.textContent = `${fmt(v.start)}–${fmt(v.end)} s · ${fmt(v.end - v.start)} s`;
+  const slots = voSlotsOf(v);
+  $(`vinfo${v.id}`).textContent = "record voiceover here" + (slots.length ? ` · slot${slots.length > 1 ? "s" : ""} ${slots.join(", ")}` : "") +
+    (v.words_estimate && !v.dirty ? ` · original: roughly ${v.words_estimate}+ words` : "") +
+    (v.user_added || v.isNew ? " · added by you" : ` · ${v.confidence} confidence${v.over_music ? ", over music" : ""}`);
+  const w = $(`vwarn${v.id}`); w.innerHTML = "";
+  for (const [cls, msg] of voWarnings(v)) w.append(el("div", { class: cls, text: msg }));
+  voSummary();
+}
+function voTimelines() {
+  if (!T) return;
+  const tot = total();
+  document.querySelectorAll(".vbar").forEach(b => b.remove());
+  for (const v of VS) {
+    if (v.removed) continue;
+    for (const which of ["refTl", "tplTl"]) {
+      if (which === "refTl" && v.isNew) continue;
+      const src = which === "refTl" ? (T.voiceover.sections.find(o => o.id === v.id) || v) : v;
+      $(which).append(el("div", { class: "vbar" + (which === "tplTl" && v.take ? " take" : ""),
+        style: `left:${src.start / tot * 100}%;width:${Math.max(0.4, (src.end - src.start) / tot * 100)}%`,
+        title: `VO${v.id}: ${fmt(src.start)}–${fmt(src.end)} s` + (which === "tplTl" ? (v.take ? " · your take" : " · record voiceover here") : " · talking"),
+        text: `🎙VO${v.id} ${fmt(src.end - src.start)}s`,
+        onclick: ev => { ev.stopPropagation(); seek(src.start + 0.001); const c = $(`vcard${v.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } }));
+    }
+  }
+}
+function updateVoice(t) {
+  const on = voOn();
+  $("refTalk").classList.toggle("hidden", !on || !T.voiceover.sections.some(o => t >= o.start && t < o.end));
+  document.querySelectorAll(".vcard.active").forEach(c => c.classList.remove("active"));
+  for (const v of VS) {
+    const inside = !v.removed && t >= v.start && t < v.end;
+    if (inside) { const c = $(`vcard${v.id}`); if (c) c.classList.add("active"); }
+    if (!v.take || !v.take.url) continue;
+    if (!v.audio) { v.audio = new Audio(v.take.url); v.audio.preload = "auto"; v.audio.volume = Math.min(1, Math.pow(10, (v.take.gain_db || 0) / 20)); }
+    const at = v.start + (v.take.offset || 0), pos = t - at + v.take.trim_in;
+    const play = on && !v.removed && clock.playing && !rec && t >= at && t < v.end + voTail() && pos < v.take.duration;
+    if (play) {
+      if (Math.abs(v.audio.currentTime - pos) > 0.15) v.audio.currentTime = Math.max(0, pos);
+      if (v.audio.paused) v.audio.play().catch(() => {});
+    } else if (!v.audio.paused) v.audio.pause();
+  }
+  if (rec && clock.t >= rec.stopAt) stopRecording();
+}
+async function voAnalyseTake(v, up) {
+  const res = await fetch("/api/voiceover/take", { method: "POST", body: JSON.stringify({ name: up.name }),
+    headers: { "Content-Type": "application/json" } });
+  const info = await res.json();
+  if (!res.ok) throw new Error(info.error || "take check failed");
+  if (v.audio) v.audio.pause();
+  v.audio = null;
+  v.take = { name: up.name, url: info.url, trim_in: info.speech_start, offset: 0, gain_db: 0, duration: info.duration,
+             speech_start: info.speech_start, speech_end: info.speech_end, silent: info.silent };
+  v.dirty = true;
+  buildVoCards(); voTimelines(); voSlotMarks(); update(true);
+}
+async function voTakeFile(v, file) {
+  try { status(`uploading ${file.name}…`); await voAnalyseTake(v, await upload(file, "voice")); status(""); }
+  catch (e) { status(e.message, "err"); }
+}
+async function startRecording(v) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return status("this browser can't record here (use Safari/Chrome on http://127.0.0.1)", "err");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { return status("microphone not allowed: " + e.message, "err"); }
+  const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  rec = { id: v.id, recorder, chunks: [], stopAt: v.end + 0.3, stream };
+  recorder.ondataavailable = e => e.data.size && rec && rec.chunks.push(e.data);
+  recorder.onstop = async () => {
+    const r = rec; rec = null; r.stream.getTracks().forEach(tr => tr.stop());
+    document.querySelectorAll(".vcard.rec").forEach(c => c.classList.remove("rec"));
+    const ext = (recorder.mimeType || type).includes("mp4") ? "m4a" : (recorder.mimeType || type).includes("ogg") ? "ogg" : "webm";
+    const file = new File(r.chunks, `vo${v.id}_take_${Date.now()}.${ext}`, { type: recorder.mimeType || type });
+    $(`vrec${v.id}`).textContent = "● Record";
+    await voTakeFile(v, file);
+  };
+  $(`vcard${v.id}`).classList.add("rec"); $(`vrec${v.id}`).textContent = "■ Stop";
+  seek(Math.max(0, v.start - 1.0));   // 1 s pre-roll; the silence before you talk is skipped afterwards
+  recorder.start(250);
+  setPlaying(true);
+  status(`recording VO${v.id}: talk from ${fmt(v.start)} s (the 🎙 badge on the original), stops at ${fmt(v.end)} s`);
+}
+function stopRecording() {
+  if (!rec) return;
+  setPlaying(false);
+  if (rec.recorder.state !== "inactive") rec.recorder.stop();
+}
+// What render/save send: edited, removed or added sections and their takes (the server re-validates).
+function voEdits() {
+  const out = [];
+  for (const v of VS) {
+    if (v.isNew) { if (!v.removed) out.push({ new: true, start: v.start, end: v.end, take: voTakeOut(v) }); continue; }
+    if (v.removed) { out.push({ id: v.id, removed: true }); continue; }
+    if (v.dirty) out.push({ id: v.id, start: v.start, end: v.end, take: voTakeOut(v) });
+  }
+  return out;
+}
+function voTakeOut(v) { return v.take ? { name: v.take.name, trim_in: v.take.trim_in, offset: v.take.offset || 0, gain_db: v.take.gain_db || 0 } : null; }
+$("voAdd").onclick = () => {
+  if (!T || !T.voiceover) return;
+  const id = Math.max(0, ...VS.map(v => v.id)) + 1, t0 = Math.min(clock.t, T.template.duration - 1);
+  VS.push({ id, isNew: true, dirty: true, start: +Math.max(0, t0).toFixed(2), end: +Math.min(T.template.duration, t0 + 3).toFixed(2), take: null });
+  buildVoCards(); voTimelines(); voSlotMarks(); update(true);
+};
+$("voOn").onchange = () => { if (!T) return; document.body.classList.toggle("vooff", !voOn());
+  $("voPanel").classList.toggle("hidden", !voOn()); update(true); };
+$("refSound").onchange = () => { $("ref").muted = !$("refSound").checked; };
+
+// ------------------------------------------------------------ Layer 7: cover frame
+let COVER = null;        // {sec, render (mp4 name on the server, null in a snapshot), video url}
+function coverOn() { return $("coverOn").checked; }
+const COVER_KEYS = [["sharp", "sharp"], ["light", "light"], ["subject", "subject"], ["text", "text"], ["framing", "framing"]];
+function showCover(sec, render, video) {
+  COVER = sec ? { sec, render, video } : null;
+  document.querySelectorAll(".cstar").forEach(n => n.remove());
+  $("coverPanel").classList.toggle("hidden", !sec || !coverOn());
+  document.body.classList.toggle("coveroff", !coverOn());
+  if (!sec) return;
+  $("coverSummary").textContent = sec.summary;
+  $("coverOwn").classList.toggle("hidden", !render);
+  $("coverMsg").textContent = render ? "" :
+    "static snapshot: run `reelcopier8.py cover-choose <render.mp4> N` to change the cover";
+  const box = $("coverPicks"); box.innerHTML = "";
+  for (const c of sec.top) {
+    const thumb = el("div", { class: "cthumb", title: "show this frame in your render" }, [
+      el("img", { src: c.url, alt: `cover suggestion ${c.rank}` }), el("div", { class: "grid34" })]);
+    for (const b of [c.face && c.face.box, c.subject && !c.face && c.subject.box].filter(Boolean))
+      thumb.append(el("div", { class: "cbox", style: `left:${b[0] * 100}%;top:${b[1] * 100}%;width:${(b[2] - b[0]) * 100}%;height:${(b[3] - b[1]) * 100}%` }));
+    thumb.onclick = () => coverPeek(c.time);
+    const bars = COVER_KEYS.filter(([k]) => c.scores[k] !== undefined).map(([k, label]) =>
+      el("div", { class: "cbar" }, [el("span", { text: label }), el("i", { style: `width:${Math.round(c.scores[k] * 100)}px` }),
+                                    el("b", { text: c.scores[k].toFixed(2) })]));
+    const use = el("button", { text: sec.chosen === c.rank ? "✓ cover" : "Use as cover", class: sec.chosen === c.rank ? "primary" : "" });
+    use.disabled = !render || sec.chosen === c.rank;
+    use.onclick = () => coverChoose({ rank: c.rank });
+    box.append(el("div", { class: "ccard" + (sec.chosen === c.rank ? " chosen" : "") }, [
+      el("h3", {}, [el("span", { text: `#${c.rank} · ${fmt(c.time)} s · slot ${c.slot}` }), el("span", { text: c.score.toFixed(2) })]),
+      thumb, ...bars,
+      el("div", { class: "cgood", text: c.reasons.join(", ") }),
+      el("div", { class: "cbad", text: c.problems.join(", ") }),
+      el("div", { class: "row" }, [use])]));
+  }
+  coverStars();
+}
+function coverStars() {   // ★ on your timeline where each suggestion is
+  document.querySelectorAll(".cstar").forEach(n => n.remove());
+  if (!COVER || !T) return;
+  const tot = total();
+  for (const c of COVER.sec.top) {
+    if (c.time > tot) continue;
+    const star = el("div", { class: "cstar", text: "★", title: `cover #${c.rank} (${fmt(c.time)} s)`,
+                             style: `left:${(c.time / tot) * 100}%` });
+    star.onclick = () => seek(c.time);
+    $("tplTl").append(star);
+  }
+}
+const _buildTimelines6 = buildTimelines;
+buildTimelines = function () { _buildTimelines6(); coverStars(); };
+function coverPeek(t) {
+  if (T && t <= total()) seek(t);
+  if (!COVER || !COVER.video) return;
+  let v = $("coverVideo");
+  if (!v) { v = el("video", { id: "coverVideo", controls: "", playsinline: "", muted: "", style: "max-height:320px;margin-top:8px" });
+            $("coverPanel").append(v); }
+  if (!v.src.endsWith(COVER.video)) v.src = COVER.video;
+  v.currentTime = t; v.pause();
+}
+async function coverChoose(req) {
+  if (!COVER || !COVER.render) return;
+  $("coverMsg").textContent = "writing cover…";
+  try {
+    const res = await fetch("/api/cover/choose", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                   body: JSON.stringify(Object.assign({ render: COVER.render }, req)) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "failed");
+    COVER.sec.chosen = data.chosen; COVER.sec.custom = data.custom;
+    if ($("coverLink")) $("coverLink").href = data.cover;
+    showCover(COVER.sec, COVER.render, COVER.video);
+    $("coverMsg").className = "ok";
+    $("coverMsg").textContent = data.chosen ? `cover is now suggestion #${data.chosen}` : `cover is now the frame at ${fmt(data.custom.time)} s`;
+  } catch (e) { $("coverMsg").className = "err"; $("coverMsg").textContent = e.message; }
+}
+$("coverAtBtn").onclick = () => { const v = parseFloat($("coverAt").value); if (!isNaN(v)) coverChoose({ at: v }); };
+$("coverOn").onchange = () => { document.body.classList.toggle("coveroff", !coverOn());
+  $("coverPanel").classList.toggle("hidden", !COVER || !coverOn()); };
+
+// ------------------------------------------------------------ Layer 8: sound effects
+// Same rules as layers/sfx.py: a hit's "time" is its anchor (whoosh: loudest point, boom/click: onset, riser: end),
+// and its sound is placed so the sound's own anchor lands there.
+let FX = [];             // editable copy of T.sfx.hits (+ isNew / removed / dirty)
+const FX_TYPES = ["whoosh", "boom", "click", "riser"];
+const FX_ICON = { whoosh: "〰", boom: "💥", click: "•", riser: "↗" };
+const FX_ANCHOR = { whoosh: "peak", boom: "start", click: "start", riser: "end" };
+const FX_LEN = { whoosh: 0.6, boom: 0.8, click: 0.05, riser: 2.0 };
+function sfxOn() { return $("sfxOn").checked && !!(T && T.sfx); }
+function fxLib() { return (T && T.sfx_library) || []; }
+function fxAt(h) { return h[FX_ANCHOR[h.type]]; }
+function fxSlot(h) { const t = fxAt(h) - (h.type === "riser" ? 0.002 : 0); const s = slotAt(Math.max(0, t)); return s ? s.index : null; }
+function fxSound(h) {   // the sound the page plays and sends: library entry (by id) or your upload
+  const s = h.sound || {};
+  if (s.custom) return s;
+  const e = fxLib().find(x => x.id === s.id);
+  return e ? Object.assign({}, e, { gain_db: s.gain_db || 0 }) : null;
+}
+function fxMatch(h) {   // same as layers/sfx_library.py match (length, then brightness)
+  const len = Math.max(0.02, h.end - h.start || FX_LEN[h.type]);
+  let best = null, bd = 1e9;
+  for (const s of fxLib().filter(x => x.type === h.type)) {
+    let d = Math.abs(Math.log(s.duration / len)) * (h.type === "boom" ? 0.3 : 1);
+    if (h.brightness_hz && s.brightness_hz) d += 0.5 * Math.abs(Math.log(s.brightness_hz / h.brightness_hz));
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function buildSfx() {
+  FX.forEach(h => h.audio && h.audio.pause());
+  FX = T && T.sfx ? T.sfx.hits.map(h => Object.assign({}, h, { sound: Object.assign({}, h.sound || {}) })) : [];
+  document.body.classList.toggle("sfxoff", !sfxOn());
+  $("sfxPanel").classList.toggle("hidden", !sfxOn());
+  if (T && !T.sfx && T.sfx_error) status("sound-effect layer failed: " + T.sfx_error, "warn");
+  if (!T || !T.sfx) return;
+  buildFxCards();
+}
+function sfxSummary() {
+  const live = FX.filter(h => !h.removed);
+  if (T.sfx.has_audio === false) return "the original has no audio track";
+  if (!live.length) return "no sound effects found" + (T.sfx.candidates ? ` (${T.sfx.candidates} sounds checked: music, not effects)` : "");
+  const n = {}; for (const h of live) n[h.type] = (n[h.type] || 0) + 1;
+  return `${live.length} sound effect${live.length > 1 ? "s" : ""}: ` + FX_TYPES.filter(k => n[k]).map(k => `${n[k]} ${k}${n[k] > 1 ? (k === "whoosh" ? "es" : "s") : ""}`).join(", ");
+}
+function buildFxCards() {
+  $("sfxSummary").textContent = sfxSummary();
+  const box = $("sfxItems"); box.innerHTML = "";
+  for (const h of FX) {
+    if (h.removed) continue;
+    const snd = fxSound(h);
+    const type = el("select", { title: "what kind of effect" });
+    for (const k of FX_TYPES) type.append(el("option", { value: k, text: `${FX_ICON[k]} ${k}` }));
+    type.value = h.type;
+    type.onchange = () => { const at = fxAt(h); h.type = type.value; const m = fxMatch(h);
+      h.sound = m ? { id: m.id, gain_db: (h.sound || {}).gain_db || 0 } : {}; fxMoveTo(h, at); h.dirty = true; refreshSfx(); };
+    const at = el("input", { type: "number", step: "0.01", min: "0", value: fmt(fxAt(h)), title: "when it hits (s)" });
+    at.onchange = () => { const v = parseFloat(at.value); if (!isNaN(v)) { fxMoveTo(h, Math.max(0, Math.min(T.template.duration, v))); h.dirty = true; refreshSfx(); } };
+    const pick = el("select", { title: "sound from the built-in CC0 library" });
+    for (const k of [h.type, ...FX_TYPES.filter(k => k !== h.type)]) {
+      const g = el("optgroup", { label: k });
+      for (const s of fxLib().filter(x => x.type === k)) g.append(el("option", { value: s.id, text: `${s.name} (${fmt(s.duration)} s)` }));
+      pick.append(g);
+    }
+    if (snd && snd.custom) pick.prepend(el("option", { value: "custom", text: "your file: " + snd.name }));
+    pick.value = snd && snd.custom ? "custom" : (snd ? snd.id : "");
+    pick.onchange = () => { if (pick.value === "custom") return; h.sound = { id: pick.value, gain_db: (h.sound || {}).gain_db || 0 }; h.dirty = true; refreshSfx(); };
+    const gain = el("input", { type: "number", step: "1", min: "-30", max: "12", value: (h.sound || {}).gain_db || 0, title: "loudness (dB)" });
+    gain.onchange = () => { h.sound = Object.assign({}, h.sound, { gain_db: +gain.value || 0 }); h.dirty = true; if (h.audio) h.audio.volume = fxVol(h); };
+    const own = el("input", { type: "file", accept: "audio/*", hidden: "" });
+    own.onchange = async () => { const f = own.files[0]; if (!f) return;
+      try { const up = await upload(f, "sfx");
+            h.sound = { custom: true, name: f.name, server: up.name, url: up.url, anchor: h.type === "riser" ? null : 0, gain_db: (h.sound || {}).gain_db || 0 };
+            fxCustomLength(h); h.dirty = true; refreshSfx(); }
+      catch (e) { status(e.message, "err"); } };
+    const info = [];
+    if (h.confidence != null) info.push(`confidence ${h.confidence.toFixed(2)}`); else info.push("added by you");
+    if (h.on_cut) info.push(`on the cut at ${fmt(h.nearest_cut)} s`);
+    info.push(`${fmt(h.end - h.start)} s long`);
+    box.append(el("div", { class: "fxcard", id: `fxcard${h.id}` }, [
+      el("h3", {}, [el("span", { text: `FX${h.id} ${FX_ICON[h.type]} ${h.type}` }),
+                    el("span", { class: "dim", text: fxSlot(h) ? `slot ${fxSlot(h)}` : "" })]),
+      el("div", { class: "row" }, [type, el("span", { text: "hits at" }), at, el("span", { text: "s" })]),
+      el("div", { class: "row" }, [pick, el("button", { text: "▶", title: "hear this sound", onclick: () => fxPreview(h) })]),
+      el("div", { class: "row" }, [el("span", { text: "gain" }), gain, el("span", { text: "dB" }),
+        el("button", { text: "your file…", title: "use your own sound", onclick: () => own.click() }), own,
+        el("button", { text: "remove", title: "not a sound effect", onclick: () => { if (h.isNew) FX.splice(FX.indexOf(h), 1); else h.removed = true; refreshSfx(); } })]),
+      el("div", { class: "dim", text: info.join(" · ") })]));
+  }
+}
+function fxCustomLength(h) {
+  const a = new Audio(h.sound.url);
+  a.onloadedmetadata = () => { h.sound.duration = a.duration; if (h.type === "riser") h.sound.anchor = a.duration; };
+}
+function fxVol(h) { return Math.min(1, Math.pow(10, (((h.sound || {}).gain_db) || 0) / 20)); }
+function fxMoveTo(h, at) { const d = at - fxAt(h); h.start += d; h.peak += d; h.end += d; }
+function refreshSfx() { buildFxCards(); fxTimelines(); }
+function fxPreview(h) {
+  const s = fxSound(h); if (!s || !s.url) return;
+  const a = new Audio(s.url); a.volume = fxVol(h); a.play().catch(() => {});
+}
+function fxTimelines() {
+  document.querySelectorAll(".fxmark").forEach(n => n.remove());
+  if (!T || !T.sfx) return;
+  const tot = total();
+  for (const h of T.sfx.hits) $("refTl").append(el("div", { class: `fxmark ${h.type}`, text: FX_ICON[h.type],
+    style: `left:${fxAt(h) / tot * 100}%`, title: `FX${h.id}: ${h.type} at ${fmt(fxAt(h))} s (in the original)`,
+    onclick: ev => { ev.stopPropagation(); seek(Math.max(0, fxAt(h) - 0.4)); } }));
+  for (const h of FX) {
+    if (h.removed) continue;
+    const s = fxSound(h);
+    $("tplTl").append(el("div", { class: `fxmark ${h.type}`, text: FX_ICON[h.type], style: `left:${fxAt(h) / tot * 100}%`,
+      title: `FX${h.id}: ${h.type} at ${fmt(fxAt(h))} s → ${s ? s.name : "no sound"}`,
+      onclick: ev => { ev.stopPropagation(); seek(Math.max(0, fxAt(h) - 0.4)); const c = $(`fxcard${h.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } }));
+  }
+}
+function updateSfx(t) {
+  const on = sfxOn();
+  document.querySelectorAll(".fxcard.active").forEach(c => c.classList.remove("active"));
+  for (const h of FX) {
+    const s = fxSound(h);
+    if (h.removed || !s || !s.url) { if (h.audio) h.audio.pause(); continue; }
+    if (!h.audio || h.audioUrl !== s.url) { if (h.audio) h.audio.pause(); h.audio = new Audio(s.url); h.audio.preload = "auto"; h.audioUrl = s.url; }
+    h.audio.volume = fxVol(h);
+    const startAt = fxAt(h) - (s.anchor != null ? s.anchor : 0), pos = t - startAt;
+    const len = s.duration || 1;
+    if (Math.abs(t - fxAt(h)) < 0.15) { const c = $(`fxcard${h.id}`); if (c) c.classList.add("active"); }
+    const play = on && clock.playing && pos >= 0 && pos < len && t <= T.template.duration;
+    if (play) {
+      if (Math.abs(h.audio.currentTime - pos) > 0.12) h.audio.currentTime = pos;
+      if (h.audio.paused) h.audio.play().catch(() => {});
+    } else if (!h.audio.paused) h.audio.pause();
+  }
+}
+function sfxEdits() {
+  const out = [];
+  const snd = h => { const s = h.sound || {}; return s.custom ? { file: s.server, gain_db: s.gain_db || 0 } : { sound: s.id, gain_db: s.gain_db || 0 }; };
+  for (const h of FX) {
+    if (h.isNew) { if (!h.removed) out.push(Object.assign({ new: true, type: h.type, at: fxAt(h) }, snd(h))); continue; }
+    if (h.removed) { out.push({ id: h.id, removed: true }); continue; }
+    if (h.dirty) out.push(Object.assign({ id: h.id, type: h.type, at: fxAt(h) }, snd(h)));
+  }
+  return out;
+}
+$("sfxAddBtn").onclick = () => {
+  if (!T || !T.sfx) return;
+  const type = $("sfxAddType").value, id = Math.max(0, ...FX.map(h => h.id)) + 1, at = Math.min(clock.t, T.template.duration);
+  const len = FX_LEN[type], h = { id, type, isNew: true, dirty: true, confidence: null, start: 0, peak: type === "whoosh" ? len / 2 : (type === "riser" ? len : 0), end: len };
+  fxMoveTo(h, at);
+  const m = fxMatch(h); h.sound = m ? { id: m.id, gain_db: 0 } : {};
+  FX.push(h); refreshSfx();
+};
+$("sfxOn").onchange = () => { if (!T) return; document.body.classList.toggle("sfxoff", !sfxOn());
+  $("sfxPanel").classList.toggle("hidden", !sfxOn()); update(true); };
+const _load7 = load;
+load = function (data) { _load7(data); buildSfx(); fxTimelines(); };
+const _buildTimelines7 = buildTimelines;
+buildTimelines = function () { _buildTimelines7(); fxTimelines(); };
+const _update7 = update;
+update = function (force) { _update7(force); if (T && T.sfx) updateSfx(clock.t); };
+
+// ------------------------------------------------------------ Layer 9: zoom and motion
+// Same rules as layers/zoom.py render_path: zoom = product of the zoom moves (eased), view centre = sum of the
+// pans + shake; normalised so the zoom never drops below 1 and a base zoom leaves room for the pans/shake.
+const ZM_ICON = { punch_in: "⊕", punch_out: "⊖", zoom_in: "↗", zoom_out: "↙", pan: "⇄", shake: "≈" };
+const ZM_NAME = { punch_in: "punch-in", punch_out: "punch-out", zoom_in: "slow zoom in", zoom_out: "slow zoom out", pan: "pan", shake: "shake" };
+let ZM = [];             // editable copy of T.zoom.moves
+function zoomOn() { return $("zoomOn").checked && !!(T && T.zoom); }
+function zEase(u, e) { u = Math.min(1, Math.max(0, u));
+  return e === "ease_in" ? u * u : e === "ease_out" ? 1 - (1 - u) * (1 - u) : e === "ease_in_out" ? u * u * (3 - 2 * u) : u; }
+function zJit(k, a) { return a === 0 ? (0.95 * Math.sin(k * 2.71 + 0.3) + 0.95 * Math.sin(k * 1.37 + 1.9) + 0.45 * Math.sin(k * 4.9)) / 1.004
+                                      : (0.95 * Math.sin(k * 2.03 + 1.1) + 0.95 * Math.sin(k * 3.11 + 0.5) + 0.45 * Math.sin(k * 4.3 + 2)) / 1.004; }
+function zPath(s) {      // {zoom[], cx[], cy[]} per frame of slot s, or null
+  const ms = ZM.filter(m => !m.removed && m.apply && m.slot === s.index); if (!ms.length) return null;
+  const n = s.frames, fps = fpsNum(), S = new Array(n).fill(1), CX = new Array(n).fill(0), CY = new Array(n).fill(0);
+  let cut = 1;
+  for (const m of ms) {
+    if (m.at_cut) { cut *= Math.max(1, m.scale); continue; }
+    const f0 = Math.min(n - 1, Math.max(0, Math.round((m.start - s.start) * fps))), f1 = Math.min(n - 1, Math.max(0, Math.round((m.end - s.start) * fps)));
+    for (let k = 0; k < n; k++) {
+      const u = f1 > f0 ? (k - f0) / (f1 - f0) : (k >= f0 ? 1 : 0), e = zEase(u, m.easing);
+      if (m.type === "pan") { CX[k] += m.dx * e; CY[k] += m.dy * e; }
+      else if (m.type === "shake") { if (k >= f0 && k <= f1) { CX[k] += m.amplitude * zJit(k, 0); CY[k] += m.amplitude * zJit(k, 1); } }
+      else S[k] *= Math.exp(Math.log(m.scale) * e);
+    }
+  }
+  const smin = Math.min(...S) / cut, mx = (Math.max(...CX) + Math.min(...CX)) / 2, my = (Math.max(...CY) + Math.min(...CY)) / 2;
+  let base = 1;
+  for (let k = 0; k < n; k++) { S[k] /= smin; CX[k] -= mx; CY[k] -= my;
+    base = Math.max(base, 2 * Math.abs(CX[k]) + 1 / S[k], 2 * Math.abs(CY[k]) + 1 / S[k]); }
+  base = Math.min(base, 4);
+  return { zoom: S.map(v => Math.min(4, base * v)), cx: CX.map(v => v / base), cy: CY.map(v => v / base) };
+}
+function zLabel(m) {
+  const t = m.type, dur = (m.end - m.start).toFixed(2) + " s", ez = (m.easing || "linear").replace(/_/g, " ");
+  let s;
+  if (t === "pan") { const p = []; const big = Math.max(Math.abs(m.dx), Math.abs(m.dy));
+    if (Math.abs(m.dx) >= 0.5 * big) p.push(m.dx > 0 ? "pan right" : "pan left");
+    if (Math.abs(m.dy) >= 0.5 * big) p.push(m.dy > 0 ? "tilt down" : "tilt up");
+    s = `${p.join(" + ")} ${Math.round(Math.hypot(m.dx, m.dy) * 100)} % of the frame, ${dur}, ${ez}`; }
+  else if (t === "shake") s = `shake ${(m.amplitude * 100).toFixed(1)} %, ${dur}`;
+  else s = `${ZM_NAME[t]} x${(+m.scale).toFixed(2)}` + (m.at_cut ? " at the cut" : `, ${dur}, ${ez}`);
+  return (m.origin === "camera" ? "camera: " : "") + s;
+}
+function buildZoom() {
+  ZM = T && T.zoom ? T.zoom.moves.map(m => Object.assign({}, m)) : [];
+  document.body.classList.toggle("zoomoff", !zoomOn());
+  $("zoomPanel").classList.toggle("hidden", !zoomOn());
+  if (T && !T.zoom && T.zoom_error) status("zoom layer failed: " + T.zoom_error, "warn");
+  if (!T || !T.zoom) return;
+  refreshZoom();
+}
+function zSummary() {
+  const live = ZM.filter(m => !m.removed);
+  if (!live.length) return "no zoom or camera motion found: every slot is still";
+  const ed = live.filter(m => m.origin !== "camera").length, cp = live.filter(m => m.apply).length;
+  return `${live.length} moves: ${ed} editing, ${live.length - ed} camera; ${cp} copied into your Reel`;
+}
+function buildZoomCards() {
+  $("zoomSummary").textContent = zSummary();
+  const box = $("zoomItems"); box.innerHTML = "";
+  for (const m of ZM) {
+    if (m.removed) continue;
+    const s = T.template.slots[m.slot - 1];
+    const num = (key, step, lo, hi, title) => { const i = el("input", { type: "number", step, min: lo, max: hi, value: m[key], title });
+      i.onchange = () => { const v = parseFloat(i.value); if (!isNaN(v)) { m[key] = Math.max(lo, Math.min(hi, v)); m.dirty = true; refreshZoom(); } }; return i; };
+    const amount = el("span", { class: "row" });
+    if (m.type === "pan") amount.append("dx", num("dx", 0.01, -1, 1, "frame widths, + = right"), "dy", num("dy", 0.01, -1, 1, "frame heights, + = down"));
+    else if (m.type === "shake") amount.append("amplitude", num("amplitude", 0.005, 0, 0.15, "RMS, frame widths"));
+    else amount.append("scale x", num("scale", 0.01, m.type.endsWith("_in") ? 1 : 0.25, m.type.endsWith("_in") ? 4 : 1, "x1.2 = 20 % in"));
+    const timing = el("span", { class: "row" });
+    if (!m.at_cut) {
+      timing.append("from", num("start", 0.01, s.start, s.end, "s"), "to", num("end", 0.01, s.start, s.end, "s"));
+      const ez = el("select", {}); for (const e of ["linear", "ease_in", "ease_out", "ease_in_out"]) ez.append(el("option", { value: e, text: e.replace(/_/g, " ") }));
+      ez.value = m.easing || "linear"; ez.onchange = () => { m.easing = ez.value; m.dirty = true; refreshZoom(); };
+      timing.append(ez);
+    }
+    const cb = el("input", { type: "checkbox" }); cb.checked = !!m.apply;
+    cb.onchange = () => { m.apply = cb.checked; refreshZoom(); };
+    box.append(el("div", { class: "zcard" + (m.origin === "camera" ? " camera" : ""), id: `zcard${m.id}` }, [
+      el("h3", {}, [el("span", { text: `${ZM_ICON[m.type]} M${m.id} · slot ${m.slot}` }),
+        el("span", { class: "dim", text: m.origin === "camera" ? "camera move" : (m.source === "detected" ? "editing move" : "yours") })]),
+      el("div", { text: zLabel(m) }),
+      el("div", { class: "dim", text: `${fmt(m.start)}–${fmt(m.end)} s` + (m.confidence != null ? ` · confidence ${(+m.confidence).toFixed(2)}` : "") }),
+      amount, timing,
+      el("div", { class: "row" }, [el("label", {}, [cb, " copy into my Reel"]),
+        el("button", { text: "▶ see it", onclick: () => seek(Math.max(s.start, m.start - 0.3)) }),
+        el("button", { text: "remove", onclick: () => { m.removed = true; refreshZoom(); } })])]));
+  }
+}
+function zoomTimelines() {
+  document.querySelectorAll(".zband").forEach(n => n.remove());
+  document.querySelectorAll(".zmotion").forEach(n => n.remove());
+  if (!T || !T.zoom) return;
+  const tot = total();
+  const band = (m, which) => el("div", { class: "zband" + (m.origin === "camera" ? " camera" : "") + (which === "tplTl" && !m.apply ? " skip" : ""),
+    style: `left:${m.start / tot * 100}%;width:${Math.max(0.3, (m.end - m.start) / tot * 100)}%`,
+    title: `M${m.id}: ${zLabel(m)}` + (which === "tplTl" ? (m.apply ? " · copied" : " · not copied") : ""),
+    onclick: ev => { ev.stopPropagation(); seek(Math.max(0, m.start - 0.3)); const c = $(`zcard${m.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } },
+    [el("b", { text: ZM_ICON[m.type] })]);
+  for (const m of T.zoom.moves) $("refTl").append(band(m, "refTl"));
+  for (const m of ZM) if (!m.removed) $("tplTl").append(band(m, "tplTl"));
+  for (const s of T.template.slots) {
+    const c = $(`card${s.index}`); if (!c) continue;
+    const ms = ZM.filter(m => !m.removed && m.slot === s.index);
+    c.append(el("div", { class: "zmotion", text: "Zoom / motion: " + (ms.length ? ms.map(m => (m.apply ? "" : "(not copied) ") + zLabel(m)).join("; ") : "still") }));
+  }
+}
+function refreshZoom() { buildZoomCards(); zoomTimelines(); update(true); }
+function updateZoom(t) {
+  const s = slotAt(t), on = zoomOn();
+  for (const [i, f] of Object.entries(fills)) if (f.el) f.el.style.transform = "";
+  document.querySelectorAll(".zcard.active").forEach(c => c.classList.remove("active"));
+  for (const m of ZM) if (!m.removed && t >= m.start - 0.05 && t <= m.end + 0.05) { const c = $(`zcard${m.id}`); if (c) c.classList.add("active"); }
+  if (!s || !on) return;
+  const p = zPath(s); if (!p) return;
+  const k = Math.min(s.frames - 1, Math.max(0, Math.floor((t - s.start) * fpsNum() + 1e-6)));
+  const z = p.zoom[k], st = $("stage"), W = st.clientWidth, H = st.clientHeight;
+  const tf = `translate(${(-p.cx[k] * z * W).toFixed(2)}px,${(-p.cy[k] * z * H).toFixed(2)}px) scale(${z.toFixed(4)})`;
+  const f = fills[s.index];
+  if (f && f.el) f.el.style.transform = tf;
+  else { const ph = st.querySelector(".ph"); if (ph && !ph.querySelector(".phzoom")) { const g = el("div", { class: "phzoom" }); ph.prepend(g); }
+         const g = st.querySelector(".ph .phzoom"); if (g) g.style.transform = tf; }
+}
+function zoomBody() {
+  return { enabled: zoomOn(), moves: ZM.filter(m => !m.removed).map(m => {
+    const o = { id: m.id, type: m.type, slot: m.slot, start: m.start, end: m.end, easing: m.easing || "linear", at_cut: !!m.at_cut,
+                apply: !!m.apply, origin: m.origin, confidence: m.confidence, source: m.dirty && m.source === "detected" ? "edited" : m.source };
+    for (const k of ["scale", "dx", "dy", "amplitude", "frequency", "fit", "match_err"]) if (m[k] != null) o[k] = m[k];
+    return o; }) };
+}
+$("zoomAddBtn").onclick = () => {
+  if (!T || !T.zoom) return;
+  const s = slotAt(Math.min(clock.t, T.template.duration - 0.01)); if (!s) return;
+  const type = $("zoomAddType").value, id = Math.max(0, ...ZM.map(m => m.id)) + 1;
+  const m = { id, type, slot: s.index, start: s.start, end: s.end, easing: type.startsWith("punch") ? "ease_out" : "linear",
+              at_cut: false, apply: true, origin: "edit", source: "added", confidence: 1 };
+  if (type.startsWith("punch")) { m.start = Math.max(s.start, Math.min(s.end - 0.2, clock.t)); m.end = Math.min(s.end, m.start + 0.2); }
+  if (type === "punch_in") m.scale = 1.3; else if (type === "punch_out") m.scale = 0.77;
+  else if (type === "zoom_in") m.scale = 1.15; else if (type === "zoom_out") m.scale = 0.87;
+  else if (type === "pan") { m.dx = 0.15; m.dy = 0; } else { m.amplitude = 0.02; m.frequency = 12; }
+  ZM.push(m); refreshZoom();
+};
+$("zoomOn").onchange = () => { if (!T) return; document.body.classList.toggle("zoomoff", !zoomOn());
+  $("zoomPanel").classList.toggle("hidden", !zoomOn()); update(true); };
+const _load8 = load;
+load = function (data) { _load8(data); buildZoom(); };
+const _buildTimelines8 = buildTimelines;
+buildTimelines = function () { _buildTimelines8(); zoomTimelines(); };
+const _buildSlots8 = buildSlots;
+buildSlots = function () { _buildSlots8(); zoomTimelines(); };
+const _update8 = update;
+update = function (force) { _update8(force); if (T && T.zoom) updateZoom(clock.t); };
+
+// ------------------------------------------------------------ Layer 10: layouts
+// Same boxes as layers/layout.py: rect = [x, y, w, h] fractions of the frame. P1 is the slot's own fill.
+const LY_ICON = { full: "▢", split: "▤", pip: "◳", clip_over_clip: "⧉" };
+const LY_NAME = { full: "full screen", split: "split screen", pip: "picture-in-picture", clip_over_clip: "clip over a clip" };
+let LY = [];             // editable copy of T.layout.slots
+const lyFills = {};      // "slot:panel" -> {url, kind, name, server, in}
+let lyKey = null;
+function layoutOn() { return $("layoutOn").checked && !!(T && T.layout && T.layout.enabled !== false); }
+function lyPreset(type, s) {      // the same presets as layout.preset()
+  if (type === "full") return { type, panels: [{ id: 1, role: "panel", rect: [0, 0, 1, 1] }] };
+  if (type === "split") return { type, orientation: "stacked", background: { kind: "color", color: "#000000" },
+    panels: [{ id: 1, role: "panel", rect: [0, 0, 1, 0.5] }, { id: 2, role: "panel", rect: [0, 0.5, 1, 0.5] }] };
+  if (type === "pip") return { type, background: { kind: "clip" }, panels: [{ id: 1, role: "background", rect: [0, 0, 1, 1] },
+    { id: 2, role: "overlay", rect: [0.6, 0.06, 0.34, 0.24] }] };
+  return { type, background: { kind: "blur" }, panels: [{ id: 1, role: "overlay", rect: [0, 0.3438, 1, 0.3125] }] };
+}
+function lyLabel(s) {
+  if (s.type === "full") return "full screen";
+  if (s.type === "split") return `split screen: ${s.panels.length} panels ${({ stacked: "stacked", side_by_side: "side by side", grid: "grid" })[s.orientation || "stacked"]}` +
+    (s.border && s.border.size ? `, ${(s.border.size * 100).toFixed(1)} % border` : "");
+  const ov = s.panels.find(p => p.role === "overlay"), bg = s.background || {};
+  const where = ov ? ` ${Math.round(ov.rect[2] * 100)}x${Math.round(ov.rect[3] * 100)} %` : "";
+  if (s.type === "pip") return "picture-in-picture:" + where;
+  return `clip over ${bg.kind === "blur" ? "a blurred copy of itself" : bg.kind === "clip" ? "another clip" : (bg.color || "#000000")}:` + where;
+}
+function lyRect(r) { return `left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%`; }
+function lySlot(i) { return LY.find(x => x.slot === i); }
+function lyActive(s) { const l = s && lySlot(s.index); return layoutOn() && l && l.type !== "full" && l.apply !== false ? l : null; }
+function lySummary() {
+  const sp = LY.filter(s => s.type !== "full");
+  return sp.length ? `${sp.length} of ${LY.length} slots have a layout; ${sp.filter(s => s.apply !== false).length} copied into your Reel`
+                   : "every slot is full screen";
+}
+function buildLayout() {
+  LY = T && T.layout ? T.layout.slots.map(s => JSON.parse(JSON.stringify(s))) : [];
+  document.body.classList.toggle("layoutoff", !layoutOn());
+  $("layoutPanel").classList.toggle("hidden", !layoutOn());
+  if (T && !T.layout && T.layout_error) status("layout layer failed: " + T.layout_error, "warn");
+  if (!T || !T.layout) return;
+  refreshLayout();
+}
+function lyTakeFile(s, p, file) {
+  const key = `${s.slot}:${p.id}`, f = { url: URL.createObjectURL(file), kind: file.type.startsWith("image/") ? "photo" : "video", name: file.name, in: 0 };
+  lyFills[key] = f; lyKey = null; refreshLayout();
+  if (!SNAP) upload(file, "clip").then(info => { if (lyFills[key] === f) { f.server = info.name; buildLayoutCards(); } })
+    .catch(e => status("upload failed: " + e.message, "err"));
+}
+function buildLayoutCards() {
+  $("layoutSummary").textContent = lySummary();
+  const box = $("layoutItems"); box.innerHTML = "";
+  for (const s of LY) {
+    if (s.type === "full" && s.source === "detected") continue;
+    const mini = el("div", { class: "lymini" }, s.panels.map(p => el("i", { style: lyRect(p.rect), text: "P" + p.id })));
+    const type = el("select", {}); for (const t of Object.keys(LY_NAME)) type.append(el("option", { value: t, text: `${LY_ICON[t]} ${LY_NAME[t]}` }));
+    type.value = s.type;
+    type.onchange = () => { Object.assign(s, lyPreset(type.value), { apply: type.value !== "full", source: "edited" });
+      for (const k of ["orientation", "border"]) if (!(k in lyPreset(type.value))) delete s[k]; lyKey = null; refreshLayout(); };
+    const cb = el("input", { type: "checkbox" }); cb.checked = s.apply !== false;
+    cb.onchange = () => { s.apply = cb.checked; lyKey = null; refreshLayout(); };
+    const panels = el("div", {});
+    for (const p of s.panels) {
+      if (p.id === 1) { panels.append(el("div", { class: "row dim", text: `P1 ${p.role}: your clip in slot ${s.slot}` })); continue; }
+      const f = lyFills[`${s.slot}:${p.id}`], inp = el("input", { type: "file", accept: "video/*,image/*", hidden: "" });
+      inp.onchange = () => { if (inp.files[0]) lyTakeFile(s, p, inp.files[0]); };
+      const dz = el("div", { class: "dz" + (f ? " filled" : ""), text: f ? `P${p.id}: ${f.name}${f.server ? " ✓" : ""}` : `P${p.id} ${p.role}: drop a clip or photo, or click`,
+                             onclick: () => inp.click() });
+      dz.addEventListener("dragover", e => { e.preventDefault(); });
+      dz.addEventListener("drop", e => { e.preventDefault(); e.stopPropagation(); const fl = e.dataTransfer.files[0]; if (fl) lyTakeFile(s, p, fl); });
+      panels.append(dz, inp);
+    }
+    box.append(el("div", { class: "lycard", id: `lycard${s.slot}` }, [mini, el("div", { style: "flex:1" }, [
+      el("h3", { text: `${LY_ICON[s.type]} slot ${s.slot} · ${fmt(s.start)}–${fmt(s.end)} s` }),
+      el("div", { text: lyLabel(s) }),
+      el("div", { class: "dim", text: (s.source === "detected" ? `found, confidence ${(+s.confidence).toFixed(2)}` : "yours") +
+        ((s.panel_cuts || []).length ? ` · cuts inside ${s.panel_cuts.map(c => `P${c.panel} at ${fmt(c.time)} s`).join(", ")}` : "") +
+        ((s.continues_from_previous || []).length ? ` · ${s.continues_from_previous.map(k => "P" + k).join(", ")} continue from slot ${s.slot - 1}` : "") }),
+      el("div", { class: "row" }, [type, el("label", {}, [cb, " copy into my Reel"]),
+        el("button", { text: "▶ see it", onclick: () => seek(s.start + 0.01) })]), panels])]));
+  }
+  if (!box.children.length) box.append(el("div", { class: "dim", text: "No split screens, insets or clips over clips found. Pick a slot on the timeline and change its type on its card to add one." }));
+}
+function layoutTimelines() {
+  document.querySelectorAll(".lyband,.lyline").forEach(n => n.remove());
+  if (!T || !T.layout) return;
+  const tot = total();
+  const band = (s, which) => el("div", { class: "lyband" + (which === "tplTl" && s.apply === false ? " skip" : ""),
+    style: `left:${s.start / tot * 100}%;width:${Math.max(0.3, (s.end - s.start) / tot * 100)}%`, title: `slot ${s.slot}: ${lyLabel(s)}`,
+    onclick: ev => { ev.stopPropagation(); seek(s.start + 0.01); const c = $(`lycard${s.slot}`); if (c) c.scrollIntoView({ block: "nearest" }); } },
+    [el("b", { text: LY_ICON[s.type] })]);
+  for (const s of T.layout.slots) if (s.type !== "full") $("refTl").append(band(s, "refTl"));
+  for (const s of LY) if (s.type !== "full") $("tplTl").append(band(s, "tplTl"));
+  for (const s of T.template.slots) {
+    const c = $(`card${s.index}`), l = lySlot(s.index); if (!c || !l) continue;
+    c.append(el("div", { class: "lyline", text: "Layout: " + lyLabel(l) + (l.type !== "full" && l.apply === false ? " (not copied)" : "") }));
+  }
+}
+function refreshLayout() { buildLayoutCards(); layoutTimelines(); update(true); }
+function lyMedia(f) {
+  const m = f.kind === "photo" ? el("img", { src: f.url, alt: "" }) : el("video", { src: f.url, muted: "", playsinline: "", preload: "auto" });
+  if (f.kind !== "photo") m.muted = true;
+  return m;
+}
+function lySync(v, want) {
+  if (v.tagName !== "VIDEO") return;
+  if (Math.abs(v.currentTime - want) > 0.25) try { v.currentTime = want; } catch (e) {}
+  if (clock.playing && v.paused) v.play().catch(() => {}); if (!clock.playing && !v.paused) v.pause();
+}
+function updateLayout(t) {
+  const s = slotAt(t), st = $("stage"), l = lyActive(s), key = l ? `${s.index}|${JSON.stringify(l.panels.map(p => p.rect))}|${l.type}` : null;
+  const refStage = $("ref").parentElement;
+  document.querySelectorAll(".lycard.active").forEach(c => c.classList.remove("active"));
+  if (s) { const c = $(`lycard${s.index}`); if (c) c.classList.add("active"); }
+  // the original: the detected boxes
+  refStage.querySelectorAll(".lybox").forEach(n => n.remove());
+  const det = s && T.layout && layoutOn() ? T.layout.slots.find(x => x.slot === s.index && x.type !== "full") : null;
+  if (det && t < T.template.duration) for (const p of det.panels) if (p.role !== "background" || det.type !== "pip")
+    refStage.append(el("div", { class: "lybox", style: lyRect(p.rect), text: "P" + p.id }));
+  if (key !== lyKey) {
+    st.querySelectorAll(".lyp").forEach(n => n.remove());
+    for (const f of Object.values(fills)) if (f.el && f.el.parentElement !== st) { st.append(f.el); f.el.classList.toggle("hidden", true); }
+    lyKey = key;
+    if (l) {
+      const main = fills[s.index], bg = l.background || {};
+      const base = el("div", { class: "lyp", style: `inset:0;background:${bg.kind === "color" ? bg.color : (l.border && l.border.color) || "#000"}` });
+      st.append(base);
+      if (bg.kind === "blur" && main) { const b = lyMedia(main); b.style.filter = "blur(14px) brightness(.9)"; b.dataset.main = "1"; base.append(b); }
+      for (const p of l.panels) {
+        const box = el("div", { class: "lyp", style: lyRect(p.rect) + `;z-index:${p.role === "overlay" ? 5 : 3}` });
+        const f = p.id === 1 ? main : lyFills[`${s.slot || s.index}:${p.id}`];
+        if (p.id === 1 && main) { box.append(main.el); main.el.classList.remove("hidden"); }
+        else if (f) { const m = lyMedia(f); m.dataset.panel = p.id; box.append(m); }
+        else { box.style.background = s.placeholder || "#444"; box.style.outline = "1px dashed #fff8"; box.textContent = `P${p.id}`; }
+        st.append(box);
+      }
+    }
+  }
+  if (!l) return;
+  const rel = t - s.start;
+  st.querySelectorAll(".lyp [data-panel]").forEach(m => { const f = lyFills[`${s.index}:${m.dataset.panel}`]; lySync(m, (f ? f.in || 0 : 0) + rel); });
+  st.querySelectorAll(".lyp [data-main]").forEach(m => lySync(m, ((fills[s.index] || {}).in || 0) + rel));
+  const ov = l.panels.find(p => p.role === "overlay");
+  if (ov && l.visible) st.querySelectorAll(".lyp").forEach(n => { if (n.style.zIndex === "5") n.style.visibility = t >= l.visible[0] && t <= l.visible[1] ? "" : "hidden"; });
+  st.querySelectorAll(".ph").forEach(n => n.style.zIndex = 1);
+}
+function lyPending() { return Object.entries(lyFills).filter(([k, f]) => !f.server && LY.some(s => k.startsWith(s.slot + ":"))); }
+function layoutBody() {
+  return { enabled: layoutOn(), slots: LY.map(s => {
+    const o = { slot: s.slot, type: s.type, apply: s.apply !== false, source: s.source, confidence: s.confidence,
+                panels: s.panels.map(p => { const f = lyFills[`${s.slot}:${p.id}`];
+                  return { id: p.id, role: p.role, rect: p.rect, fill: p.id > 1 && f && f.server ? { name: f.server, in: f.in || 0 } : null }; }) };
+    for (const k of ["orientation", "background", "border", "visible", "panel_cuts", "changes_at_start", "continues_from_previous"]) if (s[k] != null) o[k] = s[k];
+    return o; }) };
+}
+$("layoutOn").onchange = () => { if (!T) return; document.body.classList.toggle("layoutoff", !layoutOn());
+  $("layoutPanel").classList.toggle("hidden", !layoutOn()); lyKey = null; update(true); };
+const _load9 = load;
+load = function (data) { _load9(data); lyKey = null; buildLayout(); };
+const _buildTimelines9 = buildTimelines;
+buildTimelines = function () { _buildTimelines9(); layoutTimelines(); };
+const _buildSlots9 = buildSlots;
+buildSlots = function () { _buildSlots9(); layoutTimelines(); };
+const _update9 = update;
+update = function (force) { _update9(force); if (T && T.layout) updateLayout(clock.t); };
+
+// ------------------------------------------------------------ Layer 11: transitions
+// Same fields as layers/transition.py: boundary k joins slot k and k+1 at `time`; `pre` frames before, `post` after.
+const TR_TYPES = ["cut", "crossfade", "dip", "flash", "whip", "zoom", "glitch"];
+const TR_ICON = { cut: "|", crossfade: "⨯", dip: "◐", flash: "✸", whip: "⇶", zoom: "⊕", glitch: "▚" };
+const TR_DIRS = { whip: ["left", "right", "up", "down"], zoom: ["in", "out"] };
+const TR_DEFAULT = { crossfade: 0.5, dip: 0.4, flash: 0.2, whip: 0.27, zoom: 0.33, glitch: 0.2 };
+let TRB = [];            // editable copy of T.transitions.boundaries
+function trOn() { return $("trOn").checked && !!(T && T.transitions && T.transitions.enabled !== false); }
+function trFps() { const f = String((T && T.template.fps) || "30/1").split("/"); return f.length > 1 ? (+f[0] / +f[1]) : +f[0]; }
+function trTiming(b) {
+  const fps = trFps(); b.duration = (b.pre + b.post) / fps; b.start = b.time - b.pre / fps; b.end = b.time + b.post / fps;
+  const d = b.duration.toFixed(2) + " s", col = { "#ffffff": "white", "#000000": "black" }[(b.color || "").toLowerCase()] || b.color;
+  b.label = b.type === "cut" ? "hard cut" : b.type === "flash" ? `${col} flash ${d}` : b.type === "dip" ? `dip to ${col} ${d}`
+    : TR_DIRS[b.type] ? `${b.type} ${b.direction || ""} ${d}` : `${b.type} ${d}`;
+  return b;
+}
+function trSummary() {
+  const sp = TRB.filter(b => b.type !== "cut");
+  return sp.length ? `${TRB.length} boundaries: ${sp.length} transitions (${sp.filter(b => b.apply !== false).length} copied), ${TRB.length - sp.length} hard cuts`
+                   : `all ${TRB.length} boundaries are hard cuts`;
+}
+function buildTransitions() {
+  TRB = T && T.transitions ? T.transitions.boundaries.map(b => JSON.parse(JSON.stringify(b))) : [];
+  document.body.classList.toggle("troff", !trOn());
+  $("trPanel").classList.toggle("hidden", !trOn());
+  if (T && !T.transitions && T.transitions_error) status("transitions layer failed: " + T.transitions_error, "warn");
+  buildTrCards(); trTimelines();
+}
+function buildTrCards() {
+  const box = $("trItems"); box.innerHTML = "";
+  if (!T || !T.transitions) return;
+  $("trSummary").textContent = trSummary();
+  for (const b of TRB) {
+    const type = el("select", {}, TR_TYPES.map(t => el("option", { value: t, text: TR_ICON[t] + " " + t })));
+    type.value = b.type;
+    type.onchange = () => { const fps = trFps(); b.type = type.value; b.source = "edited"; b.apply = b.type !== "cut";
+      const n = b.type === "cut" ? 0 : Math.max(2, Math.round(TR_DEFAULT[b.type] * fps)); b.pre = Math.floor(n / 2); b.post = n - b.pre;
+      b.direction = TR_DIRS[b.type] ? TR_DIRS[b.type][0] : null; b.color = b.type === "flash" ? "#ffffff" : b.type === "dip" ? "#000000" : null;
+      refreshTr(); };
+    const dur = el("input", { type: "number", min: "0.03", max: "2", step: "0.03", value: (b.pre + b.post) / trFps() });
+    dur.onchange = () => { const n = Math.max(2, Math.round(Math.min(2, Math.max(0.03, +dur.value || 0)) * trFps()));
+      b.pre = Math.floor(n / 2); b.post = n - b.pre; b.source = "edited"; refreshTr(); };
+    const cb = el("input", { type: "checkbox" }); cb.checked = b.apply !== false && b.type !== "cut";
+    cb.onchange = () => { b.apply = cb.checked; refreshTr(); };
+    const row = [type];
+    if (b.type !== "cut") row.push(el("label", {}, [dur, " s"]));
+    if (TR_DIRS[b.type]) { const d = el("select", {}, TR_DIRS[b.type].map(x => el("option", { value: x, text: x }))); d.value = b.direction || TR_DIRS[b.type][0];
+      d.onchange = () => { b.direction = d.value; b.source = "edited"; refreshTr(); }; row.push(d); }
+    if (b.type === "flash" || b.type === "dip") { const c = el("input", { type: "color", value: b.color || "#ffffff" });
+      c.onchange = () => { b.color = c.value; b.source = "edited"; refreshTr(); }; row.push(c); }
+    box.append(el("div", { class: "trcard", id: `trcard${b.index}` }, [
+      el("h3", { text: `${TR_ICON[b.type]} slot ${b.after_slot} → ${b.before_slot} at ${fmt(b.time)} s` }),
+      el("div", { class: "dim", text: trTiming(b).label + (b.type !== "cut" ? ` (${fmt(b.start)}–${fmt(b.end)} s)` : "") +
+        (b.source === "detected" && b.type !== "cut" ? ` · confidence ${(+b.confidence || 0).toFixed(2)}` : b.source === "edited" ? " · edited" : "") }),
+      el("div", { class: "row" }, row),
+      el("div", { class: "row" }, [el("label", {}, [cb, " copy into my Reel"]),
+        el("button", { text: "▶ see it", onclick: () => seek(Math.max(0, b.start - 0.4)) })])]));
+  }
+  for (const h of (T.transitions.hidden || [])) box.append(el("div", { class: "trcard dim", text: `inside a slot at ${fmt(h.time)} s: ${h.label}. ${h.note}` }));
+  if (!TRB.length) box.append(el("div", { class: "dim", text: "One slot: no boundaries." }));
+}
+function trTimelines() {
+  document.querySelectorAll(".trmark,.trline").forEach(n => n.remove());
+  if (!T || !T.transitions) return;
+  const tot = total();
+  const mark = (b, which) => el("div", { class: "trmark" + (which === "tplTl" && b.apply === false ? " skip" : ""),
+    style: `left:${b.start / tot * 100}%;width:${Math.max(0.25, (b.end - b.start) / tot * 100)}%`, title: `${b.label} at ${fmt(b.time)} s`,
+    onclick: ev => { ev.stopPropagation(); seek(Math.max(0, b.start - 0.4)); const c = $(`trcard${b.index}`); if (c) c.scrollIntoView({ block: "nearest" }); } },
+    [el("b", { text: TR_ICON[b.type] })]);
+  for (const b of T.transitions.boundaries) if (b.type !== "cut") $("refTl").append(mark(b, "refTl"));
+  for (const b of TRB) if (b.type !== "cut") $("tplTl").append(mark(b, "tplTl"));
+  for (const b of TRB) {
+    const c = $(`card${b.after_slot}`); if (!c) continue;
+    c.append(el("div", { class: "trline", text: "Transition out: " + trTiming(b).label + (b.type !== "cut" && b.apply === false ? " (not copied)" : "") }));
+  }
+}
+function refreshTr() { buildTrCards(); trTimelines(); update(true); }
+// live preview: a CSS approximation of each transition (the render uses ffmpeg; see layers/transition.py)
+function updateTransition(t) {
+  const st = $("stage");
+  let fx = $("trFx"); if (!fx) { fx = el("div", { id: "trFx" }); st.append(fx); }
+  document.querySelectorAll(".trcard.active").forEach(c => c.classList.remove("active"));
+  st.style.filter = ""; st.style.scale = ""; st.style.translate = ""; fx.style.opacity = 0;
+  if (!trOn()) return;
+  const b = TRB.find(x => x.type !== "cut" && x.apply !== false && t >= x.start && t < x.end);
+  if (!b) return;
+  const c = $(`trcard${b.index}`); if (c) c.classList.add("active");
+  st.parentElement.style.overflow = "hidden";
+  const before = t < b.time, u = before ? (t - b.start) / Math.max(1e-6, b.time - b.start) : (b.end - t) / Math.max(1e-6, b.end - b.time);  // 0 -> 1 at the boundary
+  if (b.type === "flash" || b.type === "dip") { fx.style.background = b.color || "#000"; fx.style.opacity = u; }
+  else if (b.type === "crossfade") { fx.style.background = "#000"; fx.style.opacity = 0.35 * u; }
+  else if (b.type === "whip") { const sgn = { left: -1, right: 1, up: -1, down: 1 }[b.direction] || -1, d = (before ? 1 : -1) * sgn * 60 * u * u;
+    st.style.translate = (b.direction === "up" || b.direction === "down") ? `0 ${d}%` : `${d}% 0`; st.style.filter = `blur(${8 * u}px)`; }
+  else if (b.type === "zoom") { st.style.scale = String(1 + 0.6 * u * u); st.style.filter = `blur(${4 * u}px)`; }
+  else if (b.type === "glitch") { st.style.filter = `hue-rotate(${Math.round(Math.sin(t * 97) * 90)}deg) saturate(2)`;
+    st.style.translate = `${Math.round(Math.sin(t * 131) * 4)}% 0`; }
+}
+function trBody() {
+  return { enabled: trOn(), boundaries: TRB.map(b => {
+    const o = { index: b.index, type: b.type, apply: b.apply !== false };
+    if (b.type !== "cut") o.duration = (b.pre + b.post) / trFps();
+    if (TR_DIRS[b.type]) o.direction = b.direction;
+    if (b.type === "flash" || b.type === "dip") o.color = b.color;
+    return o; }) };
+}
+$("trOn").onchange = () => { if (!T) return; document.body.classList.toggle("troff", !trOn());
+  $("trPanel").classList.toggle("hidden", !trOn()); update(true); };
+const _load10 = load;
+load = function (data) { _load10(data); buildTransitions(); };
+const _buildTimelines10 = buildTimelines;
+buildTimelines = function () { _buildTimelines10(); trTimelines(); };
+const _buildSlots10 = buildSlots;
+buildSlots = function () { _buildSlots10(); trTimelines(); };
+const _update10 = update;
+update = function (force) { _update10(force); if (T && T.transitions) updateTransition(clock.t); };
+
+// ------------------------------------------------------------ Layer 12: colour grade and overlays
+// Same fields as layers/color.py. Looks are in the video's own YUV numbers (limited range, chroma centred on 0).
+let COL = null;          // editable copy of T.color
+const colGrainImg = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'>" +
+  "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/>" +
+  "<feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
+function colOn() { return $("colOn").checked && !!(T && T.color && T.color.enabled !== false); }
+function colLookText(lk) {
+  return `bright ${lk.brightness.toFixed(0)}% · contrast ${lk.contrast.toFixed(0)}% · sat ${lk.saturation.toFixed(1)} · ` +
+         `warmth ${lk.warmth >= 0 ? "+" : ""}${lk.warmth.toFixed(1)}`;
+}
+function colTags(labels) { return (labels.length ? labels : ["neutral"]).map(l => el("span", { class: "coltag", text: l })); }
+function buildColor() {
+  COL = T && T.color ? JSON.parse(JSON.stringify(T.color)) : null;
+  document.body.classList.toggle("coloff", !colOn());
+  $("colPanel").classList.toggle("hidden", !colOn());
+  if (T && !T.color && T.color_error) status("colour layer failed: " + T.color_error, "warn");
+  if (!COL) return;
+  $("colGrade").checked = COL.grade !== false; $("colMode").value = COL.mode || "slot";
+  $("colStrength").value = COL.strength; $("colStrengthV").textContent = (+COL.strength).toFixed(2);
+  $("colVig").checked = !!COL.vignette.apply; $("colVigAmt").value = COL.vignette.amount || (COL.vignette.detected ? COL.vignette.strength : 0.3);
+  $("colGrain").checked = !!COL.grain.apply; $("colGrainAmt").value = COL.grain.amount || (COL.grain.detected ? COL.grain.sigma : 4);
+  $("colLeaks").checked = !!COL.light_leaks.apply;
+  buildColCards(); colTimelines();
+}
+function colSummary() {
+  const r = COL.reel.look, over = [];
+  if (COL.vignette.apply) over.push(`vignette ${(COL.vignette.amount * 100).toFixed(0)}%`);
+  if (COL.grain.apply) over.push(`grain ${(+COL.grain.amount).toFixed(1)}`);
+  const n = COL.light_leaks.events.filter(e => e.apply !== false).length;
+  if (COL.light_leaks.apply && n) over.push(`${n} light leak${n > 1 ? "s" : ""}`);
+  return `${(r.labels.length ? r.labels : ["neutral"]).join(", ")} · ${colLookText(r)} · overlays: ${over.join(", ") || "none"}`;
+}
+function buildColCards() {
+  const box = $("colSlots"); box.innerHTML = "";
+  if (!COL) return;
+  $("colSummary").textContent = colSummary();
+  const ll = $("colLeakList"); ll.innerHTML = "";
+  if (!COL.light_leaks.events.length) ll.textContent = "(none in the original)";
+  for (const e of COL.light_leaks.events) {
+    const cb = el("input", { type: "checkbox" }); cb.checked = e.apply !== false;
+    cb.onchange = () => { e.apply = cb.checked; refreshCol(); };
+    ll.append(el("label", { title: (e.overlaps_transitions || []).length ? `Layer 11 boundary ${e.overlaps_transitions.join(", ")} here may be this leak` : "" },
+      [cb, ` ${fmt(e.start)}–${fmt(e.end)} s ${e.side} `]),
+      el("button", { text: "▶", onclick: () => seek(Math.max(0, e.start - 0.3)) }), " ");
+  }
+  for (const cs of COL.slots) {
+    const lk = cs.look, cb = el("input", { type: "checkbox" }); cb.checked = cs.apply !== false;
+    cb.onchange = () => { cs.apply = cb.checked; refreshCol(); };
+    box.append(el("div", { class: "colcard", id: `colcard${cs.index}` }, [
+      el("h3", {}, [el("span", { class: "colsw", style: `background:${lk.average_color}` }), `Slot ${cs.index}`,
+        el("span", { class: "dim", style: "font-weight:400", text: `${fmt(cs.start)}–${fmt(cs.end)} s` })]),
+      el("div", {}, colTags(lk.labels)),
+      el("div", { class: "dim", text: colLookText(lk) + ` · vignette ${(lk.vignette * 100).toFixed(0)}% · grain ${lk.grain}` }),
+      el("div", { class: "row" }, [el("label", {}, [cb, " grade my clip to this look"]),
+        el("button", { text: "▶ see it", onclick: () => seek(cs.start) })])]));
+  }
+}
+function colTimelines() {
+  document.querySelectorAll(".colband,.colleak,.colline").forEach(n => n.remove());
+  if (!COL) return;
+  const tot = total();
+  for (const cs of COL.slots) {
+    const st = `left:${cs.start / tot * 100}%;width:${(cs.end - cs.start) / tot * 100}%;background:${cs.look.average_color}`;
+    $("refTl").append(el("div", { class: "colband", style: st, title: `slot ${cs.index}: ${cs.look.labels.join(", ") || "neutral"}` }));
+    if (COL.grade !== false && cs.apply !== false) $("tplTl").append(el("div", { class: "colband", style: st, title: `graded to ${cs.look.average_color}` }));
+    const c = $(`card${cs.index}`);
+    if (c) c.append(el("div", { class: "colline", text: "Colour: " + (cs.look.labels.join(", ") || "neutral") +
+      ` ${cs.look.average_color}` + (cs.apply === false || COL.grade === false ? " (not graded)" : "") }));
+  }
+  for (const e of COL.light_leaks.events) {
+    const mk = which => el("div", { class: "colleak", style: `left:${e.start / tot * 100}%;width:${Math.max(0.4, (e.end - e.start) / tot * 100)}%` +
+      (which === "tplTl" && (e.apply === false || !COL.light_leaks.apply) ? ";opacity:.3" : ""), title: `light leak ${fmt(e.start)}–${fmt(e.end)} s (${e.side})`,
+      onclick: ev => { ev.stopPropagation(); seek(Math.max(0, e.start - 0.3)); } });
+    $("refTl").append(mk("refTl")); $("tplTl").append(mk("tplTl"));
+  }
+}
+function refreshCol() { if (!COL) return; $("colSummary").textContent = colSummary(); colTimelines(); update(true); }
+// measure the visible clip on a small canvas (same numbers as layers/color.py, full range); null if not readable
+const colCanvas = document.createElement("canvas"); colCanvas.width = 36; colCanvas.height = 64;
+const colStats = new WeakMap();
+function colMeasure(media) {
+  const prev = colStats.get(media), now = performance.now();
+  if (prev && now - prev.at < 400) return prev.st;
+  if (media.tagName === "VIDEO" ? media.readyState < 2 : !(media.complete && media.naturalWidth)) return null;  // not decoded yet
+  let st = null;
+  try {
+    const cx = colCanvas.getContext("2d", { willReadFrequently: true });
+    cx.clearRect(0, 0, 36, 64);
+    cx.drawImage(media, 0, 0, 36, 64);
+    const d = cx.getImageData(0, 0, 36, 64).data, n = d.length / 4;
+    let sy = 0, syy = 0, su = 0, sv = 0, suu = 0, svv = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2], u = (d[i + 2] - y) * 0.5389, v = (d[i] - y) * 0.6350;
+      sy += y; syy += y * y; su += u; sv += v; suu += u * u; svv += v * v;
+    }
+    let opaque = 0; for (let i = 3; i < d.length; i += 4) opaque += d[i] > 0;
+    if (opaque < n / 2) return null;            // nothing drawn (yet)
+    const m = sy / n, mu = su / n, mv = sv / n;
+    st = { y: m, sd: Math.sqrt(Math.max(0, syy / n - m * m)), u: mu, v: mv,
+           sat: Math.sqrt(Math.max(0, suu / n - mu * mu) + Math.max(0, svv / n - mv * mv)) };
+  } catch (e) { st = null; }      // a file:// snapshot may not allow reading pixels
+  colStats.set(media, { at: now, st });
+  return st;
+}
+function colTargetFull(tg) {      // limited-range YUV -> the canvas' full-range numbers
+  const q = tg.y_q;
+  return { y: (tg.y_mean - 16) * 255 / 219, sd: (q[3] - q[1]) / 1.349 * 255 / 219, u: tg.u * 255 / 224, v: tg.v * 255 / 224,
+           sat: tg.sat * 255 / 224 };
+}
+// live preview: CSS filter + overlays (the render uses ffmpeg lutyuv / vignette / noise / a screen-blended glow)
+function updateColor(t) {
+  const st = $("stage");
+  let fx = $("colFx");
+  if (!fx) { fx = el("div", { id: "colFx" }, [el("div", { id: "colTone" }), el("div", { id: "colLeak" }),
+                                              el("div", { id: "colVigFx" }), el("div", { id: "colGrainFx" })]); st.append(fx); }
+  st.querySelectorAll(":scope > video, :scope > img").forEach(m => m.style.filter = "");
+  document.querySelectorAll(".colcard.active").forEach(c => c.classList.remove("active"));
+  for (const id of ["colTone", "colLeak", "colVigFx", "colGrainFx"]) $(id).style.opacity = 0;
+  if (!colOn() || !COL) return;
+  const s = slotAt(t); if (!s) return;
+  const cs = COL.slots.find(x => x.index === s.index); if (!cs) return;
+  const card = $(`colcard${cs.index}`); if (card) card.classList.add("active");
+  const f = fills[s.index], k = +COL.strength;
+  if (f && f.el && COL.grade !== false && cs.apply !== false) {
+    const tg = colTargetFull(COL.mode === "reel" ? COL.reel.target : cs.target);
+    const src = colMeasure(f.el);
+    if (!src) return colOverlays(t);          // pixels not readable (file:// snapshot): no guessed grade
+    const c = 1 + k * (Math.min(2.5, Math.max(0.4, tg.sd / Math.max(4, src.sd))) - 1);
+    const after = (src.y - 128) * c + 128, b = 1 + k * (Math.min(2.5, Math.max(0.4, tg.y / Math.max(8, after))) - 1);
+    const sat = 1 + k * (Math.min(2.5, Math.max(0, tg.sat / Math.max(1, src.sat))) - 1);
+    f.el.style.filter = `contrast(${c.toFixed(3)}) brightness(${b.toFixed(3)}) saturate(${sat.toFixed(3)})`;
+    const du = k * (tg.u - src.u), dv = k * (tg.v - src.v);         // tone shift -> a soft-light colour wash
+    const r = 128 + 2.2 * dv, g = 128 - 0.9 * du - 1.1 * dv, bl = 128 + 2.2 * du;
+    const tone = $("colTone"); tone.style.background = `rgb(${[r, g, bl].map(x => Math.round(Math.max(0, Math.min(255, x)))).join(",")})`;
+    tone.style.mixBlendMode = "soft-light"; tone.style.opacity = Math.min(1, Math.hypot(du, dv) / 12);
+  }
+  colOverlays(t);
+}
+function colOverlays(t) {
+  if (COL.vignette.apply && COL.vignette.amount > 0) {
+    const v = $("colVigFx"); v.style.background = `radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,${Math.min(0.95, COL.vignette.amount * 1.6)}) 100%)`;
+    v.style.opacity = 1;
+  }
+  if (COL.grain.apply && COL.grain.amount > 0) {
+    const g = $("colGrainFx"); g.style.backgroundImage = colGrainImg; g.style.mixBlendMode = "overlay";
+    g.style.backgroundPosition = `${Math.round(Math.sin(t * 91) * 80)}px ${Math.round(Math.cos(t * 73) * 80)}px`;
+    g.style.opacity = Math.min(0.9, COL.grain.amount / 12);
+  }
+  const e = COL.light_leaks.apply && COL.light_leaks.events.find(x => x.apply !== false && t >= x.start && t < x.end);
+  if (e) {
+    const L = $("colLeak"), u = Math.sin(Math.PI * (t - e.start) / Math.max(1e-6, e.end - e.start)) ** 2;
+    L.style.background = `radial-gradient(circle at ${e.x * 100}% ${e.y * 100}%, ${e.color || "#ff9a3c"} 0%, transparent 55%)`;
+    L.style.mixBlendMode = "screen"; L.style.opacity = u;
+  }
+}
+function colBody() {
+  if (!COL) return { enabled: colOn() };
+  return { enabled: colOn(), grade: $("colGrade").checked, mode: $("colMode").value, strength: +$("colStrength").value,
+           vignette: { apply: $("colVig").checked, amount: Math.min(0.8, Math.max(0, +$("colVigAmt").value || 0)) },
+           grain: { apply: $("colGrain").checked, amount: Math.min(20, Math.max(0, +$("colGrainAmt").value || 0)) },
+           light_leaks: { apply: $("colLeaks").checked, events: COL.light_leaks.events.map(e => ({ index: e.index, apply: e.apply !== false })) },
+           slots: COL.slots.map(s => ({ index: s.index, apply: s.apply !== false })) };
+}
+function colControls() {
+  if (!COL) return;
+  const b = colBody(); COL.grade = b.grade; COL.mode = b.mode; COL.strength = b.strength;
+  Object.assign(COL.vignette, b.vignette); Object.assign(COL.grain, b.grain); COL.light_leaks.apply = b.light_leaks.apply;
+  $("colStrengthV").textContent = COL.strength.toFixed(2); refreshCol();
+}
+for (const id of ["colGrade", "colMode", "colStrength", "colVig", "colVigAmt", "colGrain", "colGrainAmt", "colLeaks"]) $(id).oninput = colControls;
+$("colOn").onchange = () => { if (!T) return; document.body.classList.toggle("coloff", !colOn());
+  $("colPanel").classList.toggle("hidden", !colOn()); update(true); };
+const _load11 = load;
+load = function (data) { _load11(data); buildColor(); };
+const _buildTimelines11 = buildTimelines;
+buildTimelines = function () { _buildTimelines11(); colTimelines(); };
+const _buildSlots11 = buildSlots;
+buildSlots = function () { _buildSlots11(); colTimelines(); };
+const _update11 = update;
+update = function (force) { _update11(force); if (T && T.color) updateColor(clock.t); };
+
+// ------------------------------------------------------------ Layer 13: text animation
+// Same fields as layers/textanim.py. Preview: CSS on the right-side text lines (the render uses drawtext expressions).
+let TA = null;            // editable copy of T.textanim
+const TA_TYPES = ["cut", "pop", "slide", "fade", "typewriter", "word_by_word"], TA_DIRS = ["left", "right", "up", "down"];
+function taOn() { return $("taOn").checked && !!(T && T.textanim && T.textanim.enabled !== false); }
+function taLabels(a) {
+  const out = [];
+  for (const [k, w] of [["entrance", "in"], ["exit", "out"]]) {
+    const p = a[k]; if (!p || p.type === "cut") continue;
+    out.push(`${p.type.replace("_", "-")} ${w}` + (p.type === "slide" ? (k === "entrance" ? " from " : " to ") + p.direction : "") + ` ${(+p.duration).toFixed(2)}s`);
+  }
+  if (a.highlight && a.highlight.apply !== false) out.push(`word highlight (${a.highlight.style} ${a.highlight.color})`);
+  if (a.outline && a.outline.apply !== false) out.push(`outline ${a.outline.color} ${a.outline.width}px`);
+  if (a.shadow && a.shadow.apply !== false) out.push(`shadow ${a.shadow.color}`);
+  if (a.box) out.push(`box ${a.box.color}`);
+  return out.length ? out : ["static (cut in, cut out)"];
+}
+function buildTextAnim() {
+  TA = T && T.textanim ? JSON.parse(JSON.stringify(T.textanim)) : null;
+  document.body.classList.toggle("taoff", !taOn());
+  $("taPanel").classList.toggle("hidden", !taOn());
+  if (T && !T.textanim && T.textanim_error) status("text animation layer failed: " + T.textanim_error, "warn");
+  buildTaCards(); taTimelines();
+}
+function taPhaseRow(a, key) {
+  const p = a[key], sel = el("select"), dur = el("input", { type: "number", step: "0.05", min: "0", max: "3" }), dir = el("select");
+  for (const t of TA_TYPES) sel.append(el("option", { value: t, text: t.replace("_", "-") }));
+  for (const d of TA_DIRS) dir.append(el("option", { value: d, text: d }));
+  sel.value = p.type; dur.value = (+p.duration || 0).toFixed(2); dir.value = p.direction || "left";
+  const sync = () => { dir.style.display = sel.value === "slide" ? "" : "none"; };
+  sel.onchange = () => { p.type = sel.value; if (p.type === "cut") p.duration = 0; else if (!p.duration) p.duration = 0.3;
+    if (p.type === "slide") { p.direction = p.direction || "left"; p.distance = p.distance || 0.3; }
+    if (p.type === "pop") { p.from_scale = p.from_scale || 0.3; p.overshoot = p.overshoot || 0.1; }
+    a.dirty = true; dur.value = (+p.duration).toFixed(2); sync(); refreshTa(); };
+  dur.oninput = () => { const v = +dur.value; if (v >= 0 && v <= 3) { p.duration = v; a.dirty = true; refreshTa(); } };
+  dir.onchange = () => { p.direction = dir.value; a.dirty = true; refreshTa(); };
+  sync();
+  return el("div", { class: "row" }, [key === "entrance" ? "in" : "out", sel, dur, "s", dir]);
+}
+function taCheck(a, key, label) {
+  if (!a[key]) return el("span");
+  const cb = el("input", { type: "checkbox" }); cb.checked = a[key].apply !== false;
+  cb.onchange = () => { a[key].apply = cb.checked; a.dirty = true; refreshTa(); };
+  return el("label", {}, [cb, " " + label]);
+}
+function buildTaCards() {
+  const box = $("taItems"); box.innerHTML = "";
+  if (!TA) return;
+  $("taSummary").textContent = TA.summary;
+  if (!TA.items.length) box.textContent = "(the original has no on-screen text)";
+  for (const a of TA.items) {
+    const on = el("input", { type: "checkbox" }); on.checked = a.apply !== false;
+    on.onchange = () => { a.apply = on.checked; a.dirty = true; refreshTa(); };
+    box.append(el("div", { class: "tacard", id: `tacard${a.id}` }, [
+      el("h3", {}, [`T${a.id}`, el("span", { class: "dim", style: "font-weight:400", text: `${fmt(a.start)}–${fmt(a.end)} s` + (a.confidence === "low" ? " · low confidence" : "") }),
+        el("button", { text: "▶ see it", onclick: () => seek(Math.max(0, a.start - (a.lead || 0) - 0.2)) })]),
+      el("div", { id: `tatags${a.id}` }),
+      el("label", {}, [on, " animate my text like this"]),
+      taPhaseRow(a, "entrance"), taPhaseRow(a, "exit"),
+      el("div", { class: "row" }, [taCheck(a, "highlight", "word highlight"), taCheck(a, "outline", "outline"), taCheck(a, "shadow", "shadow")])]));
+  }
+  refreshTa(true);
+}
+function refreshTa(quiet) {
+  if (!TA) return;
+  for (const a of TA.items) { const g = $(`tatags${a.id}`); if (g) { g.innerHTML = ""; for (const l of taLabels(a)) g.append(el("span", { class: "tatag", text: l })); } }
+  taTimelines(); if (!quiet) update(true);
+}
+function taTimelines() {
+  document.querySelectorAll(".tamark").forEach(n => n.remove());
+  if (!TA || !T) return;
+  const tot = total();
+  for (const a of TA.items) {
+    const t0 = a.start - (a.lead || 0), t1 = a.end + (a.tail || 0);
+    for (const [s, d] of [[t0, +a.entrance.duration || 0], [t1 - (+a.exit.duration || 0), +a.exit.duration || 0]]) {
+      if (d <= 0) continue;
+      for (const which of ["refTl", "tplTl"])
+        $(which).append(el("div", { class: "tamark", style: `left:${s / tot * 100}%;width:${Math.max(0.4, d / tot * 100)}%` +
+          (which === "tplTl" && a.apply === false ? ";opacity:.25" : "") }));
+    }
+  }
+}
+// 0..1 progress of an entrance (rising) or exit (falling) at time t
+function taProgress(a, it, t) {
+  const t0 = it.start - Math.min(a.lead || 0, it.start), t1 = it.end + (a.tail || 0);
+  const din = a.entrance.type === "cut" ? 0 : +a.entrance.duration || 0, dout = a.exit.type === "cut" ? 0 : +a.exit.duration || 0;
+  if (din > 0 && t < t0 + din) return { phase: a.entrance, p: Math.max(0, (t - t0) / din), out: false };
+  if (dout > 0 && t > t1 - dout) return { phase: a.exit, p: Math.max(0, (t1 - t) / dout), out: true };
+  return null;
+}
+function taStyle(lines, it, t) {
+  if (!taOn() || !TA) return;
+  const a = TA.items.find(x => x.id === it.id); if (!a || a.apply === false) return;
+  const st = $("stage"), Wpx = st.clientWidth, Hpx = st.clientHeight;
+  if (a.outline && a.outline.apply !== false) for (const n of lines) {
+    n.style.webkitTextStroke = `${Math.max(1, a.outline.width * 2 * Hpx / 1920)}px ${a.outline.color}`; n.style.paintOrder = "stroke fill";
+    if (a.fill_color) n.style.color = a.fill_color; }
+  if (a.shadow && a.shadow.apply !== false) for (const n of lines) {
+    const o = Math.max(1, a.shadow.offset * Hpx / 1920); n.style.textShadow = `${o}px ${o}px 0 ${a.shadow.color}`; }
+  const h = a.highlight && a.highlight.apply !== false ? a.highlight : null;
+  if (h && h.steps.length) {
+    const words = []; lines.forEach((n, i) => n.textContent.split(" ").forEach((w, k) => words.push([i, k])));
+    const lo = h.steps[0].start + (it.start - (h.item_start || it.start)), hi = h.steps[h.steps.length - 1].end + (it.start - (h.item_start || it.start));
+    if (t >= lo && t < hi) {
+      const k = Math.min(words.length - 1, Math.floor((t - lo) / (hi - lo) * words.length)), [li, wi] = words[k], n = lines[li];
+      const ws = n.textContent.split(" "); n.textContent = "";
+      ws.forEach((w, j) => { if (j) n.append(" ");
+        n.append(el("span", { text: w, style: j === wi ? (h.style === "box" ? `background:${h.color};padding:0 .1em;margin:0 -.1em` : `color:${h.color}`) : "" })); });
+    }
+  }
+  const pr = taProgress(a, it, t); if (!pr) return;
+  const e = 1 - Math.pow(1 - Math.min(1, pr.p), 3), ph = pr.phase;
+  for (const n of lines) {
+    const base = n.style.transform || "";
+    if (ph.type === "fade") n.style.opacity = Math.min(1, pr.p);
+    else if (ph.type === "pop") { const s0 = ph.from_scale || 0.3; n.style.transform = base + ` scale(${s0 + (1 - s0) * e})`; n.style.transformOrigin = "center"; }
+    else if (ph.type === "slide") {
+      const sg = ph.direction === "left" || ph.direction === "up" ? -1 : 1, d = (ph.distance || 0.3) * (1 - e) * sg;
+      n.style.transform = base + (ph.direction === "left" || ph.direction === "right" ? ` translateX(${d * Wpx}px)` : ` translateY(${d * Hpx}px)`);
+    }
+  }
+  if (ph.type === "typewriter" || ph.type === "word_by_word") {
+    const units = []; lines.forEach((n, i) => { const tx = n.textContent;
+      if (ph.type === "typewriter") for (let j = 1; j <= tx.length; j++) { if (tx[j - 1] !== " ") units.push([i, j]); }
+      else for (let j = 1; j <= tx.length; j++) if ((j === tx.length || tx[j] === " ") && tx[j - 1] !== " ") units.push([i, j]); });
+    const shown = Math.floor(Math.min(1, pr.p) * (units.length - 1)) + 1, [li, upto] = units[Math.max(0, shown - 1)] || [0, 0];
+    lines.forEach((n, i) => { if (i > li) n.style.visibility = "hidden"; else if (i === li) n.textContent = n.textContent.slice(0, upto); });
+  }
+}
+function taBody() {
+  if (!TA) return { enabled: taOn() };
+  return { enabled: taOn(), items: TA.items.filter(a => a.dirty).map(a => {
+    const o = { id: a.id, apply: a.apply !== false };
+    for (const k of ["entrance", "exit"]) o[k] = { type: a[k].type, duration: +a[k].duration || 0, direction: a[k].direction };
+    for (const k of ["highlight", "outline", "shadow"]) if (a[k]) o[k] = { apply: a[k].apply !== false };
+    return o; }) };
+}
+$("taOn").onchange = () => { if (!T) return; document.body.classList.toggle("taoff", !taOn());
+  $("taPanel").classList.toggle("hidden", !taOn()); update(true); };
+const _drawText12 = drawText;
+drawText = function (layer, it, text, ph) {
+  const n0 = layer.children.length; _drawText12(layer, it, text, ph);
+  taStyle([...layer.children].slice(n0), it, clock.t);
+};
+const _load12 = load;
+load = function (data) { _load12(data); buildTextAnim(); };
+const _buildTimelines12 = buildTimelines;
+buildTimelines = function () { _buildTimelines12(); taTimelines(); };
+const _update12 = update;
+update = function (force) { _update12(force);
+  document.querySelectorAll(".tacard.active").forEach(c => c.classList.remove("active"));
+  if (TA) for (const a of TA.items) if (clock.t >= a.start && clock.t < a.end) { const c = $(`tacard${a.id}`); if (c) c.classList.add("active"); } };
+
+init().catch(e => status(String(e), "err"));   // last, so every layer's code above is defined
+</script>
+</body>
+</html>
