@@ -35,7 +35,9 @@ def find_words(clips_dir):
 
 
 def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, compare=True, crf=None,
-        progress=None, log=print):
+        progress=None, log=print, words_text=None, keep_fills=False, save_template=False):
+    """keep_fills: slots / layers the user already filled stay (the UI); save_template: write the chosen
+    fills and words back into template.json so they show (and stay editable) in the UI."""
     t_start = time.time()
     os.makedirs(out_dir, exist_ok=True)
     tpl = json.load(open(os.path.join(template_dir, "template.json")))
@@ -46,7 +48,17 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         package.make(template_dir)
         tpl = json.load(open(os.path.join(template_dir, "template.json")))
     from . import assets
-    assets.clear_fills(tpl)
+    if keep_fills:
+        for x in tpl["slots"] + tpl.get("overlays", []):
+            if x.get("fill") and (assets.is_original(template_dir, x["fill"]) or x["fill"].get("auto")) \
+                    and x.get("kind") != "graphic":
+                x["fill"] = None
+    else:
+        assets.clear_fills(tpl)
+    if words_text and words_text.strip():
+        words = os.path.join(out_dir, "words.txt")
+        with open(words, "w", encoding="utf-8") as f:
+            f.write(words_text)
     report = {"template": tpl.get("name"), "template_dir": os.path.abspath(template_dir),
               "clips_dir": os.path.abspath(clips_dir), "decisions": []}
     media = md.scan(clips_dir, cache_dir=os.path.join(out_dir, ".cache"))
@@ -67,7 +79,14 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         report["decisions"].append("audio: the template's own copy of the original song")
     report["decisions"] += auto.plan(tpl, media)
     wpath = words or find_words(clips_dir)
-    if wpath:
+    user_edited = keep_fills and any(it.get("user_text") and it.get("text") for it in tpl.get("text", []))
+    if user_edited and not (words_text and words_text.strip()):
+        report["decisions"].append("words: the ones typed in the editor")
+        for it in tpl.get("text", []):
+            if not it.get("user_text"):
+                it["text"], it["hidden"] = "", True
+            it["auto_contrast"] = True
+    elif wpath:
         ws, items = auto.read_words(wpath)
         used, unused = auto.apply_words(tpl, ws, items, base=template_dir)
         report["decisions"].append(f"words: {used + len(items)} text items from {os.path.basename(wpath)}"
@@ -79,6 +98,16 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         if tpl.get("text"):
             report["decisions"].append(f"words: none given, so the template's {len(tpl['text'])} text items "
                                        "stay empty (add a words.txt to the folder)")
+    if save_template:
+        from . import template as tp
+        disk = tp.load(template_dir)
+        for a, b in zip(disk["slots"], tpl["slots"]):
+            a["fill"] = b.get("fill")
+        for a, b in zip(disk.get("overlays", []), tpl.get("overlays", [])):
+            a["fill"] = b.get("fill")
+        if not song:
+            disk["text"] = tpl.get("text", [])
+        tp.save(disk, template_dir)
     out = os.path.join(out_dir, "reel.mp4")
     exp = tpl.setdefault("export", {})
     exp["crf"] = crf or exp.get("crf_auto") or 20

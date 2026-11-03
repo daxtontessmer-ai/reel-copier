@@ -91,8 +91,8 @@ async function open(id){
 function dropZone(label, filled, onfile, accept="video/*,image/*"){
   const d=document.createElement("label"); d.className="drop"+(filled?" filled":""); d.innerHTML=`${esc(label)}<input type="file" accept="${accept}" hidden>`;
   d.ondragover=e=>{e.preventDefault();d.classList.add("over")}; d.ondragleave=()=>d.classList.remove("over");
-  d.ondrop=e=>{e.preventDefault();d.classList.remove("over"); if(e.dataTransfer.files[0]) onfile(e.dataTransfer.files[0])};
-  $("input",d).onchange=e=>e.target.files[0]&&onfile(e.target.files[0]); return d}
+  d.ondrop=e=>{e.preventDefault();d.classList.remove("over"); if(e.dataTransfer.files[0]&&onfile) onfile(e.dataTransfer.files[0])};
+  $("input",d).onchange=e=>e.target.files[0]&&onfile&&onfile(e.target.files[0]); return d}
 async function upload(q,file){const d=await fetch(`/api/t/${cur}/upload?${q}`,{method:"POST",headers:{"X-Filename":file.name},body:file}); T=await d.json(); draw()}
 async function act(a,q=""){T=await api(`/api/t/${cur}/${a}${q?"?"+q:""}`,{method:"POST"}); draw()}
 function num(v,on,step=0.01){return `<input type="number" step="${step}" value="${v}" data-on="${on}">`}
@@ -106,6 +106,7 @@ function draw(){
      <span style="flex:1"></span>
      <button id="origBtn" title="Fill every slot with the reel's own clips, to test the template">Fill with original clips</button>
      <button class="primary" id="renderBtn">Render</button><div class="bar"><div id="rbar"></div></div><span id="rstat" class="mute"></span></div>
+   <div class="auto" id="autoBox"></div>
    <div class="timeline" id="tl"></div>
    <details open id="secAudio"><summary>Audio <span class="cnt">${T.audio.swap?"your song":"original"}</span></summary></details>
    <details id="secWords"><summary>Words &amp; font <span class="cnt">${(T.text||[]).length} items</span></summary></details>
@@ -118,7 +119,36 @@ function draw(){
   $("#tname").onchange=e=>{T.name=e.target.value; save(); setTimeout(()=>loadPills(),400)};
   $("#origBtn").onclick=()=>act("originals");
   $("#renderBtn").onclick=doRender;
-  drawTimeline(); drawAudio(); drawWords(); drawClips(); drawEdit(); drawColor(); drawExport(); drawPreview();
+  drawAuto(); drawTimeline(); drawAudio(); drawWords(); drawClips(); drawEdit(); drawColor(); drawExport(); drawPreview();
+}
+function drawAuto(){
+  const b=$("#autoBox"), m=T.media_files||[];
+  b.innerHTML=`<div class="row" style="align-items:flex-start;gap:12px;margin:8px 0">
+   <div style="flex:1;min-width:220px"><div class="mute">1. Your clips &amp; photos (any number)</div><div id="mediaDrop"></div>
+     <div class="row"><input id="clipFolder" placeholder="or a folder path on this computer" value="${esc(T.auto_clips||"")}" style="flex:1"></div>
+     <div class="mute" id="mediaList">${m.length?m.length+" files: "+m.map(x=>esc(x.replace(/^\d+_/,""))).join(", "):"none yet"}</div></div>
+   <div style="flex:1;min-width:220px"><div class="mute">2. Your words (they replace the template's text, in order)</div>
+     <textarea id="script" rows="4" style="width:100%" placeholder="${(T.text||[]).length?"type or paste your script…":"this reel has no on-screen text"}">${esc(T.words_script||"")}</textarea></div>
+   <div><div class="mute">3. One click</div><button class="primary" id="autoBtn">Auto-fill &amp; Render</button>
+     <div class="mute" style="max-width:220px">picks the talking-head clip for the A-roll, photos for photo slots, the best part of each clip, cut-outs from your subject</div></div></div>`;
+  const z=dropZone("drop all your clips and photos here",m.length>0,null,"video/*,image/*,audio/*");
+  const many=async files=>{for(const f of files){$("#mediaList").textContent=`uploading ${f.name}…`;
+      await fetch(`/api/t/${cur}/upload?kind=media`,{method:"POST",headers:{"X-Filename":f.name},body:f})}
+    T=await api(`/api/t/${cur}`); draw()};
+  z.ondrop=e=>{e.preventDefault();z.classList.remove("over"); many([...e.dataTransfer.files])};
+  const inp=$("input",z); inp.multiple=true; inp.onchange=e=>many([...e.target.files]);
+  $("#mediaDrop").appendChild(z);
+  $("#clipFolder").onchange=e=>{T.auto_clips=e.target.value; save()};
+  $("#script").onchange=e=>{T.words_script=e.target.value; save()};
+  $("#autoBtn").onclick=()=>doAuto();
+}
+async function doAuto(){
+  clearTimeout(saveTimer); await api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)});
+  $("#autoBtn").disabled=$("#renderBtn").disabled=true; $("#rstat").textContent="auto-filling and rendering…";
+  const {job}=await api(`/api/t/${cur}/auto`,{method:"POST",body:JSON.stringify({clips:T.auto_clips||"",words:T.words_script||""})});
+  const j=await poll(job,j=>{$("#rbar").style.width=((j.progress||0)*100)+"%"});
+  if(j.state==="done"){T=await api(`/api/t/${cur}`); draw(); $("#rstat").textContent="rendered"}
+  else {$("#autoBtn").disabled=$("#renderBtn").disabled=false; $("#rstat").innerHTML=`<span class="bad">${esc(j.error)}</span>`}
 }
 function drawTimeline(){
   const el=$("#tl"), n=T.n_frames, cols=["#3b6fd8","#2e9e6b","#c0573c","#7b55c7","#b08a1e","#1f8fa8"];
@@ -146,7 +176,7 @@ function drawWords(){
     fonts.map(x=>`<option ${x===f?"selected":""}>${esc(x)}</option>`).join("");
   const anims=["none","pop","fade","slide-up"];
   const rows=items.map((it,i)=>{const [x0,y0,x1,y1]=it.box; const rgb=it.rgb||[255,255,255]; const hex="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
-    return `<tr data-i="${i}"><td><input value="${esc(it.text)}" data-k="text" size="12"></td>
+    return `<tr data-i="${i}"><td><input value="${esc(it.text)}" placeholder="${esc(it.original_text||"")}" title="the original said: ${esc(it.original_text||"")}" data-k="text" size="12"></td>
      <td>${num(sec(it.start),"start")}</td><td>${num(sec(it.end),"end")}</td>
      <td>${num(x0,"x",1)}</td><td>${num(y0,"y",1)}</td><td>${x1-x0}×${y1-y0}</td>
      <td><select data-k="font">${fopts(it.font||"InterDisplay-Black",it)}</select></td>
@@ -156,7 +186,7 @@ function drawWords(){
   if(items.length) s.insertAdjacentHTML("beforeend",`<div class="scroll"><table><tr><th>word</th><th>in (s)</th><th>out (s)</th><th>x</th><th>y</th><th>box</th><th>font</th><th>size</th><th>color</th><th>animation</th><th>show</th></tr>${rows}</table></div>`);
   s.querySelectorAll("tr[data-i]").forEach(tr=>{const it=items[+tr.dataset.i];
     tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k||inp.dataset.on, v=inp.value;
-      if(k==="text"){it.text=v; it.lock_box=false; if(it.font==="original" && v!==it.glyph_text){it.font=it.font_fallback||"InterDisplay-Black"; inp.closest("tr").querySelector('[data-k="font"]').value=it.font}} else if(k==="start") it.start=fr(v); else if(k==="end") it.end=fr(v);
+      if(k==="text"){it.text=v; it.user_text=!!v; it.hidden=!v; it.auto_contrast=true; it.lock_box=false; if(it.font==="original" && v!==it.glyph_text){it.font=it.font_fallback||"InterDisplay-Black"; inp.closest("tr").querySelector('[data-k="font"]').value=it.font}} else if(k==="start") it.start=fr(v); else if(k==="end") it.end=fr(v);
       else if(k==="x"||k==="y"){const b=it.box, w=b[2]-b[0], h=b[3]-b[1]; if(k==="x"){b[0]=+v;b[2]=+v+w}else{b[1]=+v;b[3]=+v+h}}
       else if(k==="font"){it.font=v; it.lock_box=(v==="original")} else if(k==="size"){it.size=parseFloat(v); it.lock_box=false}
       else if(k==="rgb"){it.rgb=[1,3,5].map(j=>parseInt(v.substr(j,2),16))} else if(k==="anim"){it.animation={type:v,frames:4}}
@@ -234,6 +264,10 @@ function drawPreview(){
   s.insertAdjacentHTML("beforeend",`<div class="row" style="align-items:flex-start;gap:16px">
    <div><div class="mute">Original</div><video controls preload="none" src="/ref/${cur}" id="vOrig"></video></div>
    <div><div class="mute">Last render</div>${T.last_render?`<video controls preload="metadata" src="/files/${cur}/${T.last_render}" id="vOut"></video><div><a href="/files/${cur}/${T.last_render}" download>download</a></div>`:'<p class="mute">not rendered yet</p>'}</div></div>
+   ${T.last_auto?`<div style="margin-top:8px"><div class="mute">Auto render: what went where</div><ul class="mute" style="margin:4px 0">${T.last_auto.report.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+     <div class="mute">checks: ${Object.entries(T.last_auto.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
+     <div class="row" style="align-items:flex-start;gap:16px;margin-top:6px">${T.last_auto.compare?`<div><div class="mute">Side by side (original | yours)</div><video controls preload="none" style="max-width:480px" src="/files/${cur}/${T.last_auto.dir}/compare.mp4"></video></div>`:""}
+     ${T.last_auto.contact?`<div><div class="mute">Contact sheet</div><a href="/files/${cur}/${T.last_auto.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${T.last_auto.dir}/contact.jpg" style="max-width:480px" alt="contact sheet"></a></div>`:""}</div></div>`:""}
    <div class="row" style="margin-top:8px"><button id="verBtn" ${T.last_render?"":"disabled"}>Verify last render against the original</button><label><input type="checkbox" id="ocr"> include OCR (slow)</label><span id="vstat" class="mute"></span></div><div id="vrep"></div>`);
   $("#verBtn").onclick=async()=>{$("#vstat").textContent="checking…"; const {job}=await api(`/api/t/${cur}/verify?ocr=${$("#ocr").checked?1:0}`,{method:"POST"});
     const j=await poll(job); $("#vstat").textContent=""; if(j.state!=="done"){$("#vrep").innerHTML=`<pre class="bad">${esc(j.error)}</pre>`;return}
@@ -244,6 +278,8 @@ function drawPreview(){
      <p class="mute">slot boundaries: ${L.slot_boundaries.pass?"all match":`missing ${L.slot_boundaries.missing}, extra ${L.slot_boundaries.extra}`}</p>`};
 }
 async function doRender(){
+  const empty=T.slots.some(s=>!s.fill)||(T.overlays||[]).some(o=>!o.fill);
+  if(empty&&((T.media_files||[]).length||T.auto_clips)) return doAuto();
   clearTimeout(saveTimer); await api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)});
   $("#renderBtn").disabled=true; $("#rstat").textContent="rendering…";
   const {job}=await api(`/api/t/${cur}/render`,{method:"POST"});

@@ -88,6 +88,28 @@ def make_handler(troot):
             tp.save(tpl, d)
         return {"out": f"/files/{tid}/renders/{name}"}
 
+    def do_auto(jid, tid, clips, words):
+        """Zero-touch: fill every empty slot/layer from a clips folder (default: the clips dropped into this
+        template), the words typed (or none), render, side-by-side + contact sheet."""
+        from . import autorun
+        d = tdir(tid)
+        folder = clips if clips and os.path.isdir(clips) else os.path.join(d, "media")
+        if not os.path.isdir(folder) or not os.listdir(folder):
+            raise RuntimeError("no clips: drop clips into 'Your clips' or give a folder path")
+        name = time.strftime("auto_%Y%m%d_%H%M%S")
+        out_dir = os.path.join(d, "renders", name)
+        with LOCK:
+            rep = autorun.run(d, folder, out_dir, words_text=words, keep_fills=True, save_template=True,
+                              progress=lambda p: JOBS[jid].update(progress=round(p, 3)), log=lambda *a: None)
+            tpl = tp.load(d)
+            tpl["last_render"] = f"renders/{name}/reel.mp4"
+            tpl["last_auto"] = {"dir": f"renders/{name}", "report": rep["decisions"], "checks": rep["checks"],
+                                "compare": bool(rep.get("compare")), "contact": bool(rep.get("contact"))}
+            if words:
+                tpl["words_script"] = words
+            tp.save(tpl, d)
+        return {"out": f"/files/{tid}/renders/{name}/reel.mp4", "report": rep["decisions"]}
+
     def do_verify(jid, tid, ocr):
         d = tdir(tid)
         tpl = tp.load(d)
@@ -181,7 +203,11 @@ def make_handler(troot):
                     return self._send(200, sorted(os.path.join(tg, f) for f in os.listdir(tg) if f.endswith(".mp4")))
                 m = re.match(r"^/api/t/([^/]+)$", p)
                 if m:
-                    return self._send(200, tp.load(tdir(m.group(1))))
+                    d = tdir(m.group(1))
+                    t = tp.load(d)
+                    md_ = os.path.join(d, "media")
+                    t["media_files"] = sorted(os.listdir(md_)) if os.path.isdir(md_) else []
+                    return self._send(200, t)
                 m = re.match(r"^/api/job/([0-9a-f]+)$", p)
                 if m:
                     return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
@@ -208,6 +234,7 @@ def make_handler(troot):
             tpl = json.loads(self._body() or b"{}")
             with LOCK:
                 old = tp.load(d)
+                tpl.pop("media_files", None)
                 for k in ("reference", "id", "motion"):     # not editable
                     tpl[k] = old.get(k)
                 tp.save(tpl, d)
@@ -232,13 +259,16 @@ def make_handler(troot):
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
-                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip)$", p)
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto)$", p)
                 if not m:
                     return self._send(404, {"error": "not found"})
                 tid, act = m.groups()
                 d = tdir(tid)
                 if act == "render":
                     return self._send(200, {"job": _job(do_render, tid)})
+                if act == "auto":
+                    b = json.loads(self._body() or b"{}")
+                    return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
                 if act == "verify":
                     return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
                 with LOCK:
@@ -253,17 +283,18 @@ def make_handler(troot):
                         kind = q.get("kind", "slot")
                         if kind == "audio":
                             tpl["audio"]["swap"] = rel
-                        elif kind == "overlay":
-                            o = next(o for o in tpl["overlays"] if str(o["id"]) == q["id"])
-                            o["fill"] = {"path": rel, "in": 0.0}
+                        elif kind == "media":
+                            pass                    # into the template's clip folder, for Auto-fill
                         else:
-                            s = next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])
-                            s["fill"] = {"path": rel, "in": 0.0}
-                            if s.get("group") and q.get("group", "1") == "1":
-                                # one A-roll clip for every slot of the group, in sync with the original
-                                mem = [x for x in tpl["slots"] if x.get("group") == s["group"]]
-                                for x in mem:
-                                    x["fill"] = {"path": rel, "in": round(x["t0"] - mem[0]["t0"], 3)}
+                            # the best part of the dropped clip (not dark, sharp, motion, subject), cropped
+                            # around the subject; an A-roll drop fills every slot of the group
+                            from . import auto
+                            ident = q["id"] if kind == "overlay" else q["slot"]
+                            auto.fit_one(tpl, "overlay" if kind == "overlay" else "slot", ident,
+                                         os.path.join(d, rel))
+                            for x in tpl["slots"] + tpl.get("overlays", []):
+                                if x.get("fill") and x["fill"].get("path") == os.path.join(d, rel):
+                                    x["fill"]["path"] = rel
                     elif act == "originals":
                         from reelcopier16 import use_originals
                         use_originals(tpl)

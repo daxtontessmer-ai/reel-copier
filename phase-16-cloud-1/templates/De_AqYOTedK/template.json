@@ -396,10 +396,18 @@
     216,
     212
    ],
-   "text": "a",
+   "text": "",
    "conf": 96.1,
    "glyph_iou": 0.78,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "a",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -419,7 +427,7 @@
     629,
     1299
    ],
-   "text": "video",
+   "text": "",
    "conf": 95.6,
    "glyph_iou": 0.562,
    "rgb": [
@@ -450,7 +458,15 @@
     629,
     1299
    ],
-   "font_fallback": "InterDisplay-Black"
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "video",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -470,7 +486,7 @@
     580,
     1299
    ],
-   "text": "do",
+   "text": "",
    "conf": 96.9,
    "glyph_iou": 0.628,
    "rgb": [
@@ -501,7 +517,15 @@
     580,
     1299
    ],
-   "font_fallback": "InterDisplay-Black"
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "do",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -521,7 +545,7 @@
     596,
     1313
    ],
-   "text": "you",
+   "text": "",
    "conf": 96.8,
    "glyph_iou": 0.601,
    "rgb": [
@@ -537,7 +561,15 @@
      0
     ]
    },
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "you",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -560,7 +592,7 @@
     250,
     250
    ],
-   "text": "got",
+   "text": "",
    "conf": 96.0,
    "glyph_iou": 0.821,
    "font": "original",
@@ -578,7 +610,15 @@
     594,
     1313
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "got",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -601,7 +641,7 @@
     251,
     251
    ],
-   "text": "US",
+   "text": "",
    "conf": 96.5,
    "glyph_iou": 0.744,
    "font": "original",
@@ -619,7 +659,15 @@
     576,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "US",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -642,10 +690,18 @@
     251,
     252
    ],
-   "text": "sales",
+   "text": "",
    "conf": 91.9,
    "glyph_iou": 0.438,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "sales",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -665,7 +721,7 @@
     597,
     1299
    ],
-   "text": "this",
+   "text": "",
    "conf": 96.3,
    "glyph_iou": 0.563,
    "rgb": [
@@ -681,7 +737,15 @@
      0
     ]
    },
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "this",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -701,7 +765,7 @@
     704,
     1385
    ],
-   "text": "11.7M views",
+   "text": "",
    "conf": 92.5,
    "glyph_iou": 0.513,
    "rgb": [
@@ -717,7 +781,15 @@
      0
     ]
    },
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "11.7M views",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -737,7 +809,7 @@
     597,
     1299
    ],
-   "text": "this",
+   "text": "",
    "conf": 96.0,
    "glyph_iou": 0.564,
    "rgb": [
@@ -753,7 +825,15 @@
      0
     ]
    },
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "this",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -776,7 +856,7 @@
     251,
     252
    ],
-   "text": "one",
+   "text": "",
    "conf": 94.5,
    "glyph_iou": 0.774,
    "font": "original",
@@ -794,7 +874,15 @@
     601,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "one",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -817,10 +905,18 @@
     243,
     245
    ],
-   "text": "sweatpants...",
+   "text": "",
    "conf": 95.9,
    "glyph_iou": 0.637,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "sweatpants...",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -840,7 +936,7 @@
     1080,
     1881
    ],
-   "text": "we",
+   "text": "",
    "conf": 85.6,
    "glyph_iou": 0.558,
    "rgb": [
@@ -863,7 +959,15 @@
     1080,
     1881
    ],
-   "font_fallback": "InterDisplay-Black"
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "we",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -886,10 +990,18 @@
     247,
     245
    ],
-   "text": "sweatpants...",
+   "text": "",
    "conf": 96.2,
    "glyph_iou": 0.674,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "sweatpants...",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -909,7 +1021,7 @@
     117,
     1920
    ],
-   "text": "4a",
+   "text": "",
    "conf": 72.1,
    "glyph_iou": 0.771,
    "rgb": [
@@ -917,7 +1029,15 @@
     28,
     26
    ],
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "4a",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -940,7 +1060,7 @@
     252,
     252
    ],
-   "text": "the",
+   "text": "",
    "conf": 96.8,
    "glyph_iou": 0.742,
    "font": "original",
@@ -958,7 +1078,15 @@
     591,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "the",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -981,10 +1109,18 @@
     251,
     252
    ],
-   "text": "second",
+   "text": "",
    "conf": 96.5,
    "glyph_iou": 0.232,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "second",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1007,10 +1143,18 @@
     243,
     244
    ],
-   "text": "even",
+   "text": "",
    "conf": 96.7,
    "glyph_iou": 0.3,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "even",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1033,10 +1177,18 @@
     251,
     252
    ],
-   "text": "though",
+   "text": "",
    "conf": 96.1,
    "glyph_iou": 0.756,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "though",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1059,10 +1211,18 @@
     237,
     236
    ],
-   "text": "less",
+   "text": "",
    "conf": 96.4,
    "glyph_iou": 0.187,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "less",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1085,7 +1245,7 @@
     252,
     252
    ],
-   "text": "views",
+   "text": "",
    "conf": 95.6,
    "glyph_iou": 0.764,
    "font": "original",
@@ -1103,7 +1263,15 @@
     632,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "views",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1126,10 +1294,18 @@
     252,
     252
    ],
-   "text": "than",
+   "text": "",
    "conf": 95.6,
    "glyph_iou": 0.792,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "than",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1152,7 +1328,7 @@
     252,
     252
    ],
-   "text": "the",
+   "text": "",
    "conf": 96.7,
    "glyph_iou": 0.747,
    "font": "original",
@@ -1170,7 +1346,15 @@
     591,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "the",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1193,10 +1377,18 @@
     252,
     252
    ],
-   "text": "first",
+   "text": "",
    "conf": 95.9,
    "glyph_iou": 0.831,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "first",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1219,7 +1411,7 @@
     252,
     253
    ],
-   "text": "converted",
+   "text": "",
    "conf": 95.8,
    "glyph_iou": 0.791,
    "font": "original",
@@ -1237,7 +1429,15 @@
     703,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "converted",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1260,10 +1460,18 @@
     250,
     251
    ],
-   "text": "converted",
+   "text": "",
    "conf": 95.8,
    "glyph_iou": 0.324,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "converted",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1286,7 +1494,7 @@
     252,
     252
    ],
-   "text": "more",
+   "text": "",
    "conf": 96.2,
    "glyph_iou": 0.799,
    "font": "original",
@@ -1304,7 +1512,15 @@
     623,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "more",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -1324,7 +1540,7 @@
     804,
     1276
    ],
-   "text": "ha",
+   "text": "",
    "conf": 57.9,
    "glyph_iou": 0.674,
    "rgb": [
@@ -1332,7 +1548,105 @@
     36,
     49
    ],
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "ha",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
+  },
+  {
+   "text": "",
+   "original_text": "For eyes\ud83d\udc40",
+   "start": 1024,
+   "end": 1142,
+   "shot_end": 1142,
+   "box": [
+    141,
+    649,
+    347,
+    697
+   ],
+   "original_box": [
+    141,
+    649,
+    347,
+    697
+   ],
+   "colour": "outlined",
+   "rgb": [
+    255,
+    255,
+    255
+   ],
+   "font": "InterDisplay-SemiBold",
+   "outline": {
+    "width": 4,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "track": "label",
+   "conf": 100,
+   "glyph_iou": 1.0,
+   "source": "measured from the graphic layer (white, black outline, colour emoji)",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
+  },
+  {
+   "text": "",
+   "original_text": "For sales\ud83d\udcb0",
+   "start": 1024,
+   "end": 1142,
+   "shot_end": 1142,
+   "box": [
+    687,
+    653,
+    904,
+    690
+   ],
+   "original_box": [
+    687,
+    653,
+    904,
+    690
+   ],
+   "colour": "outlined",
+   "rgb": [
+    255,
+    255,
+    255
+   ],
+   "font": "InterDisplay-SemiBold",
+   "outline": {
+    "width": 4,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "track": "label",
+   "conf": 100,
+   "glyph_iou": 1.0,
+   "source": "measured from the graphic layer (white, black outline, colour emoji)",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1355,7 +1669,7 @@
     252,
     252
    ],
-   "text": "well",
+   "text": "",
    "conf": 95.9,
    "glyph_iou": 0.775,
    "font": "original",
@@ -1373,7 +1687,15 @@
     602,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "well",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -1393,7 +1715,7 @@
     151,
     1920
    ],
-   "text": "va",
+   "text": "",
    "conf": 80.4,
    "glyph_iou": 0.504,
    "rgb": [
@@ -1401,7 +1723,15 @@
     22,
     19
    ],
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "va",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -1421,7 +1751,7 @@
     1080,
     1683
    ],
-   "text": "4a",
+   "text": "",
    "conf": 61.4,
    "glyph_iou": 0.8,
    "rgb": [
@@ -1444,7 +1774,15 @@
     1080,
     1683
    ],
-   "font_fallback": "InterDisplay-Black"
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "4a",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -1464,7 +1802,7 @@
     602,
     1299
    ],
-   "text": "first",
+   "text": "",
    "conf": 96.0,
    "glyph_iou": 0.561,
    "rgb": [
@@ -1480,7 +1818,15 @@
      0
     ]
    },
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "first",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1503,7 +1849,7 @@
     251,
     251
    ],
-   "text": "video",
+   "text": "",
    "conf": 95.6,
    "glyph_iou": 0.677,
    "font": "original",
@@ -1521,7 +1867,15 @@
     629,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "video",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -1541,7 +1895,7 @@
     166,
     1344
    ],
-   "text": "od",
+   "text": "",
    "conf": 72.2,
    "glyph_iou": 0.67,
    "rgb": [
@@ -1549,7 +1903,15 @@
     37,
     51
    ],
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "od",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1572,7 +1934,7 @@
     252,
     252
    ],
-   "text": "people",
+   "text": "",
    "conf": 96.5,
    "glyph_iou": 0.786,
    "font": "original",
@@ -1590,7 +1952,15 @@
     652,
     1312
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "people",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1613,10 +1983,18 @@
     251,
     252
    ],
-   "text": "buy",
+   "text": "",
    "conf": 96.8,
    "glyph_iou": 0.86,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "buy",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "outlined",
@@ -1636,7 +2014,7 @@
     564,
     1299
    ],
-   "text": "is",
+   "text": "",
    "conf": 91.7,
    "glyph_iou": 0.55,
    "rgb": [
@@ -1652,7 +2030,15 @@
      0
     ]
    },
-   "font": "InterDisplay-Black"
+   "font": "InterDisplay-Black",
+   "original_text": "is",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1675,7 +2061,7 @@
     252,
     252
    ],
-   "text": "called",
+   "text": "",
    "conf": 96.3,
    "glyph_iou": 0.702,
    "font": "original",
@@ -1693,7 +2079,15 @@
     634,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "called",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1716,7 +2110,7 @@
     252,
     252
    ],
-   "text": "a",
+   "text": "",
    "conf": 96.0,
    "glyph_iou": 0.801,
    "font": "original",
@@ -1734,7 +2128,15 @@
     555,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "a",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1757,10 +2159,18 @@
     248,
     248
    ],
-   "text": "funnel",
+   "text": "",
    "conf": 96.2,
    "glyph_iou": 0.267,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "funnel",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1783,10 +2193,18 @@
     252,
     252
    ],
-   "text": "half",
+   "text": "",
    "conf": 96.7,
    "glyph_iou": 0.706,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "half",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -1806,7 +2224,7 @@
     167,
     1920
    ],
-   "text": "ad",
+   "text": "",
    "conf": 59.5,
    "glyph_iou": 0.742,
    "rgb": [
@@ -1829,7 +2247,15 @@
     167,
     1920
    ],
-   "font_fallback": "InterDisplay-Black"
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "ad",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1852,7 +2278,7 @@
     251,
     251
    ],
-   "text": "of",
+   "text": "",
    "conf": 96.4,
    "glyph_iou": 0.608,
    "font": "original",
@@ -1870,7 +2296,15 @@
     577,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "of",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1893,10 +2327,18 @@
     252,
     252
    ],
-   "text": "your",
+   "text": "",
    "conf": 96.9,
    "glyph_iou": 0.837,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "your",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1919,10 +2361,18 @@
     250,
     250
    ],
-   "text": "content",
+   "text": "",
    "conf": 96.4,
    "glyph_iou": 0.27,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "content",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1945,7 +2395,7 @@
     252,
     252
    ],
-   "text": "should",
+   "text": "",
    "conf": 96.1,
    "glyph_iou": 0.784,
    "font": "original",
@@ -1963,7 +2413,15 @@
     647,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "should",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -1986,7 +2444,7 @@
     252,
     252
    ],
-   "text": "you",
+   "text": "",
    "conf": 96.8,
    "glyph_iou": 0.852,
    "font": "original",
@@ -2004,7 +2462,15 @@
     596,
     1313
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "you",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2027,10 +2493,18 @@
     251,
     251
    ],
-   "text": "attention",
+   "text": "",
    "conf": 96.8,
    "glyph_iou": 0.296,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "attention",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2053,7 +2527,7 @@
     252,
     252
    ],
-   "text": "SO",
+   "text": "",
    "conf": 94.5,
    "glyph_iou": 0.804,
    "font": "original",
@@ -2071,7 +2545,15 @@
     576,
     1299
    ],
-   "font_fallback": "InterDisplay-SemiBold"
+   "font_fallback": "InterDisplay-SemiBold",
+   "original_text": "SO",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "black",
@@ -2091,7 +2573,7 @@
     103,
     1920
    ],
-   "text": "ad",
+   "text": "",
    "conf": 76.4,
    "glyph_iou": 0.763,
    "rgb": [
@@ -2114,7 +2596,15 @@
     103,
     1920
    ],
-   "font_fallback": "InterDisplay-Black"
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "ad",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2137,10 +2627,18 @@
     223,
     203
    ],
-   "text": "other",
+   "text": "",
    "conf": 96.3,
    "glyph_iou": 0.34,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "other",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2163,10 +2661,18 @@
     252,
     252
    ],
-   "text": "can",
+   "text": "",
    "conf": 94.0,
    "glyph_iou": 0.598,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "can",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2189,10 +2695,18 @@
     245,
     245
    ],
-   "text": "convert",
+   "text": "",
    "conf": 96.6,
    "glyph_iou": 0.252,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "convert",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2215,10 +2729,18 @@
     237,
     236
    ],
-   "text": "that",
+   "text": "",
    "conf": 91.1,
    "glyph_iou": 0.314,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "that",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2241,10 +2763,18 @@
     250,
     250
    ],
-   "text": "attention",
+   "text": "",
    "conf": 93.5,
    "glyph_iou": 0.261,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "attention",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2267,10 +2797,18 @@
     251,
     251
    ],
-   "text": "Sales",
+   "text": "",
    "conf": 93.2,
    "glyph_iou": 0.538,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "Sales",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2293,10 +2831,18 @@
     251,
     252
    ],
-   "text": "nore",
+   "text": "",
    "conf": 95.8,
    "glyph_iou": 0.489,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "nore",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2319,10 +2865,18 @@
     252,
     252
    ],
-   "text": "strategies",
+   "text": "",
    "conf": 88.0,
    "glyph_iou": 0.646,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "strategies",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2345,10 +2899,18 @@
     249,
     249
    ],
-   "text": "then",
+   "text": "",
    "conf": 95.5,
    "glyph_iou": 0.243,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "then",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2371,10 +2933,18 @@
     252,
     252
    ],
-   "text": "hopefully",
+   "text": "",
    "conf": 94.6,
    "glyph_iou": 0.762,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "hopefully",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   },
   {
    "colour": "white",
@@ -2397,10 +2967,18 @@
     251,
     251
    ],
-   "text": "converted",
+   "text": "",
    "conf": 96.5,
    "glyph_iou": 0.43,
-   "font": "InterDisplay-SemiBold"
+   "font": "InterDisplay-SemiBold",
+   "original_text": "converted",
+   "original_style": {
+    "font": "InterDisplay-SemiBold",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "hidden": false
   }
  ],
  "audio": {
@@ -2984,8 +3562,8 @@
     "original": true
    },
    "thumb": "overlay_plates/graphic09.png",
-   "alpha_px": 32867,
-   "label": "Layer 9: graphic (transparent PNG), top-center, 815x271, 34.13-38.07 s"
+   "alpha_px": 5444,
+   "label": "Layer 9: red arrow (drawn; the labels under it are text items)"
   }
  ],
  "text_rejected": [

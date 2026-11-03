@@ -72,6 +72,23 @@ def use_originals(tpl):
     for o in tpl.get("overlays", []):
         if o.get("original_fill"):
             o["fill"] = dict(o["original_fill"])
+    # the test render (exact remake) draws the original reel's words, restored from `original_text`
+    for it in tpl.get("text", []):
+        if it.get("original_text") is not None:
+            it["text"] = it["original_text"]
+            if it.get("original_box"):
+                it["box"] = list(it["original_box"])
+            it["user_text"] = False
+            it["hidden"] = False
+            for k, v in (it.get("original_style") or {}).items():
+                if v is None:
+                    it.pop(k, None)
+                else:
+                    it[k] = v
+            for k in ("auto_contrast", "orig_fit"):
+                it.pop(k, None)
+            if (it.get("outline") or {}).get("auto"):
+                it.pop("outline")
     return tpl
 
 

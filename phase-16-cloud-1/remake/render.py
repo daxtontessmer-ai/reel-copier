@@ -258,6 +258,27 @@ def _text_alpha(it, f, fps):
     return 1.0, 0, 1.0
 
 
+def _contrast(it, frame):
+    """Text over the user's footage must stay readable: if the text colour is too close to what is behind it
+    (the first frame it shows), give it an outline in the opposite colour."""
+    x0, y0, x1, y1 = [int(v) for v in it["box"]]
+    H, W = frame.shape[:2]
+    pad = max(4, (y1 - y0) // 3)
+    reg = frame[max(0, y0 - pad):min(H, y1 + pad), max(0, x0 - pad):min(W, x1 + pad)]
+    if reg.size == 0:
+        return
+    lum = reg.astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
+    tl = float(np.dot(it.get("rgb", [255, 255, 255]), [0.299, 0.587, 0.114]))
+    bg_lo, bg_hi = float(np.percentile(lum, 10)), float(np.percentile(lum, 90))
+    if tl >= 128:
+        bad = tl - bg_hi < 70
+    else:
+        bad = bg_lo - tl < 70
+    if bad:
+        it["outline"] = {"width": max(2, int(round((y1 - y0) * 0.07))),
+                         "rgb": [0, 0, 0] if tl >= 128 else [255, 255, 255], "auto": True}
+
+
 def render(spec, out, base=None, crf=None, progress=None):
     base = base or os.path.dirname(os.path.abspath(out))
     tr.add_font_dir(os.path.join(base, "fonts"))
@@ -373,8 +394,10 @@ def render(spec, out, base=None, crf=None, progress=None):
                 am = am * ov_src[key].alpha
             _blend_into(frame, img, x, y, am)
         for i, it in enumerate(spec.get("text", [])):
-            if it.get("hidden") or not (it["start"] <= t < it["end"]):
+            if it.get("hidden") or not it.get("text") or not (it["start"] <= t < it["end"]):
                 continue
+            if it.get("auto_contrast") and "outline" not in it and "shadow" not in it:
+                _contrast(it, frame)
             key = (i, it["text"], it.get("size"), it.get("font"), tuple(it.get("rgb", [])), tuple(it["box"]),
                    it.get("lock_box", True), it.get("glyph"))
             if sprites.get(i, (None,))[0] != key:

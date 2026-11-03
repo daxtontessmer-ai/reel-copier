@@ -11,6 +11,7 @@ Photos get the same numbers from one frame. All local OpenCV, nothing downloaded
 """
 import json
 import os
+import re
 import subprocess
 
 import cv2
@@ -153,7 +154,7 @@ def scan(folder, cache_dir=None):
                 cache = json.load(open(cpath))
             except ValueError:
                 cache = {}
-    out = []
+    out, seen = [], set()
     for name in sorted(os.listdir(folder)):
         p = os.path.abspath(os.path.join(folder, name))
         ext = os.path.splitext(name)[1].lower()
@@ -163,6 +164,10 @@ def scan(folder, cache_dir=None):
         if not kind:
             continue
         st = os.stat(p)
+        same = (re.sub(r"^\d{10,}_", "", name).lower(), st.st_size)     # the same file uploaded twice
+        if same in seen:
+            continue
+        seen.add(same)
         key = f"{p}|{st.st_size}|{int(st.st_mtime)}|{VERSION}"
         if key in cache:
             out.append(cache[key])
@@ -183,4 +188,37 @@ def scan(folder, cache_dir=None):
     if cpath:
         with open(cpath, "w") as f:
             json.dump(cache, f)
+    rescore(out)
     return out
+
+
+def rescore(ms):
+    """Scores relative to this folder's footage: handheld phone video always moves a lot between samples, so
+    'too much motion' and 'blurry' are judged against the folder's own typical motion and each clip's own
+    sharpest frames (noise inflates absolute sharpness)."""
+    vids = [m for m in ms if m["kind"] == "video" and m.get("samples")]
+    mot = np.array([x["motion"] for m in vids for x in m["samples"][1:]] or [0.05])
+    p50, p85 = float(np.percentile(mot, 50)), float(np.percentile(mot, 85))
+    for m in vids:
+        sh = np.array([x["sharp"] for x in m["samples"]])
+        top = float(np.percentile(sh, 90))
+        for x in m["samples"]:
+            b = x["bright"]
+            lum = float(np.clip((b - 28) / 45, 0, 1) * np.clip((248 - b) / 25, 0, 1))
+            shr = float(np.clip(1 - (top - x["sharp"]) / 1.5, 0, 1))
+            mm = x["motion"]
+            mo = float(np.clip(mm / max(1e-4, 0.4 * p50), 0, 1)) - 1.6 * float(np.clip((mm - p85) / max(1e-4, p85), 0, 1))
+            subj = 1.0 if x["face"] else 0.35
+            x["score"] = round(lum * max(0.0, 0.2 + 0.4 * shr + 0.2 * mo + 0.25 * subj), 4)
+        m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
+
+
+def scan_file(path):
+    """One file (a drop in the UI) -> the same record scan() makes."""
+    ext = os.path.splitext(path)[1].lower()
+    m = _sample_video(path) if ext in VIDEO_EXT else _photo(path)
+    m.update(path=os.path.abspath(path), kind="video" if ext in VIDEO_EXT else "photo")
+    m["talking"] = talking(m)
+    rescore([m])
+    m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
+    return m

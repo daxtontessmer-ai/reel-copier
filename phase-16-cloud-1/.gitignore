@@ -8,3 +8,4 @@ templates/*/overlay_plates/*
 !templates/*/overlay_plates/graphic*.png
 templates/*/.ownclips/
 __pycache__/
+.regress/

@@ -58,7 +58,8 @@ def contact_sheet(ref, video, out_jpg, tpl=None, n=12, tw=180):
     else:
         ts = list(np.linspace(0.2, d - 0.2, n))
     rows = [("original", ref), ("yours", video)] if ref else [("yours", video)]
-    th = int(tw * 16 / 9)
+    pr = probe(video)
+    th = int(round(tw * pr["h"] / pr["w"]))
     lab = 22
     sheet = Image.new("RGB", (len(ts) * tw, len(rows) * (th + lab)), (18, 18, 22))
     dr = ImageDraw.Draw(sheet)

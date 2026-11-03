@@ -13,11 +13,14 @@ from . import textrender as tr
 
 FONT_LICENSE = """Inter and Inter Display (rsms.me/inter) are licensed under the SIL Open Font License 1.1,
 which allows bundling them with software. https://openfontlicense.org
+Noto Color Emoji (Google) is licensed under the SIL Open Font License 1.1 as well.
 """
 
 
 def fonts_used(tpl):
     names = {tr.DEFAULT_FONT}
+    if any(tr.is_emoji(c) for it in tpl.get("text", []) for c in (it.get("original_text") or it.get("text") or "")):
+        names.add(tr.EMOJI_FONT)
     for it in tpl.get("text", []):
         for k in ("font", "font_fallback"):
             if it.get(k) and it[k] != "original":

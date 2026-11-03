@@ -95,8 +95,63 @@ def _glyph_alpha(item, base):
     return np.asarray(im, np.float32) / 255.0, x, y
 
 
+EMOJI_FONT = "NotoColorEmoji"
+
+
+def is_emoji(c):
+    o = ord(c)
+    return o >= 0x1F000 or 0x2600 <= o <= 0x27BF or o in (0xFE0F, 0x200D)
+
+
+def emoji_rgba(chars, height):
+    """Colour emoji (Noto Color Emoji, a bitmap font drawn at its 109 px size) scaled to `height`."""
+    f = ImageFont.truetype(font_path(EMOJI_FONT), 109)
+    w = int(f.getlength(chars)) + 20
+    im = Image.new("RGBA", (w, 160), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((10, 10), chars, font=f, embedded_color=True)
+    bb = im.getbbox()
+    if not bb:
+        return None
+    im = im.crop(bb)
+    im = im.resize((max(1, int(im.width * height / im.height)), max(1, int(height))), Image.LANCZOS)
+    a = np.asarray(im, np.float32)
+    out = a.copy()
+    out[..., 3] /= 255.0
+    return out
+
+
 def sprite(item, ss=2, base=None):
-    """RGBA numpy sprite (h, w, 4) and its top-left (x, y) in the frame for a text item."""
+    """RGBA numpy sprite (h, w, 4) and its top-left (x, y) in the frame for a text item. Emoji at the end
+    of the text are drawn in colour after the words (the box is the words' ink)."""
+    t = item.get("text", "")
+    k = len(t)
+    while k > 0 and is_emoji(t[k - 1]):
+        k -= 1
+    if k < len(t) and not uses_glyphs(item):
+        words = dict(item, text=t[:k].rstrip() or " ")
+        spr, (x, y) = sprite(words, ss, base)
+        x0, y0, x1, y1 = item["box"]
+        try:
+            em = emoji_rgba(t[k:], 1.08 * (y1 - y0))
+        except (OSError, FileNotFoundError):
+            em = None
+        if em is None:
+            return spr, (x, y)
+        gap = int(0.06 * (y1 - y0))
+        ex, ey = x1 + gap, int(y0 + (y1 - y0) / 2 - em.shape[0] / 2)
+        X0, Y0 = min(x, ex), min(y, ey)
+        X1, Y1 = max(x + spr.shape[1], ex + em.shape[1]), max(y + spr.shape[0], ey + em.shape[0])
+        out = np.zeros((Y1 - Y0, X1 - X0, 4), np.float32)
+        out[y - Y0:y - Y0 + spr.shape[0], x - X0:x - X0 + spr.shape[1]] = spr
+        reg = out[ey - Y0:ey - Y0 + em.shape[0], ex - X0:ex - X0 + em.shape[1]]
+        a = em[..., 3:4]
+        reg[..., :3] = em[..., :3] * a + reg[..., :3] * (1 - a)
+        reg[..., 3:4] = a + reg[..., 3:4] * (1 - a)
+        return out, (X0, Y0)
+    return _sprite(item, ss, base)
+
+
+def _sprite(item, ss=2, base=None):
     x0, y0, x1, y1 = item["box"]
     if uses_glyphs(item):
         try:
