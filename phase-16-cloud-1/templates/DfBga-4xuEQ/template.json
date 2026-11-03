@@ -4145,47 +4145,6 @@
   },
   {
    "colour": "white",
-   "start": 643,
-   "end": 649,
-   "shot_end": 649,
-   "box": [
-    470,
-    491,
-    686,
-    580
-   ],
-   "track": "caption",
-   "band": [
-    448,
-    648
-   ],
-   "rgb": [
-    255,
-    253,
-    250
-   ],
-   "text": "telm",
-   "conf": 66.6,
-   "glyph_iou": 0.549,
-   "font": "original",
-   "glyph": "glyphs/w0083.png",
-   "glyph_text": "telm",
-   "glyph_box": [
-    471,
-    490,
-    685,
-    581
-   ],
-   "glyph_at": [
-    470,
-    491,
-    686,
-    580
-   ],
-   "font_fallback": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
    "start": 649,
    "end": 656,
    "shot_end": 656,
@@ -6600,47 +6559,6 @@
     506,
     639,
     602
-   ],
-   "font_fallback": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 1132,
-   "end": 1134,
-   "shot_end": 1134,
-   "box": [
-    480,
-    520,
-    596,
-    580
-   ],
-   "track": "caption",
-   "band": [
-    448,
-    648
-   ],
-   "rgb": [
-    253,
-    255,
-    252
-   ],
-   "text": "cn",
-   "conf": 74.3,
-   "glyph_iou": 0.717,
-   "font": "original",
-   "glyph": "glyphs/w0143.png",
-   "glyph_text": "cn",
-   "glyph_box": [
-    481,
-    521,
-    597,
-    581
-   ],
-   "glyph_at": [
-    480,
-    520,
-    596,
-    580
    ],
    "font_fallback": "InterDisplay-Black"
   },
@@ -9179,6 +9097,90 @@
    "conf": 43.1,
    "glyph_iou": 0.235,
    "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "white",
+   "start": 643,
+   "end": 649,
+   "shot_end": 649,
+   "box": [
+    470,
+    491,
+    686,
+    580
+   ],
+   "track": "caption",
+   "band": [
+    448,
+    648
+   ],
+   "rgb": [
+    255,
+    253,
+    250
+   ],
+   "text": "telm",
+   "conf": 66.6,
+   "glyph_iou": 0.549,
+   "font": "original",
+   "glyph": "glyphs/w0083.png",
+   "glyph_text": "telm",
+   "glyph_box": [
+    471,
+    490,
+    685,
+    581
+   ],
+   "glyph_at": [
+    470,
+    491,
+    686,
+    580
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "white",
+   "start": 1132,
+   "end": 1134,
+   "shot_end": 1134,
+   "box": [
+    480,
+    520,
+    596,
+    580
+   ],
+   "track": "caption",
+   "band": [
+    448,
+    648
+   ],
+   "rgb": [
+    253,
+    255,
+    252
+   ],
+   "text": "cn",
+   "conf": 74.3,
+   "glyph_iou": 0.717,
+   "font": "original",
+   "glyph": "glyphs/w0143.png",
+   "glyph_text": "cn",
+   "glyph_box": [
+    481,
+    521,
+    597,
+    581
+   ],
+   "glyph_at": [
+    480,
+    520,
+    596,
+    580
+   ],
+   "font_fallback": "InterDisplay-Black",
    "rejected_because": "low OCR confidence"
   },
   {
