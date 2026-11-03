@@ -114,14 +114,47 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   0 / 15.4 / 25.8 / 32.57 / 43.6 s, a photo dropped on layer 1 became its fill; DfBga's Words & font shows
   108 editable rows + the rejected list; no page errors. Screenshots: `phase-16-cloud-1/web/screenshot_*.png`.
 
+### Run 6 — text: caption track, build-up intro, captured glyphs; De_Aq captions + arrow/labels; verify fixes
+- **Caption track** (`remake/captions.py`): one word at a time in a band. The band = rows where white text
+  switches on most (or, when a moving white shirt swamps that, the line where another detector's readable
+  words agree); the band's mask is cut where it changes (IoU < 0.7, change lasting > 1 frame); the word =
+  mask components that change at the segment's edges; read on 3 frames with two masks (top-hat white, and
+  white minus what is white around it in 4 neighbouring words' frames), then checked against dictionary
+  words within 2 edits (tesseract's own word list) by glyph match. Caption font picked per reel from the
+  confident words (DfBga: InterDisplay-Black, De_Aq: InterDisplay-SemiBold).
+  DfBga: 177 segments, transcript reads the whole script (all GAPS words incl. "nobody", "actually",
+  "where", "schedule", "motivation").
+- **Build-up text** (`remake/stacked.py`): per pixel, the frame from which it is text-coloured until the shot
+  ends; letters = same onset (±2), words = letters on a line with gaps < 0.22 x height. DfBga intro: all 23
+  words of both blocks, each with its own reveal frame (e.g. somebody 4, else 14, trained 19, the 29 …
+  respect 142, them? 143).
+- **Captured glyphs** (`remake/glyphs.py`, font "original"): each word drawn with its own glyph mask from
+  the reel while its text is unchanged (UI: font "original (captured glyphs)"; editing the word falls back
+  to a font). 193/195 DfBga words, 23/61 De_Aq words (the rest use the fitted font).
+- **Graphic layers** (`overlays.graphics`): static pixels over an A-roll that differ from its clean
+  background, come/go inside a shot, ≤ 15 % of the frame → transparent PNG layer. De_Aq: one layer,
+  815x271 at 34.13–38.07 s = red arrow + "For eyes 👀" / "For sales 💰" (the "Fo" of "For eyes" sits in
+  inset 5's box and comes with that inset; a sliver of inset 6's hand and a hair blob are included).
+- **Verify fixes**: transcript compare ignores apostrophes and pairs one-letter slips (the fuzzy pass the
+  docstring promised); 1080x1920 frames are read at full size; white-with-dark-outline text is read as its
+  own mask (before, the De_Aq original gave only 10 readable caption words). Tried and dropped: a retry
+  reader (F1 0.85 → 0.81, more noise on both sides), soft glyph edges (0.87 → 0.85).
+- Scores (rendered with the original clips):
+  DfBga: cuts PASS 15/15, SSIM PASS 0.986 / p5 0.961, audio PASS 0 ms; **OCR transcript F1 0.867**
+  (P 0.867, R 0.867; was 0.814), every 2nd frame 0.868 — FAIL (< 0.90). What is left is mostly the
+  reader: on missed frames the binarised masks of original and remake look the same; it also reads remake
+  words the original's reading misses ("even", "admire", "until").
+  De_Aq: cuts PASS 7/7, SSIM PASS 0.991 / p5 0.988, audio PASS 0 ms; **OCR transcript F1 0.807**
+  (P 0.89, R 0.74) — FAIL; 61 words (captions + overlay text).
+
 ## Status
 | reel | cuts | SSIM (orig. clips) | audio | layers/transitions | OCR | overall |
 |---|---|---|---|---|---|---|
-| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS |
-| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.990 / p5 0.978 | PASS 0 ms | 8/8 layers, boxes within 4 px of GAPS | not run (captions mostly not detected) | PASS without OCR |
-| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.942 | PASS 0 ms | — | FAIL transcript F1 0.814 | FAIL (text) |
+| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS (run 5; run 6 re-check below) |
+| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + 1 graphic (arrow + labels) | FAIL transcript F1 0.807 | FAIL (text) |
+| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | FAIL transcript F1 0.867 | FAIL (text) |
 
-Open gaps: De_Aq word captions (white with black outline) and the red arrow / labels; DfBga missed words;
-speed ramps are detected and applied to your clips but cannot be checked against the original (the
-original's frames already carry them); colour grade is "match each slot's look" (Lab mean/std), not a
-measured LUT; beat-snapping cuts to a swapped song is not done.
+Open gaps: OCR F1 below 0.90 on both text reels (DfBga: reader noise on the heavy font; De_Aq: captions over
+the white shirt read less often in the remake, 38/61 words drawn with a fitted font); De_Aq graphic layer
+carries small bits of inset/hair; speed ramps cannot be checked against the original; colour grade is
+"match each slot's look"; beat-snapping cuts to a swapped song is not done.
