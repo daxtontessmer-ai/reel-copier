@@ -83,23 +83,25 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
             claimed = np.zeros(st[0].shape, bool)
             for t in range(T):
                 # close items whose (eroded) pixels are no longer all on
+                released = np.zeros(st[0].shape, bool)
                 for it in open_items:
                     if it["end"] is None and masks[t][it["_core"]].mean() < 0.8:
                         it["end"] = s + t
+                        released |= it["_mask"]
                 claimed = np.zeros(st[0].shape, bool)
                 for it in open_items:
                     if it["end"] is None:
                         claimed |= it["_mask"]
-                onset = st[t] & ~masks[t - 1] if t > 0 else st[0].copy()
+                onset = (st[t] & (~masks[t - 1] | released)) if t > 0 else st[0].copy()
                 if onset.sum() < min_px:
                     continue
                 free = st[t] & ~claimed
                 lab, n = _label(_dilate(free, 6, 2))
                 hit = np.unique(lab[onset & free])
                 for li in hit[hit > 0]:
-                    comp = (lab == li) & free
+                    comp = (lab == li) & free & onset
                     npx = int(comp.sum())
-                    if npx < min_px or (comp & onset).sum() < 0.5 * npx:
+                    if npx < min_px:
                         continue
                     ys, xs = np.nonzero(comp)
                     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -136,7 +138,8 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
     for it in items:
         it.pop("_mask", None)
         it.pop("_core", None)
-        if it.get("text") and re.search(r"[A-Za-z0-9]", it["text"]) and it["conf"] >= 40 and it["glyph_iou"] >= 0.35:
+        if it.get("text") and re.search(r"[A-Za-z0-9]", it["text"]) and it["conf"] >= 40 and it["glyph_iou"] >= (0.8 if len(it["text"]) <= 1 else 0.45) \
+                and it["end"] - it["start"] >= 2:
             out.append(it)
     return _merge(sorted(out, key=lambda x: (x["start"], x["box"][1], x["box"][0])))
 
@@ -153,12 +156,7 @@ def _measure(it, frame, scale):
     om = np.repeat(np.repeat(it["_mask"][it["box_small"][1]:it["box_small"][3],
                                         it["box_small"][0]:it["box_small"][2]], scale, 0), scale, 1)
     sm[y0 - cy0:y0 - cy0 + om.shape[0], x0 - cx0:x0 - cx0 + om.shape[1]] = om
-    lab, n = _label(mask)
-    keep = np.zeros_like(mask)
-    for li in range(1, n + 1):
-        c = lab == li
-        if (c & _dilate(sm, 1, 1)).sum() >= max(3, 0.3 * c.sum()):
-            keep |= c
+    keep = mask & _dilate(sm, scale, scale)
     if keep.sum() < 10:
         it["text"], it["conf"] = "", 0
         return
