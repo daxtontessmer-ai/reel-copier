@@ -40,10 +40,27 @@ def run(tid, work, ocr=True):
     has_text = bool(tpl.get("text"))
     res = vf.verify(assets.reference(tpl), out, ocr=ocr and has_text)
     res["layers"] = vf.layer_report(tpl, out, base=wd)
+    res["panes"] = panes_check(tpl, out)
     res.pop("_ssim_all", None)
     with open(os.path.join(wd, "regress.json"), "w") as f:
         json.dump(res, f, indent=1)
     return res
+
+
+def panes_check(tpl, out):
+    """Every tilted-panel transition: the number of panes per frame in the render (measured the same way as
+    in the original) must equal the original's, frame by frame, and the frame after must be full frame."""
+    from remake import panes
+    ref = assets.reference(tpl)
+    rows = []
+    for t in tpl.get("transitions", []):
+        if t.get("type") != "panels":
+            continue
+        a = panes.count(ref, t["start"], t["end"])
+        b = panes.count(out, t["start"], t["end"])
+        rows.append({"id": t["id"], "frames": [t["start"], t["end"]], "original": [a[k] for k in sorted(a)],
+                     "render": [b.get(k) for k in sorted(a)], "pass": all(a[k] == b.get(k) for k in a)})
+    return {"transitions": rows, "pass": all(r["pass"] for r in rows)}
 
 
 def main():
@@ -59,7 +76,10 @@ def main():
         print(f"== {tid}: {'PASS' if res['pass'] and L['pass'] else 'FAIL'}")
         print(vf.summary(res))
         print(f"layers: {'PASS' if L['pass'] else 'FAIL'}")
-        ok &= bool(res["pass"] and L["pass"])
+        for r in res["panes"]["transitions"]:
+            print(f"panes #{r['id']} frames {r['frames']}: original {r['original']} render {r['render']} "
+                  f"{'PASS' if r['pass'] else 'FAIL'}")
+        ok &= bool(res["pass"] and L["pass"] and res["panes"]["pass"])
     return 0 if ok else 1
 
 

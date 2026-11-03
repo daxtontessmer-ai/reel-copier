@@ -1,0 +1,254 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 4.922,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 8.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 4.922,
+   "t1": 5.506,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 2.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 5.506,
+   "t1": 7.716,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 16.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 7.716,
+   "t1": 8.884,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 11.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 8.884,
+   "t1": 9.76,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 14.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 9.76,
+   "t1": 10.135,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 0.25,
+    "auto": true
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 10.385,
+   "t1": 11.553,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 18.5,
+    "auto": true
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 11.845,
+   "t1": 12.221,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 4.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 9,
+   "kind": "video",
+   "t0": 12.721,
+   "t1": 13.68,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 15.5,
+    "auto": true
+   }
+  },
+  {
+   "id": 10,
+   "kind": "video",
+   "t0": 13.847,
+   "t1": 14.431,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 2.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 11,
+   "kind": "video",
+   "t0": 14.431,
+   "t1": 15.265,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 5.25,
+    "auto": true
+   }
+  },
+  {
+   "id": 12,
+   "kind": "photo",
+   "t0": 15.265,
+   "t1": 15.641,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09630.jpg",
+    "in": 0.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 13,
+   "kind": "video",
+   "t0": 15.891,
+   "t1": 16.808,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 10.5,
+    "auto": true
+   }
+  },
+  {
+   "id": 14,
+   "kind": "photo",
+   "t0": 17.184,
+   "t1": 17.851,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09042.jpg",
+    "in": 0.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 15,
+   "kind": "video",
+   "t0": 18.101,
+   "t1": 18.435,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 18.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 16,
+   "kind": "video",
+   "t0": 18.685,
+   "t1": 19.394,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 0.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 17,
+   "kind": "photo",
+   "t0": 19.394,
+   "t1": 19.686,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09309.jpg",
+    "in": 0.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 18,
+   "kind": "video",
+   "t0": 19.686,
+   "t1": 21.355,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 9.25,
+    "auto": true
+   }
+  }
+ ],
+ "overlays": [],
+ "text": [],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": false,
+  "swap": "/home/user/reel-copier/phase-16-cloud-1/templates/DfBga-4xuEQ/audio/original.m4a",
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/home/user/reel-copier/targets/DboTvwWBLWT.mp4"
+ },
+ "transitions": [
+  {
+   "id": 6,
+   "type": "cutout",
+   "matte": "ellipse"
+  },
+  {
+   "id": 7,
+   "type": "inset",
+   "matte": null
+  },
+  {
+   "id": 8,
+   "type": "panels",
+   "matte": null
+  },
+  {
+   "id": 9,
+   "type": "cutout",
+   "matte": "ellipse"
+  },
+  {
+   "id": 12,
+   "type": "cutout",
+   "matte": "ellipse"
+  },
+  {
+   "id": 13,
+   "type": "inset",
+   "matte": null
+  },
+  {
+   "id": 14,
+   "type": "cutout",
+   "matte": "ellipse"
+  },
+  {
+   "id": 15,
+   "type": "cutout",
+   "matte": "segment"
+  }
+ ]
+}

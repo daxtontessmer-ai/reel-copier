@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (17.05 MB, made in 145.6 s, no one touched it)
+Reel: `reel.mp4` (17.12 MB, made in 103.8 s, no one touched it)
 
 ## What went where
 
@@ -24,7 +24,7 @@ Reel: `reel.mp4` (17.05 MB, made in 145.6 s, no one touched it)
 - slot 16 (video, needs 0.54 s): C0132.mp4 10.50-11.04 s (score 0.83), a person at the start for the cut-out
 - slot 17 (photo, 0.46 s): DAX09309.jpg
 - slot 18 (video, needs 1.58 s): C0129.mp4 18.25-19.83 s (score 0.75)
-- cut-out transitions: mattes cut from the user's clip: #6 ellipse, #9 ellipse, #12 segment, #14 ellipse, #15 segment
+- cut-out transitions: mattes cut from the user's clip: #6 ellipse, #9 ellipse, #12 ellipse, #14 ellipse, #15 ellipse
 
 ## Checks
 

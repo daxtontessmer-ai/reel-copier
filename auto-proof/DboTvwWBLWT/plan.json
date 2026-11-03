@@ -233,7 +233,7 @@
   {
    "id": 12,
    "type": "cutout",
-   "matte": "segment"
+   "matte": "ellipse"
   },
   {
    "id": 13,
@@ -248,7 +248,7 @@
   {
    "id": 15,
    "type": "cutout",
-   "matte": "segment"
+   "matte": "ellipse"
   }
  ]
 }

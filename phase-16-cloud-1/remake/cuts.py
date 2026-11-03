@@ -210,6 +210,24 @@ def fit_shape(m):
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     r = np.zeros_like(b)
     r[y0:y1, x0:x1] = True
+    # several separate tilted windows (panes with thin gaps) are panes, even when their union is close to a
+    # box: checked before the box so they are not merged into one straight rectangle
+    n0, lab0, st0, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8))
+    big = [i for i in range(1, n0) if st0[i, cv2.CC_STAT_AREA] >= 0.01 * h * w]
+    tilted = []
+    for i in big:
+        rr = cv2.minAreaRect(np.column_stack(np.nonzero(lab0 == i)[::-1]).astype(np.float32))
+        a = abs(rr[2]) % 90
+        tilted.append(min(a, 90 - a) > 3)
+    if big and (len(big) >= 2 and any(tilted) or (len(big) == 1 and tilted[0])):
+        polys, canvas = [], np.zeros((h, w), np.uint8)
+        for i in big:
+            box = cv2.boxPoints(cv2.minAreaRect(np.column_stack(np.nonzero(lab0 == i)[::-1]).astype(np.float32)))
+            polys.append(box)
+            cv2.fillPoly(canvas, [box.astype(np.int32)], 1)
+        if _iou(canvas > 0, b) >= 0.85:
+            return {"polys": [[[round(float(x) / w, 4), round(float(y) / h, 4)] for x, y in p] for p in polys]}, \
+                canvas.astype(np.float32)
     if _iou(r, b) >= 0.85:
         return {"rect": [round(x0 / w, 4), round(y0 / h, 4), round(x1 / w, 4), round(y1 / h, 4)]}, r.astype(np.float32)
     n, lab, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8))

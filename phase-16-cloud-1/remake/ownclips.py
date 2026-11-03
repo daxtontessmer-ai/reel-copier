@@ -198,10 +198,18 @@ def run(wd, outdir, keep_video=None, sabotage=None):
         # expected fill index per pixel: -2 = don't care
         exp = np.full((ah, AW), -2, np.int32)
         s = slot_at.get(t)
+        user_cut = False
         if t in mattes:
             T = mattes[t]
-            m = cv2.resize(rd._matte(T, t, W, H, wd), (AW, ah), interpolation=cv2.INTER_AREA)
-            exp[:] = np.where(m > 0.5, legend["slot"][T["to_slot"]], legend["slot"][T["from_slot"]])
+            fr_ = next((x for x in T["frames"] if x["frame"] == t), {})
+            user_cut = T.get("type") == "cutout" and "raster" in fr_ and T.get("matte_source") != "original"
+            if user_cut:
+                # the cut-out is cut from the user's own clip (segment.py), not the original's silhouette:
+                # every pixel must be A's or B's fill, and B must show as a real reveal (3-90 % of the frame)
+                exp[:] = -3
+            else:
+                m = cv2.resize(rd._matte(T, t, W, H, wd), (AW, ah), interpolation=cv2.INTER_AREA)
+                exp[:] = np.where(m > 0.5, legend["slot"][T["to_slot"]], legend["slot"][T["from_slot"]])
             bar_slots = [T["from_slot"], T["to_slot"]]
         elif s is not None:
             exp[:] = legend["slot"][s["index"]]
@@ -242,7 +250,15 @@ def run(wd, outdir, keep_video=None, sabotage=None):
                           np.ones((5, 5), np.uint8)) > 0
         care = (exp >= 0) & ~edge
         kinds = {e["type"] for e in fx.get(t, [])}
-        if care.any() and not kinds & {"whip", "flash", "fade"}:
+        if user_cut:
+            T = mattes[t]
+            ab = (legend["slot"][T["from_slot"]], legend["slot"][T["to_slot"]])
+            either = exp == -3
+            if either.any() and not kinds & {"whip", "flash", "fade"}:
+                rep["layout"].append((t, round(float(np.isin(cls[either], ab).mean()), 4)))
+                share = float((cls[either] == ab[1]).mean())
+                rep["matte_iou"].setdefault(T["start"], []).append(1.0 if 0.03 <= share <= 0.9 else 0.0)
+        elif care.any() and not kinds & {"whip", "flash", "fade"}:
             rep["layout"].append((t, round(float((cls[care] == exp[care]).mean()), 4)))
         for oid, bx in boxes.items():
             if kinds & {"whip", "flash", "fade"}:
@@ -254,7 +270,7 @@ def run(wd, outdir, keep_video=None, sabotage=None):
             got &= ~excl
             iou = float((got & want).sum() / max(1, (got | want).sum()))
             rep["overlay_iou"].setdefault(oid, []).append(iou)
-        if t in mattes and not kinds:
+        if t in mattes and not kinds and not user_cut:
             T = mattes[t]
             got = (cls == legend["slot"][T["to_slot"]]) & (exp != -2)
             want = (exp == legend["slot"][T["to_slot"]])

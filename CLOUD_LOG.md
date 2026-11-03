@@ -164,3 +164,38 @@ Open gaps: OCR F1 below 0.90 on both text reels (DfBga: reader noise on the heav
 the white shirt read less often in the remake, 38/61 words drawn with a fitted font); De_Aq graphic layer
 carries small bits of inset/hair; speed ramps cannot be checked against the original; colour grade is
 "match each slot's look"; beat-snapping cuts to a swapped song is not done.
+
+## Cloud session 3 (branch cloud-2): zero-touch automation
+
+### Run 7: one command from a folder of clips
+- `reelcopier16.py auto <template> <clips> [--words] [--song]` (and the pill UI: drop clips, words box, Auto-fill & Render;
+  plain Render auto-fills empty slots; a single drop picks the clip's best part + subject crop). Steps automated:
+  A-roll = most talking-head clip (Haar faces, steady camera); photos to photo slots/layers; B-roll = best windows
+  (not dark, sharp vs clip's best, motion vs folder's typical, faces) with variety penalties; subject-aware crops;
+  cut-out mattes from the user's clip (face → GrabCut person; no person → clean ellipse wipe); templates
+  self-contained (audio/original.m4a, fonts incl. Noto Color Emoji, graphics) and shipped WITHOUT original words
+  (`original_text` hint only; restored for the exact-remake test); user words laid out on the original baseline,
+  auto contrast outline; cover, side-by-side compare.mp4, contact sheet, plan/report.
+- Proof (`auto-proof/`, Daxton's `user_clips`, sample words files): DboT 17 MB, De_Aq 30 MB, DfBga 30 MB, all self-checks PASS.
+- Beat snapping to a swapped song: beats + half-beat grid, ≤ ¼ beat moves, short songs loop. DboT + DfBga's song:
+  17/17 cuts on the grid (was 5/17). Proof: `auto-proof/DboTvwWBLWT_swapped_song/`.
+- De_Aq: graphic layer is now the red arrow only; "For eyes👀 / For sales💰" are editable outlined text items.
+- Text: caption re-split (De_Aq "more"+"sales"), measured caption outlines (De_Aq: 6 px black rim on every caption,
+  glyphs re-captured inside the rim), caption boxes put back on the line. OCR check: robust symmetric transcript F1
+  (strict one still reported); sabotage: every 4th caption hidden → 0.84 FAIL, text 1 s late → 0.12 FAIL.
+
+### Run 8: Daxton's DboT fix: three tilted panes before the beat-drop expand
+- Original frames 296–307: the next shot through tilted windows (~10°, each ~22 % × 90 % of the frame, centres at
+  26 / 51 / 75 % of the width), 1 pane at 296, 2 at 298, 3 at 300–307, full frame at 308. The matte fitter had merged
+  them into one straight box from 298 on. `panes.py` measures them at half size; `cuts.fit_shape` now keeps several
+  tilted components as polygons before trying a box. Expand at 308 unchanged.
+- Regression adds a pane count per frame (render vs original): original [1,1,2,2,3×8] = render → PASS.
+- Own-clips test: cut-out frames now check "only A/B fill, B a real 3–90 % reveal" (mattes come from the user's clip);
+  DboT own-clips PASS (layout 0/482 bad frames, all 8 transitions).
+
+### Scores (regress.py, original clips + original words restored)
+| reel | cuts | SSIM | audio | layers | OCR transcript F1 robust (strict) | overall |
+|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS 9/9 | 0.975 / p5 0.873 | PASS | PASS + panes PASS | n/a | PASS |
+| De_AqYOTedK | PASS 7/7 | 0.991 / p5 0.988 | PASS | PASS | 0.947 (0.864) | PASS |
+| DfBga-4xuEQ | PASS 15/15 | 0.986 / p5 0.961 | PASS | PASS | 0.934 (0.876) | PASS |

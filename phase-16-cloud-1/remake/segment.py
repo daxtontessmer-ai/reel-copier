@@ -3,7 +3,7 @@
 A template's cut-out transition (the next shot revealed in the shape of its subject) was measured as the
 silhouette of the ORIGINAL reel's person. On new footage that shape is a random blob, so the render cuts the
 matte again from the user's frame: the person (OpenCV Haar face -> a body box under it) or, without a face,
-the thing in the middle that stands out, refined with GrabCut (classic graph-cut segmentation, no model
+nothing (no person -> the clean wipe below), refined with GrabCut (classic graph-cut segmentation, no model
 files). The next frames start from the previous mask so the shape follows the subject. If the segment is
 implausible (too small, too big, ragged), a clean ellipse wipe of the original matte's area is used instead,
 centred where the subject is. All local OpenCV.
@@ -85,8 +85,7 @@ def subject(frame, prev=None):
         rect = (max(0, int(x - 1.3 * fw)), max(0, int(y - 0.5 * fh)), min(SW, int(x + 2.3 * fw)), sh)
         m = _grabcut(img, rect=rect, fg_boxes=[(x + fw // 4, y + fh // 4, x + 3 * fw // 4, y + 3 * fh // 4)])
     else:
-        rect = (int(0.15 * SW), int(0.12 * sh), int(0.85 * SW), int(0.95 * sh))
-        m = _grabcut(img, rect=rect)
+        return None          # no person: a guessed "object in the middle" is too often junk -> clean wipe
     if m is None:
         return None
     m = _largest(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))

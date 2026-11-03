@@ -338,22 +338,22 @@
   {
    "text": "and",
    "start": 45,
-   "end": 67,
+   "end": 55,
    "box": [
-    495,
-    1262,
-    585,
-    1298
+    482,
+    1249,
+    598,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "zero",
-   "start": 70,
-   "end": 75,
+   "start": 55,
+   "end": 67,
    "box": [
     474,
-    1263,
+    1262,
     606,
     1299
    ],
@@ -361,164 +361,164 @@
   },
   {
    "text": "plans",
-   "start": 81,
-   "end": 462,
+   "start": 70,
+   "end": 75,
    "box": [
-    464,
-    1341,
-    616,
-    1396
+    458,
+    1250,
+    622,
+    1312
    ],
    "hidden": false
   },
   {
    "text": "this",
-   "start": 472,
-   "end": 476,
+   "start": 81,
+   "end": 462,
    "box": [
-    482,
-    1249,
-    598,
-    1299
+    486,
+    1341,
+    594,
+    1385
    ],
    "hidden": false
   },
   {
    "text": "is",
-   "start": 477,
-   "end": 482,
+   "start": 472,
+   "end": 476,
    "box": [
-    514,
+    515,
     1249,
-    566,
+    565,
     1299
    ],
    "hidden": false
   },
   {
    "text": "what",
-   "start": 482,
-   "end": 571,
+   "start": 477,
+   "end": 482,
    "box": [
-    466,
-    1252,
-    614,
-    1298
-   ],
-   "hidden": false
-  },
-  {
-   "text": "eleven",
-   "start": 520,
-   "end": 529,
-   "box": [
-    43,
-    1629,
-    1037,
-    1880
-   ],
-   "hidden": false
-  },
-  {
-   "text": "hours",
-   "start": 577,
-   "end": 645,
-   "box": [
-    456,
-    1252,
-    624,
-    1300
-   ],
-   "hidden": false
-  },
-  {
-   "text": "in",
-   "start": 583,
-   "end": 589,
-   "box": [
-    61,
-    1826,
-    159,
-    1919
-   ],
-   "hidden": false
-  },
-  {
-   "text": "a",
-   "start": 828,
-   "end": 830,
-   "box": [
-    524,
-    1262,
-    556,
+    458,
+    1249,
+    622,
     1299
    ],
    "hidden": false
   },
   {
-   "text": "truck",
-   "start": 835,
-   "end": 839,
+   "text": "eleven",
+   "start": 482,
+   "end": 571,
    "box": [
-    436,
+    442,
+    1252,
+    638,
+    1298
+   ],
+   "hidden": false
+  },
+  {
+   "text": "hours",
+   "start": 520,
+   "end": 529,
+   "box": [
+    43,
+    1594,
+    1037,
+    1881
+   ],
+   "hidden": false
+  },
+  {
+   "text": "in",
+   "start": 577,
+   "end": 645,
+   "box": [
+    516,
+    1252,
+    564,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "a",
+   "start": 583,
+   "end": 589,
+   "box": [
+    61,
+    1853,
+    127,
+    1920
+   ],
+   "hidden": false
+  },
+  {
+   "text": "truck",
+   "start": 828,
+   "end": 830,
+   "box": [
+    454,
     1249,
-    644,
-    1319
+    626,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "looks",
-   "start": 843,
-   "end": 849,
+   "start": 835,
+   "end": 839,
    "box": [
-    384,
-    1233,
-    696,
-    1341
+    460,
+    1249,
+    620,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "like",
-   "start": 849,
-   "end": 853,
+   "start": 843,
+   "end": 849,
    "box": [
-    485,
+    488,
     1249,
-    595,
-    1300
+    592,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "day",
-   "start": 893,
-   "end": 900,
+   "start": 849,
+   "end": 853,
    "box": [
-    424,
-    1249,
-    656,
-    1391
+    481,
+    1250,
+    599,
+    1313
    ],
    "hidden": false
   },
   {
    "text": "one",
-   "start": 900,
-   "end": 908,
+   "start": 893,
+   "end": 900,
    "box": [
-    482,
+    484,
     1262,
-    598,
+    596,
     1299
    ],
    "hidden": false
   },
   {
    "text": "scratch",
-   "start": 908,
-   "end": 912,
+   "start": 900,
+   "end": 908,
    "box": [
     420,
     1249,
@@ -529,85 +529,85 @@
   },
   {
    "text": "tickets",
-   "start": 912,
-   "end": 915,
+   "start": 908,
+   "end": 912,
    "box": [
-    428,
+    429,
     1248,
-    652,
+    651,
     1299
    ],
    "hidden": false
   },
   {
    "text": "day",
-   "start": 915,
-   "end": 932,
+   "start": 912,
+   "end": 915,
    "box": [
-    484,
+    482,
     1249,
-    596,
+    598,
     1312
    ],
    "hidden": false
   },
   {
    "text": "two",
-   "start": 942,
-   "end": 946,
+   "start": 915,
+   "end": 932,
    "box": [
-    480,
+    482,
     1253,
-    600,
+    598,
     1299
    ],
    "hidden": false
   },
   {
    "text": "bison",
-   "start": 946,
-   "end": 955,
+   "start": 942,
+   "end": 946,
    "box": [
-    444,
-    1249,
-    636,
-    1315
+    454,
+    1248,
+    626,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "we",
-   "start": 971,
-   "end": 977,
+   "start": 946,
+   "end": 955,
    "box": [
-    494,
+    495,
     1262,
-    586,
+    585,
     1299
    ],
    "hidden": false
   },
   {
    "text": "lost",
-   "start": 997,
-   "end": 1062,
+   "start": 971,
+   "end": 977,
    "box": [
-    626,
-    1146,
-    918,
-    1276
+    482,
+    1249,
+    598,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "every",
-   "start": 1024,
-   "end": 1142,
+   "start": 997,
+   "end": 1062,
    "box": [
-    418,
-    666,
-    536,
-    697
+    588,
+    1181,
+    1037,
+    1310
    ],
    "hidden": false
   },
@@ -616,65 +616,137 @@
    "start": 1024,
    "end": 1142,
    "box": [
-    562,
-    659,
-    662,
-    683
+    420,
+    649,
+    559,
+    686
    ],
    "hidden": false
   },
   {
    "text": "but",
    "start": 1024,
-   "end": 1030,
+   "end": 1142,
    "box": [
-    488,
-    1249,
-    592,
-    1299
+    584,
+    653,
+    660,
+    689
    ],
    "hidden": false
   },
   {
    "text": "won",
    "start": 1024,
+   "end": 1030,
+   "box": [
+    473,
+    1262,
+    607,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1024,
    "end": 1035,
    "box": [
     43,
-    1837,
-    350,
+    1806,
+    276,
     1921
    ],
    "hidden": false
   },
   {
-   "text": "the",
+   "text": "trip",
    "start": 1028,
    "end": 1041,
    "box": [
-    554,
-    1444,
+    532,
+    1441,
     1037,
-    1684
-   ],
-   "hidden": false
-  },
-  {
-   "text": "trip",
-   "start": 1036,
-   "end": 1042,
-   "box": [
-    478,
-    1248,
-    584,
-    1312
+    1747
    ],
    "hidden": false
   },
   {
    "text": "the",
+   "start": 1036,
+   "end": 1042,
+   "box": [
+    445,
+    1249,
+    546,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "best",
    "start": 1042,
    "end": 1050,
+   "box": [
+    470,
+    1249,
+    610,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stops",
+   "start": 1103,
+   "end": 1117,
+   "box": [
+    94,
+    1297,
+    271,
+    1358
+   ],
+   "hidden": false
+  },
+  {
+   "text": "were",
+   "start": 1117,
+   "end": 1127,
+   "box": [
+    459,
+    1262,
+    621,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "never",
+   "start": 1127,
+   "end": 1134,
+   "box": [
+    449,
+    1262,
+    631,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "on",
+   "start": 1144,
+   "end": 1150,
+   "box": [
+    503,
+    1263,
+    577,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1150,
+   "end": 1154,
    "box": [
     488,
     1249,
@@ -684,97 +756,25 @@
    "hidden": false
   },
   {
-   "text": "best",
-   "start": 1103,
-   "end": 1117,
+   "text": "map",
+   "start": 1154,
+   "end": 1160,
    "box": [
-    94,
-    1292,
-    233,
-    1344
-   ],
-   "hidden": false
-  },
-  {
-   "text": "stops",
-   "start": 1117,
-   "end": 1127,
-   "box": [
-    450,
-    1253,
-    630,
+    475,
+    1262,
+    605,
     1312
    ],
    "hidden": false
   },
   {
-   "text": "were",
-   "start": 1127,
-   "end": 1134,
-   "box": [
-    460,
-    1262,
-    620,
-    1300
-   ],
-   "hidden": false
-  },
-  {
-   "text": "never",
-   "start": 1144,
-   "end": 1150,
-   "box": [
-    456,
-    1263,
-    624,
-    1299
-   ],
-   "hidden": false
-  },
-  {
-   "text": "on",
-   "start": 1150,
-   "end": 1154,
-   "box": [
-    502,
-    1262,
-    578,
-    1299
-   ],
-   "hidden": false
-  },
-  {
-   "text": "the",
-   "start": 1154,
-   "end": 1160,
-   "box": [
-    491,
-    1249,
-    589,
-    1299
-   ],
-   "hidden": false
-  },
-  {
-   "text": "map",
+   "text": "nobody",
    "start": 1175,
    "end": 1183,
    "box": [
-    436,
-    1238,
-    644,
-    1322
-   ],
-   "hidden": false
-  },
-  {
-   "text": "nobody",
-   "start": 1184,
-   "end": 1188,
-   "box": [
-    416,
-    1248,
-    664,
+    424,
+    1249,
+    656,
     1312
    ],
    "hidden": false
@@ -782,218 +782,242 @@
   {
    "text": "planned",
    "start": 1184,
-   "end": 1191,
+   "end": 1188,
    "box": [
-    47,
-    1838,
-    446,
-    1942
+    408,
+    1248,
+    672,
+    1313
    ],
    "hidden": false
   },
   {
    "text": "the",
-   "start": 1188,
-   "end": 1190,
+   "start": 1184,
+   "end": 1191,
    "box": [
-    483,
-    1248,
-    597,
-    1299
+    47,
+    1838,
+    214,
+    1920
    ],
    "hidden": false
   },
   {
    "text": "detour",
-   "start": 1190,
-   "end": 1195,
+   "start": 1188,
+   "end": 1190,
    "box": [
-    432,
-    1249,
-    648,
-    1300
-   ],
-   "hidden": false
-  },
-  {
-   "text": "that",
-   "start": 1195,
-   "end": 1206,
-   "box": [
-    450,
-    1218,
-    630,
+    421,
+    1248,
+    659,
     1299
    ],
    "hidden": false
   },
   {
-   "text": "became",
-   "start": 1206,
-   "end": 1208,
+   "text": "that",
+   "start": 1190,
+   "end": 1195,
    "box": [
-    410,
+    474,
     1249,
-    670,
+    606,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "became",
+   "start": 1195,
+   "end": 1206,
+   "box": [
+    418,
+    1249,
+    662,
     1299
    ],
    "hidden": false
   },
   {
    "text": "the",
-   "start": 1212,
-   "end": 1216,
+   "start": 1206,
+   "end": 1208,
    "box": [
     488,
     1249,
     592,
-    1300
+    1299
    ],
    "hidden": false
   },
   {
    "text": "story",
-   "start": 1222,
-   "end": 1235,
+   "start": 1212,
+   "end": 1216,
    "box": [
-    430,
-    1229,
-    650,
-    1320
+    456,
+    1253,
+    624,
+    1313
    ],
    "hidden": false
   },
   {
    "text": "call",
-   "start": 1235,
-   "end": 1240,
+   "start": 1222,
+   "end": 1235,
    "box": [
-    496,
-    1262,
-    584,
+    490,
+    1249,
+    590,
     1299
    ],
    "hidden": false
   },
   {
    "text": "your",
-   "start": 1238,
-   "end": 1242,
+   "start": 1235,
+   "end": 1240,
    "box": [
-    44,
-    1892,
-    159,
-    1932
+    482,
+    1273,
+    598,
+    1310
    ],
    "hidden": false
   },
   {
    "text": "people",
-   "start": 1246,
-   "end": 1250,
+   "start": 1238,
+   "end": 1242,
    "box": [
-    348,
-    1249,
-    732,
-    1378
+    44,
+    1880,
+    209,
+    1931
    ],
    "hidden": false
   },
   {
    "text": "go",
-   "start": 1250,
-   "end": 1261,
+   "start": 1246,
+   "end": 1250,
    "box": [
-    498,
-    1255,
-    582,
-    1315
+    502,
+    1262,
+    578,
+    1312
    ],
    "hidden": false
   },
   {
    "text": "somewhere",
-   "start": 1261,
-   "end": 1271,
+   "start": 1250,
+   "end": 1256,
    "box": [
-    192,
-    1193,
-    888,
-    1299
+    383,
+    1255,
+    697,
+    1300
    ],
    "hidden": false
   },
   {
    "text": "new",
-   "start": 1271,
-   "end": 1277,
+   "start": 1256,
+   "end": 1261,
    "box": [
-    430,
-    1235,
-    650,
-    1301
+    464,
+    1255,
+    616,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "and",
-   "start": 1277,
-   "end": 1286,
+   "start": 1261,
+   "end": 1271,
    "box": [
-    450,
-    1212,
-    630,
+    484,
+    1249,
+    596,
     1299
    ],
    "hidden": false
   },
   {
    "text": "let",
-   "start": 1296,
-   "end": 1307,
+   "start": 1271,
+   "end": 1277,
    "box": [
-    502,
-    1246,
-    578,
+    503,
+    1249,
+    577,
     1299
    ],
    "hidden": false
   },
   {
    "text": "the",
-   "start": 1321,
-   "end": 1332,
+   "start": 1277,
+   "end": 1286,
    "box": [
-    494,
+    490,
     1249,
-    586,
+    590,
     1299
    ],
    "hidden": false
   },
   {
    "text": "road",
-   "start": 1332,
-   "end": 1347,
+   "start": 1296,
+   "end": 1307,
    "box": [
-    470,
-    1250,
-    610,
-    1300
+    471,
+    1246,
+    609,
+    1299
    ],
    "hidden": false
   },
   {
    "text": "decide",
+   "start": 1321,
+   "end": 1332,
+   "box": [
+    447,
+    1249,
+    633,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 1332,
+   "end": 1347,
+   "box": [
+    378,
+    1249,
+    701,
+    1313
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
    "start": 1347,
    "end": 1353,
    "box": [
-    391,
+    463,
     1249,
-    689,
-    1329
+    600,
+    1299
    ],
-   "hidden": false
+   "hidden": true
   },
   {
    "text": "",
