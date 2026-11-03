@@ -108,12 +108,7 @@ def _frame_words(frame):
                 blobs.append((int(sub.sum()), x, y, w, h, sub))
         for _, x, y, w, h, sub in sorted(blobs, key=lambda b: -b[0])[:10]:
             thin = cv2.erode(sub.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0 if h > 14 else sub
-            # a heavy, tightly tracked font reads differently with one pixel more or less: try the thinned
-            # blob, then the plain one, then the thinned one as a single word (same tries on both videos)
-            for img, psm in ((thin, 7), (sub, 7), (thin, 8)):
-                txt, conf = ocr_crop(img, psm=psm)
-                if conf >= 60:
-                    break
+            txt, conf = ocr_crop(thin, psm=7)
             if conf < 60:
                 continue
             for wd in txt.split():
