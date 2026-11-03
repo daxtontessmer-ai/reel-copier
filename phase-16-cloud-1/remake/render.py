@@ -119,6 +119,40 @@ def _matte(t, f, W, H, base):
     return np.asarray(im, np.float32) / 255.0
 
 
+def _is_original_fill(fill):
+    p = ((fill or {}).get("path") or "").replace("\\", "/")
+    return bool((fill or {}).get("original")) or p.startswith("plates/") or "/targets/" in p
+
+
+def _user_matte(T, f, fb, W, H, base, B, cache):
+    """A cut-out frame (raster matte = the original's subject) on user footage: cut the matte from the user's
+    incoming frame instead (`segment.py`). The original's raster is kept when B plays the original footage,
+    or when the transition says `matte_source: "original"`."""
+    if T.get("type") != "cutout" or T.get("matte_source") == "original" or _is_original_fill(B.get("fill")):
+        return None
+    fr = next((x for x in T["frames"] if x["frame"] == f), None)
+    if fr is None or "raster" not in fr:
+        return None
+    if T.get("matte_source") == "shape":
+        from .segment import ellipse
+        return ellipse(W, H, _raster_area(fr, base))
+    key = id(T)
+    if key not in cache:
+        from .segment import UserMatte
+        cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
+    m = cache[key].get(fb)
+    T.setdefault("_user_matte_mode", cache[key].mode)
+    return m
+
+
+def _raster_area(fr, base):
+    try:
+        im = Image.open(os.path.join(base, fr["raster"])).convert("L")
+        return float((np.asarray(im) > 127).mean())
+    except OSError:
+        return 0.3
+
+
 def _rounded(w, h, r):
     m = np.ones((h, w), np.float32)
     if r <= 0:
@@ -226,6 +260,7 @@ def _text_alpha(it, f, fps):
 
 def render(spec, out, base=None, crf=None, progress=None):
     base = base or os.path.dirname(os.path.abspath(out))
+    tr.add_font_dir(os.path.join(base, "fonts"))
     W, H, n = spec["w"], spec["h"], spec["n_frames"]
     fps = spec["fps_num"] / spec["fps_den"]
     slots = spec["slots"]
@@ -241,6 +276,7 @@ def render(spec, out, base=None, crf=None, progress=None):
             slot_at[f] = next((s for s in slots if s["start"] > f), last)
         last = slot_at[f]
     mattes = {}
+    user_mattes = {}
     for t in spec.get("transitions", []):
         for f in range(t["start"], t["end"]):
             mattes[f] = t
@@ -281,7 +317,10 @@ def render(spec, out, base=None, crf=None, progress=None):
             A, B = slots[T["from_slot"]], slots[T["to_slot"]]
             fa = src[A["index"]].get(t - A["start"])
             fb = src[B["index"]].get(t - B["start"])
-            m = _matte(T, t, W, H, base)[..., None]
+            m = _user_matte(T, t, fb, W, H, base, B, user_mattes)
+            if m is None:
+                m = _matte(T, t, W, H, base)
+            m = m[..., None]
             frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
         else:
             frame = src[s["index"]].get(t - s["start"]).copy()

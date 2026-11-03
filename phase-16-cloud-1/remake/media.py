@@ -1,0 +1,186 @@
+"""Look at a folder of the user's clips and photos: what is in each, and which parts are good.
+
+Per video, frames sampled at SAMPLE_FPS (320 px wide) give, per sample:
+  bright   mean luma (0-255)        sharp   log Laplacian variance (focus / motion blur)
+  motion   mean abs change to the previous sample (0-1)
+  face     largest frontal/profile face: [area fraction, cx, cy] or None (OpenCV Haar cascades)
+  cx       where the subject is across the frame (face centre, else where the picture changes), 0-1
+A sample's `score` (0-1) is high when the frame is not dark, is sharp, has some (not wild) motion and shows a
+subject. A clip's `talking` score is how much of it is one face, front-on, from a steady camera: the A-roll.
+Photos get the same numbers from one frame. All local OpenCV, nothing downloaded.
+"""
+import json
+import os
+import subprocess
+
+import cv2
+import numpy as np
+from PIL import Image, ImageOps
+
+from .frames import probe
+
+VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".avi", ".webm", ".mts")
+PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
+AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
+SAMPLE_FPS = 4.0
+AW = 320
+VERSION = 2
+
+
+_CASCADES = {}
+
+
+def _cascade(name):
+    if name not in _CASCADES:
+        _CASCADES[name] = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, name))
+    return _CASCADES[name]
+
+
+def faces(gray):
+    """Faces in a grayscale frame: [(x, y, w, h, frontal)] in its pixels, largest first."""
+    g = cv2.equalizeHist(gray)
+    h, w = g.shape
+    mn = max(16, int(0.06 * min(w, h)))
+    out = [(*map(int, r), True) for r in _cascade("haarcascade_frontalface_default.xml").detectMultiScale(
+        g, 1.12, 6, minSize=(mn, mn))]
+    if not out:
+        for flip in (False, True):
+            gg = cv2.flip(g, 1) if flip else g
+            for x, y, fw, fh in _cascade("haarcascade_profileface.xml").detectMultiScale(gg, 1.12, 6, minSize=(mn, mn)):
+                out.append((int(w - x - fw) if flip else int(x), int(y), int(fw), int(fh), False))
+    return sorted(out, key=lambda r: -r[2] * r[3])
+
+
+def _frame_stats(rgb, prev_gray=None):
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    h, w = g.shape
+    bright = float(g.mean())
+    sharp = float(np.log1p(cv2.Laplacian(g, cv2.CV_64F).var()))
+    fc = faces(g)
+    face = None
+    if fc:
+        x, y, fw, fh, fr = fc[0]
+        face = [round(fw * fh / (w * h), 4), round((x + fw / 2) / w, 3), round((y + fh / 2) / h, 3), int(fr)]
+    motion, cx = 0.0, 0.5
+    if prev_gray is not None:
+        d = cv2.absdiff(g, prev_gray).astype(np.float32)
+        motion = float(d.mean() / 255)
+        col = d.mean(axis=0)
+        if col.sum() > 1e-3:
+            cx = float((col * np.arange(w)).sum() / col.sum() / w)
+    if face:
+        cx = face[1]
+    return g, {"bright": round(bright, 1), "sharp": round(sharp, 3), "motion": round(motion, 4),
+               "face": face, "cx": round(cx, 3)}
+
+
+def score(s):
+    """0-1: not dark (or blown out), sharp, some motion, a subject in view."""
+    b = s["bright"]
+    lum = float(np.clip((b - 28) / 45, 0, 1) * np.clip((248 - b) / 25, 0, 1))
+    sh = float(np.clip((s["sharp"] - 3.0) / 3.0, 0, 1))
+    m = s["motion"]
+    mo = float(np.clip(m / 0.025, 0, 1) - 0.8 * np.clip((m - 0.10) / 0.10, 0, 1))
+    subj = 1.0 if s["face"] else 0.35
+    return round(lum * (0.15 + 0.45 * sh + 0.15 * max(0.0, mo) + 0.25 * subj), 4)
+
+
+def _sample_video(path):
+    info = probe(path)
+    w, h = info["w"], info["h"]
+    rot = _rotation(path)
+    if rot in (90, 270):
+        w, h = h, w
+    aw = AW if w >= h else int(AW * w / h) // 2 * 2
+    ah = int(round(aw * h / w / 2)) * 2
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-an", "-vf",
+           f"fps={SAMPLE_FPS},scale={aw}:{ah}:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    n = len(raw) // (aw * ah * 3)
+    arr = np.frombuffer(raw[:n * aw * ah * 3], np.uint8).reshape(n, ah, aw, 3)
+    samples, prev = [], None
+    for i, f in enumerate(arr):
+        prev, st = _frame_stats(f, prev)
+        st["t"] = round(i / SAMPLE_FPS, 3)
+        st["score"] = score(st)
+        samples.append(st)
+    return {"w": w, "h": h, "fps": info["fps"], "duration": info["duration"], "samples": samples}
+
+
+def _rotation(path):
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream_side_data=rotation:stream_tags=rotate", "-of", "json", path],
+                             capture_output=True, text=True).stdout
+        d = json.loads(out).get("streams", [{}])[0]
+        r = d.get("tags", {}).get("rotate") or next((x.get("rotation") for x in d.get("side_data_list", [])
+                                                      if "rotation" in x), 0)
+        return abs(int(float(r))) % 360
+    except Exception:
+        return 0
+
+
+def _photo(path):
+    im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    w, h = im.size
+    sm = im.resize((AW, max(2, int(AW * h / w))) if w >= h else (max(2, int(AW * w / h)), AW))
+    _, st = _frame_stats(np.asarray(sm))
+    st["motion"] = 0.02          # a still: neutral
+    st["t"] = 0.0
+    st["score"] = score(st)
+    return {"w": w, "h": h, "samples": [st]}
+
+
+def talking(m):
+    """How much a clip looks like a talking head: one face, front-on, big enough, steady camera."""
+    s = m.get("samples") or []
+    if not s:
+        return 0.0
+    f = [x for x in s if x["face"] and x["face"][3] and x["face"][0] >= 0.01 and x["bright"] > 30]
+    steady = np.mean([x["motion"] < 0.06 for x in s])
+    return round(len(f) / len(s) * (0.5 + 0.5 * steady), 3)
+
+
+def scan(folder, cache_dir=None):
+    """All usable media in `folder` -> [{path, kind: video|photo, w, h, duration?, samples, talking}].
+    Results are cached per file (size + mtime) in cache_dir/media_cache.json."""
+    cache, cpath = {}, None
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+        cpath = os.path.join(cache_dir, "media_cache.json")
+        if os.path.isfile(cpath):
+            try:
+                cache = json.load(open(cpath))
+            except ValueError:
+                cache = {}
+    out = []
+    for name in sorted(os.listdir(folder)):
+        p = os.path.abspath(os.path.join(folder, name))
+        ext = os.path.splitext(name)[1].lower()
+        if name.startswith(".") or not os.path.isfile(p):
+            continue
+        kind = "video" if ext in VIDEO_EXT else "photo" if ext in PHOTO_EXT else "audio" if ext in AUDIO_EXT else None
+        if not kind:
+            continue
+        st = os.stat(p)
+        key = f"{p}|{st.st_size}|{int(st.st_mtime)}|{VERSION}"
+        if key in cache:
+            out.append(cache[key])
+            continue
+        if kind == "audio":
+            m = {"path": p, "kind": "audio"}
+        else:
+            try:
+                m = _sample_video(p) if kind == "video" else _photo(p)
+            except Exception as e:          # unreadable file: skip it, say so
+                print(f"skipping {name}: {e}")
+                continue
+            m.update(path=p, kind=kind)
+            m["talking"] = talking(m)
+            m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
+        cache[key] = m
+        out.append(m)
+    if cpath:
+        with open(cpath, "w") as f:
+            json.dump(cache, f)
+    return out

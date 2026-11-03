@@ -13,6 +13,14 @@ FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", os.path.expanduser("~
 DEFAULT_FONT = "InterDisplay-Black"
 
 
+def add_font_dir(d):
+    """Search a template's own fonts/ folder first (templates ship the fonts they use)."""
+    d = os.path.abspath(d)
+    if os.path.isdir(d) and d not in FONT_DIRS:
+        FONT_DIRS.insert(0, d)
+        font_path.cache_clear()
+
+
 @functools.lru_cache(None)
 def font_path(name=DEFAULT_FONT):
     if os.path.isfile(name):
