@@ -1,0 +1,7 @@
+# generated media: rebuild with `reelcopier16.py copy <reel>`
+templates/*/plates/
+templates/*/audio/
+templates/*/media/
+templates/*/renders/
+templates/*/overlay_plates/
+__pycache__/

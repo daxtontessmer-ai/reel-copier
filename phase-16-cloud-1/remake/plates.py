@@ -36,15 +36,19 @@ def text_mask(frame, items, grow=5, shadow_grow=0):
     return m
 
 
-def make(spec, outdir, video=None):
+def make(spec, outdir, video=None, key="fill"):
+    """Cut each slot's own clean frames out of the reference into plates/slotNN.mp4 and set slot[key].
+    Frames of matte transitions, whips, flashes and fades are left out (the render rebuilds them).
+    Also stores each slot's colour look (Lab mean/std) for 'match original grade'."""
     video = video or spec["reference"]
     pdir = os.path.join(outdir, "plates")
     os.makedirs(pdir, exist_ok=True)
     slots = spec["slots"]
     items = spec["text"]
     fade_frames = set()
-    for fd in spec.get("fades", []):
+    for fd in spec.get("fades", []) + [e for e in spec.get("fx", []) if e["type"] != "cut"]:
         fade_frames.update(range(fd["start"], fd["end"]))
+    looks = {}
     W, H = spec["w"], spec["h"]
     writers = {}
     for k, f in enumerate(read_frames(video)):
@@ -55,7 +59,10 @@ def make(spec, outdir, video=None):
         if i not in writers:
             p = os.path.join(pdir, f"slot{i:02d}.mp4")
             writers[i] = Writer(p, W, H, spec["fps_num"], spec["fps_den"], crf=8)
-            s["fill"] = {"path": os.path.relpath(p, outdir), "in": 0}
+            # if the slot's first frames are a transition, the plate starts later: a negative in-point
+            s[key] = {"path": os.path.relpath(p, outdir), "in": round(-(k - s["start"]) * spec["fps_den"] /
+                                                                     spec["fps_num"], 6),
+                      "pretimed": True, "original": True}
         act = [it for it in items if it["start"] <= k < it["end"]]
         if act:
             sg = 6 if any(it.get("shadow") for it in act) else 0
@@ -63,6 +70,14 @@ def make(spec, outdir, video=None):
             if m.any():
                 f = cv2.inpaint(np.ascontiguousarray(f), m, 7, cv2.INPAINT_TELEA)
         writers[i].write(f)
+        if k % 3 == 0:
+            lab = cv2.cvtColor(f[::8, ::8], cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(np.float64)
+            looks.setdefault(i, []).append((lab.mean(0), lab.std(0)))
     for w in writers.values():
         w.close()
+    for s in slots:
+        if s["index"] in looks:
+            ms = np.array([a for a, _ in looks[s["index"]]]).mean(0)
+            ss = np.array([b for _, b in looks[s["index"]]]).mean(0)
+            s["look"] = {"mean": [round(float(v), 2) for v in ms], "std": [round(float(v), 2) for v in ss]}
     return spec

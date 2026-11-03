@@ -78,6 +78,17 @@ def fit_rect(m):
     return None
 
 
+def hist_jump(a, b):
+    """Bhattacharyya distance of 8x8x8 colour histograms: a real cut changes the palette, fast camera motion
+    in one shot mostly does not."""
+    import cv2
+
+    def h(x):
+        hs = cv2.calcHist([np.ascontiguousarray(x)], [0, 1, 2], None, [8, 8, 8], [0, 256] * 3)
+        return cv2.normalize(hs, hs).flatten()
+    return float(cv2.compareHist(h(a), h(b), cv2.HISTCMP_BHATTACHARYYA))
+
+
 def impulse_masks(small):
     d = block_diffs(small)
     n = len(small)
@@ -96,7 +107,7 @@ def detect(small, fps, text_events=()):
     big = bigm[:n].mean(axis=(1, 2))
     ignore = set(text_events)
     event = [k for k in range(1, n) if imp[k] >= 0.12 and k not in ignore]
-    is_cut = {k: (imp[k] >= 0.5) or (big[k] >= 0.6) for k in event}
+    is_cut = {k: (imp[k] >= 0.5) or (big[k] >= 0.6 and hist_jump(small[k - 1], small[k]) >= 0.3) for k in event}
     cuts, transitions = [], []
     i = 0
     while i < len(event):
@@ -154,3 +165,62 @@ def detect_fades(small, cuts):
                 gains = [round(float(min(1.0, luma[t] / base)), 4) for t in range(s + i, e)]
                 fades.append({"kind": "out", "start": s + i, "end": e, "gains": gains})
     return fades
+
+
+def clean_matte(m):
+    """Close holes, drop specks and tiny components."""
+    import cv2
+    h, w = m.shape
+    u = (m > 0.5).astype(np.uint8)
+    k = max(3, (w // 80) | 1)
+    u = cv2.morphologyEx(u, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
+    u = cv2.morphologyEx(u, cv2.MORPH_CLOSE, np.ones((2 * k + 1, 2 * k + 1), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(u)
+    out = np.zeros_like(u)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] >= 0.01 * h * w:
+            out[lab == i] = 1
+    # fill enclosed holes
+    inv = (1 - out).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(inv)
+    for i in range(1, n):
+        x, y, bw, bh, a = st[i]
+        if x > 0 and y > 0 and x + bw < w and y + bh < h:
+            out[lab == i] = 1
+    return out.astype(np.float32)
+
+
+def _iou(a, b):
+    return float((a & b).sum() / max(1, (a | b).sum()))
+
+
+def fit_shape(m):
+    """Describe a matte as {"rect": [x0,y0,x1,y1]} (fractions), {"polys": [[[x,y]x4], ...]} (fractions;
+    rotated panels) or None (keep the raster). The matte is cleaned first; returns (shape, cleaned)."""
+    import cv2
+    c = clean_matte(m)
+    h, w = c.shape
+    b = c > 0.5
+    if b.sum() < 0.005 * h * w:
+        return None, c
+    cols = b.mean(axis=0)
+    rows = b.mean(axis=1)
+    xs = np.nonzero(cols > 0.5 * cols.max())[0]
+    ys = np.nonzero(rows > 0.5 * rows.max())[0]
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    r = np.zeros_like(b)
+    r[y0:y1, x0:x1] = True
+    if _iou(r, b) >= 0.85:
+        return {"rect": [round(x0 / w, 4), round(y0 / h, 4), round(x1 / w, 4), round(y1 / h, 4)]}, r.astype(np.float32)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8))
+    polys = []
+    canvas = np.zeros((h, w), np.uint8)
+    for i in range(1, n):
+        pts = np.column_stack(np.nonzero(lab == i)[::-1]).astype(np.float32)
+        box = cv2.boxPoints(cv2.minAreaRect(pts))
+        polys.append(box)
+        cv2.fillPoly(canvas, [box.astype(np.int32)], 1)
+    if polys and _iou(canvas > 0, b) >= 0.85:
+        return {"polys": [[[round(float(x) / w, 4), round(float(y) / h, 4)] for x, y in p] for p in polys]}, \
+            canvas.astype(np.float32)
+    return None, c

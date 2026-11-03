@@ -6,6 +6,10 @@
   python3 reelcopier16.py render <workdir> -o remake.mp4 [--audio-swap song.m4a [--swap-offset S]]
   python3 reelcopier16.py verify <reel.mp4> <remake.mp4> [--no-ocr] [-o verify.json]
   python3 reelcopier16.py remake <reel.mp4> <workdir> [-o remake.mp4]   # all of the above
+  python3 reelcopier16.py copy <reel.mp4> [--name "X Template"] [--templates DIR] [--no-text]  # -> a pill
+  python3 reelcopier16.py fill <workdir> <slot-id | o<overlay-id>> <clip-or-photo> [--in S]
+  python3 reelcopier16.py originals <workdir>                 # fill every slot with the reel's own clips (test)
+  python3 reelcopier16.py serve [--port 8616] [--templates DIR]  # the pill UI on 127.0.0.1
   python3 reelcopier16.py pip <workdir> --path clip.mp4 [--corner top-right] [--size 0.33] [--margin 0.04]
                               [--border 6] [--border-rgb 255,255,255] [--radius 0.08] [--start S] [--end S]
 
@@ -22,17 +26,46 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from remake import analyze as an  # noqa: E402
 from remake import plates as pl  # noqa: E402
 from remake import render as rd  # noqa: E402
+from remake import template as tp  # noqa: E402
 from remake import verify as vf  # noqa: E402
+
+TEMPLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+
+
+def _file(workdir):
+    t = os.path.join(workdir, "template.json")
+    return t if os.path.isfile(t) else os.path.join(workdir, "spec.json")
 
 
 def load(workdir):
-    with open(os.path.join(workdir, "spec.json")) as f:
+    with open(_file(workdir)) as f:
         return json.load(f)
 
 
 def save(spec, workdir):
-    with open(os.path.join(workdir, "spec.json"), "w") as f:
+    with open(_file(workdir), "w") as f:
         json.dump(spec, f, indent=1)
+
+
+def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
+    tid = os.path.splitext(os.path.basename(video))[0]
+    wd = os.path.join(templates, tid)
+    tpl = tp.build(video, wd, name=name, do_text=do_text)
+    pl.make(tpl, wd, key="original_fill")
+    from remake import overlays as ov
+    ov.make_originals(tpl, wd)
+    tp.save(tpl, wd)
+    return tpl, wd
+
+
+def use_originals(tpl):
+    for s in tpl["slots"]:
+        if s.get("original_fill"):
+            s["fill"] = dict(s["original_fill"])
+    for o in tpl.get("overlays", []):
+        if o.get("original_fill"):
+            o["fill"] = dict(o["original_fill"])
+    return tpl
 
 
 def main(argv=None):
@@ -55,7 +88,35 @@ def main(argv=None):
     q.add_argument("--border", type=float, default=0); q.add_argument("--border-rgb", default="255,255,255")
     q.add_argument("--radius", type=float, default=0); q.add_argument("--start", type=float, default=0)
     q.add_argument("--end", type=float, default=1e9); q.add_argument("--in", dest="inp", type=float, default=0)
+    c = sub.add_parser("copy"); c.add_argument("video"); c.add_argument("--name")
+    c.add_argument("--templates", default=TEMPLATES); c.add_argument("--no-text", action="store_true")
+    fl = sub.add_parser("fill"); fl.add_argument("workdir"); fl.add_argument("slot"); fl.add_argument("path")
+    fl.add_argument("--in", dest="inp", type=float, default=0.0)
+    og = sub.add_parser("originals"); og.add_argument("workdir")
+    sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
+    sv.add_argument("--templates", default=TEMPLATES)
     args = ap.parse_args(argv)
+    if args.cmd == "copy":
+        tpl, wd = copy_reel(args.video, args.templates, args.name, not args.no_text)
+        print(tp.summary(tpl))
+        print(wd)
+        return 0
+    if args.cmd == "fill":
+        tpl = load(args.workdir)
+        e = {"path": os.path.abspath(args.path), "in": args.inp}
+        if args.slot.startswith("o"):
+            next(o for o in tpl["overlays"] if str(o["id"]) == args.slot[1:])["fill"] = e
+        else:
+            next(s for s in tpl["slots"] if str(s["id"]) == args.slot)["fill"] = e
+        save(tpl, args.workdir)
+        return 0
+    if args.cmd == "originals":
+        save(use_originals(load(args.workdir)), args.workdir)
+        return 0
+    if args.cmd == "serve":
+        from remake import server
+        server.serve(args.port, args.templates)
+        return 0
 
     if args.cmd == "analyze":
         t0 = time.time()

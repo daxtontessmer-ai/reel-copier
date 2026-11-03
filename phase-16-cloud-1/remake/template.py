@@ -1,0 +1,263 @@
+"""Edit template: a reel's analysed timeline turned into numbered, fillable slots.
+
+template.json = the remake spec (`analyze.py`) plus, per base slot, what clip it expects (photo or video,
+orientation, length) and its speed curve; typed transitions (cut, whip, inset, cut-out, fade); overlay/PiP
+layers; text; audio; colour grade; export settings; and the slot thumbnails. `render.py` renders it with
+whatever clips are dropped into the slots.
+"""
+import json
+import os
+import subprocess
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from . import analyze as an
+from . import overlays as ov
+from .frames import load_all, probe, read_frames
+
+VERSION = 1
+
+
+def motion(small):
+    """Per frame k (change from k-1 into k): global shift (fraction of width/height), flow median (px at
+    the small size), mean abs diff, sharpness."""
+    g = [cv2.cvtColor(np.ascontiguousarray(x), cv2.COLOR_RGB2GRAY) for x in small]
+    h, w = g[0].shape
+    win = cv2.createHanningWindow((w, h), cv2.CV_32F)
+    out = [{"dx": 0.0, "dy": 0.0, "resp": 1.0, "flow": 0.0, "diff": 0.0}]
+    for k in range(1, len(g)):
+        a, b = g[k - 1].astype(np.float32), g[k].astype(np.float32)
+        diff = float(np.abs(b - a).mean())
+        (dx, dy), r = cv2.phaseCorrelate(a.copy(), b.copy(), win)
+        fl = cv2.calcOpticalFlowFarneback(g[k - 1], g[k], None, 0.5, 3, 9, 3, 5, 1.1, 0)
+        out.append({"dx": round(dx / w, 4), "dy": round(dy / h, 4), "resp": round(float(r), 3),
+                    "flow": round(float(np.median(np.linalg.norm(fl, axis=2))), 3), "diff": round(diff, 3)})
+    return out
+
+
+def slot_kind(mo, s, e):
+    d = [m["diff"] for m in mo[s + 1:e]]
+    if not d:
+        return "video"
+    return "photo" if np.median(d) < 0.35 and max(d) < 1.5 else "video"
+
+
+def speed_curve(mo, s, e, fps):
+    """Relative playback-rate keyframes for a slot from its motion profile. A steady shot is rate 1; a ramp
+    shows as motion that rises (or falls) steadily by > 2.5x. Rates are relative to the fastest part."""
+    f = np.array([m["flow"] for m in mo[s + 1:e]], np.float64)
+    if len(f) < 10 or f.max() < 0.3:
+        return [{"t": 0.0, "rate": 1.0}], None
+    k = 5
+    sm = np.convolve(np.pad(f, (k // 2, k // 2), mode="edge"), np.ones(k) / k, mode="valid")
+    lo, hi = np.percentile(sm, 10), np.percentile(sm, 90)
+    if hi < 2.5 * max(lo, 0.02):
+        return [{"t": 0.0, "rate": 1.0}], None
+    # a ramp is a steady trend: log-motion fits a line well and changes > 3x end to end
+    n = len(sm)
+    x = np.arange(n) / fps
+    y = np.log(np.maximum(sm, 0.02))
+    A = np.vstack([x, np.ones(n)]).T
+    coef, res, *_ = np.linalg.lstsq(A, y, rcond=None)
+    fit = A @ coef
+    r2 = 1 - ((y - fit) ** 2).sum() / max(1e-9, ((y - y.mean()) ** 2).sum())
+    span = abs(coef[0]) * (x[-1] - x[0])
+    if r2 < 0.75 or span < np.log(3):
+        return [{"t": 0.0, "rate": 1.0}], None
+    kind = "ramp-up" if coef[0] > 0 else "ramp-down"
+    sm = np.exp(fit)
+    hi = sm.max()
+    keys = []
+    step = max(1, int(round(fps / 4)))
+    for i in range(0, n, step):
+        keys.append({"t": round(i / fps, 3), "rate": round(float(np.clip(sm[i] / hi, 0.1, 1.0)), 3)})
+    keys.append({"t": round((n - 1) / fps, 3), "rate": round(float(np.clip(sm[-1] / hi, 0.1, 1.0)), 3)})
+    return keys, kind
+
+
+def whips(mo, cuts, n, min_speed=0.045):
+    """A whip pan: >= 3 consecutive frames of fast global motion (> 4.5% of the width per frame) in one
+    direction, with or around a cut. Returns [{start, end, cut, direction, shifts[]}]."""
+    out = []
+    sp = np.array([m["dx"] for m in mo])
+    k = 1
+    while k < n:
+        if abs(sp[k]) >= min_speed and k not in cuts:
+            j = k
+            sign = np.sign(sp[k])
+            while j + 1 < n and (abs(sp[j + 1]) >= min_speed * 0.5 or (j + 1) in cuts) and \
+                    (np.sign(sp[j + 1]) == sign or (j + 1) in cuts):
+                j += 1
+            if j - k + 1 >= 3:
+                inside = [c for c in cuts if k - 2 <= c <= j + 2]
+                if inside:
+                    c = inside[0]
+                    # the synthetic part sits around the cut (3 frames each side); the rest of the fast
+                    # motion is the clips' own camera move
+                    s, e = max(1, k - 1, c - 3), min(n, j + 1, c + 3)
+                    out.append({"type": "whip", "start": s, "end": e, "cut": c,
+                                "direction": "left" if sign < 0 else "right",
+                                "shifts": [round(float(sp[f]), 4) for f in range(s, e)]})
+            k = j + 1
+        else:
+            k += 1
+    return out
+
+
+def flashes(small, cuts):
+    """A white flash: luma jumps > 35% over both neighbours for 1-3 frames at/near a cut."""
+    lu = small.reshape(len(small), -1).mean(axis=1)
+    out = []
+    for c in cuts:
+        for f in range(max(1, c - 2), min(len(lu) - 1, c + 3)):
+            if lu[f] > 1.35 * max(lu[f - 1], 1) and lu[f] > 1.35 * max(lu[f + 1], 1) and lu[f] > 170:
+                out.append({"type": "flash", "start": f, "end": f + 1, "cut": c, "peak": round(float(lu[f]), 1)})
+    return out
+
+
+def _thumb(frame, path, w=240):
+    im = Image.fromarray(frame)
+    im.thumbnail((w, w * 2))
+    im.save(path, quality=85)
+
+
+def _orient(w, h):
+    return "landscape" if w > h * 1.1 else ("portrait" if h > w * 1.1 else "square")
+
+
+def build(video, workdir, name=None, do_text=True):
+    os.makedirs(workdir, exist_ok=True)
+    spec = an.analyze(video, workdir, do_text=do_text)
+    info = probe(video)
+    W, H, n = spec["w"], spec["h"], spec["n_frames"]
+    fps = spec["fps_num"] / spec["fps_den"]
+    sh = int(round(an.SMALL_W * H / W / 2)) * 2
+    small = load_all(video, an.SMALL_W, sh)
+    mo = motion(small)
+    cuts = [s["start"] for s in spec["slots"][1:]]
+    tpl = dict(spec)
+    tpl["template_version"] = VERSION
+    tpl["id"] = os.path.basename(os.path.normpath(workdir))
+    tpl["name"] = name or (os.path.splitext(os.path.basename(video))[0] + " Template")
+    tpl["fps"] = round(fps, 4)
+    tpl["duration"] = round(n / fps, 3)
+    # typed transitions
+    tl = []
+    for t in spec["transitions"]:
+        rect = all("rect" in f for f in t["frames"])
+        poly = all("rect" in f or "polys" in f for f in t["frames"])
+        t = dict(t)
+        t["type"] = "inset" if rect else ("panels" if poly else "cutout")
+        t["label"] = {"inset": "next clip inset in a box over the previous one",
+                      "panels": "next clip in tilted panels over the previous one",
+                      "cutout": "next clip's shape revealed over the previous one"}[t["type"]]
+        tl.append(t)
+    wh = whips(mo, set(cuts), n)
+    tl += wh
+    tl += flashes(small, cuts)
+    for fd in spec["fades"]:
+        tl.append({"type": "fade", "kind": fd["kind"], "start": fd["start"], "end": fd["end"],
+                   "gains": fd["gains"], "color": [0, 0, 0]})
+    covered = set()
+    for t in tl:
+        covered.update(range(t["start"], t["end"] + 1))
+    for c in cuts:
+        if c not in covered:
+            tl.append({"type": "cut", "start": c, "end": c, "cut": c})
+    tl.sort(key=lambda t: (t["start"], t["type"]))
+    for i, t in enumerate(tl):
+        t["id"] = i + 1
+        t["t0"], t["t1"] = round(t["start"] / fps, 3), round(t["end"] / fps, 3)
+    tpl["transitions"] = [t for t in tl if t["type"] in ("inset", "panels", "cutout")]   # rendered as mattes
+    tpl["fx"] = [t for t in tl if t["type"] not in ("inset", "panels", "cutout")]
+    tpl["timeline"] = tl
+    tpl.pop("fades", None)
+    # base slots
+    tdir = os.path.join(workdir, "thumbs")
+    os.makedirs(tdir, exist_ok=True)
+    mids = {}
+    for s in spec["slots"]:
+        mids[(s["start"] + s["end"] - 1) // 2] = s["index"]
+    for k, f in enumerate(read_frames(video)):
+        if k in mids:
+            _thumb(f, os.path.join(tdir, f"slot{mids[k] + 1:02d}.jpg"))
+    for s in tpl["slots"]:
+        a, b = s["start"], s["end"]
+        s["id"] = s["index"] + 1
+        s["role"] = "base"
+        s["kind"] = slot_kind(mo, a, b)
+        s["orientation"] = _orient(W, H)
+        s["t0"], s["t1"] = round(a / fps, 3), round(b / fps, 3)
+        s["frames"] = b - a
+        s["duration"] = round((b - a) / fps, 3)
+        keys, ramp = speed_curve(mo, a, b, fps) if s["kind"] == "video" else ([{"t": 0.0, "rate": 1.0}], None)
+        s["speed"] = keys
+        s["speed_kind"] = ramp or ("still" if s["kind"] == "photo" else "normal")
+        # source length a clip needs at this speed curve
+        s["needs_seconds"] = round(_src_seconds(keys, s["duration"]), 2)
+        s["thumb"] = f"thumbs/slot{s['id']:02d}.jpg"
+        s["fill"] = None
+        s["original_fill"] = None
+        s["grade"] = {"match_original": False}
+        s["label"] = (f"Slot {s['id']}: {s['kind']}, full frame, {W}x{H}, {s['t0']:.2f}-{s['t1']:.2f} s"
+                      + (f", {ramp}" if ramp else ""))
+    tpl["overlays"] = ov.detect(video, tpl, small) if hasattr(ov, "detect") else []
+    for o in tpl["overlays"]:
+        o["thumb"] = o.get("thumb")
+    # audio: extract the original
+    adir = os.path.join(workdir, "audio")
+    os.makedirs(adir, exist_ok=True)
+    apath = os.path.join(adir, "original.m4a")
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", video, "-vn", "-c:a", "copy", apath])
+    tpl["audio"] = {"original": "audio/original.m4a", "use_original": True, "swap": None, "offset": 0.0,
+                    "gain_db": 0.0, "source": os.path.abspath(video)}
+    tpl["grade"] = {"brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "temperature": 0.0,
+                    "match_original": False}
+    tpl["export"] = {"aspect": "native", "width": W, "height": H, "fps_num": spec["fps_num"],
+                     "fps_den": spec["fps_den"], "crf": 16}
+    tpl["motion"] = mo
+    save(tpl, workdir)
+    return tpl
+
+
+def _src_seconds(keys, dur):
+    """Source seconds consumed by a slot of `dur` output seconds under rate keyframes."""
+    ts = np.linspace(0, dur, max(2, int(dur * 50)))
+    return float(np.trapezoid([rate_at(keys, t) for t in ts], ts)) if dur > 0 else 0.0
+
+
+def rate_at(keys, t):
+    if not keys:
+        return 1.0
+    if t <= keys[0]["t"]:
+        return keys[0]["rate"]
+    for a, b in zip(keys[:-1], keys[1:]):
+        if a["t"] <= t <= b["t"]:
+            u = (t - a["t"]) / max(1e-9, b["t"] - a["t"])
+            return a["rate"] + u * (b["rate"] - a["rate"])
+    return keys[-1]["rate"]
+
+
+def save(tpl, workdir):
+    with open(os.path.join(workdir, "template.json"), "w") as f:
+        json.dump(tpl, f, indent=1)
+
+
+def load(workdir):
+    with open(os.path.join(workdir, "template.json")) as f:
+        return json.load(f)
+
+
+def summary(tpl):
+    lines = [f"{tpl['name']}: {tpl['w']}x{tpl['h']} @ {tpl['fps']} fps, {tpl['duration']} s, "
+             f"{len(tpl['slots'])} slots, {len(tpl.get('overlays', []))} overlays, {len(tpl.get('text', []))} text items"]
+    for s in tpl["slots"]:
+        lines.append("  " + s["label"])
+    for o in tpl.get("overlays", []):
+        lines.append("  " + o["label"])
+    for t in tpl["timeline"]:
+        if t["type"] != "cut":
+            lines.append(f"  transition {t['id']}: {t['type']} {t['t0']:.2f}-{t['t1']:.2f} s")
+    return "\n".join(lines)

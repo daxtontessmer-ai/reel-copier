@@ -49,9 +49,9 @@ def analyze(video, outdir, do_text=True):
             os.makedirs(mdir, exist_ok=True)
             frames = []
             for f, m in zip(range(k, e), mats):
-                r = cutmod.fit_rect(m)
-                if r:
-                    frames.append({"frame": f, "rect": [round(v, 4) for v in r]})
+                shape, m = cutmod.fit_shape(m)
+                if shape:
+                    frames.append(dict(frame=f, **shape))
                 else:
                     p = os.path.join(mdir, f"{f:05d}.png")
                     Image.fromarray((m * 255).astype(np.uint8)).save(p)

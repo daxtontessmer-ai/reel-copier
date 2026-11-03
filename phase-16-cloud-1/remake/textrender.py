@@ -74,7 +74,10 @@ def sprite(item, ss=2):
         size, tracking = fit(item["text"], x1 - x0, y1 - y0, item.get("font", DEFAULT_FONT))
         item["size"], item["tracking"] = size, tracking
     ink = draw_ink(item["text"], size, tracking, item.get("font", DEFAULT_FONT), scale=ss)
-    ink = ink.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.LANCZOS)   # exact measured box
+    if item.get("lock_box", True):
+        ink = ink.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.LANCZOS)   # exact measured box
+    else:
+        ink = ink.resize((max(1, ink.width // ss), max(1, ink.height // ss)), Image.LANCZOS)
     a = np.asarray(ink, np.float32) / 255.0
     rgb = np.array(item.get("rgb", [255, 255, 255]), np.float32)
     sh = item.get("shadow")
