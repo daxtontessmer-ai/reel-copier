@@ -4,8 +4,8 @@ Onset strength = positive spectral flux of a log-magnitude STFT (mono, 22.05 kHz
 the autocorrelation peak of the onset curve between 70 and 180 BPM (weighted toward ~115). Beats = dynamic
 programming (Ellis 2007): each beat is an onset peak about one period after the previous one. numpy only.
 
-snap_template() moves every cut (and the transition / effect frames riding on it) to the nearest beat within
-a third of a beat, keeping every slot at least MIN_SLOT frames long. Words and layers keep their times.
+snap_template() moves every cut (and the transition / effect frames riding on it) to the nearest beat or half
+beat (at most a quarter beat away), keeping every slot at least MIN_SLOT frames long. Words and layers keep their times.
 """
 import subprocess
 
@@ -82,7 +82,8 @@ def beats(path, offset=0.0):
     env = onset_env(y)
     bpm, lag = tempo(env)
     b = beat_track(env, lag)
-    return {"bpm": round(float(bpm), 1), "beats": [round(float(t - offset), 4) for t in b if t - offset >= 0]}
+    return {"bpm": round(float(bpm), 1), "duration": round(len(y) / SR, 3),
+            "beats": [round(float(t - offset), 4) for t in b if t - offset >= 0]}
 
 
 def snap_template(tpl, song, offset=None):
@@ -92,25 +93,32 @@ def snap_template(tpl, song, offset=None):
     bt = beats(song, off)
     fps = tpl["fps_num"] / tpl["fps_den"]
     B = np.array(bt["beats"]) * fps                     # beat positions in frames
+    n_fr = tpl["n_frames"]
+    dur = bt["duration"] - off
+    if len(B) and dur > 1 and dur * fps < n_fr:         # a short song loops (the render loops it too)
+        reps = int(np.ceil(n_fr / (dur * fps)))
+        B = np.concatenate([B + k * dur * fps for k in range(reps)])
     if len(B) < 2:
         return {"bpm": bt["bpm"], "moved": 0, "summary": "no beats found"}
     period = float(np.median(np.diff(B)))
+    # cuts go on the beat or, where that is nearer, on the half beat (the "and"): the grid every editor
+    # cuts to. A cut never moves more than a quarter beat.
+    half = (B[:-1] + B[1:]) / 2
+    G = np.sort(np.concatenate([B, half]))
     slots = tpl["slots"]
     n = tpl["n_frames"]
     moves = []
     for i in range(len(slots) - 1):
         a, b = slots[i], slots[i + 1]
         c = b["start"]                                   # the cut (the next shot's first clean frame)
-        k = int(np.argmin(np.abs(B - c)))
-        d = int(round(B[k] - c))
-        if abs(d) > period / 3:
-            d = 0
+        k = int(np.argmin(np.abs(G - c)))
+        d = int(round(G[k] - c))
         # keep both neighbours long enough
         lo = (a["start"] + MIN_SLOT) - min(a["end"], c)
         hi = (b["end"] - MIN_SLOT) - c
         d = int(np.clip(d, lo, hi))
         moves.append((i, c, d))
-    before = _on_beat([s["start"] for s in slots[1:]], B)
+    before = _on_beat([s["start"] for s in slots[1:]], G)
     for i, c, d in moves:
         if not d:
             continue
@@ -136,11 +144,12 @@ def snap_template(tpl, song, offset=None):
         if s.get("duration"):
             s["needs_seconds"] = round(s.get("needs_seconds", s["duration"]) * dur / s["duration"], 2)
         s["duration"] = round(dur, 3)
-    after = _on_beat([s["start"] for s in slots[1:]], B)
+    after = _on_beat([s["start"] for s in slots[1:]], G)
     moved = sum(1 for _, _, d in moves if d)
     return {"bpm": bt["bpm"], "moved": moved, "cuts": len(moves), "on_beat_before": before, "on_beat_after": after,
             "summary": f"{bt['bpm']} BPM; {moved}/{len(moves)} cuts moved; cuts within 1 frame of a beat "
-                       f"{before}/{len(moves)} -> {after}/{len(moves)}"}
+                       f"{before}/{len(moves)} -> {after}/{len(moves)} (beats and half beats)",
+            "on_full_beat_after": _on_beat([s["start"] for s in slots[1:]], B)}
 
 
 def _on_beat(cuts, B):
