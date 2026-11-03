@@ -75,16 +75,44 @@ def _ocr_words(img_bool):
 
 
 def _frame_words(frame):
+    """Words on a frame: white text brighter than its surroundings (top-hat) and black text, split into
+    word-sized blobs, each read by tesseract as one line with thinned strokes (heavy fonts)."""
+    import cv2
+    from .text import ocr_crop
     f = frame
-    if f.shape[0] > 1100:              # tall frames: half size is enough for caption-sized text, 4x faster
+    if max(f.shape[:2]) > 1100:
         f = f[::2, ::2]
-    white = (f.min(axis=2) > 205) & ((f.max(axis=2).astype(np.int16) - f.min(axis=2)) < 40)
+    g = cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2GRAY)
+    k = max(21, (f.shape[0] // 25) | 1)
+    th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((k, k), np.uint8))
+    white = (f.min(axis=2) > 180) & (th > 18)
     black = f.max(axis=2) < 52
-    out = []
+    H, W = g.shape
+    words = []
     for m in (white, black):
-        if 0.0005 < m.mean() < 0.5:     # nothing (or everything) in this colour: no text to read
-            out += _ocr_words(m)
-    return out
+        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        if not (0.0005 < m.mean() < 0.35):
+            continue
+        grp = cv2.dilate(m, np.ones((3, max(3, W // 60)), np.uint8))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(grp)
+        blobs = []
+        for i in range(1, n):
+            x, y, w, h, a = st[i]
+            if h < 10 or h > 0.3 * H or w < 8 or w > 0.95 * W:
+                continue
+            sub = m[y:y + h, x:x + w] > 0
+            if 0.15 < sub.mean() < 0.8:
+                blobs.append((int(sub.sum()), x, y, w, h, sub))
+        for _, x, y, w, h, sub in sorted(blobs, key=lambda b: -b[0])[:10]:
+            thin = cv2.erode(sub.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0 if h > 14 else sub
+            txt, conf = ocr_crop(thin, psm=7)
+            if conf < 60:
+                continue
+            for wd in txt.split():
+                wd = re.sub(r"[^a-z0-9']", "", wd.lower())
+                if len(wd) >= 2:
+                    words.append(wd)
+    return words
 
 
 def ocr_track(path, step):
