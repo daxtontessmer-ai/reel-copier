@@ -83,7 +83,7 @@ def _frame_words(frame):
     import cv2
     from .text import ocr_crop
     f = frame
-    if max(f.shape[:2]) > 1100:
+    if max(f.shape[:2]) > 2000:        # 1080x1920 stays full size: its captions are ~60 px tall with a thin outline
         f = f[::2, ::2]
     g = cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2GRAY)
     k = max(21, (f.shape[0] // 25) | 1)
@@ -92,7 +92,9 @@ def _frame_words(frame):
     black = f.max(axis=2) < 52
     H, W = g.shape
     words = []
-    for m in (white, black):
+    from .text import _outlined_white
+    outl = _outlined_white(f)          # white glyphs with a dark rim (captions over a white shirt)
+    for mi, m in enumerate((white, black, outl)):
         m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
         if not (0.0005 < m.mean() < 0.35):
             continue
@@ -113,7 +115,7 @@ def _frame_words(frame):
                 continue
             for wd in txt.split():
                 wd = re.sub(r"[^a-z0-9']", "", wd.lower())
-                if len(wd) >= 2:
+                if len(wd) >= 2 and not (mi == 2 and wd in words):    # outlined words also in the white mask
                     words.append(wd)
     return words
 

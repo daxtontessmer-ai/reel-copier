@@ -148,14 +148,14 @@
    "group": "A-roll",
    "look": {
     "mean": [
-     125.54,
+     125.6,
      133.68,
      139.05
     ],
     "std": [
-     59.57,
+     59.59,
      5.33,
-     9.32
+     9.31
     ]
    }
   },
@@ -299,14 +299,14 @@
    "group": "A-roll",
    "look": {
     "mean": [
-     127.42,
-     134.05,
-     139.04
+     127.53,
+     134.04,
+     139.05
     ],
     "std": [
-     59.09,
+     59.13,
      5.67,
-     8.98
+     8.97
     ]
    }
   },
@@ -350,14 +350,14 @@
    "group": "A-roll",
    "look": {
     "mean": [
-     127.53,
+     127.56,
      133.93,
      138.98
     ],
     "std": [
-     58.43,
+     58.46,
      5.42,
-     8.96
+     8.95
     ]
    }
   },
@@ -820,7 +820,7 @@
    "conf": 94.5,
    "glyph_iou": 0.774,
    "font": "original",
-   "glyph": "glyphs/w0013.png",
+   "glyph": "glyphs/w0010.png",
    "glyph_text": "one",
    "glyph_box": [
     481,
@@ -889,7 +889,7 @@
     28
    ],
    "font": "original",
-   "glyph": "glyphs/w0015.png",
+   "glyph": "glyphs/w0012.png",
    "glyph_text": "we",
    "glyph_box": [
     578,
@@ -984,7 +984,7 @@
    "conf": 96.8,
    "glyph_iou": 0.742,
    "font": "original",
-   "glyph": "glyphs/w0020.png",
+   "glyph": "glyphs/w0015.png",
    "glyph_text": "the",
    "glyph_box": [
     488,
@@ -1129,7 +1129,7 @@
    "conf": 95.6,
    "glyph_iou": 0.764,
    "font": "original",
-   "glyph": "glyphs/w0026.png",
+   "glyph": "glyphs/w0020.png",
    "glyph_text": "views",
    "glyph_box": [
     447,
@@ -1196,7 +1196,7 @@
    "conf": 96.7,
    "glyph_iou": 0.747,
    "font": "original",
-   "glyph": "glyphs/w0028.png",
+   "glyph": "glyphs/w0022.png",
    "glyph_text": "the",
    "glyph_box": [
     488,
@@ -1263,7 +1263,7 @@
    "conf": 95.8,
    "glyph_iou": 0.791,
    "font": "original",
-   "glyph": "glyphs/w0031.png",
+   "glyph": "glyphs/w0024.png",
    "glyph_text": "converted",
    "glyph_box": [
     376,
@@ -1330,7 +1330,7 @@
    "conf": 96.2,
    "glyph_iou": 0.799,
    "font": "original",
-   "glyph": "glyphs/w0033.png",
+   "glyph": "glyphs/w0026.png",
    "glyph_text": "more",
    "glyph_box": [
     460,
@@ -1399,11 +1399,11 @@
    "conf": 95.9,
    "glyph_iou": 0.775,
    "font": "original",
-   "glyph": "glyphs/w0037.png",
+   "glyph": "glyphs/w0028.png",
    "glyph_text": "well",
    "glyph_box": [
     475,
-    1250,
+    1248,
     603,
     1302
    ],
@@ -1470,7 +1470,7 @@
     32
    ],
    "font": "original",
-   "glyph": "glyphs/w0039.png",
+   "glyph": "glyphs/w0030.png",
    "glyph_text": "4a",
    "glyph_box": [
     948,
@@ -1547,7 +1547,7 @@
    "conf": 95.6,
    "glyph_iou": 0.677,
    "font": "original",
-   "glyph": "glyphs/w0041.png",
+   "glyph": "glyphs/w0032.png",
    "glyph_text": "video",
    "glyph_box": [
     448,
@@ -1616,13 +1616,13 @@
    "conf": 96.5,
    "glyph_iou": 0.786,
    "font": "original",
-   "glyph": "glyphs/w0045.png",
+   "glyph": "glyphs/w0034.png",
    "glyph_text": "people",
    "glyph_box": [
     431,
     1248,
     653,
-    1315
+    1313
    ],
    "glyph_at": [
     430,
@@ -1719,7 +1719,7 @@
    "conf": 96.3,
    "glyph_iou": 0.702,
    "font": "original",
-   "glyph": "glyphs/w0048.png",
+   "glyph": "glyphs/w0037.png",
    "glyph_text": "called",
    "glyph_box": [
     445,
@@ -1760,7 +1760,7 @@
    "conf": 96.0,
    "glyph_iou": 0.801,
    "font": "original",
-   "glyph": "glyphs/w0049.png",
+   "glyph": "glyphs/w0038.png",
    "glyph_text": "a",
    "glyph_box": [
     524,
@@ -1855,7 +1855,7 @@
     21
    ],
    "font": "original",
-   "glyph": "glyphs/w0052.png",
+   "glyph": "glyphs/w0041.png",
    "glyph_text": "ad",
    "glyph_box": [
     48,
@@ -1896,7 +1896,7 @@
    "conf": 96.4,
    "glyph_iou": 0.608,
    "font": "original",
-   "glyph": "glyphs/w0053.png",
+   "glyph": "glyphs/w0042.png",
    "glyph_text": "of",
    "glyph_box": [
     509,
@@ -1989,7 +1989,7 @@
    "conf": 96.1,
    "glyph_iou": 0.784,
    "font": "original",
-   "glyph": "glyphs/w0056.png",
+   "glyph": "glyphs/w0045.png",
    "glyph_text": "should",
    "glyph_box": [
     432,
@@ -2030,7 +2030,7 @@
    "conf": 96.8,
    "glyph_iou": 0.852,
    "font": "original",
-   "glyph": "glyphs/w0057.png",
+   "glyph": "glyphs/w0046.png",
    "glyph_text": "you",
    "glyph_box": [
     478,
@@ -2097,7 +2097,7 @@
    "conf": 94.5,
    "glyph_iou": 0.804,
    "font": "original",
-   "glyph": "glyphs/w0059.png",
+   "glyph": "glyphs/w0048.png",
    "glyph_text": "SO",
    "glyph_box": [
     505,
@@ -2140,7 +2140,7 @@
     16
    ],
    "font": "original",
-   "glyph": "glyphs/w0060.png",
+   "glyph": "glyphs/w0049.png",
    "glyph_text": "ad",
    "glyph_box": [
     46,

@@ -296,14 +296,14 @@
    "label": "Slot 6: video, full frame, 1080x1080, 20.62-24.71 s",
    "look": {
     "mean": [
-     193.8,
-     124.02,
-     151.45
+     193.68,
+     124.01,
+     151.48
     ],
     "std": [
-     36.81,
+     36.86,
      3.57,
-     7.8
+     7.78
     ]
    }
   },
@@ -346,12 +346,12 @@
    "label": "Slot 7: video, full frame, 1080x1080, 24.71-28.21 s",
    "look": {
     "mean": [
-     129.36,
+     129.42,
      118.23,
-     137.19
+     137.17
     ],
     "std": [
-     73.39,
+     73.44,
      6.97,
      23.05
     ]
@@ -4168,7 +4168,7 @@
    "conf": 95.8,
    "glyph_iou": 0.864,
    "font": "original",
-   "glyph": "glyphs/w0084.png",
+   "glyph": "glyphs/w0083.png",
    "glyph_text": "people",
    "glyph_box": [
     389,
@@ -4209,7 +4209,7 @@
    "conf": 96.7,
    "glyph_iou": 0.704,
    "font": "original",
-   "glyph": "glyphs/w0085.png",
+   "glyph": "glyphs/w0084.png",
    "glyph_text": "about",
    "glyph_box": [
     409,
@@ -4250,7 +4250,7 @@
    "conf": 96.1,
    "glyph_iou": 0.796,
    "font": "original",
-   "glyph": "glyphs/w0086.png",
+   "glyph": "glyphs/w0085.png",
    "glyph_text": "would",
    "glyph_box": [
     398,
@@ -4291,7 +4291,7 @@
    "conf": 96.7,
    "glyph_iou": 0.91,
    "font": "original",
-   "glyph": "glyphs/w0087.png",
+   "glyph": "glyphs/w0086.png",
    "glyph_text": "you",
    "glyph_box": [
     453,
@@ -4332,7 +4332,7 @@
    "conf": 97.0,
    "glyph_iou": 0.863,
    "font": "original",
-   "glyph": "glyphs/w0088.png",
+   "glyph": "glyphs/w0087.png",
    "glyph_text": "be",
    "glyph_box": [
     484,
@@ -4373,7 +4373,7 @@
    "conf": 89.0,
    "glyph_iou": 0.832,
    "font": "original",
-   "glyph": "glyphs/w0089.png",
+   "glyph": "glyphs/w0088.png",
    "glyph_text": "worried",
    "glyph_box": [
     365,
@@ -4414,7 +4414,7 @@
    "conf": 96.0,
    "glyph_iou": 0.88,
    "font": "original",
-   "glyph": "glyphs/w0090.png",
+   "glyph": "glyphs/w0089.png",
    "glyph_text": "about",
    "glyph_box": [
     409,
@@ -4455,7 +4455,7 @@
    "conf": 96.9,
    "glyph_iou": 0.888,
    "font": "original",
-   "glyph": "glyphs/w0091.png",
+   "glyph": "glyphs/w0090.png",
    "glyph_text": "that",
    "glyph_box": [
     449,
@@ -4496,7 +4496,7 @@
    "conf": 96.7,
    "glyph_iou": 0.88,
    "font": "original",
-   "glyph": "glyphs/w0092.png",
+   "glyph": "glyphs/w0091.png",
    "glyph_text": "guy",
    "glyph_box": [
     452,
@@ -4537,7 +4537,7 @@
    "conf": 97.0,
    "glyph_iou": 0.853,
    "font": "original",
-   "glyph": "glyphs/w0093.png",
+   "glyph": "glyphs/w0092.png",
    "glyph_text": "because",
    "glyph_box": [
     355,
@@ -4578,7 +4578,7 @@
    "conf": 96.5,
    "glyph_iou": 0.892,
    "font": "original",
-   "glyph": "glyphs/w0094.png",
+   "glyph": "glyphs/w0093.png",
    "glyph_text": "you",
    "glyph_box": [
     453,
@@ -4619,7 +4619,7 @@
    "conf": 96.4,
    "glyph_iou": 0.843,
    "font": "original",
-   "glyph": "glyphs/w0095.png",
+   "glyph": "glyphs/w0094.png",
    "glyph_text": "know",
    "glyph_box": [
     416,
@@ -4660,7 +4660,7 @@
    "conf": 93.8,
    "glyph_iou": 0.879,
    "font": "original",
-   "glyph": "glyphs/w0096.png",
+   "glyph": "glyphs/w0095.png",
    "glyph_text": "immediately",
    "glyph_box": [
     265,
@@ -4701,7 +4701,7 @@
    "conf": 96.6,
    "glyph_iou": 0.919,
    "font": "original",
-   "glyph": "glyphs/w0097.png",
+   "glyph": "glyphs/w0096.png",
    "glyph_text": "you",
    "glyph_box": [
     452,
@@ -4742,7 +4742,7 @@
    "conf": 74.3,
    "glyph_iou": 0.785,
    "font": "original",
-   "glyph": "glyphs/w0098.png",
+   "glyph": "glyphs/w0097.png",
    "glyph_text": "don't",
    "glyph_box": [
     427,
@@ -4783,7 +4783,7 @@
    "conf": 97.0,
    "glyph_iou": 0.883,
    "font": "original",
-   "glyph": "glyphs/w0099.png",
+   "glyph": "glyphs/w0098.png",
    "glyph_text": "have",
    "glyph_box": [
     432,
@@ -4824,7 +4824,7 @@
    "conf": 96.8,
    "glyph_iou": 0.882,
    "font": "original",
-   "glyph": "glyphs/w0100.png",
+   "glyph": "glyphs/w0099.png",
    "glyph_text": "to",
    "glyph_box": [
     491,
@@ -4865,7 +4865,7 @@
    "conf": 95.0,
    "glyph_iou": 0.716,
    "font": "original",
-   "glyph": "glyphs/w0101.png",
+   "glyph": "glyphs/w0100.png",
    "glyph_text": "think",
    "glyph_box": [
     423,
@@ -4906,7 +4906,7 @@
    "conf": 96.2,
    "glyph_iou": 0.882,
    "font": "original",
-   "glyph": "glyphs/w0102.png",
+   "glyph": "glyphs/w0101.png",
    "glyph_text": "about",
    "glyph_box": [
     409,
@@ -4947,7 +4947,7 @@
    "conf": 96.7,
    "glyph_iou": 0.875,
    "font": "original",
-   "glyph": "glyphs/w0103.png",
+   "glyph": "glyphs/w0102.png",
    "glyph_text": "it",
    "glyph_box": [
     513,
@@ -4988,7 +4988,7 @@
    "conf": 90.2,
    "glyph_iou": 0.836,
    "font": "original",
-   "glyph": "glyphs/w0104.png",
+   "glyph": "glyphs/w0103.png",
    "glyph_text": "you've",
    "glyph_box": [
     392,
@@ -5029,7 +5029,7 @@
    "conf": 97.0,
    "glyph_iou": 0.854,
    "font": "original",
-   "glyph": "glyphs/w0105.png",
+   "glyph": "glyphs/w0104.png",
    "glyph_text": "got",
    "glyph_box": [
     463,
@@ -5070,7 +5070,7 @@
    "conf": 97.0,
    "glyph_iou": 0.811,
    "font": "original",
-   "glyph": "glyphs/w0106.png",
+   "glyph": "glyphs/w0105.png",
    "glyph_text": "this",
    "glyph_box": [
     457,
@@ -5111,7 +5111,7 @@
    "conf": 94.8,
    "glyph_iou": 0.894,
    "font": "original",
-   "glyph": "glyphs/w0107.png",
+   "glyph": "glyphs/w0106.png",
    "glyph_text": "instant",
    "glyph_box": [
     391,
@@ -5152,7 +5152,7 @@
    "conf": 96.5,
    "glyph_iou": 0.858,
    "font": "original",
-   "glyph": "glyphs/w0108.png",
+   "glyph": "glyphs/w0107.png",
    "glyph_text": "read",
    "glyph_box": [
     440,
@@ -5193,7 +5193,7 @@
    "conf": 84.8,
    "glyph_iou": 0.535,
    "font": "original",
-   "glyph": "glyphs/w0109.png",
+   "glyph": "glyphs/w0108.png",
    "glyph_text": "a",
    "glyph_box": [
     480,
@@ -5234,7 +5234,7 @@
    "conf": 96.6,
    "glyph_iou": 0.829,
    "font": "original",
-   "glyph": "glyphs/w0110.png",
+   "glyph": "glyphs/w0109.png",
    "glyph_text": "everybody",
    "glyph_box": [
     299,
@@ -5275,7 +5275,7 @@
    "conf": 90.2,
    "glyph_iou": 0.786,
    "font": "original",
-   "glyph": "glyphs/w0111.png",
+   "glyph": "glyphs/w0110.png",
    "glyph_text": "else's",
    "glyph_box": [
     420,
@@ -5316,7 +5316,7 @@
    "conf": 96.6,
    "glyph_iou": 0.856,
    "font": "original",
-   "glyph": "glyphs/w0112.png",
+   "glyph": "glyphs/w0111.png",
    "glyph_text": "effort",
    "glyph_box": [
     419,
@@ -5357,7 +5357,7 @@
    "conf": 97.0,
    "glyph_iou": 0.878,
    "font": "original",
-   "glyph": "glyphs/w0113.png",
+   "glyph": "glyphs/w0112.png",
    "glyph_text": "and",
    "glyph_box": [
     453,
@@ -5398,7 +5398,7 @@
    "conf": 96.9,
    "glyph_iou": 0.816,
    "font": "original",
-   "glyph": "glyphs/w0114.png",
+   "glyph": "glyphs/w0113.png",
    "glyph_text": "whether",
    "glyph_box": [
     351,
@@ -5439,7 +5439,7 @@
    "conf": 92.4,
    "glyph_iou": 0.808,
    "font": "original",
-   "glyph": "glyphs/w0115.png",
+   "glyph": "glyphs/w0114.png",
    "glyph_text": "it's",
    "glyph_box": [
     485,
@@ -5480,7 +5480,7 @@
    "conf": 96.6,
    "glyph_iou": 0.793,
    "font": "original",
-   "glyph": "glyphs/w0116.png",
+   "glyph": "glyphs/w0115.png",
    "glyph_text": "real",
    "glyph_box": [
     460,
@@ -5521,7 +5521,7 @@
    "conf": 92.2,
    "glyph_iou": 0.799,
    "font": "original",
-   "glyph": "glyphs/w0117.png",
+   "glyph": "glyphs/w0116.png",
    "glyph_text": "that's",
    "glyph_box": [
     419,
@@ -5562,7 +5562,7 @@
    "conf": 96.1,
    "glyph_iou": 0.862,
    "font": "original",
-   "glyph": "glyphs/w0118.png",
+   "glyph": "glyphs/w0117.png",
    "glyph_text": "the",
    "glyph_box": [
     464,
@@ -5603,7 +5603,7 @@
    "conf": 96.7,
    "glyph_iou": 0.852,
    "font": "original",
-   "glyph": "glyphs/w0119.png",
+   "glyph": "glyphs/w0118.png",
    "glyph_text": "part",
    "glyph_box": [
     452,
@@ -5644,7 +5644,7 @@
    "conf": 96.9,
    "glyph_iou": 0.892,
    "font": "original",
-   "glyph": "glyphs/w0120.png",
+   "glyph": "glyphs/w0119.png",
    "glyph_text": "that",
    "glyph_box": [
     449,
@@ -5685,7 +5685,7 @@
    "conf": 97.0,
    "glyph_iou": 0.834,
    "font": "original",
-   "glyph": "glyphs/w0121.png",
+   "glyph": "glyphs/w0120.png",
    "glyph_text": "gets",
    "glyph_box": [
     442,
@@ -5726,7 +5726,7 @@
    "conf": 94.7,
    "glyph_iou": 0.883,
    "font": "original",
-   "glyph": "glyphs/w0122.png",
+   "glyph": "glyphs/w0121.png",
    "glyph_text": "me",
    "glyph_box": [
     469,
@@ -5767,7 +5767,7 @@
    "conf": 96.7,
    "glyph_iou": 0.907,
    "font": "original",
-   "glyph": "glyphs/w0123.png",
+   "glyph": "glyphs/w0122.png",
    "glyph_text": "you",
    "glyph_box": [
     452,
@@ -5808,7 +5808,7 @@
    "conf": 95.9,
    "glyph_iou": 0.873,
    "font": "original",
-   "glyph": "glyphs/w0124.png",
+   "glyph": "glyphs/w0123.png",
    "glyph_text": "already",
    "glyph_box": [
     374,
@@ -5849,7 +5849,7 @@
    "conf": 96.9,
    "glyph_iou": 0.886,
    "font": "original",
-   "glyph": "glyphs/w0125.png",
+   "glyph": "glyphs/w0124.png",
    "glyph_text": "have",
    "glyph_box": [
     433,
@@ -5890,7 +5890,7 @@
    "conf": 96.0,
    "glyph_iou": 0.862,
    "font": "original",
-   "glyph": "glyphs/w0126.png",
+   "glyph": "glyphs/w0125.png",
    "glyph_text": "the",
    "glyph_box": [
     464,
@@ -5931,7 +5931,7 @@
    "conf": 96.5,
    "glyph_iou": 0.797,
    "font": "original",
-   "glyph": "glyphs/w0127.png",
+   "glyph": "glyphs/w0126.png",
    "glyph_text": "standard",
    "glyph_box": [
     340,
@@ -5972,7 +5972,7 @@
    "conf": 53.6,
    "glyph_iou": 0.859,
    "font": "original",
-   "glyph": "glyphs/w0128.png",
+   "glyph": "glyphs/w0127.png",
    "glyph_text": "you're",
    "glyph_box": [
     402,
@@ -6013,7 +6013,7 @@
    "conf": 96.5,
    "glyph_iou": 0.863,
    "font": "original",
-   "glyph": "glyphs/w0129.png",
+   "glyph": "glyphs/w0128.png",
    "glyph_text": "using",
    "glyph_box": [
     419,
@@ -6054,7 +6054,7 @@
    "conf": 96.0,
    "glyph_iou": 0.823,
    "font": "original",
-   "glyph": "glyphs/w0130.png",
+   "glyph": "glyphs/w0129.png",
    "glyph_text": "it",
    "glyph_box": [
     514,
@@ -6095,7 +6095,7 @@
    "conf": 95.2,
    "glyph_iou": 0.908,
    "font": "original",
-   "glyph": "glyphs/w0131.png",
+   "glyph": "glyphs/w0130.png",
    "glyph_text": "on",
    "glyph_box": [
     481,
@@ -6136,7 +6136,7 @@
    "conf": 94.7,
    "glyph_iou": 0.867,
    "font": "original",
-   "glyph": "glyphs/w0132.png",
+   "glyph": "glyphs/w0131.png",
    "glyph_text": "people",
    "glyph_box": [
     389,
@@ -6177,7 +6177,7 @@
    "conf": 94.5,
    "glyph_iou": 0.82,
    "font": "original",
-   "glyph": "glyphs/w0133.png",
+   "glyph": "glyphs/w0132.png",
    "glyph_text": "constantly",
    "glyph_box": [
     308,
@@ -6218,7 +6218,7 @@
    "conf": 95.4,
    "glyph_iou": 0.886,
    "font": "original",
-   "glyph": "glyphs/w0134.png",
+   "glyph": "glyphs/w0133.png",
    "glyph_text": "just",
    "glyph_box": [
     452,
@@ -6259,7 +6259,7 @@
    "conf": 96.7,
    "glyph_iou": 0.82,
    "font": "original",
-   "glyph": "glyphs/w0135.png",
+   "glyph": "glyphs/w0134.png",
    "glyph_text": "special",
    "glyph_box": [
     384,
@@ -6300,7 +6300,7 @@
    "conf": 96.1,
    "glyph_iou": 0.87,
    "font": "original",
-   "glyph": "glyphs/w0136.png",
+   "glyph": "glyphs/w0135.png",
    "glyph_text": "exception",
    "glyph_box": [
     320,
@@ -6341,7 +6341,7 @@
    "conf": 97.0,
    "glyph_iou": 0.581,
    "font": "original",
-   "glyph": "glyphs/w0137.png",
+   "glyph": "glyphs/w0136.png",
    "glyph_text": "for",
    "glyph_box": [
     477,
@@ -6382,7 +6382,7 @@
    "conf": 95.8,
    "glyph_iou": 0.905,
    "font": "original",
-   "glyph": "glyphs/w0138.png",
+   "glyph": "glyphs/w0137.png",
    "glyph_text": "yourself",
    "glyph_box": [
     360,
@@ -6423,7 +6423,7 @@
    "conf": 96.1,
    "glyph_iou": 0.873,
    "font": "original",
-   "glyph": "glyphs/w0139.png",
+   "glyph": "glyphs/w0138.png",
    "glyph_text": "where",
    "glyph_box": [
     395,
@@ -6464,7 +6464,7 @@
    "conf": 96.6,
    "glyph_iou": 0.914,
    "font": "original",
-   "glyph": "glyphs/w0140.png",
+   "glyph": "glyphs/w0139.png",
    "glyph_text": "your",
    "glyph_box": [
     434,
@@ -6505,7 +6505,7 @@
    "conf": 96.9,
    "glyph_iou": 0.846,
    "font": "original",
-   "glyph": "glyphs/w0141.png",
+   "glyph": "glyphs/w0140.png",
    "glyph_text": "effort",
    "glyph_box": [
     420,
@@ -6546,7 +6546,7 @@
    "conf": 96.7,
    "glyph_iou": 0.868,
    "font": "original",
-   "glyph": "glyphs/w0142.png",
+   "glyph": "glyphs/w0141.png",
    "glyph_text": "gets",
    "glyph_box": [
     442,
@@ -6587,7 +6587,7 @@
    "conf": 58.8,
    "glyph_iou": 0.607,
    "font": "original",
-   "glyph": "glyphs/w0144.png",
+   "glyph": "glyphs/w0142.png",
    "glyph_text": "chow",
    "glyph_box": [
     388,
@@ -6628,7 +6628,7 @@
    "conf": 96.3,
    "glyph_iou": 0.859,
    "font": "original",
-   "glyph": "glyphs/w0145.png",
+   "glyph": "glyphs/w0143.png",
    "glyph_text": "how",
    "glyph_box": [
     443,
@@ -6669,7 +6669,7 @@
    "conf": 71.6,
    "glyph_iou": 0.877,
    "font": "original",
-   "glyph": "glyphs/w0146.png",
+   "glyph": "glyphs/w0144.png",
    "glyph_text": "tired",
    "glyph_box": [
     436,
@@ -6710,7 +6710,7 @@
    "conf": 96.8,
    "glyph_iou": 0.918,
    "font": "original",
-   "glyph": "glyphs/w0147.png",
+   "glyph": "glyphs/w0145.png",
    "glyph_text": "you",
    "glyph_box": [
     452,
@@ -6751,7 +6751,7 @@
    "conf": 96.4,
    "glyph_iou": 0.813,
    "font": "original",
-   "glyph": "glyphs/w0148.png",
+   "glyph": "glyphs/w0146.png",
    "glyph_text": "felt",
    "glyph_box": [
     468,
@@ -6792,7 +6792,7 @@
    "conf": 86.3,
    "glyph_iou": 0.86,
    "font": "original",
-   "glyph": "glyphs/w0149.png",
+   "glyph": "glyphs/w0147.png",
    "glyph_text": "instead",
    "glyph_box": [
     379,
@@ -6833,7 +6833,7 @@
    "conf": 96.8,
    "glyph_iou": 0.91,
    "font": "original",
-   "glyph": "glyphs/w0150.png",
+   "glyph": "glyphs/w0148.png",
    "glyph_text": "of",
    "glyph_box": [
     495,
@@ -6874,7 +6874,7 @@
    "conf": 96.1,
    "glyph_iou": 0.843,
    "font": "original",
-   "glyph": "glyphs/w0151.png",
+   "glyph": "glyphs/w0149.png",
    "glyph_text": "what",
    "glyph_box": [
     425,
@@ -6915,7 +6915,7 @@
    "conf": 96.9,
    "glyph_iou": 0.81,
    "font": "original",
-   "glyph": "glyphs/w0152.png",
+   "glyph": "glyphs/w0150.png",
    "glyph_text": "actually",
    "glyph_box": [
     366,
@@ -6956,7 +6956,7 @@
    "conf": 96.5,
    "glyph_iou": 0.884,
    "font": "original",
-   "glyph": "glyphs/w0153.png",
+   "glyph": "glyphs/w0151.png",
    "glyph_text": "got",
    "glyph_box": [
     464,
@@ -6997,7 +6997,7 @@
    "conf": 96.4,
    "glyph_iou": 0.866,
    "font": "original",
-   "glyph": "glyphs/w0154.png",
+   "glyph": "glyphs/w0152.png",
    "glyph_text": "done",
    "glyph_box": [
     424,
@@ -7038,7 +7038,7 @@
    "conf": 96.3,
    "glyph_iou": 0.86,
    "font": "original",
-   "glyph": "glyphs/w0155.png",
+   "glyph": "glyphs/w0153.png",
    "glyph_text": "nobody",
    "glyph_box": [
     370,
@@ -7079,7 +7079,7 @@
    "conf": 96.0,
    "glyph_iou": 0.87,
    "font": "original",
-   "glyph": "glyphs/w0156.png",
+   "glyph": "glyphs/w0154.png",
    "glyph_text": "else",
    "glyph_box": [
     451,
@@ -7120,7 +7120,7 @@
    "conf": 96.8,
    "glyph_iou": 0.839,
    "font": "original",
-   "glyph": "glyphs/w0157.png",
+   "glyph": "glyphs/w0155.png",
    "glyph_text": "gets",
    "glyph_box": [
     442,
@@ -7161,7 +7161,7 @@
    "conf": 97.0,
    "glyph_iou": 0.9,
    "font": "original",
-   "glyph": "glyphs/w0158.png",
+   "glyph": "glyphs/w0156.png",
    "glyph_text": "that",
    "glyph_box": [
     448,
@@ -7202,7 +7202,7 @@
    "conf": 95.6,
    "glyph_iou": 0.87,
    "font": "original",
-   "glyph": "glyphs/w0159.png",
+   "glyph": "glyphs/w0157.png",
    "glyph_text": "exception",
    "glyph_box": [
     320,
@@ -7243,7 +7243,7 @@
    "conf": 96.6,
    "glyph_iou": 0.826,
    "font": "original",
-   "glyph": "glyphs/w0160.png",
+   "glyph": "glyphs/w0158.png",
    "glyph_text": "from",
    "glyph_box": [
     431,
@@ -7284,7 +7284,7 @@
    "conf": 96.6,
    "glyph_iou": 0.913,
    "font": "original",
-   "glyph": "glyphs/w0161.png",
+   "glyph": "glyphs/w0159.png",
    "glyph_text": "you",
    "glyph_box": [
     452,
@@ -7325,7 +7325,7 @@
    "conf": 95.2,
    "glyph_iou": 0.868,
    "font": "original",
-   "glyph": "glyphs/w0162.png",
+   "glyph": "glyphs/w0160.png",
    "glyph_text": "you'd",
    "glyph_box": [
     415,
@@ -7366,7 +7366,7 @@
    "conf": 94.4,
    "glyph_iou": 0.896,
    "font": "original",
-   "glyph": "glyphs/w0163.png",
+   "glyph": "glyphs/w0161.png",
    "glyph_text": "never",
    "glyph_box": [
     415,
@@ -7407,7 +7407,7 @@
    "conf": 96.6,
    "glyph_iou": 0.884,
    "font": "original",
-   "glyph": "glyphs/w0164.png",
+   "glyph": "glyphs/w0162.png",
    "glyph_text": "give",
    "glyph_box": [
     444,
@@ -7448,7 +7448,7 @@
    "conf": 96.4,
    "glyph_iou": 0.857,
    "font": "original",
-   "glyph": "glyphs/w0165.png",
+   "glyph": "glyphs/w0163.png",
    "glyph_text": "it",
    "glyph_box": [
     513,
@@ -7489,7 +7489,7 @@
    "conf": 96.1,
    "glyph_iou": 0.89,
    "font": "original",
-   "glyph": "glyphs/w0166.png",
+   "glyph": "glyphs/w0164.png",
    "glyph_text": "to",
    "glyph_box": [
     491,
@@ -7530,7 +7530,7 @@
    "conf": 96.0,
    "glyph_iou": 0.856,
    "font": "original",
-   "glyph": "glyphs/w0167.png",
+   "glyph": "glyphs/w0165.png",
    "glyph_text": "them",
    "glyph_box": [
     419,
@@ -7571,7 +7571,7 @@
    "conf": 81.7,
    "glyph_iou": 0.912,
    "font": "original",
-   "glyph": "glyphs/w0168.png",
+   "glyph": "glyphs/w0166.png",
    "glyph_text": "so",
    "glyph_box": [
     486,
@@ -7612,7 +7612,7 @@
    "conf": 96.6,
    "glyph_iou": 0.796,
    "font": "original",
-   "glyph": "glyphs/w0169.png",
+   "glyph": "glyphs/w0167.png",
    "glyph_text": "stop",
    "glyph_box": [
     440,
@@ -7653,7 +7653,7 @@
    "conf": 93.1,
    "glyph_iou": 0.847,
    "font": "original",
-   "glyph": "glyphs/w0170.png",
+   "glyph": "glyphs/w0168.png",
    "glyph_text": "trying",
    "glyph_box": [
     406,
@@ -7694,7 +7694,7 @@
    "conf": 97.0,
    "glyph_iou": 0.813,
    "font": "original",
-   "glyph": "glyphs/w0171.png",
+   "glyph": "glyphs/w0169.png",
    "glyph_text": "find",
    "glyph_box": [
     453,
@@ -7735,7 +7735,7 @@
    "conf": 69.5,
    "glyph_iou": 0.892,
    "font": "original",
-   "glyph": "glyphs/w0172.png",
+   "glyph": "glyphs/w0170.png",
    "glyph_text": "motivation",
    "glyph_box": [
     306,
@@ -7776,7 +7776,7 @@
    "conf": 95.6,
    "glyph_iou": 0.888,
    "font": "original",
-   "glyph": "glyphs/w0173.png",
+   "glyph": "glyphs/w0171.png",
    "glyph_text": "just",
    "glyph_box": [
     452,
@@ -7817,7 +7817,7 @@
    "conf": 96.5,
    "glyph_iou": 0.858,
    "font": "original",
-   "glyph": "glyphs/w0174.png",
+   "glyph": "glyphs/w0172.png",
    "glyph_text": "apply",
    "glyph_box": [
     414,
@@ -7858,7 +7858,7 @@
    "conf": 96.0,
    "glyph_iou": 0.859,
    "font": "original",
-   "glyph": "glyphs/w0175.png",
+   "glyph": "glyphs/w0173.png",
    "glyph_text": "the",
    "glyph_box": [
     464,
@@ -7899,7 +7899,7 @@
    "conf": 96.2,
    "glyph_iou": 0.799,
    "font": "original",
-   "glyph": "glyphs/w0176.png",
+   "glyph": "glyphs/w0174.png",
    "glyph_text": "standard",
    "glyph_box": [
     340,
@@ -7940,7 +7940,7 @@
    "conf": 96.6,
    "glyph_iou": 0.911,
    "font": "original",
-   "glyph": "glyphs/w0177.png",
+   "glyph": "glyphs/w0175.png",
    "glyph_text": "you",
    "glyph_box": [
     453,
@@ -7981,7 +7981,7 @@
    "conf": 96.1,
    "glyph_iou": 0.872,
    "font": "original",
-   "glyph": "glyphs/w0178.png",
+   "glyph": "glyphs/w0176.png",
    "glyph_text": "already",
    "glyph_box": [
     374,
@@ -8022,7 +8022,7 @@
    "conf": 96.9,
    "glyph_iou": 0.883,
    "font": "original",
-   "glyph": "glyphs/w0179.png",
+   "glyph": "glyphs/w0177.png",
    "glyph_text": "have",
    "glyph_box": [
     433,
@@ -8063,7 +8063,7 @@
    "conf": 96.1,
    "glyph_iou": 0.873,
    "font": "original",
-   "glyph": "glyphs/w0180.png",
+   "glyph": "glyphs/w0178.png",
    "glyph_text": "to",
    "glyph_box": [
     492,
@@ -8104,7 +8104,7 @@
    "conf": 96.1,
    "glyph_iou": 0.857,
    "font": "original",
-   "glyph": "glyphs/w0181.png",
+   "glyph": "glyphs/w0179.png",
    "glyph_text": "the",
    "glyph_box": [
     464,
@@ -8145,7 +8145,7 @@
    "conf": 95.4,
    "glyph_iou": 0.915,
    "font": "original",
-   "glyph": "glyphs/w0182.png",
+   "glyph": "glyphs/w0180.png",
    "glyph_text": "one",
    "glyph_box": [
     455,
@@ -8186,7 +8186,7 @@
    "conf": 96.4,
    "glyph_iou": 0.857,
    "font": "original",
-   "glyph": "glyphs/w0183.png",
+   "glyph": "glyphs/w0181.png",
    "glyph_text": "person",
    "glyph_box": [
     388,
@@ -8227,7 +8227,7 @@
    "conf": 86.6,
    "glyph_iou": 0.866,
    "font": "original",
-   "glyph": "glyphs/w0184.png",
+   "glyph": "glyphs/w0182.png",
    "glyph_text": "you've",
    "glyph_box": [
     391,
@@ -8268,7 +8268,7 @@
    "conf": 96.7,
    "glyph_iou": 0.869,
    "font": "original",
-   "glyph": "glyphs/w0185.png",
+   "glyph": "glyphs/w0183.png",
    "glyph_text": "been",
    "glyph_box": [
     429,
@@ -8309,7 +8309,7 @@
    "conf": 87.2,
    "glyph_iou": 0.873,
    "font": "original",
-   "glyph": "glyphs/w0186.png",
+   "glyph": "glyphs/w0184.png",
    "glyph_text": "letting",
    "glyph_box": [
     401,
@@ -8350,7 +8350,7 @@
    "conf": 96.4,
    "glyph_iou": 0.924,
    "font": "original",
-   "glyph": "glyphs/w0187.png",
+   "glyph": "glyphs/w0185.png",
    "glyph_text": "off",
    "glyph_box": [
     480,
@@ -8391,7 +8391,7 @@
    "conf": 96.2,
    "glyph_iou": 0.857,
    "font": "original",
-   "glyph": "glyphs/w0188.png",
+   "glyph": "glyphs/w0186.png",
    "glyph_text": "the",
    "glyph_box": [
     464,
@@ -8432,7 +8432,7 @@
    "conf": 96.4,
    "glyph_iou": 0.874,
    "font": "original",
-   "glyph": "glyphs/w0189.png",
+   "glyph": "glyphs/w0187.png",
    "glyph_text": "hook",
    "glyph_box": [
     429,
@@ -8473,7 +8473,7 @@
    "conf": 97.0,
    "glyph_iou": 0.866,
    "font": "original",
-   "glyph": "glyphs/w0190.png",
+   "glyph": "glyphs/w0188.png",
    "glyph_text": "be",
    "glyph_box": [
     484,
@@ -8514,7 +8514,7 @@
    "conf": 96.0,
    "glyph_iou": 0.86,
    "font": "original",
-   "glyph": "glyphs/w0191.png",
+   "glyph": "glyphs/w0189.png",
    "glyph_text": "the",
    "glyph_box": [
     464,
@@ -8555,7 +8555,7 @@
    "conf": 96.6,
    "glyph_iou": 0.897,
    "font": "original",
-   "glyph": "glyphs/w0192.png",
+   "glyph": "glyphs/w0190.png",
    "glyph_text": "guy",
    "glyph_box": [
     452,
@@ -8596,7 +8596,7 @@
    "conf": 77.7,
    "glyph_iou": 0.866,
    "font": "original",
-   "glyph": "glyphs/w0193.png",
+   "glyph": "glyphs/w0191.png",
    "glyph_text": "you'd",
    "glyph_box": [
     416,
@@ -8637,7 +8637,7 @@
    "conf": 97.0,
    "glyph_iou": 0.865,
    "font": "original",
-   "glyph": "glyphs/w0194.png",
+   "glyph": "glyphs/w0192.png",
    "glyph_text": "be",
    "glyph_box": [
     484,
@@ -8678,7 +8678,7 @@
    "conf": 88.3,
    "glyph_iou": 0.831,
    "font": "original",
-   "glyph": "glyphs/w0195.png",
+   "glyph": "glyphs/w0193.png",
    "glyph_text": "worried",
    "glyph_box": [
     366,
@@ -8719,7 +8719,7 @@
    "conf": 96.2,
    "glyph_iou": 0.879,
    "font": "original",
-   "glyph": "glyphs/w0196.png",
+   "glyph": "glyphs/w0194.png",
    "glyph_text": "about",
    "glyph_box": [
     409,
