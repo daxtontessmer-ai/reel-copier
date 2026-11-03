@@ -62,6 +62,10 @@ def analyze(video, outdir, do_text=True):
     spec["transitions"] = tlist
     spec["fades"] = st["fades"]
     spec["text"] = textmod.detect(video, st["cuts"], n) if do_text else []
+    if do_text:
+        from . import captions, stacked
+        spec["text"] = stacked.merge(spec["text"], stacked.detect(video, st["cuts"], n))
+        spec["text"] = captions.merge(spec["text"], captions.detect(video, n))
     for it in spec["text"]:
         it.setdefault("font", "InterDisplay-Black")
     spec["audio"] = {"source": os.path.abspath(video), "offset": 0.0, "gain_db": 0.0, "swap": None}

@@ -53,7 +53,9 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     tpl = tp.build(video, wd, name=name, do_text=do_text)
     pl.make(tpl, wd, key="original_fill")
     from remake import overlays as ov
+    from remake import glyphs
     ov.make_originals(tpl, wd)
+    glyphs.capture(tpl, video, wd)          # each word's own glyphs (font "original")
     tp.save(tpl, wd)
     return tpl, wd
 

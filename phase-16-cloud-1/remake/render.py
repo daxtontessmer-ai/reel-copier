@@ -52,6 +52,7 @@ class Source:
         self.speed = speed
         self.crop = (fill or {}).get("crop")
         self.still = None
+        self.alpha = None           # a transparent PNG (a graphic: arrow, label) keeps its own alpha
         self.gen = None
         self.fill = fill
         if not fill or not fill.get("path"):
@@ -61,7 +62,12 @@ class Source:
         self.pretimed = bool(fill.get("pretimed"))
         self.inp = float(fill.get("in", 0.0))
         if p.lower().endswith(IMG_EXT):
-            self.still = cover(np.asarray(Image.open(p).convert("RGB")), W, H, self.crop)
+            im = Image.open(p)
+            if im.mode in ("RGBA", "LA") or "transparency" in im.info:
+                rgba = cover(np.asarray(im.convert("RGBA")), W, H, self.crop)
+                self.still, self.alpha = np.ascontiguousarray(rgba[..., :3]), rgba[..., 3].astype(np.float32) / 255
+            else:
+                self.still = cover(np.asarray(im.convert("RGB")), W, H, self.crop)
             return
         info = probe(p)
         self.cfps = info["fps"]
@@ -323,14 +329,17 @@ def render(spec, out, base=None, crf=None, progress=None):
                 bimg = np.empty((h + 2 * bw, w + 2 * bw, 3), np.uint8)
                 bimg[:] = col
                 _blend_into(frame, bimg, x - bw, y - bw, _rounded(w + 2 * bw, h + 2 * bw, rad + bw if rad else 0) * op)
-            _blend_into(frame, img, x, y, _rounded(w, h, rad) * op)
+            am = _rounded(w, h, rad) * op
+            if ov_src[key].alpha is not None:
+                am = am * ov_src[key].alpha
+            _blend_into(frame, img, x, y, am)
         for i, it in enumerate(spec.get("text", [])):
             if it.get("hidden") or not (it["start"] <= t < it["end"]):
                 continue
             key = (i, it["text"], it.get("size"), it.get("font"), tuple(it.get("rgb", [])), tuple(it["box"]),
-                   it.get("lock_box", True))
+                   it.get("lock_box", True), it.get("glyph"))
             if sprites.get(i, (None,))[0] != key:
-                sprites[i] = (key, tr.sprite(it))
+                sprites[i] = (key, tr.sprite(it, base=base))
             spr, xy = sprites[i][1]
             a, dy, sc = _text_alpha(it, t, fps)
             if a < 1 or dy or sc != 1:

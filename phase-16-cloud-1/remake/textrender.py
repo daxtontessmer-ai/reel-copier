@@ -67,19 +67,53 @@ def fit(text, box_w, box_h, font=DEFAULT_FONT):
     return round(size, 2), round(tracking, 4)
 
 
-def sprite(item, ss=2):
+def uses_glyphs(item):
+    """True if the item is drawn with the glyphs captured from the reel (font "original", text unchanged)."""
+    return item.get("font") == "original" and bool(item.get("glyph")) and item.get("text") == item.get("glyph_text")
+
+
+def _glyph_alpha(item, base):
+    """The captured glyph alpha placed for the item's current box: (alpha, x, y)."""
+    im = Image.open(item["glyph"] if os.path.isabs(item["glyph"]) else os.path.join(base or ".", item["glyph"]))
+    bx0, by0, bx1, by1 = item["box"]
+    cx0, cy0, cx1, cy1 = item.get("glyph_at", item["box"])
+    gx0, gy0, gx1, gy1 = item["glyph_box"]
+    sx, sy = (bx1 - bx0) / max(1, cx1 - cx0), (by1 - by0) / max(1, cy1 - cy0)
+    x = int(round(bx0 + (gx0 - cx0) * sx))
+    y = int(round(by0 + (gy0 - cy0) * sy))
+    w, h = max(1, int(round((gx1 - gx0) * sx))), max(1, int(round((gy1 - gy0) * sy)))
+    if (w, h) != im.size:
+        im = im.resize((w, h), Image.LANCZOS)
+    return np.asarray(im, np.float32) / 255.0, x, y
+
+
+def sprite(item, ss=2, base=None):
     """RGBA numpy sprite (h, w, 4) and its top-left (x, y) in the frame for a text item."""
     x0, y0, x1, y1 = item["box"]
+    if uses_glyphs(item):
+        try:
+            a, x0, y0 = _glyph_alpha(item, base)
+            return _finish(item, a, x0, y0)
+        except OSError:
+            pass
+    font = item.get("font", DEFAULT_FONT)
+    if font == "original":
+        font = item.get("font_fallback") or DEFAULT_FONT
     size, tracking = item.get("size"), item.get("tracking")
     if size is None:
-        size, tracking = fit(item["text"], x1 - x0, y1 - y0, item.get("font", DEFAULT_FONT))
+        size, tracking = fit(item["text"], x1 - x0, y1 - y0, font)
         item["size"], item["tracking"] = size, tracking
-    ink = draw_ink(item["text"], size, tracking, item.get("font", DEFAULT_FONT), scale=ss)
+    ink = draw_ink(item["text"], size, tracking, font, scale=ss)
     if item.get("lock_box", True):
         ink = ink.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.LANCZOS)   # exact measured box
     else:
         ink = ink.resize((max(1, ink.width // ss), max(1, ink.height // ss)), Image.LANCZOS)
     a = np.asarray(ink, np.float32) / 255.0
+    return _finish(item, a, x0, y0)
+
+
+def _finish(item, a, x0, y0):
+    """Colour, outline or shadow for an alpha mask whose top-left is (x0, y0)."""
     rgb = np.array(item.get("rgb", [255, 255, 255]), np.float32)
     ol = item.get("outline")
     if ol:

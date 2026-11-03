@@ -174,20 +174,31 @@ def transcript(words_by_frame, min_runs=2):
 
 
 def transcript_f1(ref_words, test_words, tol_frames=12):
-    """Match the two transcripts in order (difflib on fuzzy-equal words), a match also needing its first
-    sighting within `tol_frames`."""
+    """Match the two transcripts in order (difflib on equal words, apostrophes ignored: "dont" = "don't"),
+    a match also needing its first sighting within `tol_frames`; then a fuzzy pass pairs the words left
+    over that differ by one OCR letter slip (_close), nearest in time."""
     import difflib
-    a, b = transcript(ref_words), transcript(test_words)
-    used = set()
-    tp = 0
+    norm = lambda w: w.replace("'", "")  # noqa: E731
+    a = [(norm(w), k) for w, k in transcript(ref_words)]
+    b = [(norm(w), k) for w, k in transcript(test_words)]
+    used_a, used_b = set(), set()
     sm = difflib.SequenceMatcher(None, [w for w, _ in a], [w for w, _ in b], autojunk=False)
     for blk in sm.get_matching_blocks():
         for i in range(blk.size):
             ra, rb = a[blk.a + i], b[blk.b + i]
             if abs(ra[1] - rb[1]) <= tol_frames:
-                tp += 1
-                used.add(blk.b + i)
-    # fuzzy pass for the rest (one letter slips), nearest in time
+                used_a.add(blk.a + i)
+                used_b.add(blk.b + i)
+    for i, (w, k) in enumerate(a):
+        if i in used_a:
+            continue
+        c = [j for j, (x, kk) in enumerate(b) if j not in used_b and abs(kk - k) <= tol_frames and
+             (x == w or _close(w, x))]
+        if c:
+            j = min(c, key=lambda j: abs(b[j][1] - k))
+            used_a.add(i)
+            used_b.add(j)
+    tp = len(used_a)
     p = tp / len(b) if b else 1.0
     r = tp / len(a) if a else 1.0
     return (2 * p * r / (p + r) if p + r else 0.0), p, r, len(a), len(b)
@@ -330,7 +341,7 @@ def layer_report(tpl, test, base="."):
         tr.append({"id": t.get("id"), "type": t.get("type"), "template": [t["start"], t["end"]],
                    "render": [g["start"], g["end"]] if g else None, "matte_iou": ious, "pass": ok})
     rows["transitions"] = tr
-    rows["overlays"] = ov.compare(tpl, test) if hasattr(ov, "compare") else []
+    rows["overlays"] = ov.compare(tpl, test, base) if hasattr(ov, "compare") else []
     rows["pass"] = rows["slot_boundaries"]["pass"] and all(t["pass"] for t in tr) and \
         all(o.get("pass", True) for o in rows["overlays"])
     return rows

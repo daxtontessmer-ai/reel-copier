@@ -551,8 +551,8 @@ def make_originals(tpl, workdir):
     for k, f in enumerate(read_frames(tpl["reference"])):
         for o in tpl["overlays"]:
             spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
-            if not any(a <= k < b for a, b in spans):
-                continue
+            if o.get("kind") == "graphic" or not any(a <= k < b for a, b in spans):
+                continue           # a graphic's original is its PNG
             x, y, w, h, _ = _box_at(o, k, tpl["w"], tpl["h"])
             w2, h2 = w - w % 2, h - h % 2
             crop = np.ascontiguousarray(f[y:y + h2, x:x + w2])
@@ -594,6 +594,8 @@ def background_patches(tpl, video):
                 covered.setdefault(f, []).append(o)
     want = {}
     for o in ovs:
+        if o.get("kind") == "graphic":
+            continue           # painted out under its own alpha (plates.py), not replaced by a patch
         x, y, w, h, _ = _box_at(o, o["frame0"], tpl["w"], tpl["h"])
         g = next((G for G in groups if slot_of.get(o["frame0"]) in G["slots"]), None)
         if not g:
@@ -624,7 +626,7 @@ def _xyxy(b):
     return x, y, x + w, y + h
 
 
-def compare(tpl, test):
+def compare(tpl, test, base="."):
     """Per overlay, frame by frame: re-find its box in the render (local search around the template box on
     the colour step at its outline) and compare the render's box content with the original's.
     Reports box IoU (template vs re-found) and the share of frames where the content matches
@@ -640,6 +642,9 @@ def compare(tpl, test):
     sx, sy = W / MW, H / mh
     rows = []
     for o in tpl["overlays"]:
+        if o.get("kind") == "graphic":
+            rows.append(_compare_graphic(dict(o, _base=base), mid, ref, sx, sy, W, H))
+            continue
         ious, match, nf = [], 0, 0
         for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]]):
             for f in range(a, min(e, len(mid))):
@@ -662,3 +667,147 @@ def compare(tpl, test):
                      "min_iou": round(float(np.min(ious)), 3) if ious else 0,
                      "pass": bool(ious) and np.mean(ious) >= 0.9 and match / max(1, nf) >= 0.9})
     return rows
+
+
+def graphics(video, tpl, workdir, min_len=15, min_px=30):
+    """Static graphics drawn over an A-roll (arrows, labels with emoji, stickers): in a span between
+    partial-change events, pixels that hold still (the talking head behind them moves) and differ from
+    the A-roll's clean background, outside the overlay boxes shown then. One layer per span, stored as a
+    transparent PNG (its own alpha), so it can be kept, hidden, moved or replaced like any overlay."""
+    from .frames import load_all
+    from .render import _box_at
+    import scipy.ndimage as ndi
+    groups = tpl.get("groups") or []
+    if not groups:
+        return []
+    W, H, n = tpl["w"], tpl["h"], tpl["n_frames"]
+    mh = int(round(MW * H / W / 2)) * 2
+    mid = load_all(video, MW, mh)
+    sx, sy = W / MW, H / mh
+    cuts = set(s["start"] for s in tpl["slots"][1:])
+    segs = segments(mid, cuts)
+    slot_of = {}
+    for s in tpl["slots"]:
+        for f in range(s["start"], s["end"]):
+            slot_of[f] = s["index"]
+    aroll = set(i for G in groups for i in G["slots"])
+    ovs = tpl.get("overlays") or []
+
+    def boxes_at(f):
+        return [_xyxy(_box_at(o, f, W, H)) for o in ovs
+                if any(a <= f < b for a, b in (o.get("appear") or [[o["frame0"], o["frame1"]]]))]
+    clean = [f for f in range(n) if slot_of.get(f) in aroll and not boxes_at(f)]
+    if len(clean) < 10:
+        return []
+    bg = np.median(mid[clean[:: max(1, len(clean) // 60)]], axis=0).astype(np.int16)
+    found = []
+    for a, b in segs:
+        if b - a < min_len or slot_of.get(a) not in aroll or slot_of.get(b - 1) not in aroll:
+            continue
+        seg = mid[a:b]
+        med = np.median(seg, axis=0).astype(np.int16)
+        g = seg.astype(np.float32).mean(axis=3)
+        still = g.std(axis=0) < 7
+        diff = np.abs(med - bg).max(axis=2) > 45
+        m = still & diff
+        for x0, y0, x1, y1 in boxes_at(a):
+            m[max(0, int(y0 / sy) - 2):int(y1 / sy) + 2, max(0, int(x0 / sx) - 2):int(x1 / sx) + 2] = False
+        m = ndi.binary_opening(m, iterations=1)
+        lab, k = ndi.label(ndi.binary_dilation(m, iterations=3))
+        keep = np.zeros_like(m)
+        for i, sl in enumerate(ndi.find_objects(lab), 1):
+            comp = (lab[sl] == i) & m[sl]
+            if comp.sum() >= min_px:
+                keep[sl] |= comp
+        if keep.sum() < min_px:
+            continue
+        found.append((a, b, keep))
+    # the same graphic over consecutive spans (a caption change splits the span): one layer
+    merged = []
+    for a, b, m in found:
+        P = merged[-1] if merged else None
+        if P and a - P[1] <= 1 and (P[2] & m).sum() >= 0.6 * min(P[2].sum(), m.sum()):
+            merged[-1] = (P[0], b, P[2] | m)
+        else:
+            merged.append((a, b, m))
+    if not merged:
+        return []
+    # full-res pixels: median of the span's frames against the clean background
+    want = {}
+    for gi, (a, b, m) in enumerate(merged):
+        for f in range(a, b, max(1, (b - a) // 12)):
+            want.setdefault(f, []).append(("g", gi))
+    for f in clean[:: max(1, len(clean) // 24)]:
+        want.setdefault(f, []).append(("bg", 0))
+    acc = {}
+    for k, fr in enumerate(read_frames(video)):
+        for kind, gi in want.get(k, []):
+            acc.setdefault((kind, gi), []).append(fr)
+        if k >= max(want):
+            break
+    bgf = np.median(np.stack(acc[("bg", 0)]), axis=0).astype(np.int16)
+    d = os.path.join(workdir, "overlay_plates")
+    os.makedirs(d, exist_ok=True)
+    fps = tpl["fps_num"] / tpl["fps_den"]
+    out = []
+    next_id = max([o["id"] for o in ovs], default=0) + 1
+    for gi, (a, b, m) in enumerate(merged):
+        st = np.stack(acc[("g", gi)])
+        medf = np.median(st, axis=0).astype(np.int16)
+        guide = cv2.resize(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)), (W, H),
+                           interpolation=cv2.INTER_NEAREST) > 0
+        stillf = st.astype(np.float32).mean(axis=3).std(axis=0) < 10
+        alpha = guide & stillf & (np.abs(medf - bgf).max(axis=2) > 35)
+        alpha = cv2.morphologyEx(alpha.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        ys, xs = np.nonzero(alpha)
+        if len(ys) < min_px:
+            continue
+        x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)
+        al = cv2.GaussianBlur(alpha[y0:y1, x0:x1].astype(np.float32), (3, 3), 0)
+        rgba = np.dstack([medf[y0:y1, x0:x1].clip(0, 255).astype(np.uint8), (al * 255).astype(np.uint8)])
+        oid = next_id + len(out)
+        p = os.path.join(d, f"graphic{oid:02d}.png")
+        Image.fromarray(rgba, "RGBA").save(p)
+        rel = os.path.relpath(p, workdir)
+        cx, cy = (x0 + x1) / 2 / W, (y0 + y1) / 2 / H
+        pos = ("top" if cy < 0.4 else "bottom" if cy > 0.6 else "middle") + "-" + \
+              ("left" if cx < 0.4 else "right" if cx > 0.6 else "center")
+        o = {"id": oid, "role": "overlay", "kind": "graphic", "frame0": a, "frame1": b,
+             "t0": round(a / fps, 3), "t1": round(b / fps, 3),
+             "keys": [{"frame": a, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "opacity": 1.0, "hold": True}],
+             "radius": 0.0, "border": 0, "border_rgb": [255, 255, 255], "position": pos, "appear": [[a, b]],
+             "motion": "static", "fill": {"path": rel, "in": 0.0, "original": True},
+             "original_fill": {"path": rel, "in": 0.0, "original": True}, "thumb": rel,
+             "alpha_px": int(alpha.sum()),
+             "label": f"Layer {oid}: graphic (transparent PNG), {pos}, {x1 - x0}x{y1 - y0}, "
+                      f"{a / fps:.2f}-{b / fps:.2f} s"}
+        out.append(o)
+    return out
+
+
+def _compare_graphic(o, mid, ref, sx, sy, W, H):
+    """A graphic: the render's pixels under the graphic's alpha must match the original's."""
+    base = o.get("_base", ".")
+    from .render import _box_at
+    match = nf = 0
+    try:
+        im = Image.open(os.path.join(base, o["original_fill"]["path"]))
+        al = np.asarray(im.convert("RGBA"))[..., 3] > 128
+    except Exception:
+        al = None
+    for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]]):
+        for f in range(a, min(e, len(mid))):
+            x, y, w, h, _ = _box_at(o, f, W, H)
+            b = [int(x / sx), int(y / sy), max(int(x / sx) + 1, int((x + w) / sx)), max(int(y / sy) + 1, int((y + h) / sy))]
+            m = cv2.resize(al.astype(np.uint8), (b[2] - b[0], b[3] - b[1]), interpolation=cv2.INTER_NEAREST) > 0 \
+                if al is not None else np.ones((b[3] - b[1], b[2] - b[0]), bool)
+            A = mid[f][b[1]:b[3], b[0]:b[2]].astype(np.int16)
+            B = ref[f][b[1]:b[3], b[0]:b[2]].astype(np.int16)
+            if A.shape != B.shape or A.shape[:2] != m.shape or not m.any():
+                continue
+            nf += 1
+            if float(np.abs(A - B).max(axis=2)[m].mean()) < 20:
+                match += 1
+    return {"id": o["id"], "kind": "graphic", "frames": ", ".join(f"{a}-{e}" for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]])),
+            "content_match": round(match / max(1, nf), 3), "mean_iou": 1.0, "min_iou": 1.0,
+            "pass": nf > 0 and match / nf >= 0.9}

@@ -260,7 +260,14 @@ def _measure(it, frame, scale):
         it["outline"] = {"width": max(2, round(0.07 * (by1 - by0))), "rgb": [0, 0, 0]}
 
 
-def _read(binary):
+def _clean(txt):
+    """Drop OCR edge junk: leading quotes/dashes/dots, trailing colons and bars (not part of caption words)."""
+    txt = re.sub(r"^[^A-Za-z0-9]+", "", txt.strip())
+    txt = re.sub(r"[:;|\-_=~>]+$", "", txt).strip()
+    return txt
+
+
+def _read(binary, always=False):
     """Read a word from its glyph mask. Heavy, tightly tracked fonts read better with thinned strokes, so a
     few variants are tried and the reading with the best confidence x glyph match wins (ties: the reading
     seen most often)."""
@@ -268,9 +275,9 @@ def _read(binary):
     cands = []
     for i, (img, psm) in enumerate(((thin, 8), (thin, 7), (binary, 8))):
         txt, conf = ocr_crop(img, psm=psm)
-        if i == 0 and conf < 40:            # junk blob: not worth more tries
+        if i == 0 and conf < 40 and not always:     # junk blob: not worth more tries
             return txt.strip(), round(conf, 1), 0
-        txt = txt.strip().strip("\"'‘’“”|")
+        txt = _clean(txt.strip().strip("\"'‘’“”|"))
         if txt:
             cands.append((txt, conf))
     if not cands:

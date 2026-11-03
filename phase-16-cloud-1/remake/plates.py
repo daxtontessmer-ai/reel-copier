@@ -76,6 +76,11 @@ def make(spec, outdir, video=None, key="fill"):
                       "pretimed": True, "original": True}
         for o in ov_at.get(k, []):
             x, y, w, h, _ = _box_at(o, k, W, H)
+            if o.get("kind") == "graphic":
+                gm = _graphic_mask(o, outdir, W, H, x, y, w, h)
+                if gm is not None:
+                    f = cv2.inpaint(np.ascontiguousarray(f), gm, 5, cv2.INPAINT_TELEA)
+                continue
             if o["id"] in bg and bg[o["id"]].shape[:2] == f[y:y + h, x:x + w].shape[:2]:
                 f = f.copy()
                 f[y:y + h, x:x + w] = bg[o["id"]]
@@ -101,3 +106,22 @@ def make(spec, outdir, video=None, key="fill"):
             ss = np.array([b for _, b in looks[s["index"]]]).mean(0)
             s["look"] = {"mean": [round(float(v), 2) for v in ms], "std": [round(float(v), 2) for v in ss]}
     return spec
+
+
+_GM = {}
+
+
+def _graphic_mask(o, outdir, W, H, x, y, w, h):
+    """Full-frame uint8 mask of a graphic overlay's opaque pixels (grown a little), for inpainting."""
+    key = (o["id"], x, y, w, h)
+    if key not in _GM:
+        from PIL import Image
+        src = (o.get("original_fill") or o.get("fill") or {}).get("path")
+        if not src:
+            return None
+        p = src if os.path.isabs(src) else os.path.join(outdir, src)
+        al = np.asarray(Image.open(p).convert("RGBA").resize((w, h)))[..., 3] > 20
+        m = np.zeros((H, W), np.uint8)
+        m[y:y + h, x:x + w] = al[:max(0, min(h, H - y)), :max(0, min(w, W - x))]
+        _GM[key] = cv2.dilate(m, np.ones((7, 7), np.uint8))
+    return _GM[key]

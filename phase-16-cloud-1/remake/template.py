@@ -212,6 +212,7 @@ def build(video, workdir, name=None, do_text=True):
             tpl["slots"][i]["group"] = name
             tpl["slots"][i]["label"] += f", {name} (one clip, in sync)"
     tpl["overlays"] = ov.detect(video, tpl, small)
+    tpl["overlays"] += ov.graphics(video, tpl, workdir)
     tpl["text_rejected"] = []
     tpl["text"] = clean_text(tpl.get("text", []), tpl["overlays"], W, H, tpl["text_rejected"])
     # audio: extract the original
@@ -245,6 +246,12 @@ def clean_text(items, overlays, W, H, rejected=None):
             sum(c.isalnum() or c in " '’,.?!-" for c in t) >= 0.8 * len(t)
         if t.lower() in ("a", "i") and it.get("conf", 0) >= 85:
             good = True
+        if it.get("track") in ("caption", "stacked"):
+            # a caption-track word: its span and box come from the track, so only the reading is in
+            # question: a dictionary word (or a confident reading) whose glyphs match
+            from .captions import in_lexicon
+            good = len(letters) >= 1 and giou >= 0.5 and (conf >= 70 or (conf >= 40 and in_lexicon(t)) or
+                                                          (giou >= 0.7 and in_lexicon(t)))
         x0, y0, x1, y1 = it["box"]
         inside = False
         for o in overlays:
