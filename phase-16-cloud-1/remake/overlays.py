@@ -108,13 +108,27 @@ def rects_in(frame):
             if max(t, bt) >= 0.7 and min(t, bt) >= 0.25:
                 boxes.append((xl, yt, xr, yb))
 
-    # a box with a full-width edge line inside is two boxes (or a box and a gap): drop it
+    # a strong vertical edge inside a box (>= 70% of its height, away from its sides) splits it in two
+    split = []
+    for x0, yt, x1, yb in boxes:
+        cov = EX[yt:yb, :].mean(axis=0)
+        cut = [x for x in range(x0 + int(0.12 * w), x1 - int(0.05 * w)) if cov[x - 1] >= 0.7 and
+               cov[x - 1] >= cov[x - 2] and cov[x - 1] >= cov[x]]
+        for c in cut:
+            split += [(x0, yt, c, yb), (c, yt, x1, yb)]
+        split.append((x0, yt, x1, yb))
+    boxes = [b for b in split if b[2] - b[0] >= 0.1 * w]
+    # a box cut by a full-width (or full-height) edge line into two boxes that are both found is their
+    # union (stacked cards): drop it
+    def found(b):
+        return any(max(abs(b[i] - o[i]) for i in range(4)) <= 6 for o in boxes)
     keep = []
     for b in boxes:
         x0, yt, x1, yb = b
-        inner = any(yt + 4 < y < yb - 4 and a <= x0 + 4 and bb >= x1 - 4 for y, a, bb in hs) or \
-            any(x0 + 4 < x < x1 - 4 and a <= yt + 4 and bb >= yb - 4 for x, a, bb in vs)
-        if not inner:
+        union = any(yt + 4 < y < yb - 4 and a <= x0 + 4 and bb >= x1 - 4 and
+                    found((x0, yt, x1, y)) for y, a, bb in hs) or \
+            any(x0 + 4 < x < x1 - 4 and a <= yt + 4 and bb >= yb - 4 and found((x0, yt, x, yb)) for x, a, bb in vs)
+        if not union:
             keep.append(b)
     return _nms(keep)
 
@@ -315,6 +329,7 @@ def detect(video, tpl, small=None, step=5):
             any_indep |= indep
             ins = [_inside_change(mid[k - 1], mid[k], bx) for k in range(a + 1, e)]
             runs.append({"box_small": list(map(int, bx)), "frame0": int(a), "frame1": int(e), "seg": j,
+                         "bscore": border_score(meds[j], bx),
                          "kind": "video" if np.percentile(ins, 75) > 1.0 else "photo"})
         if any_indep:          # one independent appearance makes every appearance of the same box a layer
             layers += runs
@@ -326,6 +341,8 @@ def detect(video, tpl, small=None, step=5):
             dup["frame0"], dup["frame1"] = min(dup["frame0"], L["frame0"]), max(dup["frame1"], L["frame1"])
             if L["kind"] == "video":
                 dup["kind"] = "video"
+            if L.get("bscore", 0) > dup.get("bscore", 0):
+                dup["box_small"], dup["bscore"], dup["seg"] = L["box_small"], L["bscore"], L["seg"]
             continue
         merged.append(L)
     # a box containing two separate layers shown at the same time is their union: drop it; a box nested in
@@ -336,15 +353,70 @@ def detect(video, tpl, small=None, step=5):
     unions = set()
     for L in merged:
         kids = inside(L)
-        if any(_biou(a["box_small"], b["box_small"]) == 0 for a in kids for b in kids if a is not b):
-            unions.add(id(L))
+        bx = L["box_small"]
+        area = (bx[2] - bx[0]) * (bx[3] - bx[1])
+        for a_ in kids:
+            for b_ in kids:
+                if a_ is not b_ and _biou(a_["box_small"], b_["box_small"]) == 0:
+                    ka = sum((k["box_small"][2] - k["box_small"][0]) * (k["box_small"][3] - k["box_small"][1])
+                             for k in (a_, b_))
+                    if ka >= 0.7 * area:
+                        unions.add(id(L))
     keep = [L for L in merged if id(L) not in unions and
             not any(id(M) not in unions and M is not L and _contains(M["box_small"], L["box_small"]) and
                     M["frame0"] < L["frame1"] and L["frame0"] < M["frame1"] for M in merged)]
+    # trim each box to its content: sides whose strip looks like the base background (median of the same
+    # base group's segments where this box is not shown) move in
+    groups = base_groups(mid, tpl["slots"])
+    slot_idx = {}
+    for i, s_ in enumerate(tpl["slots"]):
+        for f in range(s_["start"], s_.get("end", s_["start"] + 1)):
+            slot_idx[f] = i
+    for L in keep:
+        g = next((G for G in groups if slot_idx.get(L["frame0"]) in G), None)
+        if not g:
+            continue
+        mine = meds[L["seg"]]
+        # segments of the same base where no detected box overlaps this one
+        others = [meds[j] for j, (a, b) in enumerate(segs) if slot_idx.get(a) in g and
+                  not any(_biou(L["box_small"], M["box_small"]) > 0 and M["frame0"] <= a < M["frame1"]
+                          for M in layers + keep)]
+        if len(others) < 2:
+            continue
+        # a pixel is background if any other segment of the base shows the same thing there (an overlay's
+        # content is its own)
+        diff = np.min(np.stack([np.abs(mine.astype(np.int16) - o_.astype(np.int16)).max(axis=2) for o_ in others]),
+                      axis=0) > 25
+        x0, y0, x1, y1 = L["box_small"]
+        cols = diff[y0:y1, x0:x1].mean(axis=0) >= 0.25
+        rc = _runs(cols, 4, max_gap=1)
+        if rc:
+            x0, x1 = x0 + rc[0][0], x0 + rc[-1][1]
+        rows = diff[y0:y1, x0:x1].mean(axis=1) >= 0.25
+        rr = _runs(rows, 4, max_gap=1)
+        if rr:
+            y0, y1 = y0 + rr[0][0], y0 + rr[-1][1]
+        L["box_small"] = [x0, y0, x1, y1]
     # recurring base: overlays over a base clip that is shown once (full-screen B-roll) must also cross a cut
     rec = recurring_slots(mid, tpl)
     keep = [L for L in keep if any(s["start"] <= L["frame0"] < s["end"] for s in tpl["slots"] if s["start"] in rec)
             or any(L["frame0"] < c < L["frame1"] for c in cuts)]
+    # the same content moving to another place right after (a position jump / slide): one layer, keyframed
+    def look(L):
+        x0, y0, x1, y1 = L["box_small"]
+        return cv2.resize(meds[L["seg"]][y0:y1, x0:x1], (24, 40), interpolation=cv2.INTER_AREA).astype(np.int16)
+    keep.sort(key=lambda L: L["frame0"])
+    chained = []
+    for L in keep:
+        prev = next((P for P in chained if abs(P["frame1"] - L["frame0"]) <= 1 and P["box_small"] != L["box_small"]
+                     and float(np.abs(look(P) - look(L)).mean()) < 14), None)
+        if prev:
+            prev.setdefault("moves", []).append((L["frame0"], L["box_small"]))
+            prev["frame1"] = L["frame1"]
+            prev["_last"] = L
+            continue
+        chained.append(L)
+    keep = chained
     # the same box shown again later (same place): one layer slot with several appearances
     groups = []
     for L in sorted(keep, key=lambda L: L["frame0"]):
@@ -357,6 +429,7 @@ def detect(video, tpl, small=None, step=5):
     for G in groups:
         L = dict(G[0])
         L["appear"] = [[M["frame0"], M["frame1"]] for M in G]
+        L["moves"] = [mv for M in G for mv in M.get("moves", [])]
         L["frame0"], L["frame1"] = G[0]["frame0"], G[-1]["frame1"]
         if any(M["kind"] == "video" for M in G):
             L["kind"] = "video"
@@ -372,10 +445,15 @@ def detect(video, tpl, small=None, step=5):
         o = {"id": i + 1, "role": "pip" if L["kind"] == "video" else "overlay", "kind": L["kind"],
              "frame0": L["frame0"], "frame1": L["frame1"],
              "t0": round(L["frame0"] / fps, 3), "t1": round(L["frame1"] / fps, 3),
-             "keys": [{"frame": L["frame0"], "x": X0, "y": Y0, "w": X1 - X0, "h": Y1 - Y0, "opacity": 1.0}],
+             "keys": [{"frame": L["frame0"], "x": X0, "y": Y0, "w": X1 - X0, "h": Y1 - Y0, "opacity": 1.0, "hold": True}],
              "radius": 0.0, "border": 0, "border_rgb": [255, 255, 255], "fill": None, "position": pos,
              "appear": L["appear"]}
-        spans = ", ".join(f"{a / fps:.2f}-{b / fps:.2f}" for a, b in L["appear"])
+        for f, (a_, b_, c_, d_) in L.get("moves", []):
+            o["keys"].append({"frame": f, "x": round(a_ * sx), "y": round(b_ * sy), "w": round((c_ - a_) * sx),
+                              "h": round((d_ - b_) * sy), "opacity": 1.0, "hold": True})
+        o["motion"] = "static" if len(o["keys"]) == 1 else f"jumps to {len(o['keys']) - 1} new place(s)"
+        spans = ", ".join(f"{a / fps:.2f}-{b / fps:.2f}" for a, b in L["appear"]) + \
+            (f" (moves at {', '.join(f'{f / fps:.2f}' for f, _ in L['moves'])} s)" if L.get("moves") else "")
         o["label"] = (f"Layer {o['id']}: {o['kind']}, {'PiP' if o['role'] == 'pip' else 'overlay'} "
                       f"{pos}, {X1 - X0}x{Y1 - Y0}, {spans} s")
         out.append(o)
@@ -541,8 +619,10 @@ def _xyxy(b):
 
 
 def compare(tpl, test):
-    """Re-measure every overlay box in the render (perimeter tracking from the template box) and report the
-    per-frame IoU against the template."""
+    """Per overlay, frame by frame: re-find its box in the render (local search around the template box on
+    the colour step at its outline) and compare the render's box content with the original's.
+    Reports box IoU (template vs re-found) and the share of frames where the content matches
+    (mean abs difference < 12 on 0-255)."""
     from .frames import load_all
     from .render import _box_at
     if not tpl.get("overlays"):
@@ -550,27 +630,29 @@ def compare(tpl, test):
     W, H = tpl["w"], tpl["h"]
     mh = int(round(MW * H / W / 2)) * 2
     mid = load_all(test, MW, mh)
+    ref = load_all(tpl["reference"], MW, mh)
     sx, sy = W / MW, H / mh
     rows = []
     for o in tpl["overlays"]:
-        ious, present = [], 0
-        for f in range(o["frame0"], min(o["frame1"], len(mid))):
-            x, y, w, h, _ = _box_at(o, f, W, H)
-            b = [round(x / sx), round(y / sy), round((x + w) / sx), round((y + h) / sy)]
-            best, bs = b, perimeter_score(mid[f], b)
-            for dx in (-2, -1, 0, 1, 2):
-                for dy in (-2, -1, 0, 1, 2):
-                    c = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
-                    s = perimeter_score(mid[f], c)
-                    if s > bs:
-                        best, bs = c, s
-            if bs >= 0.6:
-                present += 1
-            ix = max(0, min(b[2], best[2]) - max(b[0], best[0])) * max(0, min(b[3], best[3]) - max(b[1], best[1]))
-            ua = (b[2] - b[0]) * (b[3] - b[1]) * 2 - ix
-            ious.append(ix / ua if ua else 0)
-        nf = max(1, o["frame1"] - o["frame0"])
-        rows.append({"id": o["id"], "frames": f"{o['frame0']}-{o['frame1']}", "present_frac": round(present / nf, 3),
-                     "mean_iou": round(float(np.mean(ious)), 3) if ious else 0, "min_iou": round(float(np.min(ious)), 3) if ious else 0,
-                     "pass": bool(ious) and np.mean(ious) >= 0.9 and present / nf >= 0.9})
+        ious, match, nf = [], 0, 0
+        for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]]):
+            for f in range(a, min(e, len(mid))):
+                nf += 1
+                x, y, w, h, _ = _box_at(o, f, W, H)
+                b = [round(x / sx), round(y / sy), round((x + w) / sx), round((y + h) / sy)]
+                best, bs = b, border_score(mid[f], b)
+                for dx in (-2, -1, 0, 1, 2):
+                    for dy in (-2, -1, 0, 1, 2):
+                        c = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
+                        s_ = border_score(mid[f], c)
+                        if s_ > bs + 0.02:
+                            best, bs = c, s_
+                ious.append(_biou(b, best))
+                if float(np.abs(_interior(mid[f], b) - _interior(ref[f], b)).mean()) < 12:
+                    match += 1
+        rows.append({"id": o["id"], "frames": ", ".join(f"{a}-{e}" for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]])),
+                     "content_match": round(match / max(1, nf), 3),
+                     "mean_iou": round(float(np.mean(ious)), 3) if ious else 0,
+                     "min_iou": round(float(np.min(ious)), 3) if ious else 0,
+                     "pass": bool(ious) and np.mean(ious) >= 0.9 and match / max(1, nf) >= 0.9})
     return rows

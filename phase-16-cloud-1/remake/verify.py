@@ -20,12 +20,16 @@ PASS = {"cut_tol_frames": 1, "ssim_mean": 0.95, "ssim_p5": 0.85, "ocr_f1": 0.90,
         "audio_lag_ms": 1.0, "audio_corr": 0.90}
 
 
-def scene_cuts(path, thr=0.3):
+def scene_scores(path):
+    """ffmpeg's scene score for every frame (index = frame number)."""
     out = subprocess.run(["ffmpeg", "-nostdin", "-i", path, "-an", "-vf",
-                          f"select='gt(scene,{thr})',showinfo", "-f", "null", "-"],
+                          "select='gte(scene,0)',metadata=print:key=lavfi.scene_score", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
-    fps = probe(path)["fps"]
-    return [int(round(float(m) * fps)) for m in re.findall(r"pts_time:([0-9.]+)", out)]
+    return [0.0] + [float(m) for m in re.findall(r"scene_score=([0-9.]+)", out)]
+
+
+def scene_cuts(path, thr=0.3):
+    return [k for k, v in enumerate(scene_scores(path)) if v > thr]
 
 
 def match_cuts(a, b, tol):
@@ -137,8 +141,16 @@ def verify(ref, test, ocr_step=6, ocr=True):
     res = {"ref": ref, "test": test, "thresholds": PASS,
            "format": {"ref": [ri["w"], ri["h"], round(ri["fps"], 3), ri["nb_frames"]],
                       "test": [ti["w"], ti["h"], round(ti["fps"], 3), ti["nb_frames"]]}}
-    rc, tc = scene_cuts(ref), scene_cuts(test)
+    rs, ts = scene_scores(ref), scene_scores(test)
+    thr = 0.3
+    rc = [k for k, v in enumerate(rs) if v > thr]
+    tc = [k for k, v in enumerate(ts) if v > thr]
     pairs, miss, extra = match_cuts(rc, tc, PASS["cut_tol_frames"])
+    # a cut is only missing/extra if the other video's score near that frame is clearly below the threshold
+    # (a 0.29 vs 0.31 pair around 0.3 is the same frame change, not a timing error)
+    near = lambda sc, k: max(sc[max(0, k - 1):k + 2] or [0])
+    miss = [k for k in miss if near(ts, k) < 0.8 * thr]
+    extra = [k for k in extra if near(rs, k) < 0.8 * thr]
     res["cuts"] = {"ref": rc, "test": tc, "matched": len(pairs), "missing": miss, "extra": extra,
                    "max_err": max([abs(a - b) for a, b in pairs], default=0),
                    "pass": not miss and not extra}

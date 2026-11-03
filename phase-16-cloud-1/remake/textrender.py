@@ -55,12 +55,13 @@ def fit(text, box_w, box_h, font=DEFAULT_FONT):
     """Find (size, tracking) whose ink box is box_w x box_h."""
     # size from height first (ink height is proportional to size), then tracking from width
     probe = draw_ink(text, 100, 0.0, font)
-    size = max(4.0, 100.0 * box_h / max(1, probe.height))
+    size = min(600.0, max(4.0, 100.0 * box_h / max(1, probe.height)))
     tracking = 0.0
     for _ in range(4):
         im = draw_ink(text, size, tracking, font)
-        size *= box_h / max(1, im.height)
+        size = min(600.0, size * box_h / max(1, im.height))
         im = draw_ink(text, size, tracking, font)
+        tracking = max(-0.3, min(0.5, tracking))
         if len(text) > 1:
             tracking += (box_w - im.width) / (len(text) - 1) / size
     return round(size, 2), round(tracking, 4)

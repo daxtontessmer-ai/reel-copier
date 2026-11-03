@@ -232,7 +232,7 @@ function drawPreview(){
     const r=j.report, L=r.layers;
     $("#vrep").innerHTML=`<p class="${r.pass&&L.pass?"ok":"bad"}"><b>${r.pass&&L.pass?"PASS":"FAIL"}</b> ${r.all_original_fills?"(rendered with the original clips)":"(rendered with your clips: low similarity is expected)"}</p><pre>${esc(r.summary)}</pre>
      <div class="scroll"><table><tr><th>transition</th><th>template frames</th><th>render frames</th><th>matte IoU per frame</th><th></th></tr>${L.transitions.map(t=>`<tr><td>${t.id} ${t.type}</td><td>${t.template.join("–")}</td><td>${t.render?t.render.join("–"):"—"}</td><td>${t.matte_iou.join(" ")}</td><td class="${t.pass?"ok":"bad"}">${t.pass?"ok":"mismatch"}</td></tr>`).join("")}</table></div>
-     ${(L.overlays||[]).length?`<div class="scroll"><table><tr><th>layer</th><th>frames</th><th>mean box IoU</th><th>min</th><th></th></tr>${L.overlays.map(o=>`<tr><td>${o.id}</td><td>${o.frames}</td><td>${o.mean_iou}</td><td>${o.min_iou}</td><td class="${o.pass?"ok":"bad"}">${o.pass?"ok":"mismatch"}</td></tr>`).join("")}</table></div>`:""}
+     ${(L.overlays||[]).length?`<div class="scroll"><table><tr><th>layer</th><th>frames</th><th>content match</th><th>mean box IoU</th><th>min</th><th></th></tr>${L.overlays.map(o=>`<tr><td>${o.id}</td><td>${o.frames}</td><td>${o.content_match}</td><td>${o.mean_iou}</td><td>${o.min_iou}</td><td class="${o.pass?"ok":"bad"}">${o.pass?"ok":"mismatch"}</td></tr>`).join("")}</table></div>`:""}
      <p class="mute">slot boundaries: ${L.slot_boundaries.pass?"all match":`missing ${L.slot_boundaries.missing}, extra ${L.slot_boundaries.extra}`}</p>`};
 }
 async function doRender(){

@@ -135,6 +135,8 @@ def _box_at(o, f, W, H):
         else:
             a = max((k for k in keys if k["frame"] <= f), key=lambda k: k["frame"])
             b = min((k for k in keys if k["frame"] >= f), key=lambda k: k["frame"])
+            if a.get("hold") and b["frame"] != f:
+                b = a
             u = 0 if b["frame"] == a["frame"] else (f - a["frame"]) / (b["frame"] - a["frame"])
             k = {c: a[c] + u * (b[c] - a[c]) for c in ("x", "y", "w", "h")}
             k["opacity"] = a.get("opacity", 1) + u * (b.get("opacity", 1) - a.get("opacity", 1))

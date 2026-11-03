@@ -1,0 +1,1790 @@
+{
+ "version": 1,
+ "reference": "/home/user/reel-copier/targets/De_AqYOTedK.mp4",
+ "w": 1080,
+ "h": 1920,
+ "fps_num": 30,
+ "fps_den": 1,
+ "n_frames": 1404,
+ "slots": [
+  {
+   "index": 0,
+   "start": 0,
+   "end": 81
+  },
+  {
+   "index": 1,
+   "start": 81,
+   "end": 462
+  },
+  {
+   "index": 2,
+   "start": 462,
+   "end": 482
+  },
+  {
+   "index": 3,
+   "start": 482,
+   "end": 649
+  },
+  {
+   "index": 4,
+   "start": 649,
+   "end": 774
+  },
+  {
+   "index": 5,
+   "start": 774,
+   "end": 977
+  },
+  {
+   "index": 6,
+   "start": 977,
+   "end": 1308
+  },
+  {
+   "index": 7,
+   "start": 1308,
+   "end": 1404
+  }
+ ],
+ "transitions": [],
+ "fades": [],
+ "text": [
+  {
+   "colour": "white",
+   "start": 25,
+   "end": 29,
+   "shot_end": 81,
+   "box_small": [
+    236,
+    631,
+    298,
+    659
+   ],
+   "box": [
+    472,
+    1262,
+    596,
+    1318
+   ],
+   "text": "you",
+   "conf": 93.3,
+   "glyph_iou": 0.464,
+   "rgb": [
+    252,
+    251,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 29,
+   "end": 34,
+   "shot_end": 81,
+   "box_small": [
+    151,
+    703,
+    193,
+    729
+   ],
+   "box": [
+    301,
+    1406,
+    388,
+    1460
+   ],
+   "text": "\u201cd",
+   "conf": 72.1,
+   "glyph_iou": 0.552,
+   "rgb": [
+    34,
+    30,
+    34
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 48,
+   "end": 54,
+   "shot_end": 81,
+   "box_small": [
+    119,
+    851,
+    151,
+    867
+   ],
+   "box": [
+    236,
+    1700,
+    304,
+    1736
+   ],
+   "text": "ma",
+   "conf": 54.7,
+   "glyph_iou": 0.541,
+   "rgb": [
+    18,
+    15,
+    27
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 52,
+   "end": 56,
+   "shot_end": 81,
+   "box_small": [
+    241,
+    341,
+    263,
+    352
+   ],
+   "box": [
+    480,
+    680,
+    526,
+    706
+   ],
+   "text": "ot",
+   "conf": 52.8,
+   "glyph_iou": 0.453,
+   "rgb": [
+    50,
+    36,
+    28
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 83,
+   "end": 89,
+   "shot_end": 462,
+   "box_small": [
+    434,
+    346,
+    464,
+    359
+   ],
+   "box": [
+    866,
+    690,
+    928,
+    720
+   ],
+   "text": "Wen",
+   "conf": 60.2,
+   "glyph_iou": 0.584,
+   "rgb": [
+    41,
+    22,
+    15
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 93,
+   "end": 98,
+   "shot_end": 462,
+   "box_small": [
+    419,
+    341,
+    457,
+    370
+   ],
+   "box": [
+    837,
+    682,
+    916,
+    742
+   ],
+   "text": "\u2018wn",
+   "conf": 47.7,
+   "glyph_iou": 0.543,
+   "rgb": [
+    41,
+    21,
+    16
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 223,
+   "end": 351,
+   "shot_end": 462,
+   "box_small": [
+    418,
+    922,
+    476,
+    960
+   ],
+   "box": [
+    834,
+    1842,
+    954,
+    1920
+   ],
+   "text": "ak.",
+   "conf": 52.1,
+   "glyph_iou": 0.47,
+   "rgb": [
+    35,
+    24,
+    25
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 286,
+   "end": 290,
+   "shot_end": 462,
+   "box_small": [
+    438,
+    325,
+    477,
+    355
+   ],
+   "box": [
+    874,
+    648,
+    953,
+    710
+   ],
+   "text": "\"fs",
+   "conf": 49.4,
+   "glyph_iou": 0.522,
+   "rgb": [
+    41,
+    21,
+    14
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 313,
+   "end": 319,
+   "shot_end": 462,
+   "box_small": [
+    440,
+    338,
+    467,
+    359
+   ],
+   "box": [
+    879,
+    674,
+    933,
+    720
+   ],
+   "text": "Me",
+   "conf": 42.8,
+   "glyph_iou": 0.571,
+   "rgb": [
+    38,
+    20,
+    14
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 314,
+   "end": 318,
+   "shot_end": 462,
+   "box_small": [
+    430,
+    327,
+    466,
+    359
+   ],
+   "box": [
+    858,
+    652,
+    932,
+    717
+   ],
+   "text": "\u2018fin",
+   "conf": 78.6,
+   "glyph_iou": 0.455,
+   "rgb": [
+    40,
+    22,
+    15
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 316,
+   "end": 320,
+   "shot_end": 462,
+   "box_small": [
+    487,
+    675,
+    496,
+    692
+   ],
+   "box": [
+    974,
+    1348,
+    994,
+    1386
+   ],
+   "text": "il",
+   "conf": 49.3,
+   "glyph_iou": 0.675,
+   "rgb": [
+    211,
+    209,
+    210
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 324,
+   "end": 328,
+   "shot_end": 462,
+   "box_small": [
+    426,
+    332,
+    459,
+    357
+   ],
+   "box": [
+    850,
+    662,
+    918,
+    714
+   ],
+   "text": "oo",
+   "conf": 41.0,
+   "glyph_iou": 0.461,
+   "rgb": [
+    40,
+    20,
+    14
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 333,
+   "end": 339,
+   "shot_end": 462,
+   "box_small": [
+    433,
+    350,
+    457,
+    369
+   ],
+   "box": [
+    864,
+    698,
+    916,
+    738
+   ],
+   "text": "Min",
+   "conf": 73.9,
+   "glyph_iou": 0.505,
+   "rgb": [
+    37,
+    18,
+    13
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 343,
+   "end": 349,
+   "shot_end": 462,
+   "box_small": [
+    444,
+    343,
+    468,
+    364
+   ],
+   "box": [
+    886,
+    684,
+    938,
+    728
+   ],
+   "text": "cs",
+   "conf": 59.8,
+   "glyph_iou": 0.488,
+   "rgb": [
+    38,
+    21,
+    13
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 364,
+   "end": 371,
+   "shot_end": 462,
+   "box_small": [
+    123,
+    854,
+    166,
+    875
+   ],
+   "box": [
+    244,
+    1706,
+    334,
+    1752
+   ],
+   "text": "ba",
+   "conf": 62.3,
+   "glyph_iou": 0.48,
+   "rgb": [
+    21,
+    16,
+    31
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 414,
+   "end": 421,
+   "shot_end": 462,
+   "box_small": [
+    372,
+    944,
+    410,
+    960
+   ],
+   "box": [
+    743,
+    1888,
+    822,
+    1920
+   ],
+   "text": "a-",
+   "conf": 60.5,
+   "glyph_iou": 0.475,
+   "rgb": [
+    49,
+    28,
+    30
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 447,
+   "end": 452,
+   "shot_end": 462,
+   "box_small": [
+    272,
+    237,
+    293,
+    250
+   ],
+   "box": [
+    544,
+    472,
+    588,
+    502
+   ],
+   "text": "as",
+   "conf": 72.7,
+   "glyph_iou": 0.451,
+   "rgb": [
+    43,
+    23,
+    12
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 462,
+   "end": 475,
+   "shot_end": 482,
+   "box_small": [
+    58,
+    741,
+    540,
+    960
+   ],
+   "box": [
+    114,
+    1480,
+    1080,
+    1920
+   ],
+   "text": "am.",
+   "conf": 50.7,
+   "glyph_iou": 0.477,
+   "rgb": [
+    18,
+    14,
+    26
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 475,
+   "end": 482,
+   "shot_end": 482,
+   "box_small": [
+    276,
+    411,
+    292,
+    433
+   ],
+   "box": [
+    551,
+    820,
+    586,
+    866
+   ],
+   "text": "rT",
+   "conf": 46.0,
+   "glyph_iou": 0.48,
+   "rgb": [
+    50,
+    37,
+    31
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 476,
+   "end": 482,
+   "shot_end": 482,
+   "box_small": [
+    240,
+    631,
+    300,
+    650
+   ],
+   "box": [
+    480,
+    1262,
+    600,
+    1299
+   ],
+   "text": "one",
+   "conf": 96.3,
+   "glyph_iou": 0.627,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 482,
+   "end": 645,
+   "shot_end": 649,
+   "box_small": [
+    133,
+    592,
+    265,
+    620
+   ],
+   "box": [
+    266,
+    1184,
+    529,
+    1242
+   ],
+   "text": "Not your",
+   "conf": 96.2,
+   "glyph_iou": 0.528,
+   "rgb": [
+    249,
+    245,
+    245
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 482,
+   "end": 645,
+   "shot_end": 649,
+   "box_small": [
+    276,
+    598,
+    400,
+    620
+   ],
+   "box": [
+    552,
+    1196,
+    799,
+    1242
+   ],
+   "text": "average",
+   "conf": 96.2,
+   "glyph_iou": 0.483,
+   "rgb": [
+    247,
+    243,
+    248
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 482,
+   "end": 645,
+   "shot_end": 649,
+   "box_small": [
+    170,
+    629,
+    370,
+    655
+   ],
+   "box": [
+    338,
+    1258,
+    740,
+    1312
+   ],
+   "text": "sweatpants...",
+   "conf": 87.1,
+   "glyph_iou": 0.5,
+   "rgb": [
+    249,
+    244,
+    245
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 482,
+   "end": 649,
+   "shot_end": 649,
+   "box_small": [
+    199,
+    692,
+    341,
+    714
+   ],
+   "box": [
+    397,
+    1383,
+    682,
+    1427
+   ],
+   "text": "46k views",
+   "conf": 96.1,
+   "glyph_iou": 0.487,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 626,
+   "end": 641,
+   "shot_end": 649,
+   "box_small": [
+    429,
+    939,
+    448,
+    956
+   ],
+   "box": [
+    856,
+    1876,
+    898,
+    1914
+   ],
+   "text": "\u201cA",
+   "conf": 68.2,
+   "glyph_iou": 0.573,
+   "rgb": [
+    48,
+    38,
+    37
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 649,
+   "end": 774,
+   "shot_end": 774,
+   "box_small": [
+    199,
+    692,
+    341,
+    714
+   ],
+   "box": [
+    397,
+    1383,
+    682,
+    1427
+   ],
+   "text": "46k views",
+   "conf": 96.5,
+   "glyph_iou": 0.484,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 835,
+   "end": 843,
+   "shot_end": 977,
+   "box_small": [
+    28,
+    845,
+    289,
+    960
+   ],
+   "box": [
+    54,
+    1690,
+    578,
+    1920
+   ],
+   "text": "z=",
+   "conf": 73.3,
+   "glyph_iou": 0.456,
+   "rgb": [
+    13,
+    7,
+    19
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 843,
+   "end": 977,
+   "shot_end": 977,
+   "box_small": [
+    176,
+    112,
+    310,
+    135
+   ],
+   "box": [
+    352,
+    224,
+    619,
+    270
+   ],
+   "text": "11,746,863",
+   "conf": 96.8,
+   "glyph_iou": 0.606,
+   "rgb": [
+    240,
+    244,
+    249
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 843,
+   "end": 977,
+   "shot_end": 977,
+   "box_small": [
+    175,
+    249,
+    265,
+    273
+   ],
+   "box": [
+    349,
+    498,
+    529,
+    545
+   ],
+   "text": "46,506",
+   "conf": 96.8,
+   "glyph_iou": 0.625,
+   "rgb": [
+    240,
+    244,
+    248
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 869,
+   "end": 877,
+   "shot_end": 977,
+   "box_small": [
+    171,
+    521,
+    192,
+    540
+   ],
+   "box": [
+    341,
+    1040,
+    384,
+    1081
+   ],
+   "text": "oo",
+   "conf": 51.9,
+   "glyph_iou": 0.508,
+   "rgb": [
+    35,
+    31,
+    36
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 884,
+   "end": 888,
+   "shot_end": 977,
+   "box_small": [
+    485,
+    922,
+    540,
+    944
+   ],
+   "box": [
+    968,
+    1842,
+    1080,
+    1890
+   ],
+   "text": "wad,",
+   "conf": 41.0,
+   "glyph_iou": 0.451,
+   "rgb": [
+    19,
+    6,
+    15
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 918,
+   "end": 923,
+   "shot_end": 977,
+   "box_small": [
+    365,
+    413,
+    378,
+    435
+   ],
+   "box": [
+    730,
+    824,
+    756,
+    872
+   ],
+   "text": "ij",
+   "conf": 57.2,
+   "glyph_iou": 0.554,
+   "rgb": [
+    47,
+    36,
+    28
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 935,
+   "end": 941,
+   "shot_end": 977,
+   "box_small": [
+    506,
+    831,
+    540,
+    849
+   ],
+   "box": [
+    1010,
+    1660,
+    1080,
+    1700
+   ],
+   "text": "v=",
+   "conf": 54.5,
+   "glyph_iou": 0.495,
+   "rgb": [
+    27,
+    26,
+    41
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 946,
+   "end": 950,
+   "shot_end": 977,
+   "box_small": [
+    374,
+    707,
+    462,
+    792
+   ],
+   "box": [
+    746,
+    1412,
+    925,
+    1586
+   ],
+   "text": "fr",
+   "conf": 53.7,
+   "glyph_iou": 0.48,
+   "rgb": [
+    239,
+    227,
+    211
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 957,
+   "end": 967,
+   "shot_end": 977,
+   "box_small": [
+    163,
+    897,
+    194,
+    920
+   ],
+   "box": [
+    326,
+    1792,
+    390,
+    1842
+   ],
+   "text": "ne",
+   "conf": 42.6,
+   "glyph_iou": 0.458,
+   "rgb": [
+    14,
+    8,
+    19
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 958,
+   "end": 965,
+   "shot_end": 977,
+   "box_small": [
+    163,
+    887,
+    195,
+    911
+   ],
+   "box": [
+    326,
+    1772,
+    392,
+    1824
+   ],
+   "text": "rd",
+   "conf": 57.0,
+   "glyph_iou": 0.577,
+   "rgb": [
+    14,
+    8,
+    20
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 977,
+   "end": 988,
+   "shot_end": 1308,
+   "box_small": [
+    249,
+    560,
+    404,
+    653
+   ],
+   "box": [
+    497,
+    1118,
+    810,
+    1305
+   ],
+   "text": "an",
+   "conf": 62.7,
+   "glyph_iou": 0.454,
+   "rgb": [
+    34,
+    33,
+    46
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 979,
+   "end": 983,
+   "shot_end": 1308,
+   "box_small": [
+    120,
+    608,
+    128,
+    620
+   ],
+   "box": [
+    238,
+    1216,
+    256,
+    1240
+   ],
+   "text": "aq",
+   "conf": 69.4,
+   "glyph_iou": 0.727,
+   "rgb": [
+    41,
+    39,
+    51
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 995,
+   "end": 999,
+   "shot_end": 1308,
+   "box_small": [
+    22,
+    563,
+    61,
+    586
+   ],
+   "box": [
+    43,
+    1124,
+    124,
+    1174
+   ],
+   "text": "ys",
+   "conf": 67.4,
+   "glyph_iou": 0.45,
+   "rgb": [
+    41,
+    38,
+    39
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 999,
+   "end": 1005,
+   "shot_end": 1308,
+   "box_small": [
+    17,
+    587,
+    66,
+    604
+   ],
+   "box": [
+    32,
+    1172,
+    134,
+    1210
+   ],
+   "text": "wn",
+   "conf": 65.7,
+   "glyph_iou": 0.493,
+   "rgb": [
+    39,
+    36,
+    38
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1024,
+   "end": 1142,
+   "shot_end": 1308,
+   "box_small": [
+    71,
+    324,
+    201,
+    349
+   ],
+   "box": [
+    141,
+    648,
+    402,
+    697
+   ],
+   "text": "For eyes?)",
+   "conf": 73.5,
+   "glyph_iou": 0.492,
+   "rgb": [
+    252,
+    251,
+    250
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1024,
+   "end": 1142,
+   "shot_end": 1308,
+   "box_small": [
+    344,
+    327,
+    452,
+    345
+   ],
+   "box": [
+    687,
+    653,
+    903,
+    690
+   ],
+   "text": "For sales",
+   "conf": 96.6,
+   "glyph_iou": 0.493,
+   "rgb": [
+    253,
+    250,
+    250
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1038,
+   "end": 1071,
+   "shot_end": 1308,
+   "box_small": [
+    434,
+    940,
+    446,
+    960
+   ],
+   "box": [
+    866,
+    1879,
+    894,
+    1920
+   ],
+   "text": "ft",
+   "conf": 57.0,
+   "glyph_iou": 0.63,
+   "rgb": [
+    40,
+    29,
+    37
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1088,
+   "end": 1116,
+   "shot_end": 1308,
+   "box_small": [
+    16,
+    756,
+    80,
+    815
+   ],
+   "box": [
+    30,
+    1510,
+    162,
+    1632
+   ],
+   "text": "~J",
+   "conf": 45.4,
+   "glyph_iou": 0.496,
+   "rgb": [
+    27,
+    25,
+    39
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1094,
+   "end": 1098,
+   "shot_end": 1308,
+   "box_small": [
+    266,
+    694,
+    309,
+    724
+   ],
+   "box": [
+    531,
+    1388,
+    620,
+    1450
+   ],
+   "text": "nd",
+   "conf": 57.1,
+   "glyph_iou": 0.523,
+   "rgb": [
+    32,
+    30,
+    35
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1094,
+   "end": 1109,
+   "shot_end": 1308,
+   "box_small": [
+    194,
+    935,
+    230,
+    960
+   ],
+   "box": [
+    386,
+    1868,
+    462,
+    1920
+   ],
+   "text": "A.",
+   "conf": 43.2,
+   "glyph_iou": 0.538,
+   "rgb": [
+    38,
+    22,
+    25
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1099,
+   "end": 1103,
+   "shot_end": 1308,
+   "box_small": [
+    53,
+    642,
+    82,
+    672
+   ],
+   "box": [
+    104,
+    1283,
+    164,
+    1343
+   ],
+   "text": "toe",
+   "conf": 56.6,
+   "glyph_iou": 0.462,
+   "rgb": [
+    39,
+    37,
+    51
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1103,
+   "end": 1117,
+   "shot_end": 1308,
+   "box_small": [
+    50,
+    646,
+    79,
+    670
+   ],
+   "box": [
+    98,
+    1291,
+    160,
+    1341
+   ],
+   "text": "he",
+   "conf": 51.0,
+   "glyph_iou": 0.469,
+   "rgb": [
+    38,
+    37,
+    51
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1110,
+   "end": 1114,
+   "shot_end": 1308,
+   "box_small": [
+    259,
+    625,
+    282,
+    650
+   ],
+   "box": [
+    518,
+    1249,
+    564,
+    1299
+   ],
+   "text": "is",
+   "conf": 72.8,
+   "glyph_iou": 0.53,
+   "rgb": [
+    252,
+    252,
+    253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1133,
+   "end": 1139,
+   "shot_end": 1308,
+   "box_small": [
+    163,
+    798,
+    192,
+    812
+   ],
+   "box": [
+    326,
+    1594,
+    386,
+    1626
+   ],
+   "text": "on",
+   "conf": 64.8,
+   "glyph_iou": 0.532,
+   "rgb": [
+    33,
+    24,
+    30
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1142,
+   "end": 1308,
+   "shot_end": 1308,
+   "box_small": [
+    127,
+    128,
+    211,
+    139
+   ],
+   "box": [
+    253,
+    256,
+    422,
+    277
+   ],
+   "text": "Content mix",
+   "conf": 96.8,
+   "glyph_iou": 0.613,
+   "rgb": [
+    6,
+    6,
+    6
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1142,
+   "end": 1308,
+   "shot_end": 1308,
+   "box_small": [
+    313,
+    128,
+    451,
+    141
+   ],
+   "box": [
+    625,
+    256,
+    901,
+    282
+   ],
+   "text": "Bottom of funnel only",
+   "conf": 96.5,
+   "glyph_iou": 0.594,
+   "rgb": [
+    5,
+    5,
+    5
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1142,
+   "end": 1308,
+   "shot_end": 1308,
+   "box_small": [
+    129,
+    241,
+    210,
+    250
+   ],
+   "box": [
+    257,
+    482,
+    420,
+    500
+   ],
+   "text": "1% conversion",
+   "conf": 96.1,
+   "glyph_iou": 0.543,
+   "rgb": [
+    8,
+    8,
+    8
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1142,
+   "end": 1308,
+   "shot_end": 1308,
+   "box_small": [
+    342,
+    241,
+    423,
+    250
+   ],
+   "box": [
+    682,
+    482,
+    845,
+    500
+   ],
+   "text": "5% conversion",
+   "conf": 96.3,
+   "glyph_iou": 0.489,
+   "rgb": [
+    9,
+    9,
+    9
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1161,
+   "end": 1167,
+   "shot_end": 1308,
+   "box_small": [
+    199,
+    740,
+    260,
+    781
+   ],
+   "box": [
+    396,
+    1478,
+    521,
+    1564
+   ],
+   "text": "my",
+   "conf": 77.5,
+   "glyph_iou": 0.551,
+   "rgb": [
+    31,
+    29,
+    29
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1171,
+   "end": 1175,
+   "shot_end": 1308,
+   "box_small": [
+    182,
+    734,
+    237,
+    774
+   ],
+   "box": [
+    362,
+    1466,
+    474,
+    1550
+   ],
+   "text": "roe",
+   "conf": 40.7,
+   "glyph_iou": 0.532,
+   "rgb": [
+    31,
+    29,
+    34
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1176,
+   "end": 1183,
+   "shot_end": 1308,
+   "box_small": [
+    166,
+    781,
+    233,
+    823
+   ],
+   "box": [
+    331,
+    1560,
+    467,
+    1648
+   ],
+   "text": "my",
+   "conf": 94.7,
+   "glyph_iou": 0.543,
+   "rgb": [
+    29,
+    25,
+    31
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1247,
+   "end": 1251,
+   "shot_end": 1308,
+   "box_small": [
+    97,
+    948,
+    112,
+    960
+   ],
+   "box": [
+    192,
+    1894,
+    226,
+    1920
+   ],
+   "text": "ss",
+   "conf": 41.2,
+   "glyph_iou": 0.585,
+   "rgb": [
+    47,
+    28,
+    28
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1322,
+   "end": 1329,
+   "shot_end": 1404,
+   "box_small": [
+    222,
+    703,
+    257,
+    723
+   ],
+   "box": [
+    444,
+    1406,
+    516,
+    1448
+   ],
+   "text": "ma",
+   "conf": 56.5,
+   "glyph_iou": 0.541,
+   "rgb": [
+    31,
+    30,
+    32
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1323,
+   "end": 1329,
+   "shot_end": 1404,
+   "box_small": [
+    221,
+    704,
+    273,
+    737
+   ],
+   "box": [
+    440,
+    1407,
+    548,
+    1476
+   ],
+   "text": "od",
+   "conf": 53.8,
+   "glyph_iou": 0.542,
+   "rgb": [
+    29,
+    28,
+    32
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1334,
+   "end": 1345,
+   "shot_end": 1404,
+   "box_small": [
+    211,
+    764,
+    275,
+    783
+   ],
+   "box": [
+    421,
+    1526,
+    551,
+    1568
+   ],
+   "text": "am",
+   "conf": 62.3,
+   "glyph_iou": 0.454,
+   "rgb": [
+    24,
+    23,
+    29
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 1335,
+   "end": 1351,
+   "shot_end": 1404,
+   "box_small": [
+    211,
+    774,
+    276,
+    792
+   ],
+   "box": [
+    420,
+    1546,
+    552,
+    1586
+   ],
+   "text": "umm",
+   "conf": 50.6,
+   "glyph_iou": 0.477,
+   "rgb": [
+    25,
+    24,
+    30
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1347,
+   "end": 1404,
+   "shot_end": 1404,
+   "box_small": [
+    400,
+    118,
+    418,
+    130
+   ],
+   "box": [
+    799,
+    236,
+    836,
+    260
+   ],
+   "text": "57",
+   "conf": 91.1,
+   "glyph_iou": 0.483,
+   "rgb": [
+    240,
+    244,
+    250
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1347,
+   "end": 1404,
+   "shot_end": 1404,
+   "box_small": [
+    332,
+    268,
+    395,
+    281
+   ],
+   "box": [
+    664,
+    535,
+    790,
+    561
+   ],
+   "text": "Message",
+   "conf": 96.2,
+   "glyph_iou": 0.452,
+   "rgb": [
+    236,
+    242,
+    250
+   ],
+   "font": "InterDisplay-Black"
+  }
+ ],
+ "audio": {
+  "source": "/home/user/reel-copier/targets/De_AqYOTedK.mp4",
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "swap": null
+ },
+ "pip": []
+}
