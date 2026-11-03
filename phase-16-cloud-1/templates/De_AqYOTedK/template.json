@@ -1,6 +1,6 @@
 {
  "version": 1,
- "reference": "/home/user/reel-copier/targets/De_AqYOTedK.mp4",
+ "reference": "/workspace/rc-loop/targets/De_AqYOTedK.mp4",
  "w": 1080,
  "h": 1920,
  "fps_num": 30,
@@ -28,12 +28,7 @@
    "speed_kind": "normal",
    "needs_seconds": 2.7,
    "thumb": "thumbs/slot01.jpg",
-   "fill": {
-    "path": "plates/slot00.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot00.mp4",
     "in": 0.0,
@@ -79,12 +74,7 @@
    "speed_kind": "normal",
    "needs_seconds": 12.7,
    "thumb": "thumbs/slot02.jpg",
-   "fill": {
-    "path": "plates/slot01.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot01.mp4",
     "in": 0.0,
@@ -129,12 +119,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot03.jpg",
-   "fill": {
-    "path": "plates/slot02.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot02.mp4",
     "in": 0.0,
@@ -180,12 +165,7 @@
    "speed_kind": "normal",
    "needs_seconds": 5.57,
    "thumb": "thumbs/slot04.jpg",
-   "fill": {
-    "path": "plates/slot03.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot03.mp4",
     "in": 0.0,
@@ -230,12 +210,7 @@
    "speed_kind": "normal",
    "needs_seconds": 4.17,
    "thumb": "thumbs/slot05.jpg",
-   "fill": {
-    "path": "plates/slot04.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot04.mp4",
     "in": 0.0,
@@ -280,12 +255,7 @@
    "speed_kind": "normal",
    "needs_seconds": 6.77,
    "thumb": "thumbs/slot06.jpg",
-   "fill": {
-    "path": "plates/slot05.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot05.mp4",
     "in": 0.0,
@@ -331,12 +301,7 @@
    "speed_kind": "normal",
    "needs_seconds": 11.03,
    "thumb": "thumbs/slot07.jpg",
-   "fill": {
-    "path": "plates/slot06.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot06.mp4",
     "in": 0.0,
@@ -382,12 +347,7 @@
    "speed_kind": "normal",
    "needs_seconds": 3.2,
    "thumb": "thumbs/slot08.jpg",
-   "fill": {
-    "path": "plates/slot07.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot07.mp4",
     "in": 0.0,
@@ -2449,7 +2409,7 @@
   "swap": null,
   "offset": 0.0,
   "gain_db": 0.0,
-  "source": "/home/user/reel-copier/targets/De_AqYOTedK.mp4"
+  "source": "/workspace/rc-loop/targets/De_AqYOTedK.mp4"
  },
  "pip": [],
  "template_version": 1,
@@ -2626,12 +2586,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer01.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-left",
    "appear": [
     [
@@ -2692,12 +2647,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer02.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-right",
    "appear": [
     [
@@ -2749,12 +2699,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer03.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-center",
    "appear": [
     [
@@ -2798,12 +2743,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer04.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-center",
    "appear": [
     [
@@ -2832,10 +2772,10 @@
    "keys": [
     {
      "frame": 1024,
-     "x": 132,
+     "x": 130,
      "y": 156,
-     "w": 272,
-     "h": 508,
+     "w": 276,
+     "h": 482,
      "opacity": 1.0,
      "hold": true
     }
@@ -2847,12 +2787,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer05.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-left",
    "appear": [
     [
@@ -2861,19 +2796,20 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 5: photo, overlay top-left, 272x508, 34.13-38.07 s",
+   "label": "Layer 5: photo, overlay top-left, 276x482, 34.13-38.07 s",
    "original_fill": {
     "path": "overlay_plates/layer05.mp4",
     "in": 0,
     "original": true,
     "pretimed": true
    },
-   "thumb": "overlay_plates/layer05.jpg"
+   "thumb": "overlay_plates/layer05.jpg",
+   "measured_fix": "box edges measured on the 34.2-37.8 s median frame (side edges of the inset vs the wall)"
   },
   {
    "id": 6,
    "role": "overlay",
-   "kind": "photo",
+   "kind": "video",
    "frame0": 1024,
    "frame1": 1142,
    "t0": 34.133,
@@ -2882,9 +2818,9 @@
     {
      "frame": 1024,
      "x": 680,
-     "y": 160,
+     "y": 159,
      "w": 268,
-     "h": 300,
+     "h": 472,
      "opacity": 1.0,
      "hold": true
     }
@@ -2896,12 +2832,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer06.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-right",
    "appear": [
     [
@@ -2910,14 +2841,15 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 6: photo, overlay top-right, 268x300, 34.13-38.07 s",
+   "label": "Layer 6: video, overlay top-right, 268x472, 34.13-38.07 s",
    "original_fill": {
     "path": "overlay_plates/layer06.mp4",
     "in": 0,
     "original": true,
     "pretimed": true
    },
-   "thumb": "overlay_plates/layer06.jpg"
+   "thumb": "overlay_plates/layer06.jpg",
+   "measured_fix": "box edges measured on the 34.2-37.8 s median frame (side edges of the inset vs the wall)"
   },
   {
    "id": 7,
@@ -2945,12 +2877,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer07.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-center",
    "appear": [
     [
@@ -2994,12 +2921,7 @@
     255,
     255
    ],
-   "fill": {
-    "path": "overlay_plates/layer08.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
-   },
+   "fill": null,
    "position": "top-center",
    "appear": [
     [

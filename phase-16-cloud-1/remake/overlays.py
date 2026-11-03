@@ -766,9 +766,10 @@ def graphics(video, tpl, workdir, min_len=15, min_px=30):
         medf = np.median(st, axis=0).astype(np.int16)
         guide = cv2.resize(cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)), (W, H),
                            interpolation=cv2.INTER_NEAREST) > 0
-        stillf = st.astype(np.float32).mean(axis=3).std(axis=0) < 10
+        stillf = st.astype(np.float32).mean(axis=3).std(axis=0) < 25   # the flat-colour test below drops footage
         alpha = guide & stillf & (np.abs(medf - bgf).max(axis=2) > 35)
-        alpha = cv2.morphologyEx(alpha.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        alpha = cv2.morphologyEx(alpha.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) > 0
+        alpha = _flat_parts(alpha, medf.clip(0, 255).astype(np.uint8))
         ys, xs = np.nonzero(alpha)
         if len(ys) < min_px:
             continue
@@ -793,6 +794,24 @@ def graphics(video, tpl, workdir, min_len=15, min_px=30):
                       f"{a / fps:.2f}-{b / fps:.2f} s"}
         out.append(o)
     return out
+
+
+def _flat_parts(alpha, rgb, min_flat=0.6):
+    """Keep the parts of a graphic's alpha that look drawn, not filmed: groups (letters of a label, an arrow,
+    an emoji next to its word) whose pixels are mostly white, black or strongly saturated. A still bit of
+    the footage behind (hair, a hand from an inset that moved less than its box) is mid-tone and dropped,
+    so a template graphic carries no pixels of the original footage."""
+    import scipy.ndimage as ndi
+    c = rgb.astype(np.int16)
+    mx, mn = c.max(axis=2), c.min(axis=2)
+    flat = (mn > 200) | (mx < 60) | (((mx - mn) / np.maximum(mx, 1) > 0.6) & (mx > 120))
+    lab, _ = ndi.label(ndi.binary_dilation(alpha, np.ones((9, 15), bool)))
+    keep = np.zeros_like(alpha)
+    for i, sl in enumerate(ndi.find_objects(lab), 1):
+        comp = (lab[sl] == i) & alpha[sl]
+        if comp.any() and flat[sl][comp].mean() >= min_flat:
+            keep[sl] |= comp
+    return keep
 
 
 def _compare_graphic(o, mid, ref, sx, sy, W, H):

@@ -1,7 +1,9 @@
-# generated media: rebuild with `reelcopier16.py copy <reel>`
+# generated media: rebuild with `reelcopier16.py assets <workdir>` (or `copy <reel>`)
 templates/*/plates/
 templates/*/audio/
 templates/*/media/
 templates/*/renders/
-templates/*/overlay_plates/
+templates/*/overlay_plates/*
+!templates/*/overlay_plates/graphic*.png
+templates/*/.ownclips/
 __pycache__/

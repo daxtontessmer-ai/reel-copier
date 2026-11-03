@@ -9,6 +9,8 @@
   python3 reelcopier16.py copy <reel.mp4> [--name "X Template"] [--templates DIR] [--no-text]  # -> a pill
   python3 reelcopier16.py fill <workdir> <slot-id | o<overlay-id>> <clip-or-photo> [--in S]
   python3 reelcopier16.py originals <workdir>                 # fill every slot with the reel's own clips (test)
+  python3 reelcopier16.py ownclips <workdir> [--video renders/x.mp4] [-o report.json]  # render with unrelated clips, check
+  python3 reelcopier16.py assets <workdir>                    # rebuild missing audio/plates/graphics from targets/
   python3 reelcopier16.py serve [--port 8616] [--templates DIR]  # the pill UI on 127.0.0.1
   python3 reelcopier16.py pip <workdir> --path clip.mp4 [--corner top-right] [--size 0.33] [--margin 0.04]
                               [--border 6] [--border-rgb 255,255,255] [--radius 0.08] [--start S] [--end S]
@@ -95,6 +97,9 @@ def main(argv=None):
     fl = sub.add_parser("fill"); fl.add_argument("workdir"); fl.add_argument("slot"); fl.add_argument("path")
     fl.add_argument("--in", dest="inp", type=float, default=0.0)
     og = sub.add_parser("originals"); og.add_argument("workdir")
+    oc = sub.add_parser("ownclips"); oc.add_argument("workdir"); oc.add_argument("--video"); oc.add_argument("-o", "--out")
+    oc.add_argument("--sabotage", help="slot id to leave on the original footage (the test must FAIL)")
+    asx = sub.add_parser("assets"); asx.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
     args = ap.parse_args(argv)
@@ -114,6 +119,21 @@ def main(argv=None):
         return 0
     if args.cmd == "originals":
         save(use_originals(load(args.workdir)), args.workdir)
+        return 0
+    if args.cmd == "ownclips":
+        from remake import ownclips
+        res = ownclips.run(args.workdir, os.path.join(args.workdir, ".ownclips"), keep_video=args.video,
+                           sabotage=args.sabotage)
+        print(ownclips.summary(res))
+        if args.out:
+            with open(args.out, "w") as f:
+                json.dump(res, f, indent=1)
+        return 0 if res["pass"] else 1
+    if args.cmd == "assets":
+        from remake import assets
+        tpl = load(args.workdir)
+        print(assets.ensure(tpl, args.workdir))
+        save(tpl, args.workdir)
         return 0
     if args.cmd == "serve":
         from remake import server

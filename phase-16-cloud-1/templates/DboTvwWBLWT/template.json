@@ -28,12 +28,7 @@
    "speed_kind": "normal",
    "needs_seconds": 4.96,
    "thumb": "thumbs/slot01.jpg",
-   "fill": {
-    "path": "plates/slot00.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot00.mp4",
     "in": 0.0,
@@ -78,12 +73,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot02.jpg",
-   "fill": {
-    "path": "plates/slot01.mp4",
-    "in": -0.125125,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot01.mp4",
     "in": -0.125125,
@@ -128,12 +118,7 @@
    "speed_kind": "normal",
    "needs_seconds": 2.0,
    "thumb": "thumbs/slot03.jpg",
-   "fill": {
-    "path": "plates/slot02.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot02.mp4",
     "in": 0.0,
@@ -198,12 +183,7 @@
    "speed_kind": "ramp-up",
    "needs_seconds": 0.44,
    "thumb": "thumbs/slot04.jpg",
-   "fill": {
-    "path": "plates/slot03.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot03.mp4",
     "in": 0.0,
@@ -264,12 +244,7 @@
    "speed_kind": "ramp-down",
    "needs_seconds": 0.35,
    "thumb": "thumbs/slot05.jpg",
-   "fill": {
-    "path": "plates/slot04.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot04.mp4",
     "in": 0.0,
@@ -314,12 +289,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.54,
    "thumb": "thumbs/slot06.jpg",
-   "fill": {
-    "path": "plates/slot05.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot05.mp4",
     "in": 0.0,
@@ -364,12 +334,7 @@
    "speed_kind": "normal",
    "needs_seconds": 1.08,
    "thumb": "thumbs/slot07.jpg",
-   "fill": {
-    "path": "plates/slot06.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot06.mp4",
     "in": 0.0,
@@ -414,12 +379,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.46,
    "thumb": "thumbs/slot08.jpg",
-   "fill": {
-    "path": "plates/slot07.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot07.mp4",
     "in": 0.0,
@@ -464,12 +424,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.83,
    "thumb": "thumbs/slot09.jpg",
-   "fill": {
-    "path": "plates/slot08.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot08.mp4",
     "in": 0.0,
@@ -514,12 +469,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot10.jpg",
-   "fill": {
-    "path": "plates/slot09.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot09.mp4",
     "in": 0.0,
@@ -564,12 +514,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.75,
    "thumb": "thumbs/slot11.jpg",
-   "fill": {
-    "path": "plates/slot10.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot10.mp4",
     "in": 0.0,
@@ -614,12 +559,7 @@
    "speed_kind": "still",
    "needs_seconds": 0.38,
    "thumb": "thumbs/slot12.jpg",
-   "fill": {
-    "path": "plates/slot11.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot11.mp4",
     "in": 0.0,
@@ -664,12 +604,7 @@
    "speed_kind": "normal",
    "needs_seconds": 1.0,
    "thumb": "thumbs/slot13.jpg",
-   "fill": {
-    "path": "plates/slot12.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot12.mp4",
     "in": 0.0,
@@ -714,12 +649,7 @@
    "speed_kind": "still",
    "needs_seconds": 0.5,
    "thumb": "thumbs/slot14.jpg",
-   "fill": {
-    "path": "plates/slot13.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot13.mp4",
     "in": 0.0,
@@ -764,12 +694,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.5,
    "thumb": "thumbs/slot15.jpg",
-   "fill": {
-    "path": "plates/slot14.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot14.mp4",
     "in": 0.0,
@@ -814,12 +739,7 @@
    "speed_kind": "normal",
    "needs_seconds": 0.54,
    "thumb": "thumbs/slot16.jpg",
-   "fill": {
-    "path": "plates/slot15.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot15.mp4",
     "in": 0.0,
@@ -864,12 +784,7 @@
    "speed_kind": "still",
    "needs_seconds": 0.46,
    "thumb": "thumbs/slot17.jpg",
-   "fill": {
-    "path": "plates/slot16.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot16.mp4",
     "in": 0.0,
@@ -914,12 +829,7 @@
    "speed_kind": "normal",
    "needs_seconds": 1.58,
    "thumb": "thumbs/slot18.jpg",
-   "fill": {
-    "path": "plates/slot17.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot17.mp4",
     "in": 0.0,

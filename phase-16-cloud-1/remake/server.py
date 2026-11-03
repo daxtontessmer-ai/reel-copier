@@ -70,8 +70,13 @@ def make_handler(troot):
 
     def do_render(jid, tid):
         d = tdir(tid)
+        from . import assets
         with LOCK:
             tpl = tp.load(d)
+            # a fresh checkout: rebuild the audio / graphics (and the plates if an original fill is used)
+            if assets.ensure(tpl, d, plates=any(assets.is_original(d, x.get("fill"))
+                                                for x in tpl["slots"] + (tpl.get("overlays") or []))):
+                tp.save(tpl, d)
         os.makedirs(os.path.join(d, "renders"), exist_ok=True)
         name = time.strftime("render_%Y%m%d_%H%M%S.mp4")
         out = os.path.join(d, "renders", name)
@@ -89,7 +94,8 @@ def make_handler(troot):
         if not tpl.get("last_render"):
             raise RuntimeError("render first")
         out = os.path.join(d, tpl["last_render"])
-        res = vf.verify(tpl["reference"], out, ocr=ocr)
+        from . import assets
+        res = vf.verify(assets.reference(tpl), out, ocr=ocr)
         res["layers"] = vf.layer_report(tpl, out, base=d)
         res.pop("_ssim_all", None)
         res["summary"] = vf.summary(res)
@@ -181,7 +187,8 @@ def make_handler(troot):
                     return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
                 m = re.match(r"^/ref/([^/]+)$", p)
                 if m:
-                    return self._file(tp.load(tdir(m.group(1)))["reference"])
+                    from . import assets
+                    return self._file(assets.reference(tp.load(tdir(m.group(1)))))
                 m = re.match(r"^/files/([^/]+)/(.+)$", p)
                 if m:
                     d = tdir(m.group(1))
