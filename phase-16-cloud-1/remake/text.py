@@ -10,6 +10,7 @@ import re
 import subprocess
 import tempfile
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -55,18 +56,15 @@ def _dilate(mask, rx, ry):
     return ndi.binary_dilation(mask, structure=np.ones((2 * ry + 1, 2 * rx + 1), bool))
 
 
-def ocr_crop(binary, psm=7):
-    """tesseract on a black-on-white binary image; returns (text, mean confidence)."""
-    img = Image.fromarray(np.where(binary, 0, 255).astype(np.uint8))
-    pad = max(20, binary.shape[0] // 2)
-    canvas = Image.new("L", (img.width + 2 * pad, img.height + 2 * pad), 255)
-    canvas.paste(img, (pad, pad))
-    if canvas.height < 60:
-        s = 60 / canvas.height
-        canvas = canvas.resize((int(canvas.width * s), 60), Image.LANCZOS)
+def ocr_crop(binary, psm=7, height=60):
+    """tesseract on a black-on-white binary image scaled to `height` px; returns (text, mean confidence)."""
+    img = np.where(binary, 0, 255).astype(np.uint8)
+    sc = height / max(1, img.shape[0])
+    img = cv2.resize(img, (max(1, int(img.shape[1] * sc)), height), interpolation=cv2.INTER_AREA)
+    img = cv2.copyMakeBorder(img, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)
     with tempfile.TemporaryDirectory() as td:
         p = os.path.join(td, "c.png")
-        canvas.save(p)
+        cv2.imwrite(p, img)
         out = subprocess.run(["tesseract", p, "-", "--psm", str(psm), "tsv"], capture_output=True,
                              text=True).stdout
     words, confs = [], []
@@ -154,10 +152,11 @@ def detect(video, cuts, n_frames, scale=2, min_px=60, debug=False):
                     it["end"] = e
                 items.append(it)
     # OCR + full-res boxes: a second pass over the needed frames
+    items = _merge_fragments(items)
     items = [it for it in items if it["end"] - it["start"] >= 3]
     want = {}
     for i, it in enumerate(items):
-        mid = it["start"] + min(2, (it["end"] - it["start"]) // 2)
+        mid = it["start"] + min(3, (it["end"] - it["start"]) // 2)
         want.setdefault(mid, []).append(i)
     for k, f in enumerate(read_frames(video)):
         if k in want:
@@ -186,18 +185,62 @@ def detect(video, cuts, n_frames, scale=2, min_px=60, debug=False):
     return _merge(sorted(out, key=lambda x: (x["start"], x["box"][1], x["box"][0])))
 
 
+def _merge_fragments(items):
+    """A word that pops in (scales up over a few frames) gives several onset blobs a frame or two apart at the
+    same place: merge blobs of one colour that start within 3 frames and overlap; the word lasts as long as
+    its biggest fragment."""
+    items = sorted(items, key=lambda i: i["start"])
+    out = []
+    for it in items:
+        b = it["box_small"]
+        m = next((o for o in out if o["colour"] == it["colour"] and it["start"] - o["start"] <= 3 and
+                  _iou_or_inside(o["box_small"], b)), None)
+        if m is None:
+            it["_area"] = (b[2] - b[0]) * (b[3] - b[1])
+            out.append(it)
+            continue
+        ob = m["box_small"]
+        area = (b[2] - b[0]) * (b[3] - b[1])
+        if area > m["_area"]:
+            m["end"], m["_area"] = it["end"], area
+        m["box_small"] = [min(ob[0], b[0]), min(ob[1], b[1]), max(ob[2], b[2]), max(ob[3], b[3])]
+        m["_mask"] = None       # re-measured from the full frame
+    return out
+
+
+def _iou_or_inside(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    sa, sb = (a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])
+    return ix > 0.3 * min(sa, sb)
+
+
+def _local_white(crop):
+    """White glyphs that are brighter than their surroundings (top-hat), so a pale sky behind is excluded."""
+    g = cv2.cvtColor(np.ascontiguousarray(crop), cv2.COLOR_RGB2GRAY)
+    k = max(15, (crop.shape[0] // 3) | 1)
+    th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((k, k), np.uint8))
+    return (crop.min(axis=2) > 180) & (th > 18)
+
+
 def _measure(it, frame, scale):
     x0, y0, x1, y1 = [v * scale for v in it["box_small"]]
-    m = scale * 4
+    m = max(scale * 4, int(0.3 * (y1 - y0)))
     H, W = frame.shape[:2]
     cx0, cy0, cx1, cy1 = max(0, x0 - m), max(0, y0 - m), min(W, x1 + m), min(H, y1 + m)
     crop = frame[cy0:cy1, cx0:cx1]
-    mask = COLOURS[it["colour"]](crop)
-    # keep the components that overlap the onset blob (upscaled)
-    sm = np.zeros(mask.shape, bool)
-    om = np.repeat(np.repeat(it["_mask"], scale, 0), scale, 1)
-    sm[y0 - cy0:y0 - cy0 + om.shape[0], x0 - cx0:x0 - cx0 + om.shape[1]] = om
-    keep = mask & _dilate(sm, scale, scale)
+    mask = _local_white(crop) if it["colour"] in ("white", "outlined") else COLOURS[it["colour"]](crop)
+    if it.get("_mask") is None:
+        sm = np.zeros(mask.shape, bool)
+        sm[max(0, y0 - cy0):y1 - cy0, max(0, x0 - cx0):x1 - cx0] = True
+    else:
+        sm = np.zeros(mask.shape, bool)
+        om = np.repeat(np.repeat(it["_mask"], scale, 0), scale, 1)
+        sm[y0 - cy0:y0 - cy0 + om.shape[0], x0 - cx0:x0 - cx0 + om.shape[1]] = om
+    # whole glyph components that touch the blob
+    import scipy.ndimage as ndi
+    lab, n = ndi.label(mask)
+    touch = np.unique(lab[_dilate(sm, scale, scale) & mask])
+    keep = np.isin(lab, touch[touch > 0])
     if keep.sum() < 10:
         it["text"], it["conf"] = "", 0
         return
@@ -213,13 +256,22 @@ def _measure(it, frame, scale):
 
 
 def _read(binary):
-    txt, conf = ocr_crop(binary, psm=7)
-    if conf < 60:
-        t2, c2 = ocr_crop(binary, psm=8)
-        if c2 > conf:
-            txt, conf = t2, c2
-    txt = txt.strip()
-    return txt, round(conf, 1), (glyph_iou(txt, binary) if txt else 0)
+    """Read a word from its glyph mask. Heavy, tightly tracked fonts read better with thinned strokes, so a
+    few variants are tried and the reading with the best confidence x glyph match wins (ties: the reading
+    seen most often)."""
+    thin = cv2.erode(binary.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0 if min(binary.shape) > 12 else binary
+    cands = []
+    for img, psm in ((thin, 7), (thin, 8), (binary, 8)):
+        txt, conf = ocr_crop(img, psm=psm)
+        txt = txt.strip().strip("\"'‘’“”|")
+        if txt:
+            cands.append((txt, conf))
+    if not cands:
+        return "", 0.0, 0
+    from collections import Counter
+    seen = Counter(t for t, _ in cands)
+    best = max(cands, key=lambda c: (c[1] / 100.0) * (0.5 + glyph_iou(c[0], binary)) + 0.1 * seen[c[0]])
+    return best[0], round(best[1], 1), glyph_iou(best[0], binary)
 
 
 def glyph_iou(text, mask):
