@@ -46,14 +46,14 @@
    "label": "Slot 1: video, full frame, 1080x1080, 0.00-6.17 s",
    "look": {
     "mean": [
-     144.5,
-     120.4,
-     140.72
+     143.68,
+     120.42,
+     140.64
     ],
     "std": [
-     57.43,
+     58.19,
      6.42,
-     7.72
+     7.75
     ]
    }
   },
@@ -96,14 +96,14 @@
    "label": "Slot 2: video, full frame, 1080x1080, 6.17-10.46 s",
    "look": {
     "mean": [
-     82.69,
+     82.47,
      125.64,
-     134.76
+     134.79
     ],
     "std": [
-     76.57,
-     4.82,
-     11.49
+     76.34,
+     4.83,
+     11.51
     ]
    }
   },
@@ -146,14 +146,14 @@
    "label": "Slot 3: video, full frame, 1080x1080, 10.46-14.33 s",
    "look": {
     "mean": [
-     128.84,
-     122.42,
-     147.04
+     128.07,
+     122.36,
+     147.21
     ],
     "std": [
-     71.58,
-     5.53,
-     11.78
+     70.97,
+     5.54,
+     11.75
     ]
    }
   },
@@ -196,13 +196,13 @@
    "label": "Slot 4: video, full frame, 1080x1080, 14.33-17.17 s",
    "look": {
     "mean": [
-     107.03,
-     116.62,
+     106.95,
+     116.61,
      129.02
     ],
     "std": [
-     48.01,
-     6.78,
+     47.92,
+     6.77,
      24.94
     ]
    }
@@ -246,14 +246,14 @@
    "label": "Slot 5: video, full frame, 1080x1080, 17.17-20.62 s",
    "look": {
     "mean": [
-     147.07,
+     146.36,
      128.37,
-     159.26
+     159.4
     ],
     "std": [
-     52.35,
+     52.03,
      7.93,
-     21.4
+     21.32
     ]
    }
   },
@@ -296,14 +296,14 @@
    "label": "Slot 6: video, full frame, 1080x1080, 20.62-24.71 s",
    "look": {
     "mean": [
-     194.47,
+     194.28,
      124.04,
-     151.34
+     151.36
     ],
     "std": [
-     36.54,
-     3.58,
-     7.91
+     36.66,
+     3.57,
+     7.89
     ]
    }
   },
@@ -346,14 +346,14 @@
    "label": "Slot 7: video, full frame, 1080x1080, 24.71-28.21 s",
    "look": {
     "mean": [
-     129.5,
-     118.25,
-     137.17
+     129.61,
+     118.26,
+     137.11
     ],
     "std": [
-     73.51,
-     6.96,
-     23.03
+     73.63,
+     6.97,
+     23.01
     ]
    }
   },
@@ -396,14 +396,14 @@
    "label": "Slot 8: video, full frame, 1080x1080, 28.21-32.04 s",
    "look": {
     "mean": [
-     164.1,
-     136.86,
-     162.38
+     164.6,
+     136.77,
+     162.16
     ],
     "std": [
-     43.95,
-     6.65,
-     7.23
+     44.44,
+     6.67,
+     7.56
     ]
    }
   },
@@ -446,14 +446,14 @@
    "label": "Slot 9: photo, full frame, 1080x1080, 32.04-36.38 s",
    "look": {
     "mean": [
-     179.29,
-     112.92,
-     148.85
+     179.07,
+     112.86,
+     148.89
     ],
     "std": [
-     28.69,
-     5.26,
-     17.66
+     28.4,
+     5.21,
+     17.63
     ]
    }
   },
@@ -496,14 +496,14 @@
    "label": "Slot 10: video, full frame, 1080x1080, 36.38-39.58 s",
    "look": {
     "mean": [
-     123.32,
-     117.67,
-     133.09
+     122.42,
+     117.61,
+     133.02
     ],
     "std": [
-     73.22,
-     10.02,
-     18.35
+     72.65,
+     9.99,
+     18.42
     ]
    }
   },
@@ -546,13 +546,13 @@
    "label": "Slot 11: video, full frame, 1080x1080, 39.58-43.21 s",
    "look": {
     "mean": [
-     80.12,
-     124.63,
-     134.39
+     80.85,
+     124.64,
+     134.38
     ],
     "std": [
-     37.86,
-     3.47,
+     39.3,
+     3.48,
      5.09
     ]
    }
@@ -596,14 +596,14 @@
    "label": "Slot 12: video, full frame, 1080x1080, 43.21-47.33 s",
    "look": {
     "mean": [
-     142.55,
-     114.54,
-     152.74
+     141.18,
+     114.36,
+     152.96
     ],
     "std": [
-     69.05,
-     9.76,
-     15.47
+     68.42,
+     9.73,
+     15.32
     ]
    }
   },
@@ -646,14 +646,14 @@
    "label": "Slot 13: video, full frame, 1080x1080, 47.33-50.83 s",
    "look": {
     "mean": [
-     137.48,
-     108.92,
-     139.02
+     137.23,
+     108.9,
+     139.06
     ],
     "std": [
-     54.11,
-     8.9,
-     12.69
+     53.94,
+     8.87,
+     12.71
     ]
    }
   },
@@ -696,14 +696,14 @@
    "label": "Slot 14: video, full frame, 1080x1080, 50.83-55.29 s",
    "look": {
     "mean": [
-     163.45,
-     117.59,
-     156.74
+     162.83,
+     117.5,
+     156.83
     ],
     "std": [
-     49.15,
-     7.5,
-     19.19
+     48.86,
+     7.51,
+     19.12
     ]
    }
   },
@@ -746,14 +746,14 @@
    "label": "Slot 15: video, full frame, 1080x1080, 55.29-59.29 s",
    "look": {
     "mean": [
-     116.0,
-     117.58,
-     142.76
+     115.4,
+     117.55,
+     142.8
     ],
     "std": [
-     59.92,
-     8.36,
-     13.4
+     59.36,
+     8.35,
+     13.38
     ]
    }
   },
@@ -796,14 +796,14 @@
    "label": "Slot 16: video, full frame, 1080x1080, 59.29-62.00 s",
    "look": {
     "mean": [
-     94.78,
-     123.94,
-     134.44
+     94.02,
+     123.92,
+     134.45
     ],
     "std": [
-     33.78,
-     3.61,
-     4.7
+     32.03,
+     3.59,
+     4.68
     ]
    }
   },
@@ -846,14 +846,14 @@
    "label": "Slot 17: video, full frame, 1080x1080, 62.00-64.79 s",
    "look": {
     "mean": [
-     116.79,
-     115.63,
-     152.94
+     116.47,
+     115.6,
+     152.98
     ],
     "std": [
-     46.33,
-     4.78,
-     11.12
+     45.96,
+     4.76,
+     11.07
     ]
    }
   }
@@ -871,6 +871,7 @@
     30,
     45
    ],
+   "_area": 468,
    "box": [
     24,
     37,
@@ -878,7 +879,7 @@
     90
    ],
    "text": "if",
-   "conf": 97.0,
+   "conf": 96.9,
    "glyph_iou": 0.849,
    "rgb": [
     15,
@@ -898,6 +899,7 @@
     412,
     97
    ],
+   "_area": 29172,
    "box": [
     76,
     37,
@@ -905,7 +907,7 @@
     194
    ],
    "text": "somebody",
-   "conf": 96.0,
+   "conf": 96.6,
    "glyph_iou": 0.822,
    "rgb": [
     12,
@@ -925,6 +927,7 @@
     498,
     80
    ],
+   "_area": 2765,
    "box": [
     838,
     89,
@@ -932,7 +935,7 @@
     160
    ],
    "text": "else",
-   "conf": 96.7,
+   "conf": 96.8,
    "glyph_iou": 0.909,
    "rgb": [
     13,
@@ -952,6 +955,7 @@
     178,
     140
    ],
+   "_area": 7304,
    "box": [
     24,
     191,
@@ -959,7 +963,7 @@
     279
    ],
    "text": "trained",
-   "conf": 96.2,
+   "conf": 96.6,
    "glyph_iou": 0.89,
    "rgb": [
     11,
@@ -979,6 +983,7 @@
     235,
     122
    ],
+   "_area": 1248,
    "box": [
     374,
     191,
@@ -986,7 +991,7 @@
     244
    ],
    "text": "the",
-   "conf": 96.7,
+   "conf": 96.3,
    "glyph_iou": 0.88,
    "rgb": [
     10,
@@ -1006,6 +1011,7 @@
     411,
     129
    ],
+   "_area": 1404,
    "box": [
     714,
     205,
@@ -1013,8 +1019,8 @@
     257
    ],
    "text": "you",
-   "conf": 96.4,
-   "glyph_iou": 0.86,
+   "conf": 96.0,
+   "glyph_iou": 0.854,
    "rgb": [
     9,
     11,
@@ -1033,6 +1039,7 @@
     518,
     144
    ],
+   "_area": 3977,
    "box": [
     841,
     205,
@@ -1040,7 +1047,7 @@
     288
    ],
    "text": "train,",
-   "conf": 96.4,
+   "conf": 82.8,
    "glyph_iou": 0.814,
    "rgb": [
     11,
@@ -1060,6 +1067,7 @@
     143,
     193
    ],
+   "_area": 5016,
    "box": [
     21,
     309,
@@ -1067,39 +1075,12 @@
     385
    ],
    "text": "would",
-   "conf": 91.4,
+   "conf": 94.0,
    "glyph_iou": 0.817,
    "rgb": [
     11,
     10,
     12
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 56,
-   "end": 148,
-   "shot_end": 148,
-   "box_small": [
-    152,
-    147,
-    206,
-    173
-   ],
-   "box": [
-    303,
-    294,
-    412,
-    346
-   ],
-   "text": "you",
-   "conf": 96.6,
-   "glyph_iou": 0.893,
-   "rgb": [
-    9,
-    11,
-    8
    ],
    "font": "InterDisplay-Black"
   },
@@ -1114,6 +1095,7 @@
     309,
     193
    ],
+   "_area": 3999,
    "box": [
     432,
     300,
@@ -1121,7 +1103,7 @@
     386
    ],
    "text": "fear",
-   "conf": 96.6,
+   "conf": 96.9,
    "glyph_iou": 0.835,
    "rgb": [
     10,
@@ -1141,6 +1123,7 @@
     517,
     208
    ],
+   "_area": 11055,
    "box": [
     631,
     305,
@@ -1148,7 +1131,7 @@
     416
    ],
    "text": "them?",
-   "conf": 95.3,
+   "conf": 96.3,
    "glyph_iou": 0.81,
    "rgb": [
     11,
@@ -1168,6 +1151,7 @@
     117,
     416
    ],
+   "_area": 330,
    "box": [
     203,
     787,
@@ -1175,7 +1159,7 @@
     831
    ],
    "text": "if",
-   "conf": 96.9,
+   "conf": 96.8,
    "glyph_iou": 0.872,
    "rgb": [
     9,
@@ -1195,6 +1179,7 @@
     355,
     450
    ],
+   "_area": 1012,
    "box": [
     618,
     855,
@@ -1202,62 +1187,8 @@
     899
    ],
    "text": "else",
-   "conf": 96.7,
+   "conf": 89.6,
    "glyph_iou": 0.743,
-   "rgb": [
-    12,
-    10,
-    8
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 96,
-   "end": 148,
-   "shot_end": 148,
-   "box_small": [
-    363,
-    424,
-    487,
-    456
-   ],
-   "box": [
-    726,
-    847,
-    975,
-    914
-   ],
-   "text": "prepared",
-   "conf": 96.3,
-   "glyph_iou": 0.775,
-   "rgb": [
-    12,
-    10,
-    9
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 134,
-   "end": 148,
-   "shot_end": 148,
-   "box_small": [
-    371,
-    458,
-    451,
-    482
-   ],
-   "box": [
-    741,
-    914,
-    902,
-    966
-   ],
-   "text": "would",
-   "conf": 94.7,
-   "glyph_iou": 0.687,
    "rgb": [
     12,
     10,
@@ -1276,15 +1207,16 @@
     505,
     485
    ],
+   "_area": 990,
    "box": [
     920,
     925,
     1010,
-    969
+    975
    ],
    "text": "you",
    "conf": 96.7,
-   "glyph_iou": 0.791,
+   "glyph_iou": 0.648,
    "rgb": [
     12,
     10,
@@ -1294,7 +1226,7 @@
   },
   {
    "colour": "white",
-   "start": 152,
+   "start": 150,
    "end": 176,
    "shot_end": 251,
    "box_small": [
@@ -1303,55 +1235,77 @@
     307,
     290
    ],
+   "_area": 3000,
    "box": [
     463,
     500,
     614,
     580
    ],
-   "text": "tle",
-   "conf": 73.4,
-   "glyph_iou": 0.543,
+   "text": "the",
+   "conf": 96.1,
+   "glyph_iou": 0.862,
    "rgb": [
     253,
     254,
-    255
+    254
    ],
    "font": "InterDisplay-Black"
   },
   {
-   "colour": "outlined",
-   "start": 152,
-   "end": 176,
+   "colour": "white",
+   "start": 176,
+   "end": 183,
    "shot_end": 251,
    "box_small": [
-    232,
-    250,
-    307,
+    188,
+    260,
+    353,
     290
    ],
+   "_area": 4950,
    "box": [
-    463,
-    500,
-    614,
+    375,
+    520,
+    706,
     580
    ],
-   "text": "tle",
-   "conf": 82.5,
-   "glyph_iou": 0.542,
+   "text": "answer",
+   "conf": 95.5,
+   "glyph_iou": 0.9,
    "rgb": [
     253,
     254,
+    253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 186,
+   "end": 194,
+   "shot_end": 251,
+   "box_small": [
+    242,
+    260,
+    300,
+    290
+   ],
+   "_area": 1740,
+   "box": [
+    483,
+    520,
+    599,
+    580
+   ],
+   "text": "no",
+   "conf": 93.9,
+   "glyph_iou": 0.892,
+   "rgb": [
+    252,
+    254,
     255
    ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
    "font": "InterDisplay-Black"
   },
   {
@@ -1365,6 +1319,7 @@
     321,
     290
    ],
+   "_area": 4120,
    "box": [
     435,
     500,
@@ -1372,8 +1327,8 @@
     580
    ],
    "text": "then",
-   "conf": 90.3,
-   "glyph_iou": 0.712,
+   "conf": 96.5,
+   "glyph_iou": 0.861,
    "rgb": [
     253,
     255,
@@ -1382,410 +1337,311 @@
    "font": "InterDisplay-Black"
   },
   {
-   "colour": "outlined",
-   "start": 194,
-   "end": 198,
+   "colour": "white",
+   "start": 198,
+   "end": 206,
    "shot_end": 251,
    "box_small": [
-    218,
+    220,
     250,
     321,
+    301
+   ],
+   "_area": 5151,
+   "box": [
+    439,
+    500,
+    643,
+    601
+   ],
+   "text": "why",
+   "conf": 96.9,
+   "glyph_iou": 0.802,
+   "rgb": [
+    253,
+    255,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 210,
+   "end": 220,
+   "shot_end": 251,
+   "box_small": [
+    187,
+    260,
+    354,
+    301
+   ],
+   "_area": 6847,
+   "box": [
+    372,
+    520,
+    707,
+    601
+   ],
+   "text": "anyone",
+   "conf": 96.3,
+   "glyph_iou": 0.895,
+   "rgb": [
+    253,
+    255,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 220,
+   "end": 231,
+   "shot_end": 251,
+   "box_small": [
+    188,
+    254,
+    355,
+    300
+   ],
+   "_area": 7682,
+   "box": [
+    375,
+    507,
+    709,
+    599
+   ],
+   "text": "respect",
+   "conf": 96.4,
+   "glyph_iou": 0.87,
+   "rgb": [
+    253,
+    254,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 231,
+   "end": 251,
+   "shot_end": 251,
+   "box_small": [
+    226,
+    260,
+    312,
+    301
+   ],
+   "_area": 3526,
+   "box": [
+    451,
+    520,
+    623,
+    601
+   ],
+   "text": "you",
+   "conf": 96.5,
+   "glyph_iou": 0.909,
+   "rgb": [
+    253,
+    255,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 259,
+   "end": 266,
+   "shot_end": 344,
+   "box_small": [
+    238,
+    249,
+    288,
     290
    ],
+   "_area": 2050,
+   "box": [
+    476,
+    474,
+    600,
+    580
+   ],
+   "text": "life",
+   "conf": 96.8,
+   "glyph_iou": 0.578,
+   "rgb": [
+    253,
+    253,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 277,
+   "end": 289,
+   "shot_end": 344,
+   "box_small": [
+    207,
+    249,
+    331,
+    290
+   ],
+   "_area": 5084,
+   "box": [
+    412,
+    498,
+    661,
+    580
+   ],
+   "text": "effort",
+   "conf": 70.7,
+   "glyph_iou": 0.857,
+   "rgb": [
+    254,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 297,
+   "end": 302,
+   "shot_end": 344,
+   "box_small": [
+    214,
+    260,
+    325,
+    290
+   ],
+   "_area": 3330,
+   "box": [
+    428,
+    520,
+    649,
+    580
+   ],
+   "text": "even",
+   "conf": 96.3,
+   "glyph_iou": 0.916,
+   "rgb": [
+    254,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 315,
+   "end": 322,
+   "shot_end": 344,
+   "box_small": [
+    165,
+    260,
+    374,
+    290
+   ],
+   "_area": 6270,
+   "box": [
+    330,
+    520,
+    748,
+    580
+   ],
+   "text": "someone",
+   "conf": 95.4,
+   "glyph_iou": 0.853,
+   "rgb": [
+    254,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 322,
+   "end": 344,
+   "shot_end": 344,
+   "box_small": [
+    225,
+    250,
+    315,
+    290
+   ],
+   "_area": 3600,
+   "box": [
+    450,
+    500,
+    630,
+    580
+   ],
+   "text": "else",
+   "conf": 95.9,
+   "glyph_iou": 0.87,
+   "rgb": [
+    254,
+    253,
+    253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 344,
+   "end": 349,
+   "shot_end": 412,
+   "box_small": [
+    242,
+    249,
+    300,
+    290
+   ],
+   "_area": 2378,
+   "box": [
+    484,
+    498,
+    599,
+    580
+   ],
+   "text": "its",
+   "conf": 96.5,
+   "glyph_iou": 0.721,
+   "rgb": [
+    250,
+    252,
+    253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 354,
+   "end": 360,
+   "shot_end": 412,
+   "box_small": [
+    218,
+    260,
+    324,
+    301
+   ],
+   "_area": 4346,
    "box": [
     435,
-    500,
-    641,
-    580
-   ],
-   "text": "then",
-   "conf": 90.3,
-   "glyph_iou": 0.712,
-   "rgb": [
-    253,
-    255,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 206,
-   "end": 210,
-   "shot_end": 251,
-   "box_small": [
-    194,
-    250,
-    345,
-    290
-   ],
-   "box": [
-    387,
-    500,
-    689,
-    580
-   ],
-   "text": "should",
-   "conf": 85.1,
-   "glyph_iou": 0.793,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 206,
-   "end": 210,
-   "shot_end": 251,
-   "box_small": [
-    194,
-    250,
-    345,
-    290
-   ],
-   "box": [
-    387,
-    500,
-    689,
-    580
-   ],
-   "text": "should",
-   "conf": 85.1,
-   "glyph_iou": 0.793,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 210,
-   "end": 220,
-   "shot_end": 251,
-   "box_small": [
-    187,
-    260,
-    354,
-    301
-   ],
-   "box": [
-    372,
     520,
-    707,
+    648,
     601
    ],
-   "text": "anyone",
-   "conf": 96.6,
-   "glyph_iou": 0.887,
-   "rgb": [
-    253,
-    255,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 210,
-   "end": 220,
-   "shot_end": 251,
-   "box_small": [
-    187,
-    260,
-    354,
-    301
-   ],
-   "box": [
-    372,
-    520,
-    707,
-    601
-   ],
-   "text": "anyone",
-   "conf": 96.6,
-   "glyph_iou": 0.887,
-   "rgb": [
-    253,
-    255,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 220,
-   "end": 231,
-   "shot_end": 251,
-   "box_small": [
-    188,
-    254,
-    355,
-    300
-   ],
-   "box": [
-    375,
-    507,
-    709,
-    599
-   ],
-   "text": "respect",
-   "conf": 96.6,
-   "glyph_iou": 0.869,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 220,
-   "end": 231,
-   "shot_end": 251,
-   "box_small": [
-    188,
-    254,
-    355,
-    300
-   ],
-   "box": [
-    375,
-    507,
-    709,
-    599
-   ],
-   "text": "respect",
-   "conf": 96.6,
-   "glyph_iou": 0.869,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 231,
-   "end": 251,
-   "shot_end": 251,
-   "box_small": [
-    226,
-    260,
-    312,
-    301
-   ],
-   "box": [
-    452,
-    520,
-    623,
-    601
-   ],
-   "text": "you",
-   "conf": 96.9,
-   "glyph_iou": 0.881,
-   "rgb": [
-    253,
-    255,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 231,
-   "end": 251,
-   "shot_end": 251,
-   "box_small": [
-    226,
-    260,
-    312,
-    301
-   ],
-   "box": [
-    452,
-    520,
-    623,
-    601
-   ],
-   "text": "you",
-   "conf": 96.9,
-   "glyph_iou": 0.881,
-   "rgb": [
-    253,
-    255,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 344,
-   "end": 349,
-   "shot_end": 412,
-   "box_small": [
-    242,
-    254,
-    299,
-    290
-   ],
-   "box": [
-    484,
-    507,
-    599,
-    580
-   ],
-   "text": "its",
-   "conf": 94.0,
-   "glyph_iou": 0.599,
+   "text": "easy",
+   "conf": 97.0,
+   "glyph_iou": 0.909,
    "rgb": [
     251,
-    252,
+    253,
     253
    ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 344,
-   "end": 349,
-   "shot_end": 412,
-   "box_small": [
-    242,
-    254,
-    299,
-    290
-   ],
-   "box": [
-    484,
-    507,
-    599,
-    580
-   ],
-   "text": "its",
-   "conf": 94.0,
-   "glyph_iou": 0.599,
-   "rgb": [
-    251,
-    252,
-    253
-   ],
-   "outline": {
-    "width": 5,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 349,
-   "end": 360,
-   "shot_end": 412,
-   "box_small": [
-    243,
-    260,
-    297,
-    290
-   ],
-   "box": [
-    486,
-    520,
-    593,
-    580
-   ],
-   "text": "so",
-   "conf": 86.6,
-   "glyph_iou": 0.888,
-   "rgb": [
-    251,
-    253,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 349,
-   "end": 360,
-   "shot_end": 412,
-   "box_small": [
-    243,
-    260,
-    297,
-    290
-   ],
-   "box": [
-    486,
-    520,
-    593,
-    580
-   ],
-   "text": "so",
-   "conf": 86.6,
-   "glyph_iou": 0.888,
-   "rgb": [
-    251,
-    253,
-    255
-   ],
-   "outline": {
-    "width": 4,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
    "font": "InterDisplay-Black"
   },
   {
@@ -1799,15 +1655,16 @@
     372,
     290
    ],
+   "_area": 8364,
    "box": [
     336,
     498,
     743,
     580
    ],
-   "text": "\u2018convince",
-   "conf": 72.6,
-   "glyph_iou": 0.585,
+   "text": "convince",
+   "conf": 96.0,
+   "glyph_iou": 0.884,
    "rgb": [
     252,
     253,
@@ -1826,55 +1683,21 @@
     361,
     301
    ],
+   "_area": 9231,
    "box": [
-    359,
-    499,
+    358,
+    498,
     721,
     601
    ],
    "text": "yourself",
-   "conf": 82.7,
-   "glyph_iou": 0.81,
+   "conf": 95.1,
+   "glyph_iou": 0.905,
    "rgb": [
     253,
     253,
     255
    ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 372,
-   "end": 383,
-   "shot_end": 412,
-   "box_small": [
-    180,
-    250,
-    361,
-    301
-   ],
-   "box": [
-    359,
-    499,
-    721,
-    601
-   ],
-   "text": "yourself",
-   "conf": 82.7,
-   "glyph_iou": 0.81,
-   "rgb": [
-    253,
-    253,
-    255
-   ],
-   "outline": {
-    "width": 7,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
    "font": "InterDisplay-Black"
   },
   {
@@ -1888,6 +1711,7 @@
     321,
     290
    ],
+   "_area": 4080,
    "box": [
     438,
     500,
@@ -1895,74 +1719,152 @@
     580
    ],
    "text": "hard",
-   "conf": 96.9,
-   "glyph_iou": 0.853,
+   "conf": 96.0,
+   "glyph_iou": 0.876,
    "rgb": [
     253,
     254,
     255
    ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 392,
-   "end": 412,
-   "shot_end": 412,
-   "box_small": [
-    219,
-    250,
-    321,
-    290
-   ],
-   "box": [
-    438,
-    500,
-    642,
-    580
-   ],
-   "text": "hard",
-   "conf": 96.9,
-   "glyph_iou": 0.853,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
    "font": "InterDisplay-Black"
   },
   {
    "colour": "white",
-   "start": 445,
-   "end": 453,
+   "start": 412,
+   "end": 417,
    "shot_end": 495,
    "box_small": [
-    194,
-    260,
-    347,
-    299
+    219,
+    249,
+    323,
+    300
    ],
+   "_area": 4743,
    "box": [
-    387,
-    519,
-    694,
-    598
+    437,
+    498,
+    646,
+    602
    ],
-   "text": "person",
-   "conf": 95.6,
-   "glyph_iou": 0.728,
+   "text": "right",
+   "conf": 94.3,
+   "glyph_iou": 0.862,
+   "rgb": [
+    254,
+    253,
+    250
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 427,
+   "end": 438,
+   "shot_end": 495,
+   "box_small": [
+    181,
+    249,
+    360,
+    300
+   ],
+   "_area": 9129,
+   "box": [
+    362,
+    498,
+    720,
+    602
+   ],
+   "text": "imagine",
+   "conf": 94.8,
+   "glyph_iou": 0.874,
    "rgb": [
     254,
     253,
     252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 438,
+   "end": 445,
+   "shot_end": 495,
+   "box_small": [
+    184,
+    250,
+    358,
+    290
+   ],
+   "_area": 6960,
+   "box": [
+    366,
+    500,
+    716,
+    580
+   ],
+   "text": "another",
+   "conf": 96.6,
+   "glyph_iou": 0.873,
+   "rgb": [
+    254,
+    253,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 453,
+   "end": 460,
+   "shot_end": 495,
+   "box_small": [
+    211,
+    249,
+    329,
+    300
+   ],
+   "_area": 6018,
+   "box": [
+    421,
+    498,
+    657,
+    602
+   ],
+   "text": "living",
+   "conf": 96.3,
+   "glyph_iou": 0.888,
+   "rgb": [
+    254,
+    252,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 460,
+   "end": 465,
+   "shot_end": 495,
+   "box_small": [
+    217,
+    260,
+    322,
+    300
+   ],
+   "_area": 4200,
+   "box": [
+    433,
+    520,
+    644,
+    600
+   ],
+   "text": "your",
+   "conf": 96.0,
+   "glyph_iou": 0.894,
+   "rgb": [
+    254,
+    252,
+    250
    ],
    "font": "InterDisplay-Black"
   },
@@ -1977,6 +1879,7 @@
     332,
     290
    ],
+   "_area": 4464,
    "box": [
     416,
     507,
@@ -1984,12 +1887,12 @@
     580
    ],
    "text": "exact",
-   "conf": 96.2,
-   "glyph_iou": 0.831,
+   "conf": 96.4,
+   "glyph_iou": 0.872,
    "rgb": [
     254,
     252,
-    252
+    251
    ],
    "font": "InterDisplay-Black"
   },
@@ -2004,6 +1907,7 @@
     303,
     290
    ],
+   "_area": 2665,
    "box": [
     476,
     498,
@@ -2011,39 +1915,12 @@
     580
    ],
    "text": "life",
-   "conf": 96.8,
-   "glyph_iou": 0.856,
+   "conf": 96.9,
+   "glyph_iou": 0.878,
    "rgb": [
     254,
     252,
     251
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 495,
-   "end": 501,
-   "shot_end": 593,
-   "box_small": [
-    165,
-    260,
-    374,
-    290
-   ],
-   "box": [
-    330,
-    520,
-    748,
-    580
-   ],
-   "text": "someone",
-   "conf": 94.2,
-   "glyph_iou": 0.851,
-   "rgb": [
-    255,
-    253,
-    252
    ],
    "font": "InterDisplay-Black"
   },
@@ -2058,18 +1935,19 @@
     318,
     290
    ],
+   "_area": 4018,
    "box": [
-    439,
+    438,
     498,
     636,
     580
    ],
    "text": "with",
-   "conf": 96.9,
-   "glyph_iou": 0.815,
+   "conf": 96.5,
+   "glyph_iou": 0.855,
    "rgb": [
     255,
-    254,
+    253,
     252
    ],
    "font": "InterDisplay-Black"
@@ -2085,6 +1963,7 @@
     322,
     301
    ],
+   "_area": 4305,
    "box": [
     434,
     520,
@@ -2092,35 +1971,36 @@
     601
    ],
    "text": "your",
-   "conf": 95.7,
+   "conf": 95.8,
    "glyph_iou": 0.889,
    "rgb": [
     255,
     253,
-    253
+    252
    ],
    "font": "InterDisplay-Black"
   },
   {
    "colour": "white",
-   "start": 509,
-   "end": 525,
+   "start": 528,
+   "end": 554,
    "shot_end": 593,
    "box_small": [
-    313,
-    250,
-    371,
+    179,
+    260,
+    362,
     290
    ],
+   "_area": 5490,
    "box": [
-    624,
-    500,
-    742,
+    358,
+    520,
+    723,
     580
    ],
-   "text": "He",
-   "conf": 71.7,
-   "glyph_iou": 0.569,
+   "text": "excuses",
+   "conf": 79.0,
+   "glyph_iou": 0.862,
    "rgb": [
     255,
     253,
@@ -2139,25 +2019,26 @@
     322,
     301
    ],
+   "_area": 4305,
    "box": [
     434,
     520,
-    644,
+    645,
     601
    ],
    "text": "your",
-   "conf": 95.3,
-   "glyph_iou": 0.89,
+   "conf": 96.1,
+   "glyph_iou": 0.884,
    "rgb": [
     255,
-    254,
+    253,
     252
    ],
    "font": "InterDisplay-Black"
   },
   {
    "colour": "white",
-   "start": 572,
+   "start": 571,
    "end": 578,
    "shot_end": 593,
    "box_small": [
@@ -2166,72 +2047,19 @@
     321,
     290
    ],
+   "_area": 4080,
    "box": [
-    438,
+    437,
     500,
-    642,
+    643,
     580
    ],
-   "text": "herd",
-   "conf": 86.4,
-   "glyph_iou": 0.714,
+   "text": "hard",
+   "conf": 96.6,
+   "glyph_iou": 0.867,
    "rgb": [
     254,
     252,
-    252
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 578,
-   "end": 592,
-   "shot_end": 593,
-   "box_small": [
-    206,
-    250,
-    333,
-    290
-   ],
-   "box": [
-    412,
-    500,
-    666,
-    580
-   ],
-   "text": "week",
-   "conf": 94.8,
-   "glyph_iou": 0.773,
-   "rgb": [
-    255,
-    253,
-    252
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 593,
-   "end": 600,
-   "shot_end": 677,
-   "box_small": [
-    217,
-    260,
-    322,
-    300
-   ],
-   "box": [
-    434,
-    520,
-    644,
-    600
-   ],
-   "text": "your",
-   "conf": 94.7,
-   "glyph_iou": 0.885,
-   "rgb": [
-    254,
-    253,
     252
    ],
    "font": "InterDisplay-Black"
@@ -2247,45 +2075,19 @@
     339,
     290
    ],
+   "_area": 5480,
    "box": [
     404,
-    500,
-    677,
+    496,
+    687,
     580
    ],
    "text": "actual",
-   "conf": 96.8,
-   "glyph_iou": 0.771,
+   "conf": 84.2,
+   "glyph_iou": 0.676,
    "rgb": [
     255,
     253,
-    253
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 612,
-   "end": 625,
-   "shot_end": 677,
-   "box_small": [
-    207,
-    250,
-    334,
-    290
-   ],
-   "box": [
-    414,
-    500,
-    668,
-    580
-   ],
-   "text": "hours",
-   "conf": 96.7,
-   "glyph_iou": 0.834,
-   "rgb": [
-    255,
-    254,
     253
    ],
    "font": "InterDisplay-Black"
@@ -2301,19 +2103,20 @@
     308,
     290
    ],
+   "_area": 2812,
    "box": [
-    467,
-    504,
-    616,
+    466,
+    492,
+    624,
     580
    ],
    "text": "not",
-   "conf": 97.0,
-   "glyph_iou": 0.86,
+   "conf": 96.7,
+   "glyph_iou": 0.671,
    "rgb": [
     255,
-    254,
-    253
+    253,
+    252
    ],
    "font": "InterDisplay-Black"
   },
@@ -2323,20 +2126,21 @@
    "end": 641,
    "shot_end": 677,
    "box_small": [
-    232,
+    216,
     260,
-    307,
+    324,
     290
    ],
+   "_area": 3240,
    "box": [
-    462,
-    519,
-    616,
+    431,
+    516,
+    649,
     580
    ],
-   "text": "we",
-   "conf": 74.9,
-   "glyph_iou": 0.623,
+   "text": "ones",
+   "conf": 96.2,
+   "glyph_iou": 0.819,
    "rgb": [
     255,
     253,
@@ -2347,27 +2151,56 @@
   {
    "colour": "white",
    "start": 641,
-   "end": 656,
+   "end": 649,
    "shot_end": 677,
    "box_small": [
     235,
-    260,
+    250,
     304,
     290
    ],
+   "_area": 2600,
    "box": [
     470,
-    518,
-    609,
+    491,
+    610,
     580
    ],
-   "text": "veu",
-   "conf": 74.5,
-   "glyph_iou": 0.541,
+   "text": "tell",
+   "conf": 91.4,
+   "glyph_iou": 0.747,
    "rgb": [
     255,
-    254,
+    253,
     250
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 649,
+   "end": 656,
+   "shot_end": 677,
+   "box_small": [
+    194,
+    245,
+    348,
+    299
+   ],
+   "_area": 8316,
+   "box": [
+    388,
+    490,
+    695,
+    599
+   ],
+   "text": "people",
+   "conf": 96.2,
+   "glyph_iou": 0.733,
+   "rgb": [
+    255,
+    253,
+    252
    ],
    "font": "InterDisplay-Black"
   },
@@ -2382,46 +2215,48 @@
     336,
     290
    ],
+   "_area": 5280,
    "box": [
     408,
-    500,
-    671,
+    499,
+    681,
     580
    ],
    "text": "about",
-   "conf": 95.8,
-   "glyph_iou": 0.877,
+   "conf": 96.6,
+   "glyph_iou": 0.757,
    "rgb": [
     255,
-    254,
+    253,
     252
    ],
    "font": "InterDisplay-Black"
   },
   {
-   "colour": "black",
-   "start": 677,
-   "end": 696,
+   "colour": "white",
+   "start": 680,
+   "end": 685,
    "shot_end": 769,
    "box_small": [
-    254,
+    242,
+    260,
     288,
-    296,
-    331
+    290
    ],
+   "_area": 1380,
    "box": [
-    507,
-    576,
+    483,
+    502,
     594,
-    664
+    580
    ],
-   "text": "ee",
-   "conf": 80.8,
-   "glyph_iou": 0.575,
+   "text": "be",
+   "conf": 97.0,
+   "glyph_iou": 0.823,
    "rgb": [
-    32,
-    33,
-    21
+    255,
+    253,
+    252
    ],
    "font": "InterDisplay-Black"
   },
@@ -2436,6 +2271,7 @@
     336,
     290
    ],
+   "_area": 5280,
    "box": [
     408,
     500,
@@ -2443,12 +2279,40 @@
     580
    ],
    "text": "about",
-   "conf": 71.9,
-   "glyph_iou": 0.798,
+   "conf": 96.3,
+   "glyph_iou": 0.88,
    "rgb": [
     254,
     253,
-    253
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 696,
+   "end": 702,
+   "shot_end": 769,
+   "box_small": [
+    224,
+    250,
+    316,
+    290
+   ],
+   "_area": 3680,
+   "box": [
+    448,
+    500,
+    631,
+    580
+   ],
+   "text": "that",
+   "conf": 96.9,
+   "glyph_iou": 0.888,
+   "rgb": [
+    255,
+    253,
+    252
    ],
    "font": "InterDisplay-Black"
   },
@@ -2463,6 +2327,7 @@
     315,
     301
    ],
+   "_area": 3649,
    "box": [
     451,
     520,
@@ -2470,11 +2335,11 @@
     602
    ],
    "text": "guy",
-   "conf": 94.4,
-   "glyph_iou": 0.823,
+   "conf": 96.4,
+   "glyph_iou": 0.88,
    "rgb": [
     255,
-    254,
+    253,
     252
    ],
    "font": "InterDisplay-Black"
@@ -2490,19 +2355,20 @@
     364,
     290
    ],
+   "_area": 7480,
    "box": [
     354,
     500,
-    728,
+    729,
     580
    ],
    "text": "because",
-   "conf": 95.3,
-   "glyph_iou": 0.817,
+   "conf": 96.9,
+   "glyph_iou": 0.851,
    "rgb": [
     255,
     253,
-    252
+    253
    ],
    "font": "InterDisplay-Black"
   },
@@ -2517,15 +2383,16 @@
     312,
     300
    ],
+   "_area": 3440,
    "box": [
     452,
     520,
     623,
-    600
+    601
    ],
    "text": "you",
-   "conf": 88.8,
-   "glyph_iou": 0.842,
+   "conf": 96.5,
+   "glyph_iou": 0.89,
    "rgb": [
     255,
     254,
@@ -2544,15 +2411,16 @@
     335,
     290
    ],
+   "_area": 5080,
    "box": [
     415,
     500,
-    670,
+    671,
     580
    ],
    "text": "know",
-   "conf": 96.9,
-   "glyph_iou": 0.803,
+   "conf": 96.4,
+   "glyph_iou": 0.844,
    "rgb": [
     255,
     254,
@@ -2562,54 +2430,56 @@
   },
   {
    "colour": "white",
-   "start": 747,
-   "end": 767,
-   "shot_end": 769,
+   "start": 771,
+   "end": 776,
+   "shot_end": 873,
    "box_small": [
-    133,
-    249,
-    410,
-    300
+    214,
+    250,
+    327,
+    290
    ],
+   "_area": 4520,
    "box": [
-    265,
-    498,
-    820,
-    600
+    426,
+    500,
+    656,
+    580
    ],
-   "text": "immediately",
-   "conf": 95.2,
-   "glyph_iou": 0.861,
+   "text": "dont",
+   "conf": 94.9,
+   "glyph_iou": 0.713,
    "rgb": [
-    255,
     253,
-    253
+    255,
+    252
    ],
    "font": "InterDisplay-Black"
   },
   {
    "colour": "white",
-   "start": 782,
-   "end": 789,
+   "start": 776,
+   "end": 780,
    "shot_end": 873,
    "box_small": [
-    212,
-    249,
-    329,
+    216,
+    250,
+    326,
     290
    ],
+   "_area": 4400,
    "box": [
-    423,
-    498,
-    658,
+    431,
+    500,
+    651,
     580
    ],
-   "text": "think",
-   "conf": 90.0,
-   "glyph_iou": 0.692,
+   "text": "have",
+   "conf": 97.0,
+   "glyph_iou": 0.886,
    "rgb": [
     253,
-    255,
+    254,
     252
    ],
    "font": "InterDisplay-Black"
@@ -2625,15 +2495,16 @@
     336,
     290
    ],
+   "_area": 5280,
    "box": [
     408,
     500,
-    671,
+    672,
     580
    ],
    "text": "about",
-   "conf": 81.0,
-   "glyph_iou": 0.736,
+   "conf": 96.7,
+   "glyph_iou": 0.883,
    "rgb": [
     253,
     255,
@@ -2652,15 +2523,16 @@
     285,
     290
    ],
+   "_area": 1189,
    "box": [
     512,
-    498,
-    570,
+    497,
+    571,
     580
    ],
    "text": "it",
-   "conf": 87.7,
-   "glyph_iou": 0.865,
+   "conf": 96.7,
+   "glyph_iou": 0.873,
    "rgb": [
     251,
     254,
@@ -2670,26 +2542,55 @@
   },
   {
    "colour": "white",
-   "start": 805,
-   "end": 809,
+   "start": 812,
+   "end": 819,
    "shot_end": 873,
    "box_small": [
-    196,
-    250,
-    343,
-    301
+    228,
+    249,
+    311,
+    290
    ],
+   "_area": 3403,
    "box": [
-    392,
-    500,
-    686,
-    601
+    456,
+    497,
+    622,
+    580
    ],
-   "text": "you've",
-   "conf": 95.8,
-   "glyph_iou": 0.851,
+   "text": "this",
+   "conf": 97.0,
+   "glyph_iou": 0.903,
    "rgb": [
-    251,
+    252,
+    254,
+    251
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 829,
+   "end": 838,
+   "shot_end": 873,
+   "box_small": [
+    220,
+    250,
+    320,
+    290
+   ],
+   "_area": 4000,
+   "box": [
+    439,
+    500,
+    639,
+    581
+   ],
+   "text": "read",
+   "conf": 96.2,
+   "glyph_iou": 0.879,
+   "rgb": [
+    253,
     254,
     250
    ],
@@ -2697,28 +2598,169 @@
   },
   {
    "colour": "white",
-   "start": 950,
-   "end": 954,
-   "shot_end": 1037,
+   "start": 859,
+   "end": 872,
+   "shot_end": 873,
+   "box_small": [
+    210,
+    249,
+    331,
+    290
+   ],
+   "_area": 4961,
+   "box": [
+    418,
+    496,
+    662,
+    580
+   ],
+   "text": "effort",
+   "conf": 96.9,
+   "glyph_iou": 0.855,
+   "rgb": [
+    253,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 885,
+   "end": 908,
+   "shot_end": 950,
+   "box_small": [
+    230,
+    250,
+    312,
+    290
+   ],
+   "_area": 3280,
+   "box": [
+    459,
+    500,
+    624,
+    580
+   ],
+   "text": "real",
+   "conf": 96.5,
+   "glyph_iou": 0.794,
+   "rgb": [
+    253,
+    253,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 908,
+   "end": 914,
+   "shot_end": 950,
+   "box_small": [
+    209,
+    250,
+    329,
+    290
+   ],
+   "_area": 4800,
+   "box": [
+    418,
+    500,
+    659,
+    580
+   ],
+   "text": "that's",
+   "conf": 94.5,
+   "glyph_iou": 0.798,
+   "rgb": [
+    253,
+    253,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 914,
+   "end": 921,
+   "shot_end": 950,
    "box_small": [
     226,
-    260,
-    312,
+    254,
+    317,
+    300
+   ],
+   "_area": 4186,
+   "box": [
+    451,
+    507,
+    633,
+    599
+   ],
+   "text": "part",
+   "conf": 97.0,
+   "glyph_iou": 0.85,
+   "rgb": [
+    253,
+    253,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 924,
+   "end": 930,
+   "shot_end": 950,
+   "box_small": [
+    221,
+    254,
+    320,
     301
    ],
+   "_area": 4653,
    "box": [
-    452,
-    520,
-    623,
-    601
+    441,
+    507,
+    639,
+    602
    ],
-   "text": "you",
+   "text": "gets",
    "conf": 96.9,
-   "glyph_iou": 0.879,
+   "glyph_iou": 0.832,
    "rgb": [
     253,
     253,
     253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 930,
+   "end": 948,
+   "shot_end": 950,
+   "box_small": [
+    234,
+    260,
+    307,
+    290
+   ],
+   "_area": 2190,
+   "box": [
+    468,
+    520,
+    615,
+    580
+   ],
+   "text": "me",
+   "conf": 94.5,
+   "glyph_iou": 0.882,
+   "rgb": [
+    253,
+    253,
+    255
    ],
    "font": "InterDisplay-Black"
   },
@@ -2733,15 +2775,16 @@
     312,
     301
    ],
+   "_area": 3526,
    "box": [
-    452,
+    451,
     520,
     623,
     601
    ],
    "text": "you",
-   "conf": 96.9,
-   "glyph_iou": 0.879,
+   "conf": 96.7,
+   "glyph_iou": 0.907,
    "rgb": [
     253,
     253,
@@ -2768,55 +2811,21 @@
     354,
     301
    ],
+   "_area": 8517,
    "box": [
-    374,
+    373,
     500,
-    708,
+    709,
     601
    ],
    "text": "already",
    "conf": 95.9,
-   "glyph_iou": 0.881,
+   "glyph_iou": 0.873,
    "rgb": [
     253,
     253,
-    254
+    253
    ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 954,
-   "end": 961,
-   "shot_end": 1037,
-   "box_small": [
-    187,
-    250,
-    354,
-    301
-   ],
-   "box": [
-    374,
-    500,
-    708,
-    601
-   ],
-   "text": "already",
-   "conf": 95.9,
-   "glyph_iou": 0.881,
-   "rgb": [
-    253,
-    253,
-    254
-   ],
-   "outline": {
-    "width": 7,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
    "font": "InterDisplay-Black"
   },
   {
@@ -2830,6 +2839,7 @@
     326,
     290
    ],
+   "_area": 4400,
    "box": [
     432,
     500,
@@ -2837,8 +2847,8 @@
     580
    ],
    "text": "have",
-   "conf": 96.7,
-   "glyph_iou": 0.883,
+   "conf": 97.0,
+   "glyph_iou": 0.886,
    "rgb": [
     253,
     253,
@@ -2847,224 +2857,255 @@
    "font": "InterDisplay-Black"
   },
   {
-   "colour": "outlined",
-   "start": 961,
-   "end": 966,
+   "colour": "white",
+   "start": 966,
+   "end": 984,
    "shot_end": 1037,
    "box_small": [
-    216,
+    170,
     250,
-    326,
+    368,
     290
    ],
+   "_area": 7920,
    "box": [
-    432,
+    339,
     500,
-    651,
+    736,
     580
    ],
-   "text": "have",
+   "text": "standard",
+   "conf": 96.4,
+   "glyph_iou": 0.796,
+   "rgb": [
+    251,
+    253,
+    254
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 996,
+   "end": 1001,
+   "shot_end": 1037,
+   "box_small": [
+    257,
+    260,
+    285,
+    290
+   ],
+   "_area": 840,
+   "box": [
+    496,
+    520,
+    588,
+    580
+   ],
+   "text": "on",
+   "conf": 95.1,
+   "glyph_iou": 0.596,
+   "rgb": [
+    253,
+    255,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1001,
+   "end": 1008,
+   "shot_end": 1037,
+   "box_small": [
+    194,
+    250,
+    348,
+    300
+   ],
+   "_area": 7700,
+   "box": [
+    388,
+    500,
+    695,
+    599
+   ],
+   "text": "people",
+   "conf": 95.5,
+   "glyph_iou": 0.868,
+   "rgb": [
+    252,
+    253,
+    255
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1059,
+   "end": 1072,
+   "shot_end": 1136,
+   "box_small": [
+    160,
+    249,
+    379,
+    300
+   ],
+   "_area": 11169,
+   "box": [
+    319,
+    498,
+    758,
+    599
+   ],
+   "text": "exception",
+   "conf": 95.3,
+   "glyph_iou": 0.871,
+   "rgb": [
+    253,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1075,
+   "end": 1089,
+   "shot_end": 1136,
+   "box_small": [
+    180,
+    249,
+    361,
+    301
+   ],
+   "_area": 9412,
+   "box": [
+    358,
+    498,
+    721,
+    601
+   ],
+   "text": "yourself",
+   "conf": 93.8,
+   "glyph_iou": 0.904,
+   "rgb": [
+    253,
+    255,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1089,
+   "end": 1107,
+   "shot_end": 1136,
+   "box_small": [
+    197,
+    250,
+    341,
+    290
+   ],
+   "_area": 5760,
+   "box": [
+    394,
+    500,
+    682,
+    580
+   ],
+   "text": "where",
+   "conf": 96.2,
+   "glyph_iou": 0.841,
+   "rgb": [
+    253,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1110,
+   "end": 1119,
+   "shot_end": 1136,
+   "box_small": [
+    210,
+    249,
+    331,
+    290
+   ],
+   "_area": 4961,
+   "box": [
+    419,
+    496,
+    661,
+    580
+   ],
+   "text": "effort",
+   "conf": 96.8,
+   "glyph_iou": 0.845,
+   "rgb": [
+    252,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1119,
+   "end": 1123,
+   "shot_end": 1136,
+   "box_small": [
+    221,
+    225,
+    320,
+    301
+   ],
+   "_area": 7524,
+   "box": [
+    441,
+    506,
+    639,
+    602
+   ],
+   "text": "gets",
    "conf": 96.7,
-   "glyph_iou": 0.883,
-   "rgb": [
-    253,
-    253,
-    255
-   ],
-   "outline": {
-    "width": 6,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 988,
-   "end": 996,
-   "shot_end": 1037,
-   "box_small": [
-    209,
-    249,
-    330,
-    301
-   ],
-   "box": [
-    418,
-    498,
-    660,
-    602
-   ],
-   "text": "using",
-   "conf": 96.1,
-   "glyph_iou": 0.859,
+   "glyph_iou": 0.869,
    "rgb": [
     251,
     254,
-    255
+    252
    ],
    "font": "InterDisplay-Black"
   },
   {
-   "colour": "outlined",
-   "start": 988,
-   "end": 996,
-   "shot_end": 1037,
+   "colour": "white",
+   "start": 1132,
+   "end": 1136,
+   "shot_end": 1136,
    "box_small": [
-    209,
-    249,
-    330,
-    301
+    222,
+    250,
+    321,
+    290
    ],
+   "_area": 3960,
    "box": [
-    418,
-    498,
-    660,
-    602
+    443,
+    476,
+    643,
+    580
    ],
-   "text": "using",
-   "conf": 96.1,
-   "glyph_iou": 0.859,
+   "text": "how",
+   "conf": 96.7,
+   "glyph_iou": 0.516,
    "rgb": [
     251,
     254,
-    255
+    252
    ],
-   "outline": {
-    "width": 7,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 1001,
-   "end": 1008,
-   "shot_end": 1037,
-   "box_small": [
-    194,
-    250,
-    348,
-    300
-   ],
-   "box": [
-    388,
-    500,
-    695,
-    599
-   ],
-   "text": "people",
-   "conf": 94.8,
-   "glyph_iou": 0.82,
-   "rgb": [
-    252,
-    253,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 1001,
-   "end": 1008,
-   "shot_end": 1037,
-   "box_small": [
-    194,
-    250,
-    348,
-    300
-   ],
-   "box": [
-    388,
-    500,
-    695,
-    599
-   ],
-   "text": "people",
-   "conf": 94.8,
-   "glyph_iou": 0.82,
-   "rgb": [
-    252,
-    253,
-    255
-   ],
-   "outline": {
-    "width": 7,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 1008,
-   "end": 1036,
-   "shot_end": 1037,
-   "box_small": [
-    154,
-    250,
-    388,
-    301
-   ],
-   "box": [
-    307,
-    500,
-    776,
-    601
-   ],
-   "text": "constantly",
-   "conf": 96.2,
-   "glyph_iou": 0.797,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "outlined",
-   "start": 1008,
-   "end": 1036,
-   "shot_end": 1037,
-   "box_small": [
-    154,
-    250,
-    388,
-    301
-   ],
-   "box": [
-    307,
-    500,
-    776,
-    601
-   ],
-   "text": "constantly",
-   "conf": 96.2,
-   "glyph_iou": 0.797,
-   "rgb": [
-    253,
-    254,
-    255
-   ],
-   "outline": {
-    "width": 7,
-    "rgb": [
-     0,
-     0,
-     0
-    ]
-   },
    "font": "InterDisplay-Black"
   },
   {
@@ -3073,30 +3114,87 @@
    "end": 1149,
    "shot_end": 1220,
    "box_small": [
-    222,
-    254,
+    218,
+    249,
     320,
     290
    ],
+   "_area": 4182,
    "box": [
-    442,
-    507,
+    435,
+    498,
     640,
     580
    ],
-   "text": "bred",
-   "conf": 70.9,
-   "glyph_iou": 0.614,
+   "text": "tred",
+   "conf": 91.5,
+   "glyph_iou": 0.781,
    "rgb": [
     254,
     255,
-    255
+    253
    ],
    "font": "InterDisplay-Black"
   },
   {
    "colour": "white",
-   "start": 1168,
+   "start": 1152,
+   "end": 1159,
+   "shot_end": 1220,
+   "box_small": [
+    237,
+    250,
+    302,
+    290
+   ],
+   "_area": 2600,
+   "box": [
+    467,
+    498,
+    612,
+    580
+   ],
+   "text": "felt",
+   "conf": 96.0,
+   "glyph_iou": 0.81,
+   "rgb": [
+    253,
+    253,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1159,
+   "end": 1166,
+   "shot_end": 1220,
+   "box_small": [
+    190,
+    249,
+    350,
+    290
+   ],
+   "_area": 6560,
+   "box": [
+    378,
+    498,
+    700,
+    580
+   ],
+   "text": "instead",
+   "conf": 85.5,
+   "glyph_iou": 0.862,
+   "rgb": [
+    253,
+    253,
+    251
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1166,
    "end": 1188,
    "shot_end": 1220,
    "box_small": [
@@ -3105,15 +3203,16 @@
     328,
     290
    ],
+   "_area": 4640,
    "box": [
     424,
     500,
     655,
     580
    ],
-   "text": "weat",
-   "conf": 71.7,
-   "glyph_iou": 0.549,
+   "text": "what",
+   "conf": 96.5,
+   "glyph_iou": 0.845,
    "rgb": [
     253,
     254,
@@ -3132,6 +3231,7 @@
     309,
     301
    ],
+   "_area": 3619,
    "box": [
     463,
     507,
@@ -3139,8 +3239,8 @@
     602
    ],
    "text": "got",
-   "conf": 96.4,
-   "glyph_iou": 0.828,
+   "conf": 97.0,
+   "glyph_iou": 0.858,
    "rgb": [
     253,
     253,
@@ -3159,46 +3259,20 @@
     328,
     290
    ],
+   "_area": 4640,
    "box": [
-    424,
+    423,
     500,
     656,
     580
    ],
    "text": "done",
-   "conf": 96.6,
-   "glyph_iou": 0.846,
+   "conf": 95.9,
+   "glyph_iou": 0.856,
    "rgb": [
     254,
     254,
     252
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "white",
-   "start": 1220,
-   "end": 1227,
-   "shot_end": 1327,
-   "box_small": [
-    185,
-    250,
-    359,
-    301
-   ],
-   "box": [
-    369,
-    500,
-    717,
-    601
-   ],
-   "text": "nobody",
-   "conf": 96.7,
-   "glyph_iou": 0.857,
-   "rgb": [
-    253,
-    254,
-    253
    ],
    "font": "InterDisplay-Black"
   },
@@ -3213,6 +3287,7 @@
     315,
     290
    ],
+   "_area": 3600,
    "box": [
     450,
     500,
@@ -3220,8 +3295,8 @@
     580
    ],
    "text": "else",
-   "conf": 94.9,
-   "glyph_iou": 0.873,
+   "conf": 96.0,
+   "glyph_iou": 0.869,
    "rgb": [
     253,
     253,
@@ -3240,6 +3315,7 @@
     320,
     301
    ],
+   "_area": 4653,
    "box": [
     441,
     507,
@@ -3247,11 +3323,39 @@
     602
    ],
    "text": "gets",
-   "conf": 97.0,
-   "glyph_iou": 0.831,
+   "conf": 96.9,
+   "glyph_iou": 0.838,
    "rgb": [
     253,
     253,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1239,
+   "end": 1255,
+   "shot_end": 1327,
+   "box_small": [
+    160,
+    249,
+    379,
+    299
+   ],
+   "_area": 10950,
+   "box": [
+    319,
+    498,
+    758,
+    599
+   ],
+   "text": "exception",
+   "conf": 95.1,
+   "glyph_iou": 0.87,
+   "rgb": [
+    253,
+    254,
     252
    ],
    "font": "InterDisplay-Black"
@@ -3267,15 +3371,16 @@
     323,
     290
    ],
+   "_area": 4320,
    "box": [
     430,
-    499,
+    498,
     645,
     580
    ],
    "text": "from",
-   "conf": 96.0,
-   "glyph_iou": 0.81,
+   "conf": 96.6,
+   "glyph_iou": 0.826,
    "rgb": [
     253,
     254,
@@ -3294,18 +3399,75 @@
     312,
     300
    ],
+   "_area": 3440,
    "box": [
-    452,
+    451,
     520,
     623,
-    600
+    601
    ],
    "text": "you",
-   "conf": 96.9,
-   "glyph_iou": 0.878,
+   "conf": 96.7,
+   "glyph_iou": 0.912,
    "rgb": [
     253,
     253,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1285,
+   "end": 1290,
+   "shot_end": 1327,
+   "box_small": [
+    207,
+    260,
+    336,
+    290
+   ],
+   "_area": 3870,
+   "box": [
+    414,
+    520,
+    671,
+    580
+   ],
+   "text": "never",
+   "conf": 95.3,
+   "glyph_iou": 0.901,
+   "rgb": [
+    253,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1295,
+   "end": 1327,
+   "shot_end": 1327,
+   "box_small": [
+    246,
+    254,
+    293,
+    290
+   ],
+   "_area": 1363,
+   "box": [
+    490,
+    507,
+    586,
+    580
+   ],
+   "text": "to",
+   "conf": 96.0,
+   "glyph_iou": 0.891,
+   "rgb": [
+    253,
+    254,
     252
    ],
    "font": "InterDisplay-Black"
@@ -3321,6 +3483,7 @@
     335,
     301
    ],
+   "_area": 6864,
    "box": [
     405,
     498,
@@ -3328,11 +3491,39 @@
     602
    ],
    "text": "trying",
-   "conf": 96.5,
+   "conf": 78.4,
    "glyph_iou": 0.844,
    "rgb": [
     253,
     254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1340,
+   "end": 1370,
+   "shot_end": 1423,
+   "box_small": [
+    226,
+    249,
+    312,
+    290
+   ],
+   "_area": 3526,
+   "box": [
+    452,
+    498,
+    624,
+    580
+   ],
+   "text": "find",
+   "conf": 96.5,
+   "glyph_iou": 0.816,
+   "rgb": [
+    253,
+    253,
     252
    ],
    "font": "InterDisplay-Black"
@@ -3348,6 +3539,7 @@
     311,
     301
    ],
+   "_area": 4420,
    "box": [
     451,
     498,
@@ -3355,12 +3547,40 @@
     601
    ],
    "text": "just",
-   "conf": 96.7,
-   "glyph_iou": 0.88,
+   "conf": 95.3,
+   "glyph_iou": 0.887,
    "rgb": [
     254,
     255,
     253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1398,
+   "end": 1402,
+   "shot_end": 1423,
+   "box_small": [
+    226,
+    260,
+    312,
+    301
+   ],
+   "_area": 3526,
+   "box": [
+    451,
+    520,
+    623,
+    601
+   ],
+   "text": "you",
+   "conf": 96.3,
+   "glyph_iou": 0.911,
+   "rgb": [
+    253,
+    254,
+    252
    ],
    "font": "InterDisplay-Black"
   },
@@ -3375,15 +3595,16 @@
     354,
     301
    ],
+   "_area": 8517,
    "box": [
     374,
     500,
-    708,
+    709,
     601
    ],
-   "text": "alrezcly",
-   "conf": 82.9,
-   "glyph_iou": 0.763,
+   "text": "already",
+   "conf": 96.0,
+   "glyph_iou": 0.859,
    "rgb": [
     253,
     254,
@@ -3393,28 +3614,169 @@
   },
   {
    "colour": "white",
-   "start": 1430,
-   "end": 1440,
+   "start": 1409,
+   "end": 1418,
+   "shot_end": 1423,
+   "box_small": [
+    216,
+    250,
+    326,
+    290
+   ],
+   "_area": 4400,
+   "box": [
+    432,
+    500,
+    651,
+    580
+   ],
+   "text": "have",
+   "conf": 96.9,
+   "glyph_iou": 0.884,
+   "rgb": [
+    253,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1446,
+   "end": 1453,
    "shot_end": 1488,
    "box_small": [
-    194,
-    260,
-    347,
-    300
+    200,
+    249,
+    340,
+    301
    ],
+   "_area": 7280,
    "box": [
-    387,
-    519,
-    694,
-    599
+    400,
+    498,
+    679,
+    602
    ],
-   "text": "person",
-   "conf": 96.5,
-   "glyph_iou": 0.852,
+   "text": "letting",
+   "conf": 88.6,
+   "glyph_iou": 0.87,
    "rgb": [
     253,
     254,
     253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1453,
+   "end": 1458,
+   "shot_end": 1488,
+   "box_small": [
+    240,
+    249,
+    301,
+    290
+   ],
+   "_area": 2501,
+   "box": [
+    479,
+    498,
+    602,
+    580
+   ],
+   "text": "off",
+   "conf": 95.8,
+   "glyph_iou": 0.922,
+   "rgb": [
+    253,
+    255,
+    254
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1458,
+   "end": 1486,
+   "shot_end": 1488,
+   "box_small": [
+    214,
+    250,
+    329,
+    290
+   ],
+   "_area": 4600,
+   "box": [
+    428,
+    500,
+    658,
+    580
+   ],
+   "text": "hook",
+   "conf": 95.3,
+   "glyph_iou": 0.873,
+   "rgb": [
+    253,
+    255,
+    253
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1494,
+   "end": 1503,
+   "shot_end": 1555,
+   "box_small": [
+    226,
+    260,
+    315,
+    301
+   ],
+   "_area": 3649,
+   "box": [
+    451,
+    520,
+    631,
+    602
+   ],
+   "text": "guy",
+   "conf": 96.7,
+   "glyph_iou": 0.897,
+   "rgb": [
+    251,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 1503,
+   "end": 1508,
+   "shot_end": 1555,
+   "box_small": [
+    208,
+    250,
+    330,
+    301
+   ],
+   "_area": 6222,
+   "box": [
+    415,
+    500,
+    660,
+    601
+   ],
+   "text": "youd",
+   "conf": 73.5,
+   "glyph_iou": 0.673,
+   "rgb": [
+    251,
+    254,
+    251
    ],
    "font": "InterDisplay-Black"
   },
@@ -3429,6 +3791,7 @@
     300,
     290
    ],
+   "_area": 2320,
    "box": [
     483,
     500,
@@ -3436,8 +3799,8 @@
     580
    ],
    "text": "be",
-   "conf": 85.5,
-   "glyph_iou": 0.734,
+   "conf": 97.0,
+   "glyph_iou": 0.865,
    "rgb": [
     251,
     253,
@@ -3456,6 +3819,7 @@
     336,
     290
    ],
+   "_area": 5280,
    "box": [
     408,
     500,
@@ -3463,8 +3827,8 @@
     580
    ],
    "text": "about",
-   "conf": 96.2,
-   "glyph_iou": 0.844,
+   "conf": 96.0,
+   "glyph_iou": 0.877,
    "rgb": [
     253,
     255,

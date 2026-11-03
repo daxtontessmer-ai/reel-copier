@@ -212,7 +212,8 @@ def build(video, workdir, name=None, do_text=True):
             tpl["slots"][i]["group"] = name
             tpl["slots"][i]["label"] += f", {name} (one clip, in sync)"
     tpl["overlays"] = ov.detect(video, tpl, small)
-    tpl["text"] = clean_text(tpl.get("text", []), tpl["overlays"], W, H)
+    tpl["text_rejected"] = []
+    tpl["text"] = clean_text(tpl.get("text", []), tpl["overlays"], W, H, tpl["text_rejected"])
     # audio: extract the original
     adir = os.path.join(workdir, "audio")
     os.makedirs(adir, exist_ok=True)
@@ -229,7 +230,7 @@ def build(video, workdir, name=None, do_text=True):
     return tpl
 
 
-def clean_text(items, overlays, W, H):
+def clean_text(items, overlays, W, H, rejected=None):
     """Keep real words: drop OCR fragments (one or two odd characters, low confidence, glyphs that do not
     match) and text that sits inside an overlay graphic while it is shown (it belongs to that image)."""
     import re
@@ -238,7 +239,8 @@ def clean_text(items, overlays, W, H):
     for it in items:
         t = it.get("text", "")
         letters = re.sub(r"[^A-Za-z0-9]", "", t)
-        good = len(letters) >= 2 and it.get("conf", 0) >= 70 and it.get("glyph_iou", 1) >= 0.5 and \
+        conf, giou = it.get("conf", 0), it.get("glyph_iou", 1)
+        good = len(letters) >= 2 and (conf >= 70 or (conf >= 55 and giou >= 0.65)) and giou >= 0.5 and \
             (re.search(r"[aeiouyAEIOUY0-9]", letters) is not None) and \
             sum(c.isalnum() or c in " '’,.?!-" for c in t) >= 0.8 * len(t)
         if t.lower() in ("a", "i") and it.get("conf", 0) >= 85:
@@ -253,7 +255,25 @@ def clean_text(items, overlays, W, H):
                         inside = True
         if good and not inside:
             out.append(it)
-    return out
+        elif rejected is not None:
+            rejected.append(dict(it, rejected_because="inside an overlay" if inside else "low OCR confidence"))
+    # one word found by two colour classes (plain white and white-with-outline): keep the plain one
+    pref = {"white": 0, "black": 1, "outlined": 2}
+    out.sort(key=lambda i: (pref.get(i["colour"], 3), -i.get("conf", 0)))
+    keep = []
+    for it in out:
+        b = it["box"]
+        dup = any(o["start"] < it["end"] and it["start"] < o["end"] and
+                  _box_overlap(o["box"], b) > 0.3 for o in keep)
+        if not dup:
+            keep.append(it)
+    return sorted(keep, key=lambda i: (i["start"], i["box"][1], i["box"][0]))
+
+
+def _box_overlap(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    m = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return ix / m if m else 0
 
 
 def _src_seconds(keys, dur):

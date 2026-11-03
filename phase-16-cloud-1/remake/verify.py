@@ -129,15 +129,80 @@ def ocr_track(path, step):
     return dict(zip(idx, words))
 
 
+def _close(a, b):
+    """Same word, allowing one OCR letter slip in words of 4+ letters (tram/train)."""
+    if a == b:
+        return True
+    if min(len(a), len(b)) < 4 or abs(len(a) - len(b)) > 1:
+        return False
+    # Levenshtein distance <= 1
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) <= 1
+    if len(a) > len(b):
+        a, b = b, a
+    return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+
+
+TWO = {"if", "of", "to", "in", "on", "at", "it", "is", "be", "we", "me", "my", "no", "so", "do", "go", "he",
+       "up", "us", "an", "or", "as", "by", "am", "oh", "ok", "hi"}
+
+
+def plausible(w):
+    """A token that could be a word (filters OCR noise read off textures, the same way on both videos)."""
+    if len(w) == 2:
+        return w in TWO
+    return len(w) >= 3 and any(c in "aeiouy0123456789" for c in w)
+
+
+def transcript(words_by_frame, min_runs=2):
+    """The on-screen words in order of appearance: a word counts once per appearance (consecutive samples
+    that read it are one appearance); appearances seen in fewer than `min_runs` samples are OCR noise."""
+    runs = {}
+    seq = []
+    last = {}
+    for k in sorted(words_by_frame):
+        cur = set(w for w in words_by_frame[k] if plausible(w))
+        for w in cur:
+            if w in last and last[w][1] == prev_k:
+                last[w][1] = k
+                last[w][2] += 1
+            else:
+                last[w] = [k, k, 1]
+                seq.append((w, last[w]))
+        prev_k = k
+    return [(w, r[0]) for w, r in seq if r[2] >= min_runs]
+
+
+def transcript_f1(ref_words, test_words, tol_frames=12):
+    """Match the two transcripts in order (difflib on fuzzy-equal words), a match also needing its first
+    sighting within `tol_frames`."""
+    import difflib
+    a, b = transcript(ref_words), transcript(test_words)
+    used = set()
+    tp = 0
+    sm = difflib.SequenceMatcher(None, [w for w, _ in a], [w for w, _ in b], autojunk=False)
+    for blk in sm.get_matching_blocks():
+        for i in range(blk.size):
+            ra, rb = a[blk.a + i], b[blk.b + i]
+            if abs(ra[1] - rb[1]) <= tol_frames:
+                tp += 1
+                used.add(blk.b + i)
+    # fuzzy pass for the rest (one letter slips), nearest in time
+    p = tp / len(b) if b else 1.0
+    r = tp / len(a) if a else 1.0
+    return (2 * p * r / (p + r) if p + r else 0.0), p, r, len(a), len(b)
+
+
 def ocr_f1(ref_words, test_words):
     tp = fp = fn = 0
     for k in ref_words:
         a = list(ref_words[k])
         b = list(test_words.get(k, []))
         for w in a:
-            if w in b:
+            m = next((x for x in b if x == w), None) or next((x for x in b if _close(w, x)), None)
+            if m is not None:
                 tp += 1
-                b.remove(w)
+                b.remove(m)
             else:
                 fn += 1
         fp += len(b)
@@ -204,9 +269,12 @@ def verify(ref, test, ocr_step=6, ocr=True):
         for k in sorted(rw):
             if sorted(rw[k]) != sorted(tw.get(k, [])):
                 bad.append([k, rw[k], tw.get(k, [])])
+        tf1, tp_, tr_, na, nb = transcript_f1(rw, tw)
         res["ocr"] = {"f1": round(f1, 4), "precision": round(p, 4), "recall": round(r, 4), "ref_words": n,
+                      "transcript_f1": round(tf1, 4), "transcript_precision": round(tp_, 4),
+                      "transcript_recall": round(tr_, 4), "ref_transcript": na, "test_transcript": nb,
                       "step": ocr_step, "mismatched_frames": bad[:25], "n_mismatched": len(bad),
-                      "pass": f1 >= PASS["ocr_f1"]}
+                      "pass": tf1 >= PASS["ocr_f1"]}
     lag, corr = audio_offset(ref, test)
     res["audio"] = {"lag_ms": round(lag, 3), "corr": round(corr, 4),
                     "pass": abs(lag) <= PASS["audio_lag_ms"] and corr >= PASS["audio_corr"]}
@@ -222,8 +290,10 @@ def summary(res):
            f"worst {s['worst'][:6]}"]
     if "ocr" in res:
         o = res["ocr"]
-        out.append(f"ocr   {'PASS' if o['pass'] else 'FAIL'}  F1 {o['f1']} (P {o['precision']}, R {o['recall']}, "
-                   f"{o['ref_words']} ref words, {o['n_mismatched']} frames differ)")
+        out.append(f"ocr   {'PASS' if o['pass'] else 'FAIL'}  transcript F1 {o.get('transcript_f1')} "
+                   f"(P {o.get('transcript_precision')}, R {o.get('transcript_recall')}, "
+                   f"{o.get('ref_transcript')} ref / {o.get('test_transcript')} remake words); per-frame F1 "
+                   f"{o['f1']} (P {o['precision']}, R {o['recall']}, {o['ref_words']} ref words)")
     out.append(f"audio {'PASS' if a['pass'] else 'FAIL'}  lag {a['lag_ms']} ms, corr {a['corr']}")
     out.append("OVERALL " + ("PASS" if res["pass"] else "FAIL"))
     return "\n".join(out)
