@@ -184,19 +184,29 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   14/14 on-beat cuts within 1 frame of a click (max 0.91 fr; before: up to 3.6 fr), 11 moved, mattes/whip
   moved intact (IoU unchanged), all own-clips checks PASS (`ownclips_DboTvwWBLWT_beatsnap.mp4`).
   On the real song, snapping onto itself moves 8 cuts by 1–2 frames: onset noise on music is about ±1–2 fr.
-- Not re-run this run: OCR verify (no `tesseract` on this machine, no sudo; `rapidocr-onnxruntime` is
-  installed in `.venv`), SSIM/cut regression with original clips (needs plates rebuilt, ~slow).
+- **Regression with the original clips** (plates rebuilt by `assets`):
+  De_Aq after the L5/L6 box fix + clean graphic: cuts PASS 7/7 (0 fr), SSIM PASS 0.991 / p5 0.988 / min 0.973,
+  audio PASS 0 ms; layer report: 7/7 slot boundaries, layers 1–9 content match 1.0 (L5 box IoU 0.96, rest 1.0).
+  DfBga: cuts PASS 15/15 (0 fr), SSIM PASS 0.986 / p5 0.961, audio PASS 0 ms, 16/16 slot boundaries.
+- **OCR with rapidocr** (no tesseract here; `verify.reader()` picks rapidocr, `OCR_READER` overrides). The
+  transcript now keeps each frame's reading order, and words the reader splits differently
+  ("notyouraverage" / "not your average") count on their own side. Not comparable with run 6 (other reader):
+  DfBga **transcript F1 0.913** (P 0.887, R 0.940) — PASS ≥ 0.90, but rapidocr reads only 67 transcript words off
+  the original (the script has ~175 caption words), so this pass rests on a reader that misses many heavy-font
+  pop-on words; De_Aq **0.848** (P 0.809, R 0.892; 222 / 241 words) — FAIL: what is left is small TikTok UI
+  text baked into the B-roll screen recordings ("11.7M views", "wants and needs brand"), read on different
+  frames in the two videos, not the template's captions / labels.
 
 ## Status
 | reel | cuts | SSIM (orig. clips) | audio | layers/transitions | own clips (run 7) | OCR | overall |
 |---|---|---|---|---|---|---|---|
 | DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps | PASS (+ beat snap PASS) | n/a (no text) | PASS |
-| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 (run 6) | PASS 0 ms | 8 inset layers + clean graphic | PASS | FAIL transcript F1 0.807 (run 6) | FAIL (text) |
-| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | PASS | FAIL transcript F1 0.867 (run 6) | FAIL (text) |
+| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + clean graphic, content 1.0 | PASS | FAIL transcript F1 0.848 (rapidocr) | FAIL (text) |
+| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | PASS | PASS transcript F1 0.913 (rapidocr; reads 67 of ~175 words) | PASS (weak OCR evidence) |
 
-Open gaps: OCR F1 below 0.90 on both text reels, and this machine has no tesseract (move the OCR verify and
-the text reader to rapidocr, then re-score); De_Aq SSIM/layer report not re-run after the layer 5/6 box fix
-and the graphic clean-up; the "For sales" F loses a few outline pixels at the bottom of its stem; overlay box
-detection should snap to the inset's side edges itself (layer 5/6 were fixed by measurement); speed ramps
-cannot be checked against the original footage; beat onsets are ±1–2 frames on real music; UI drop-in not
-re-checked with Playwright this run.
+Open gaps: De_Aq OCR 0.848: score the template's own text layer (captions + labels) separately from text baked
+into the footage, or read the B-roll's small UI text more steadily; DfBga OCR passes on a reader that misses many
+words (try rapidocr on the caption band at 2x, or the word crops); the "For sales" F loses a few outline pixels at
+the bottom of its stem; overlay box detection should snap to the inset's side edges itself (layer 5/6 were fixed
+by measurement); speed ramps cannot be checked against the original footage; beat onsets are ±1–2 frames on real
+music; UI drop-in not re-checked with Playwright this run.
