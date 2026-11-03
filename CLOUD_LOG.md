@@ -153,14 +153,50 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   graphic layer listed under Edit; DfBga 195 words (193 on captured glyphs); no page errors.
   Screenshots: `phase-16-cloud-1/web/screenshot_de.png`, `screenshot_dfb_words.png`.
 
-## Status
-| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | OCR | overall |
-|---|---|---|---|---|---|---|
-| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS (re-checked run 6) |
-| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + 1 graphic (arrow + labels) | FAIL transcript F1 0.807 | FAIL (text) |
-| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | FAIL transcript F1 0.867 | FAIL (text) |
+### Run 7 — own-clips test (templates on unrelated footage), portable templates, beat snap
+- **No phase-17 notes existed**, so the own-clips test was built here: `reelcopier16.py ownclips <template>`
+  (`remake/ownclips.py`, see README). Synthetic flat-colour clips with a frame-number barcode in every slot and
+  footage overlay (A-roll: one clip, in-points as the UI sets them), rendered twice (second time inverted);
+  checks leftovers vs the original, per-pixel layout, overlay/matte IoU, whip blur, fade gains, graphics,
+  speed curves. Control: `--sabotage 3` on DboT (slot 3 left on the original) → FAIL on exactly its 48 frames
+  (leftovers 100 % of those frames, layout 0.0, speed undecodable).
+- Found and fixed on the way:
+  - templates were not portable: `reference`/audio paths pointed at another machine and the audio, plates,
+    overlay plates and **graphic PNG** were not in git → `remake/assets.py` (`assets` command; the server render
+    calls it) rebuilds them from `targets/`; graphic PNGs are now committed.
+  - De_Aq graphic layer 9 (arrow + labels) **carried original footage**: a hand/phone from inset 6 and a hair
+    blob. Cause: layer 6's box was 268x300, the inset is 268x472 (its moving lower half was not seen as part of
+    it); layer 5 was 22 px too tall (took the top of "For eyes"). Boxes re-measured on the 34.2–37.8 s median
+    frame (inset side edges vs the wall): L5 (130,156) 276x482, L6 (680,159) 268x472 (video). `graphics()` now
+    keeps only parts that look drawn (≥ 60 % white/black/saturated pixels): arrow 0.94, labels 0.83–0.89 kept;
+    hand 0.44, hair 0.05 dropped.
+  - templates shipped with original plates as fills → they now ship empty (graphics kept); "Fill with original
+    clips" still works (plates rebuilt on render).
+  - `render --swap-offset` was never applied (render reads `audio.offset`) → fixed.
+- **Own-clips results** (all PASS): DboT: leftovers 0 %, layout 1.0 (482 frames), 8/8 mattes IoU 0.978–1.0,
+  whip blurred (gx 0.06–0.12 vs 0.40 sharp), fade gain error 0.015, 15 video slots on their speed curves
+  incl. ramps (slots 4, 5: 27/27, 23/23 frames on curve). De_Aq: leftovers 0 %, layout 1.0 (1403 frames),
+  8 overlay layers IoU 0.978–1.0 (incl. the keyframed jump of layer 2), A-roll in sync (8 slots decoded),
+  graphic 100 % drawn. DfBga: leftovers 0 %, layout 1.0 (1552 frames), 16 video slots on curve.
+  Proof videos: `phase-16-cloud-1/renders/ownclips_*.mp4`.
+- **Beat snap** (`remake/beats.py`; UI checkbox under Audio, `render --snap-beats`): onsets by spectral flux
+  (window-centre stamps, 17 ms max error on a click track). With a 200 BPM click track swapped into DboT:
+  14/14 on-beat cuts within 1 frame of a click (max 0.91 fr; before: up to 3.6 fr), 11 moved, mattes/whip
+  moved intact (IoU unchanged), all own-clips checks PASS (`ownclips_DboTvwWBLWT_beatsnap.mp4`).
+  On the real song, snapping onto itself moves 8 cuts by 1–2 frames: onset noise on music is about ±1–2 fr.
+- Not re-run this run: OCR verify (no `tesseract` on this machine, no sudo; `rapidocr-onnxruntime` is
+  installed in `.venv`), SSIM/cut regression with original clips (needs plates rebuilt, ~slow).
 
-Open gaps: OCR F1 below 0.90 on both text reels (DfBga: reader noise on the heavy font; De_Aq: captions over
-the white shirt read less often in the remake, 38/61 words drawn with a fitted font); De_Aq graphic layer
-carries small bits of inset/hair; speed ramps cannot be checked against the original; colour grade is
-"match each slot's look"; beat-snapping cuts to a swapped song is not done.
+## Status
+| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | own clips (run 7) | OCR | overall |
+|---|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps | PASS (+ beat snap PASS) | n/a (no text) | PASS |
+| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 (run 6) | PASS 0 ms | 8 inset layers + clean graphic | PASS | FAIL transcript F1 0.807 (run 6) | FAIL (text) |
+| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | PASS | FAIL transcript F1 0.867 (run 6) | FAIL (text) |
+
+Open gaps: OCR F1 below 0.90 on both text reels, and this machine has no tesseract (move the OCR verify and
+the text reader to rapidocr, then re-score); De_Aq SSIM/layer report not re-run after the layer 5/6 box fix
+and the graphic clean-up; the "For sales" F loses a few outline pixels at the bottom of its stem; overlay box
+detection should snap to the inset's side edges itself (layer 5/6 were fixed by measurement); speed ramps
+cannot be checked against the original footage; beat onsets are ±1–2 frames on real music; UI drop-in not
+re-checked with Playwright this run.

@@ -14,6 +14,11 @@ python3 reelcopier16.py pip <workdir> --path inset.mp4 --corner bottom-right --s
         --border 6 --radius 0.08 --start 2 --end 9                         # add a picture-in-picture overlay
 ```
 
+On a fresh checkout, `python3 reelcopier16.py assets templates/<id>` rebuilds what git does not carry (the
+original audio, the slot plates, the overlay plates) from `targets/<id>.mp4`; renders from the server do this
+by themselves. Templates ship with every slot and footage overlay empty; template graphics (arrow, labels)
+are committed PNGs.
+
 Unlike phases 1–15 this phase is **not stdlib-only**: it needs `numpy`, `scipy`, `Pillow`,
 `opencv-python-headless` (inpainting) and the `tesseract` binary (OCR), plus ffmpeg ≥ 5.1.
 
@@ -72,3 +77,27 @@ Each copied reel is a pill named "<id> Template" (rename it in place). Its dropd
 
 Then **Render**: the original's own size and frame rate, every clip placed, cropped, sped, overlaid and
 transitioned as in the template.
+
+## Own-clips test (does the edit land on *your* clips?)
+
+```sh
+python3 reelcopier16.py ownclips templates/<id> [--video renders/x.mp4] [-o report.json]
+python3 reelcopier16.py ownclips templates/<id> --song other_song.m4a      # + snap the cuts to its beats
+python3 reelcopier16.py ownclips templates/<id> --sabotage 3               # control: slot 3 left on the original -> FAIL
+```
+
+Every slot (one clip per A-roll, dropped like the UI does) and every footage overlay gets a synthetic clip of
+its own flat colour with a barcode of the clip's frame number; the template is rendered twice, the second time
+with every fill pixel inverted. Checks, frame by frame: **leftovers** (pixels the same in both renders that look
+like the original, outside the template's text and graphics: must be none), **layout** (each pixel shows the fill
+the template puts there: cut timing, B inside / A outside each matte), **overlays** (box IoU per layer),
+**mattes** (IoU), **whip** (sideways blur of the user's frames), **fade** (gains), **graphics** (drawn, not
+footage), **speed** (decoded clip frame follows the slot's speed curve: ramps, A-roll sync), and with `--song`
+**beats** (each cut that was on a beat of the original lands within 1 frame of an onset of the new song).
+
+## Beat snap (`remake/beats.py`)
+
+With a swapped song and "snap cuts to my song's beats" (UI Audio section, or `render --snap-beats`), each cut that
+sat on an onset of the original song (±2 frames) moves to the nearest onset of the new one (≤ 4 frames away;
+kept if one is within 1 frame). Matte transitions, whips and cuts move as rigid blocks; slot contents, words and
+overlay spans stretch between neighbouring cuts; no slot gets shorter than 3 frames.
