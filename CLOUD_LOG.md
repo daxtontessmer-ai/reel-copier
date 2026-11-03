@@ -146,11 +146,17 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   words the original's reading misses ("even", "admire", "until").
   De_Aq: cuts PASS 7/7, SSIM PASS 0.991 / p5 0.988, audio PASS 0 ms; **OCR transcript F1 0.807**
   (P 0.89, R 0.74) — FAIL; 61 words (captions + overlay text).
+  DboT regression (re-copied with the current code): cuts PASS 9/9 (0 fr), SSIM PASS 0.975 / p5 0.871,
+  audio PASS 0 ms; layer report PASS: 17/17 slot boundaries, 8/8 transitions (matte IoU 0.92–0.98),
+  0 overlays, 0 text (a lone "a" read off a dark blob is now rejected: one-letter words need other text).
+- UI (Playwright, headless): three pills; DboT 18 slots / 0 words; De_Aq 61 words (23 on captured glyphs),
+  graphic layer listed under Edit; DfBga 195 words (193 on captured glyphs); no page errors.
+  Screenshots: `phase-16-cloud-1/web/screenshot_de.png`, `screenshot_dfb_words.png`.
 
 ## Status
 | reel | cuts | SSIM (orig. clips) | audio | layers/transitions | OCR | overall |
 |---|---|---|---|---|---|---|
-| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS (run 5; run 6 re-check below) |
+| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS (re-checked run 6) |
 | De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + 1 graphic (arrow + labels) | FAIL transcript F1 0.807 | FAIL (text) |
 | DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | FAIL transcript F1 0.867 | FAIL (text) |
 

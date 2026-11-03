@@ -280,6 +280,12 @@ def clean_text(items, overlays, W, H, rejected=None):
                   _box_overlap(o["box"], b) > 0.3 for o in keep)
         if not dup:
             keep.append(it)
+    # a one-letter word ("a", "I") is only believable on a reel that has other words
+    if sum(len(re.sub(r"[^A-Za-z0-9]", "", i.get("text", ""))) >= 2 for i in keep) < 3:
+        for i in [i for i in keep if len(re.sub(r"[^A-Za-z0-9]", "", i.get("text", ""))) < 2]:
+            keep.remove(i)
+            if rejected is not None:
+                rejected.append(dict(i, rejected_because="a lone letter (no other text in the reel)"))
     return sorted(keep, key=lambda i: (i["start"], i["box"][1], i["box"][0]))
 
 

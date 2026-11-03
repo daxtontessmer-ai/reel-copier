@@ -28,7 +28,12 @@
    "speed_kind": "normal",
    "needs_seconds": 4.96,
    "thumb": "thumbs/slot01.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot00.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot00.mp4",
     "in": 0.0,
@@ -73,7 +78,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot02.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot01.mp4",
+    "in": -0.125125,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot01.mp4",
     "in": -0.125125,
@@ -118,7 +128,12 @@
    "speed_kind": "normal",
    "needs_seconds": 2.0,
    "thumb": "thumbs/slot03.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot02.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot02.mp4",
     "in": 0.0,
@@ -183,7 +198,12 @@
    "speed_kind": "ramp-up",
    "needs_seconds": 0.44,
    "thumb": "thumbs/slot04.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot03.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot03.mp4",
     "in": 0.0,
@@ -244,7 +264,12 @@
    "speed_kind": "ramp-down",
    "needs_seconds": 0.35,
    "thumb": "thumbs/slot05.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot04.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot04.mp4",
     "in": 0.0,
@@ -289,7 +314,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.54,
    "thumb": "thumbs/slot06.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot05.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot05.mp4",
     "in": 0.0,
@@ -334,7 +364,12 @@
    "speed_kind": "normal",
    "needs_seconds": 1.08,
    "thumb": "thumbs/slot07.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot06.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot06.mp4",
     "in": 0.0,
@@ -379,7 +414,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.46,
    "thumb": "thumbs/slot08.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot07.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot07.mp4",
     "in": 0.0,
@@ -424,7 +464,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.83,
    "thumb": "thumbs/slot09.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot08.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot08.mp4",
     "in": 0.0,
@@ -469,7 +514,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot10.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot09.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot09.mp4",
     "in": 0.0,
@@ -514,7 +564,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.75,
    "thumb": "thumbs/slot11.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot10.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot10.mp4",
     "in": 0.0,
@@ -559,7 +614,12 @@
    "speed_kind": "still",
    "needs_seconds": 0.38,
    "thumb": "thumbs/slot12.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot11.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot11.mp4",
     "in": 0.0,
@@ -604,7 +664,12 @@
    "speed_kind": "normal",
    "needs_seconds": 1.0,
    "thumb": "thumbs/slot13.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot12.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot12.mp4",
     "in": 0.0,
@@ -649,7 +714,12 @@
    "speed_kind": "still",
    "needs_seconds": 0.5,
    "thumb": "thumbs/slot14.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot13.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot13.mp4",
     "in": 0.0,
@@ -694,7 +764,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.5,
    "thumb": "thumbs/slot15.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot14.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot14.mp4",
     "in": 0.0,
@@ -739,7 +814,12 @@
    "speed_kind": "normal",
    "needs_seconds": 0.54,
    "thumb": "thumbs/slot16.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot15.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot15.mp4",
     "in": 0.0,
@@ -784,7 +864,12 @@
    "speed_kind": "still",
    "needs_seconds": 0.46,
    "thumb": "thumbs/slot17.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot16.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot16.mp4",
     "in": 0.0,
@@ -829,7 +914,12 @@
    "speed_kind": "normal",
    "needs_seconds": 1.58,
    "thumb": "thumbs/slot18.jpg",
-   "fill": null,
+   "fill": {
+    "path": "plates/slot17.mp4",
+    "in": 0.0,
+    "pretimed": true,
+    "original": true
+   },
    "original_fill": {
     "path": "plates/slot17.mp4",
     "in": 0.0,
@@ -2219,7 +2309,226 @@
  ],
  "groups": [],
  "overlays": [],
- "text_rejected": [],
+ "text_rejected": [
+  {
+   "colour": "black",
+   "start": 119,
+   "end": 123,
+   "shot_end": 135,
+   "box_small": [
+    0,
+    373,
+    9,
+    384
+   ],
+   "_area": 99,
+   "box": [
+    0,
+    738,
+    26,
+    776
+   ],
+   "text": "i}",
+   "conf": 52.9,
+   "glyph_iou": 0.617,
+   "rgb": [
+    0,
+    25,
+    45
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 268,
+   "end": 273,
+   "shot_end": 285,
+   "box_small": [
+    689,
+    472,
+    762,
+    479
+   ],
+   "_area": 511,
+   "box": [
+    1370,
+    936,
+    1532,
+    966
+   ],
+   "text": "mam",
+   "conf": 46.1,
+   "glyph_iou": 0.562,
+   "rgb": [
+    41,
+    25,
+    8
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 305,
+   "end": 308,
+   "shot_end": 308,
+   "box_small": [
+    493,
+    326,
+    531,
+    348
+   ],
+   "_area": 836,
+   "box": [
+    984,
+    647,
+    1062,
+    699
+   ],
+   "text": "to",
+   "conf": 43.8,
+   "glyph_iou": 0.543,
+   "rgb": [
+    24,
+    23,
+    34
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 313,
+   "end": 320,
+   "shot_end": 332,
+   "box_small": [
+    292,
+    237,
+    309,
+    251
+   ],
+   "_area": 238,
+   "box": [
+    578,
+    466,
+    618,
+    504
+   ],
+   "text": "Aa",
+   "conf": 67.8,
+   "glyph_iou": 0.473,
+   "rgb": [
+    16,
+    15,
+    30
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 358,
+   "end": 366,
+   "shot_end": 366,
+   "box_small": [
+    585,
+    338,
+    694,
+    539
+   ],
+   "_area": 21909,
+   "box": [
+    1169,
+    674,
+    1399,
+    1078
+   ],
+   "text": "ft",
+   "conf": 63.4,
+   "glyph_iou": 0.712,
+   "rgb": [
+    17,
+    24,
+    38
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 444,
+   "end": 450,
+   "shot_end": 450,
+   "box_small": [
+    435,
+    491,
+    536,
+    539
+   ],
+   "_area": 4018,
+   "box": [
+    869,
+    981,
+    1073,
+    1078
+   ],
+   "text": "na",
+   "conf": 40.3,
+   "glyph_iou": 0.654,
+   "rgb": [
+    21,
+    10,
+    10
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 268,
+   "end": 273,
+   "shot_end": 285,
+   "box_small": [
+    489,
+    127,
+    524,
+    175
+   ],
+   "_area": 1680,
+   "box": [
+    950,
+    253,
+    1076,
+    378
+   ],
+   "text": "a",
+   "conf": 91.6,
+   "glyph_iou": 0.8,
+   "rgb": [
+    27,
+    17,
+    10
+   ],
+   "font": "original",
+   "glyph": "glyphs/w0000.png",
+   "glyph_text": "a",
+   "glyph_box": [
+    951,
+    255,
+    1079,
+    381
+   ],
+   "glyph_at": [
+    950,
+    253,
+    1076,
+    378
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "rejected_because": "a lone letter (no other text in the reel)"
+  }
+ ],
  "grade": {
   "brightness": 0.0,
   "contrast": 1.0,
