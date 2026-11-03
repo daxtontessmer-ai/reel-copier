@@ -10,6 +10,9 @@ import re
 import subprocess
 import tempfile
 
+# tesseract is multi-threaded (OpenMP) by default; we run one per core in parallel
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
 import cv2
 import numpy as np
 from PIL import Image

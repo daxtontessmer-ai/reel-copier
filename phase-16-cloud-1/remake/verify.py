@@ -10,6 +10,9 @@ import os
 import re
 import subprocess
 import tempfile
+
+# tesseract is multi-threaded (OpenMP) by default; we run one per core in parallel
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
