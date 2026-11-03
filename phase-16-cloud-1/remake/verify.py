@@ -192,7 +192,7 @@ def transcript(words_by_frame, min_runs=2):
     seq = []
     last = {}
     for k in sorted(words_by_frame):
-        cur = set(w for w in words_by_frame[k] if plausible(w))
+        cur = list(dict.fromkeys(w for w in words_by_frame[k] if plausible(w)))     # reading order
         for w in cur:
             if w in last and last[w][1] == prev_k:
                 last[w][1] = k
@@ -207,7 +207,8 @@ def transcript(words_by_frame, min_runs=2):
 def transcript_f1(ref_words, test_words, tol_frames=12):
     """Match the two transcripts in order (difflib on equal words, apostrophes ignored: "dont" = "don't"),
     a match also needing its first sighting within `tol_frames`; then a fuzzy pass pairs the words left
-    over that differ by one OCR letter slip (_close), nearest in time."""
+    over that differ by one OCR letter slip (_close), nearest in time; then words split differently
+    (one side's word inside the other side's nearby text, spaces removed) count on their own side."""
     import difflib
     norm = lambda w: w.replace("'", "")  # noqa: E731
     a = [(norm(w), k) for w, k in transcript(ref_words)]
@@ -229,9 +230,14 @@ def transcript_f1(ref_words, test_words, tol_frames=12):
             j = min(c, key=lambda j: abs(b[j][1] - k))
             used_a.add(i)
             used_b.add(j)
-    tp = len(used_a)
-    p = tp / len(b) if b else 1.0
-    r = tp / len(a) if a else 1.0
+    # word splitting differs between reads ("notyouraverage" / "not your average"): a word left over on one
+    # side still counts if it is inside the other side's text near that time with the spaces taken out
+    def near_text(seq, k):
+        return "".join(x for x, kk in seq if abs(kk - k) <= tol_frames)
+    ma = len(used_a) + sum(1 for i, (w, k) in enumerate(a) if i not in used_a and len(w) >= 3 and w in near_text(b, k))
+    mb = len(used_b) + sum(1 for j, (w, k) in enumerate(b) if j not in used_b and len(w) >= 3 and w in near_text(a, k))
+    p = mb / len(b) if b else 1.0
+    r = ma / len(a) if a else 1.0
     return (2 * p * r / (p + r) if p + r else 0.0), p, r, len(a), len(b)
 
 
