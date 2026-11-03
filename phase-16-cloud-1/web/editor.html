@@ -160,6 +160,13 @@ function drawWords(){
       else if(k==="font"){it.font=v; it.lock_box=false} else if(k==="size"){it.size=parseFloat(v); it.lock_box=false}
       else if(k==="rgb"){it.rgb=[1,3,5].map(j=>parseInt(v.substr(j,2),16))} else if(k==="anim"){it.animation={type:v,frames:4}}
       else if(k==="hidden"){it.hidden=!inp.checked} save()})});
+  const rej=T.text_rejected||[];
+  if(rej.length){
+    const d=document.createElement("details"); d.style.marginTop="8px";
+    d.innerHTML=`<summary class="mute" style="font-weight:400">${rej.length} more candidates the reader was unsure of (restore the real ones)</summary><div class="scroll"><table>${
+      rej.map((it,i)=>`<tr><td>${esc(it.text)}</td><td>${sec(it.start)}–${sec(it.end)} s</td><td class="mute">${esc(it.rejected_because||"")}, conf ${it.conf}</td><td><button data-r="${i}">Restore</button></td></tr>`).join("")}</table></div>`;
+    d.querySelectorAll("button[data-r]").forEach(b=>b.onclick=()=>{const it=rej.splice(+b.dataset.r,1)[0]; delete it.rejected_because; T.text.push(it); T.text.sort((a,b)=>a.start-b.start); save(); draw()});
+    s.appendChild(d)}
 }
 function drawClips(){
   const s=$("#secClips"); const g=document.createElement("div"); g.className="slots";
