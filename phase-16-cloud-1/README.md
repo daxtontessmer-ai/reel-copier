@@ -42,3 +42,33 @@ Unlike phases 1–15 this phase is **not stdlib-only**: it needs `numpy`, `scipy
   *onset* blob (pixels that switch on and stay on for ≥ 3 frames) not claimed by a word already on screen;
   it ends when its eroded pixels stop being on. tesseract reads a binary crop; the word is kept only if the
   font rendering of what was read matches the blob's glyph shapes (IoU ≥ 0.35).
+
+## Edit templates and the pill UI
+
+```sh
+python3 reelcopier16.py copy ../targets/De_AqYOTedK.mp4      # -> templates/De_AqYOTedK/template.json (a pill)
+python3 reelcopier16.py serve                                # http://127.0.0.1:8616
+```
+
+`copy` = analyze + typed timeline + slot thumbnails + the original audio + "original clips" (for testing).
+Each copied reel is a pill named "<id> Template" (rename it in place). Its dropdown sections:
+
+1. **Audio**: the extracted original song (play), use it or not, offset, drop your own song.
+2. **Words & font**: every on-screen word with in/out, x/y, box, font, size, colour, animation
+   (none / pop / fade / slide-up), show/hide; plus the candidates the reader was unsure of, with Restore.
+3. **Clip timing**: one card per slot with the original's thumbnail, kind (video/photo), orientation,
+   in → out, the clip length it needs at its speed curve, the clip's own in-point, and a drop zone.
+   Slots of an **A-roll** (footage that keeps coming back, e.g. a talking head) share one clip: drop it
+   once and every A-roll slot gets it, in sync with the original.
+4. **Edit**: overlay/PiP layers (thumbnail, x, y, w, h, radius, border, opacity, crop, in/out or
+   appearances, keyframed jumps, drop zone, + Add a PiP layer); the transitions (cut, whip, inset, tilted
+   panels, cut-out reveal, flash, fade) and per-slot speed keyframes (editable `t:rate` lists).
+5. **Color & look**: brightness / contrast / saturation / temperature, and "match each slot to the
+   original's look" (Lab mean/std transfer).
+6. **Aspect & export**: native, 9:16, 1:1, 4:5, 16:9 (cover-crop), quality.
+7. **Preview & verify**: the original, the last render (download), "Fill with original clips" (test), and
+   Verify: cuts, SSIM, audio, optional OCR, plus the layer report (slot boundaries, each transition's
+   frames and matte IoU, each overlay's box IoU and content match).
+
+Then **Render**: the original's own size and frame rate, every clip placed, cropped, sped, overlaid and
+transitioned as in the template.
