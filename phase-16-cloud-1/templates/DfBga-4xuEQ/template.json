@@ -1,6 +1,6 @@
 {
  "version": 1,
- "reference": "/home/user/reel-copier/targets/DfBga-4xuEQ.mp4",
+ "reference": "/workspace/rc-loop/targets/DfBga-4xuEQ.mp4",
  "w": 1080,
  "h": 1080,
  "fps_num": 24,
@@ -8657,7 +8657,7 @@
   "swap": null,
   "offset": 0.0,
   "gain_db": 0.0,
-  "source": "/home/user/reel-copier/targets/DfBga-4xuEQ.mp4"
+  "source": "/workspace/rc-loop/targets/DfBga-4xuEQ.mp4"
  },
  "pip": [],
  "template_version": 1,
