@@ -261,8 +261,10 @@ def _read(binary):
     seen most often)."""
     thin = cv2.erode(binary.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0 if min(binary.shape) > 12 else binary
     cands = []
-    for img, psm in ((thin, 7), (thin, 8), (binary, 8)):
+    for i, (img, psm) in enumerate(((thin, 8), (thin, 7), (binary, 8))):
         txt, conf = ocr_crop(img, psm=psm)
+        if i == 0 and conf < 40:            # junk blob: not worth more tries
+            return txt.strip(), round(conf, 1), 0
         txt = txt.strip().strip("\"'‘’“”|")
         if txt:
             cands.append((txt, conf))
