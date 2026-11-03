@@ -182,7 +182,23 @@ def _is_reveal(small, k, c):
         if db[m].mean() > 0.6 * da[m].mean() or da[~m].mean() > 20:
             return False
         areas.append(m.mean())
-    return len(areas) >= 2
+        last = m
+        # the revealed part must BE the next shot, not just closer to it than to the old one: real reveals
+        # sit within 3-24 (8-bit, blurred 160 px) of B even while B plays; coincidences are 33+
+        if db[m].mean() > 28:
+            return False
+    if len(areas) < 2:
+        return False
+    # outside the matte the frame is A; if B looks the same there too (a static UI / frame / caption layer
+    # over a plain cut), nothing was revealed: it is a cut under a static layer, not a matte
+    outside = ~last
+    return outside.any() and float(np.abs(A - B).mean(axis=2)[outside].mean()) > 15
+
+
+def _edges(x):
+    import cv2
+    g = x.mean(axis=2).astype(np.float32)
+    return np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
 
 
 def motion_cuts(small, cuts, busy=()):

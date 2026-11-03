@@ -853,7 +853,44 @@ def _compare_graphic(o, mid, ref, sx, sy, W, H):
             "pass": nf > 0 and match / nf >= 0.9}
 
 
-def split_graphic_text(tpl, wd, log=None):
+def _label_from_frame(video, frame_no, box, H, W):
+    """The full label line in the reel's own frame: outlined-white glyph pieces on the line's rows that
+    connect (gaps < 1.5 line heights) to the part seen in the graphic. A label partly over another layer
+    (an inset box) is cut off in the graphic PNG but whole in the frame. Returns (mask, x0, y0, x1, y1)."""
+    import cv2
+    from .frames import read_frames
+    from .text import _outlined_white
+    f = None
+    for k, fr in enumerate(read_frames(video)):
+        if k == frame_no:
+            f = fr
+            break
+    if f is None:
+        return None
+    x0, y0, x1, y1 = box
+    h = y1 - y0
+    ya, yb = max(0, y0 - h // 3), min(H, y1 + h // 3)
+    wm = _outlined_white(np.ascontiguousarray(f[ya:yb])).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(wm)
+    comps = sorted([(st[i, 0], st[i, 0] + st[i, 2], i) for i in range(1, n) if st[i, 4] >= 15])
+    keep = {i for a, b, i in comps if b >= x0 and a <= x1}
+    lo, hi = x0, x1
+    changed = True
+    while changed:
+        changed = False
+        for a, b, i in comps:
+            if i not in keep and (lo - 1.5 * h <= b <= lo or hi <= a <= hi + 1.5 * h):
+                keep.add(i)
+                lo, hi = min(lo, a), max(hi, b)
+                changed = True
+    m = np.isin(lab, list(keep))
+    ys, xs = np.nonzero(m)
+    if not len(xs):
+        return None
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1], int(xs.min()), int(ys.min() + ya), int(xs.max() + 1), int(ys.max() + 1 + ya)
+
+
+def split_graphic_text(tpl, wd, log=None, video=None):
     """Words inside a graphic layer (e.g. the labels under an arrow) become text items: white glyphs with a
     dark rim, read by OCR as dictionary words, are cut out of the graphic's alpha (with their rim) and added to
     the text list in the same place/time with the measured rim, so the user's words replace them. What is
@@ -892,8 +929,39 @@ def split_graphic_text(tpl, wd, log=None):
         sx, sy = k["w"] / im.shape[1], k["h"] / im.shape[0]
         for L in lines:
             crop = wm[L["y0"]:L["y1"], L["x0"]:L["x1"]] > 0
-            txt, conf = ocr_crop(crop, psm=7)
+            gbox = [int(round(k["x"] + L["x0"] * sx)), int(round(k["y"] + L["y0"] * sy)),
+                    int(round(k["x"] + L["x1"] * sx)), int(round(k["y"] + L["y1"] * sy))]
+            full = None
+            if video:
+                spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
+                full = _label_from_frame(video, (spans[0][0] + spans[0][1]) // 2, gbox, tpl["h"], tpl["w"])
+            ocr_mask = full[0] if full else crop
+            txt, conf = ocr_crop(ocr_mask, psm=7)
             words = [w for w in re.findall(r"[A-Za-z']+", txt)]
+            # word by word, the dictionary word whose rendering matches the glyphs best (For, not "ror")
+            fixed = []
+            colsum = ocr_mask.any(axis=0)
+            runs, st0 = [], None
+            gap = max(4, int(0.35 * ocr_mask.shape[0]))
+            for x in range(len(colsum) + 1):
+                on = x < len(colsum) and colsum[x]
+                if on and st0 is None:
+                    st0 = x
+                if not on and st0 is not None:
+                    if runs and st0 - runs[-1][1] < gap:
+                        runs[-1][1] = x
+                    else:
+                        runs.append([st0, x])
+                    st0 = None
+            if len(runs) == len(words):
+                from .captions import _read_many
+                for (a, b), w in zip(runs, words):
+                    t2, c2, g2 = _read_many([ocr_mask[:, a:b]])
+                    t2 = re.sub(r"[^A-Za-z']", "", t2) or w
+                    if len(t2) > 2 and not t2.isupper() and not t2[1:].islower():
+                        t2 = t2[0] + t2[1:].lower()            # "FOr" -> "For" (case slips, not words)
+                    fixed.append(t2)
+                words = fixed
             if conf < 70 or not words or not all(in_lexicon(w) or len(w) <= 2 for w in words):
                 continue
             txt = " ".join(words)
@@ -920,11 +988,10 @@ def split_graphic_text(tpl, wd, log=None):
             cut[L["y0"]:L["y1"], L["x0"]:L["x1"]] = crop
             cut = cv2.dilate(cut, np.ones((2 * ring_w + 11, 2 * ring_w + 11), np.uint8))
             al[cut > 0] = 0
-            box = [int(round(k["x"] + L["x0"] * sx)), int(round(k["y"] + L["y0"] * sy)),
-                   int(round(k["x"] + L["x1"] * sx)), int(round(k["y"] + L["y1"] * sy))]
+            box = list(full[1:]) if full else gbox
             fonts = ["InterDisplay-SemiBold", "InterDisplay-Bold", "InterDisplay-Medium", "InterDisplay-Black"]
             from .text import glyph_iou
-            font = max(fonts, key=lambda f: glyph_iou(txt, crop, font=f))
+            font = max(fonts, key=lambda f: glyph_iou(txt, ocr_mask, font=f))
             spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
             for a, b in spans:
                 it = {"text": txt, "original_text": txt, "start": a, "end": b, "shot_end": b, "box": box,

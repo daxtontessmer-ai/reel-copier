@@ -21,23 +21,25 @@
   "slot 15 (video, needs 4.00 s): C0128.mp4 9.50-13.50 s (score 0.55)",
   "slot 16 (video, needs 2.71 s): C0129.mp4 7.25-9.96 s (score 0.55)",
   "slot 17 (video, needs 2.79 s): C0130.mp4 5.75-8.54 s (score 0.54)",
-  "words: 195 text items from words_DfBga-4xuEQ.txt (3 words left over)"
+  "words: 193 text items from words_DfBga-4xuEQ.txt (5 words left over)"
  ],
  "cover": {
   "path": "../auto-proof/DfBga-4xuEQ/cover.jpg",
-  "t": 32.94
+  "t": 12.17
  },
  "contact": "../auto-proof/DfBga-4xuEQ/contact.jpg",
  "compare": "../auto-proof/DfBga-4xuEQ/compare.mp4",
  "reel": "../auto-proof/DfBga-4xuEQ/reel.mp4",
- "size_mb": 31.21,
- "seconds": 130.7,
+ "size_mb": 31.18,
+ "seconds": 266.5,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
   "no_original_footage": true,
   "no_original_words": true,
   "frames_ok": true,
+  "no_invented_mattes": true,
+  "layers_as_template": true,
   "under_45mb": true,
   "pass": true
  }
