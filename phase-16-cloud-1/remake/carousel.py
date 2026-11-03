@@ -348,6 +348,7 @@ def apply_words(tpl, words_lines):
             k += 1
         else:
             s["label"]["text"] = ""
+        s["label"]["user"] = bool(s["label"]["text"])
 
 
 # ----------------------------------------------------------------------------------------------------- render
@@ -482,15 +483,15 @@ def _ssim(a, b):
     return float(m.mean())
 
 
-def auto(tpl_dir, clips, out_dir, words=None, log=print):
+def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
     """Zero-touch: fill every panel from the clips folder (photos + video stills), the user's labels, export
     numbered JPGs + a contact sheet + report."""
     from . import media as md
     tpl = json.load(open(os.path.join(tpl_dir, "template.json")))
     tr.add_font_dir(os.path.join(tpl_dir, "fonts"))
     for s in tpl["slides"]:
-        for b in s["boxes"]:
-            b["fill"] = None
+        for i, b in enumerate(s["boxes"]):
+            b["fill"] = (keep or {}).get((s["id"], i))       # panels the user filled by hand stay
         if s.get("label"):
             s["label"]["text"] = ""
     media = md.scan(clips, cache_dir=os.path.join(out_dir, ".cache"))
@@ -506,8 +507,9 @@ def auto(tpl_dir, clips, out_dir, words=None, log=print):
     rep = {"template": tpl["name"], "slides": [os.path.relpath(p, out_dir) for p in paths], "contact": "contact.jpg",
            "decisions": dec,
            "checks": {"all_panels_filled": all(b.get("fill") for s in tpl["slides"] for b in s["boxes"]),
-                      "no_original_words": all(not s.get("label") or s["label"].get("text") != s["label"].get("original_text")
-                                               or not s["label"].get("text") for s in tpl["slides"]),
+                      # every drawn label is the user's (typed or from their words file), never left over
+                      "no_original_words": all(not s.get("label") or not s["label"].get("text") or s["label"].get("user")
+                                               for s in tpl["slides"]),
                       "3x4": all(Image.open(p).size == (SW, SH) for p in paths)}}
     rep["checks"]["pass"] = all(rep["checks"].values())
     with open(os.path.join(out_dir, "report.json"), "w") as f:

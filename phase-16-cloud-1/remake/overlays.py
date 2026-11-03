@@ -851,3 +851,93 @@ def _compare_graphic(o, mid, ref, sx, sy, W, H):
     return {"id": o["id"], "kind": "graphic", "frames": ", ".join(f"{a}-{e}" for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]])),
             "content_match": round(match / max(1, nf), 3), "mean_iou": 1.0, "min_iou": 1.0,
             "pass": nf > 0 and match / nf >= 0.9}
+
+
+def split_graphic_text(tpl, wd, log=None):
+    """Words inside a graphic layer (e.g. the labels under an arrow) become text items: white glyphs with a
+    dark rim, read by OCR as dictionary words, are cut out of the graphic's alpha (with their rim) and added to
+    the text list in the same place/time with the measured rim, so the user's words replace them. What is
+    left (arrow, emoji, sticker) stays the graphic."""
+    import cv2
+    import re
+    from PIL import Image
+    from .captions import in_lexicon
+    from .text import ocr_crop, _outlined_white
+    from . import textrender as tr
+    added = []
+    for o in tpl.get("overlays", []):
+        if o.get("kind") != "graphic" or not o.get("original_fill"):
+            continue
+        p = os.path.join(wd, o["original_fill"]["path"])
+        if not os.path.isfile(p):
+            continue
+        im = np.array(Image.open(p).convert("RGBA"))
+        rgb, al = im[..., :3], im[..., 3]
+        wm = _outlined_white(np.where((al > 128)[..., None], rgb, 0).astype(np.uint8)) & (al > 128)
+        wm = cv2.morphologyEx(wm.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(wm)
+        comps = sorted([(st[i, 0], st[i, 1], st[i, 2], st[i, 3]) for i in range(1, n) if st[i, 4] >= 15],
+                       key=lambda c: c[0])
+        lines = []
+        for c in comps:
+            cy = c[1] + c[3] / 2
+            for L in lines:
+                if abs(L["cy"] - cy) < 0.7 * max(c[3], L["h"]) and c[0] - L["x1"] < 1.5 * max(c[3], L["h"]):
+                    L.update(x1=max(L["x1"], c[0] + c[2]), y0=min(L["y0"], c[1]), y1=max(L["y1"], c[1] + c[3]),
+                             h=max(L["h"], c[3]))
+                    break
+            else:
+                lines.append({"x0": c[0], "x1": c[0] + c[2], "y0": c[1], "y1": c[1] + c[3], "cy": cy, "h": c[3]})
+        k = o["keys"][0]
+        sx, sy = k["w"] / im.shape[1], k["h"] / im.shape[0]
+        for L in lines:
+            crop = wm[L["y0"]:L["y1"], L["x0"]:L["x1"]] > 0
+            txt, conf = ocr_crop(crop, psm=7)
+            words = [w for w in re.findall(r"[A-Za-z']+", txt)]
+            if conf < 70 or not words or not all(in_lexicon(w) or len(w) <= 2 for w in words):
+                continue
+            txt = " ".join(words)
+            # rim width: how far dark pixels reach around the glyphs
+            ring_w = 0
+            P = 14
+            ya, yb = max(0, L["y0"] - P), min(al.shape[0], L["y1"] + P)
+            xa, xb = max(0, L["x0"] - P), min(al.shape[1], L["x1"] + P)
+            big = np.zeros((yb - ya, xb - xa), bool)
+            big[L["y0"] - ya:L["y1"] - ya, L["x0"] - xa:L["x1"] - xa] = crop
+            big = cv2.dilate(big.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0     # antialiased edge
+            sub, suba = rgb[ya:yb, xa:xb], al[ya:yb, xa:xb]
+            prev = big
+            for r in range(1, 12):
+                d = cv2.dilate(big.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
+                ring = d & ~prev
+                prev = d
+                dark = (sub.max(axis=2) < 90) & (suba > 100)
+                if ring.any() and dark[ring].mean() > 0.5:
+                    ring_w = r
+                else:
+                    break
+            cut = np.zeros(al.shape, np.uint8)
+            cut[L["y0"]:L["y1"], L["x0"]:L["x1"]] = crop
+            cut = cv2.dilate(cut, np.ones((2 * ring_w + 11, 2 * ring_w + 11), np.uint8))
+            al[cut > 0] = 0
+            box = [int(round(k["x"] + L["x0"] * sx)), int(round(k["y"] + L["y0"] * sy)),
+                   int(round(k["x"] + L["x1"] * sx)), int(round(k["y"] + L["y1"] * sy))]
+            fonts = ["InterDisplay-SemiBold", "InterDisplay-Bold", "InterDisplay-Medium", "InterDisplay-Black"]
+            from .text import glyph_iou
+            font = max(fonts, key=lambda f: glyph_iou(txt, crop, font=f))
+            spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
+            for a, b in spans:
+                it = {"text": txt, "original_text": txt, "start": a, "end": b, "shot_end": b, "box": box,
+                      "original_box": list(box), "colour": "outlined", "rgb": [255, 255, 255], "font": font,
+                      "outline": {"width": max(2, int(round(ring_w * sx))), "rgb": [0, 0, 0]}, "track": "label",
+                      "conf": round(conf, 1), "glyph_iou": 1.0, "from_graphic": o["id"],
+                      "original_style": {"font": font, "size": None, "tracking": None, "lock_box": None}}
+                tpl.setdefault("text", []).append(it)
+                added.append(it)
+            if log:
+                log(f"graphic layer {o['id']}: label '{txt}' -> text item (rim {ring_w} px)")
+        im[..., 3] = al
+        Image.fromarray(im).save(p)
+        o["alpha_px"] = int((al > 0).sum())
+    tpl["text"] = sorted(tpl.get("text", []), key=lambda x: (x["start"], x["box"][1], x["box"][0]))
+    return added

@@ -542,3 +542,40 @@ def drop_hud_text(tpl):
         else:
             keep.append(it)
     tpl["text"] = keep
+
+
+def check_render(tpl, video):
+    """On a render with the user's clips: the HUD is drawn where the template has it. Every 4th frame of each
+    nametag span must show as many heart bars as the template's people; every pearl track must show a pearl
+    on at least half of its sampled frames; typewriter titles with text must show white title pixels."""
+    eff = tpl.get("effects") or {}
+    if not eff:
+        return {"pass": True, "skipped": "no HUD"}
+    want_bars, want_pearls, want_title = {}, {}, {}
+    for nt in eff.get("people", []):
+        for k in range(nt["start"], nt["end"], 4):
+            want_bars[k] = len(nt["people"])
+    for pr in eff.get("pearls", []):
+        for f in pr["frames"][::3]:
+            want_pearls.setdefault(f["frame"], 0)
+            want_pearls[f["frame"]] += 1
+    for tw in eff.get("titles", []):
+        if tw.get("text"):
+            for k in range(tw["typed_end"], tw["end"], 6):
+                want_title[k] = True
+    need = set(want_bars) | set(want_pearls) | set(want_title)
+    bars_ok, pearls_ok, title_ok = [], [], []
+    for k, f in enumerate(read_frames(video, w=AW, h=AH)):
+        if k not in need:
+            continue
+        if k in want_bars:
+            bars_ok.append(len(_hearts(f)) >= want_bars[k])
+        if k in want_pearls:
+            pearls_ok.append(len(_pearls(f)) >= 1)
+        if k in want_title:
+            title_ok.append(int(_title_mask(f).sum()) > 40)
+    r = {"bars": round(float(np.mean(bars_ok)), 3) if bars_ok else None,
+         "pearls": round(float(np.mean(pearls_ok)), 3) if pearls_ok else None,
+         "titles": round(float(np.mean(title_ok)), 3) if title_ok else None}
+    r["pass"] = all(v is None or v >= 0.85 for v in r.values())
+    return r

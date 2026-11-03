@@ -141,7 +141,13 @@ class Planner:
 
 
 def _cutout_targets(tpl):
-    return {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
+    out = {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    for nt in (tpl.get("effects") or {}).get("people", []):
+        for s in tpl["slots"]:
+            if s["start"] < nt["end"] and nt["start"] < s["end"]:
+                out.add(s["index"])
+    return out
 
 
 def plan(tpl, media):

@@ -60,6 +60,7 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     from remake import overlays as ov
     from remake import glyphs
     ov.make_originals(tpl, wd)
+    ov.split_graphic_text(tpl, wd)                       # labels inside graphic layers -> editable text
     glyphs.capture(tpl, video, wd)          # each word's own glyphs (font "original")
     from remake import outline, resplit, auto, package, game
     eff = game.analyze(video, tpl)                      # game HUD: pearls/teleports, nametags, titles, chat

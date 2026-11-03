@@ -165,6 +165,10 @@ def check(tpl, wd, out):
                                          tpl["slots"] + [o for o in tpl.get("overlays", []) if o.get("kind") != "graphic"])
     res["no_original_words"] = not any(
         it.get("text") and not it.get("hidden") and not it.get("user_text") for it in tpl.get("text", []))
+    if tpl.get("effects"):
+        from . import game
+        g = game.check_render(tpl, out)
+        res["hud_drawn"] = bool(g["pass"])
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
     # never invent a matte: every cut-out is the user's subject or degrades to a cut, nothing else
