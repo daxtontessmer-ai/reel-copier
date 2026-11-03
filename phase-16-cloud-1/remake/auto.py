@@ -108,8 +108,10 @@ class Planner:
                 if d < dur:
                     sc -= 0.5 * (1 - d / dur)               # clip too short: it will hold its last frame
                 if prefer_person:
-                    head = _window(m, t0, min(d, 0.75))
-                    sc += 0.15 * (np.mean([bool(x["face"]) for x in head]) if head else 0)
+                    # a cut-out reveals this shot's person: a face must be there at the very start
+                    head = _window(m, t0, min(d, 0.5))
+                    share = np.mean([bool(x["face"]) for x in head]) if head else 0
+                    sc += 0.4 * share - (0.3 if share < 0.5 else 0)
                 if m["path"] == self.last_clip:
                     sc -= REUSE_SAME_CLIP_BACK_TO_BACK
                 for a, b in self.used.get(m["path"], []):

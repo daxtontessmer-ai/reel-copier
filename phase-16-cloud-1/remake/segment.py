@@ -5,8 +5,8 @@ silhouette of the ORIGINAL reel's person. On new footage that shape is a random 
 matte again from the user's frame: the person (OpenCV Haar face -> a body box under it) or, without a face,
 nothing (no person -> the clean wipe below), refined with GrabCut (classic graph-cut segmentation, no model
 files). The next frames start from the previous mask so the shape follows the subject. If the segment is
-implausible (too small, too big, ragged), a clean ellipse wipe of the original matte's area is used instead,
-centred where the subject is. All local OpenCV.
+implausible (too small, too big, ragged) or there is no person, no matte is drawn: the transition becomes a
+hard cut at its end (lesson: never invent a matte that is not in the original). All local OpenCV.
 """
 import cv2
 import numpy as np
@@ -18,13 +18,13 @@ SW = 270                     # working width
 
 def _plausible(m):
     a = float(m.mean())
-    if not 0.04 <= a <= 0.75:
+    if not 0.015 <= a <= 0.8:
         return False
     n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
     if n < 2:
         return False
     big = st[1:, cv2.CC_STAT_AREA].max()
-    return big >= 0.7 * m.sum()
+    return big >= 0.5 * m.sum()
 
 
 def _largest(m):
@@ -79,13 +79,33 @@ def subject(frame, prev=None):
             if _plausible(m) and abs(m.mean() - prev.mean()) < 0.5 * prev.mean() + 0.02:
                 return m
     g = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    fc = faces(g)
+    # faces are found at 480 px (small faces in group / car shots), segmentation runs at SW
+    dw = 480
+    gd = cv2.cvtColor(cv2.resize(frame, (dw, int(round(dw * H / W))), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
+    fc = [(int(x * SW / dw), int(y * SW / dw), max(2, int(w * SW / dw)), max(2, int(h * SW / dw)), fr)
+          for x, y, w, h, fr in faces(gd)]
     if fc:
         x, y, fw, fh, _ = fc[0]
         rect = (max(0, int(x - 1.3 * fw)), max(0, int(y - 0.5 * fh)), min(SW, int(x + 2.3 * fw)), sh)
         m = _grabcut(img, rect=rect, fg_boxes=[(x + fw // 4, y + fh // 4, x + 3 * fw // 4, y + 3 * fh // 4)])
+        if m is None or not _plausible(_largest(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))):
+            # seed with this person's head and shoulders (from their face) and let GrabCut fit the edges
+            seed = np.zeros((sh, SW), np.uint8)
+            cv2.ellipse(seed, (x + fw // 2, y + fh // 2), (int(0.6 * fw), int(0.75 * fh)), 0, 0, 360, 1, -1)
+            pts = np.array([[x - int(0.9 * fw), sh], [x + fw + int(0.9 * fw), sh],
+                            [x + fw + int(0.5 * fw), y + int(1.3 * fh)], [x - int(0.5 * fw), y + int(1.3 * fh)]])
+            cv2.fillPoly(seed, [pts.astype(np.int32)], 1)
+            g2 = _grabcut(img, mask=seed, iters=3)
+            m = g2 if g2 is not None else seed
     else:
-        return None          # no person: a guessed "object in the middle" is too often junk -> clean wipe
+        from .media import _cascade
+        ub = _cascade("haarcascade_upperbody.xml").detectMultiScale(cv2.equalizeHist(g), 1.08, 3,
+                                                                    minSize=(SW // 5, SW // 5))
+        if not len(ub):
+            return None      # no person: a guessed "object in the middle" is too often junk -> no matte
+        x, y, w, h = max(ub, key=lambda r: r[2] * r[3])
+        rect = (max(0, int(x - 0.1 * w)), max(0, int(y - 0.1 * h)), min(SW, int(x + 1.1 * w)), sh)
+        m = _grabcut(img, rect=rect, fg_boxes=[(x + w // 3, y + h // 3, x + 2 * w // 3, y + 2 * h // 3)])
     if m is None:
         return None
     m = _largest(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
@@ -111,23 +131,17 @@ class UserMatte:
         self.centre = (0.5, 0.55)
 
     def get(self, fb):
+        """The subject's matte, or None when the user's shot has no person to cut out: the transition then
+        plays as a hard cut at its end (A until then). An invented shape (an oval) is never drawn."""
         m = subject(fb, self.prev)
-        if m is not None and self.mode != "ellipse":
-            self.prev = m
-            self.mode = "segment"
-            ys, xs = np.nonzero(m)
-            self.centre = (xs.mean() / m.shape[1], ys.mean() / m.shape[0])
-            big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
-            return cv2.GaussianBlur(big, (0, 0), 1.5)
-        if self.mode is None:
-            # nothing to cut out: find where the subject is from a face or the centre
-            g = cv2.cvtColor(cv2.resize(fb, (SW, int(SW * self.H / self.W))), cv2.COLOR_RGB2GRAY)
-            fc = faces(g)
-            if fc:
-                x, y, fw, fh, _ = fc[0]
-                self.centre = ((x + fw / 2) / SW, min(0.7, (y + fh * 1.5) / g.shape[0]))
-            self.mode = "ellipse"
-        if self.mode == "segment" and self.prev is not None:
-            big = cv2.resize(self.prev.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
-            return cv2.GaussianBlur(big, (0, 0), 1.5)
-        return ellipse(self.W, self.H, self.area, *self.centre)
+        if m is None and self.prev is None:
+            # not (yet) found: this frame stays the old shot; the next frames try again
+            if self.mode is None:
+                self.mode = "none"
+            return np.zeros((self.H, self.W), np.float32)
+        if m is None:
+            m = self.prev                     # lost for a frame: keep the last shape
+        self.prev = m
+        self.mode = "segment"
+        big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
+        return cv2.GaussianBlur(big, (0, 0), 1.5)

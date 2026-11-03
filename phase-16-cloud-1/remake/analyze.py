@@ -44,12 +44,24 @@ def analyze(video, outdir, do_text=True):
             k, e = t["start"], t["end"]
             to = next(i for i, s in enumerate(slots) if s["start"] == e)
             a_ref, b_ref = mid[k - 1], mid[min(n - 1, e + 1)]
+            # a full-frame dissolve (the next shot over a fading ghost of the last one) is a global blend,
+            # not a mask: per pixel "closer to B" on a 50 % blend is a random half mask
+            fits = [cutmod.dissolve_alpha(mid[f], a_ref, b_ref) for f in range(k, e)]
+            dis = [a is not None and 0.08 <= a <= 0.92 and rd < 0.75 * rm for a, rd, rm in fits]
+            if sum(dis) >= max(1, 0.7 * len(dis)):
+                tlist.append({"type": "matte", "kind": "dissolve", "start": k, "end": e, "from_slot": to - 1,
+                              "to_slot": to, "frames": [{"frame": f, "alpha": round(float(min(1, max(0, a or 0))), 3)}
+                                                         for f, (a, _, _) in zip(range(k, e), fits)]})
+                continue
             mats = [cutmod.matte_for(mid[f], a_ref, b_ref) for f in range(k, e)]
             mdir = os.path.join(outdir, f"matte_{k:05d}")
             os.makedirs(mdir, exist_ok=True)
             frames = []
+            # a pane transition is panes on every frame: if most frames fit >= 2 panes, fit them all as panes
+            first = [cutmod.fit_shape(m)[0] for m in mats]
+            panes = sum(bool(x) and len(x.get("polys", [])) >= 2 for x in first) >= 0.5 * len(first)
             for f, m in zip(range(k, e), mats):
-                shape, m = cutmod.fit_shape(m)
+                shape, m = cutmod.fit_shape(m, prefer_polys=panes)
                 if shape:
                     frames.append(dict(frame=f, **shape))
                 else:
@@ -60,6 +72,7 @@ def analyze(video, outdir, do_text=True):
                           "frames": frames})
         del mid
     spec["transitions"] = tlist
+    spec["hidden_cuts"] = st.get("hidden_cuts", [])
     spec["fades"] = st["fades"]
     spec["text"] = textmod.detect(video, st["cuts"], n) if do_text else []
     if do_text:

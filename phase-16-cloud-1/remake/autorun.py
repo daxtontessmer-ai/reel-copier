@@ -120,8 +120,9 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         mb = os.path.getsize(out) / 1e6
     mattes = {t["id"]: t.get("_user_matte_mode") for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
     if mattes:
-        report["decisions"].append("cut-out transitions: mattes cut from the user's clip: " +
-                                   ", ".join(f"#{k} {v or 'n/a'}" for k, v in mattes.items()))
+        report["decisions"].append("cut-out transitions: " + ", ".join(
+            f"#{k} " + {"segment": "your subject cut out", "none": "no person in your shot -> hard cut (no invented shape)"}.get(v, str(v))
+            for k, v in mattes.items()))
     from . import compare as cp
     report["cover"] = cp.cover(out, os.path.join(out_dir, "cover.jpg"))
     if compare:
@@ -166,6 +167,12 @@ def check(tpl, wd, out):
         it.get("text") and not it.get("hidden") and not it.get("user_text") for it in tpl.get("text", []))
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
+    # never invent a matte: every cut-out is the user's subject or degrades to a cut, nothing else
+    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "none")
+                                    for t in tpl.get("transitions", []) if t.get("type") == "cutout")
+    # layer count per frame of every pane / box transition is the template's (the render draws all of them)
+    res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
+                                    for f, n in zip(t["frames"], t.get("layers") or [len(f.get("polys", [1])) for f in t["frames"]]))
     res["under_45mb"] = os.path.getsize(out) < MAX_MB * 1e6
     res["pass"] = all(res.values())
     return res

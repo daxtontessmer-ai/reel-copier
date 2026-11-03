@@ -257,7 +257,9 @@ def run(wd, outdir, keep_video=None, sabotage=None):
             if either.any() and not kinds & {"whip", "flash", "fade"}:
                 rep["layout"].append((t, round(float(np.isin(cls[either], ab).mean()), 4)))
                 share = float((cls[either] == ab[1]).mean())
-                rep["matte_iou"].setdefault(T["start"], []).append(1.0 if 0.03 <= share <= 0.9 else 0.0)
+                # the user's subject (3-90 % of the frame) or, with no person in the shot, nothing (a hard cut):
+                # never an invented shape in between
+                rep["matte_iou"].setdefault(T["start"], []).append(1.0 if (0.03 <= share <= 0.9 or share <= 0.001) else 0.0)
         elif care.any() and not kinds & {"whip", "flash", "fade"}:
             rep["layout"].append((t, round(float((cls[care] == exp[care]).mean()), 4)))
         for oid, bx in boxes.items():
@@ -276,14 +278,24 @@ def run(wd, outdir, keep_video=None, sabotage=None):
             want = (exp == legend["slot"][T["to_slot"]])
             rep["matte_iou"].setdefault(T["start"], []).append(float((got & want).sum() / max(1, (got | want).sum())))
         # whip: the barcode's vertical edges smear sideways (horizontal gradient energy drops)
-        gx = float(np.abs(np.diff(A.astype(np.float32).mean(2), axis=1)).mean())
+        # whip: the barcode's edges smear along the camera move (gradient energy in both axes drops)
+        _g = A.astype(np.float32).mean(2)
+        _gx, _gy = np.diff(_g, axis=1)[:-1], np.diff(_g, axis=0)[:, :-1]
+        dirE = lambda ux, uy, X=_gx, Y=_gy: float(np.abs(ux * X + uy * Y).mean())  # noqa: E731
         if s is not None and not kinds and t not in mattes:
-            sharp_ref[s["index"]] = gx
+            sharp_ref[s["index"]] = (_gx, _gy)
         for e in fx.get(t, []):
             if e["type"] == "whip":
                 i = t - e["start"]
-                ref_gx = sharp_ref.get(slot_at[e["start"] - 1]["index"]) if e["start"] > 0 else None
-                rep["whip"].append({"frame": t, "shift": e["shifts"][i], "gx": round(gx, 3),
+                sv = (e.get("shifts_xy") or [[e["shifts"][i], 0]] * len(e["shifts"]))[i]
+                if e.get("axis") == "y" and not e.get("shifts_xy"):
+                    sv = [0, e["shifts"][i]]
+                nn = max(1e-9, float(np.hypot(sv[0], sv[1])))
+                ux, uy = sv[0] / nn, sv[1] / nn
+                gx = dirE(ux, uy)                        # edge energy along the camera move
+                rf = sharp_ref.get(slot_at[e["start"] - 1]["index"]) if e["start"] > 0 else None
+                ref_gx = float(np.abs(ux * rf[0] + uy * rf[1]).mean()) if rf is not None else None
+                rep["whip"].append({"frame": t, "shift": float(np.hypot(sv[0], sv[1])), "gx": round(gx, 3),
                                     "gx_ref": round(ref_gx, 3) if ref_gx else None})
             if e["type"] == "fade":
                 i = t - e["start"]

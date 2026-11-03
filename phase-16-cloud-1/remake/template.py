@@ -77,11 +77,40 @@ def speed_curve(mo, s, e, fps):
     return keys, kind
 
 
-def whips(mo, cuts, n, min_speed=0.045):
+def classify_transition(t, spec, workdir):
+    """dissolve (global alpha), panels (several tilted quads), inset (axis boxes: a PiP reveal), wipe (a simple
+    convex shape that grows), cutout (a subject silhouette)."""
+    fr = t["frames"]
+    if t.get("kind") == "dissolve" or all("alpha" in f for f in fr):
+        return "dissolve"
+    if sum("polys" in f and len(f["polys"]) >= 2 for f in fr) >= max(1, 0.3 * len(fr)):
+        return "panels"
+    if all("rect" in f or "polys" in f for f in fr):
+        return "inset"                     # one box or band (straight or slightly tilted): a PiP-style reveal
+    import cv2
+    areas, solid = [], []
+    for f in fr:
+        if "raster" not in f:
+            continue
+        m = np.asarray(Image.open(os.path.join(workdir, f["raster"])).convert("L")) > 127
+        areas.append(m.mean())
+        cs, _ = cv2.findContours(m.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if cs:
+            c = max(cs, key=cv2.contourArea)
+            hull = cv2.contourArea(cv2.convexHull(c))
+            solid.append(cv2.contourArea(c) / max(1.0, hull))
+    grows = len(areas) >= 3 and all(b >= a - 0.01 for a, b in zip(areas[:-1], areas[1:])) and areas[-1] > 1.5 * areas[0]
+    if grows and solid and np.median(solid) > 0.93:
+        return "wipe"
+    return "cutout"
+
+
+def whips(mo, cuts, n, min_speed=0.045, axis="dx"):
     """A whip pan: >= 3 consecutive frames of fast global motion (> 4.5% of the width per frame) in one
     direction, with or around a cut. Returns [{start, end, cut, direction, shifts[]}]."""
     out = []
-    sp = np.array([m["dx"] for m in mo])
+    sp = np.array([m[axis] for m in mo])
+    other = np.array([m["dy" if axis == "dx" else "dx"] for m in mo])
     k = 1
     while k < n:
         if abs(sp[k]) >= min_speed and k not in cuts:
@@ -98,8 +127,14 @@ def whips(mo, cuts, n, min_speed=0.045):
                     # motion is the clips' own camera move
                     s, e = max(1, k - 1, c - 3), min(n, j + 1, c + 3)
                     out.append({"type": "whip", "start": s, "end": e, "cut": c,
-                                "direction": "left" if sign < 0 else "right",
-                                "shifts": [round(float(sp[f]), 4) for f in range(s, e)]})
+                                "axis": "x" if axis == "dx" else "y",
+                                "direction": ("left" if sign < 0 else "right") if axis == "dx" else
+                                ("up" if sign < 0 else "down"),
+                                "shifts": [round(float(sp[f]), 4) for f in range(s, e)],
+                                # the camera's full move per frame (a whip is often diagonal): x and y
+                                "shifts_xy": [[round(float(sp[f] if axis == "dx" else other[f]), 4),
+                                               round(float(other[f] if axis == "dx" else sp[f]), 4)]
+                                              for f in range(s, e)]})
             k = j + 1
         else:
             k += 1
@@ -146,15 +181,23 @@ def build(video, workdir, name=None, do_text=True):
     # typed transitions
     tl = []
     for t in spec["transitions"]:
-        rect = all("rect" in f for f in t["frames"])
-        poly = all("rect" in f or "polys" in f for f in t["frames"])
         t = dict(t)
-        t["type"] = "inset" if rect else ("panels" if poly else "cutout")
-        t["label"] = {"inset": "next clip inset in a box over the previous one",
-                      "panels": "next clip in tilted panels over the previous one",
-                      "cutout": "next clip's shape revealed over the previous one"}[t["type"]]
+        t["type"] = classify_transition(t, spec, workdir)
+        t["layers"] = [len(f["polys"]) if "polys" in f else (1 if ("rect" in f or "raster" in f) else 0)
+                       for f in t["frames"]]
+        t["label"] = {"inset": "next clip inset in a box over the previous one (PiP reveal)",
+                      "panels": f"next clip in {max(t['layers'])} tilted panes over the previous one",
+                      "cutout": "the next clip's subject cut out over the previous one",
+                      "wipe": "a shape wipe into the next clip",
+                      "dissolve": "dissolve: the next clip over a fading ghost of the previous one"}[t["type"]]
         tl.append(t)
     wh = whips(mo, set(cuts), n)
+    for w in whips(mo, set(cuts), n, axis="dy"):          # a tilt-whip, unless the same cut already has a pan-whip
+        same = [x for x in wh if x["cut"] == w["cut"]]
+        if not same:
+            wh.append(w)
+        elif sum(abs(v) for v in w["shifts"]) > sum(abs(v) for v in same[0]["shifts"]):
+            wh[wh.index(same[0])] = w
     tl += wh
     tl += flashes(small, cuts)
     for fd in spec["fades"]:
@@ -170,8 +213,9 @@ def build(video, workdir, name=None, do_text=True):
     for i, t in enumerate(tl):
         t["id"] = i + 1
         t["t0"], t["t1"] = round(t["start"] / fps, 3), round(t["end"] / fps, 3)
-    tpl["transitions"] = [t for t in tl if t["type"] in ("inset", "panels", "cutout")]   # rendered as mattes
-    tpl["fx"] = [t for t in tl if t["type"] not in ("inset", "panels", "cutout")]
+    MT = ("inset", "panels", "cutout", "wipe", "dissolve")
+    tpl["transitions"] = [t for t in tl if t["type"] in MT]   # rendered as mattes / blends
+    tpl["fx"] = [t for t in tl if t["type"] not in MT]
     tpl["timeline"] = tl
     tpl.pop("fades", None)
     # base slots

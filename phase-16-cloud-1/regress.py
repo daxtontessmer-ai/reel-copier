@@ -38,9 +38,11 @@ def run(tid, work, ocr=True):
     out = os.path.join(wd, "regress.mp4")
     rd.render(tpl, out, base=wd)
     has_text = bool(tpl.get("text"))
-    res = vf.verify(assets.reference(tpl), out, ocr=ocr and has_text)
+    res = vf.verify(assets.reference(tpl), out, ocr=ocr and has_text, soft_cuts=tpl.get("hidden_cuts", []))
     res["layers"] = vf.layer_report(tpl, out, base=wd)
     res["panes"] = panes_check(tpl, out)
+    from remake import structure
+    res["structure"] = structure.check(tpl, assets.reference(tpl), wd, render=out)
     res.pop("_ssim_all", None)
     with open(os.path.join(wd, "regress.json"), "w") as f:
         json.dump(res, f, indent=1)
@@ -73,13 +75,17 @@ def main():
     for tid in a.ids:
         res = run(tid, a.work, ocr=not a.no_ocr)
         L = res["layers"]
-        print(f"== {tid}: {'PASS' if res['pass'] and L['pass'] else 'FAIL'}")
+        # the old layer report (its own transition pairing) is information; structure.check is the gate
+        allok = res['pass'] and res['panes']['pass'] and res['structure']['pass']
+        print(f"== {tid}: {'PASS' if allok else 'FAIL'}")
         print(vf.summary(res))
-        print(f"layers: {'PASS' if L['pass'] else 'FAIL'}")
+        print(f"layer report (info): {'PASS' if L['pass'] else 'differs'}")
         for r in res["panes"]["transitions"]:
             print(f"panes #{r['id']} frames {r['frames']}: original {r['original']} render {r['render']} "
                   f"{'PASS' if r['pass'] else 'FAIL'}")
-        ok &= bool(res["pass"] and L["pass"] and res["panes"]["pass"])
+        from remake import structure
+        print(structure.summary(res["structure"]))
+        ok &= bool(allok)
     return 0 if ok else 1
 
 

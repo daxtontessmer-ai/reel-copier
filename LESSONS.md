@@ -1,0 +1,76 @@
+# Lessons (reel copier)
+
+Each lesson: what broke, the general rule now in the pipeline, and the check that guards it. Checks run on
+every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16.py auto` (user renders).
+
+## 1. Adjacent tilted panes collapsed into one rectangle
+- **Broke:** DboT 12.35–12.85 s shows the next clip through 3 slanted panes (added 2 frames apart). The matte
+  fitter closed holes before fitting, which bridged the thin gaps; the union was "close enough" to a box, so it
+  became one straight rectangle (ChatGPT round 1, item 4; Daxton's top fix).
+- **Rule:** `cuts.fit_shape` looks for separate tilted quads on the matte *before* hole-closing and keeps
+  them as polygons; a transition is `panels` only if ≥ 2 quads show in ≥ 30 % of its frames
+  (`template.classify_transition`); a single (even slightly tilted) box/band is an `inset`.
+- **Guard:** `structure.transition_check`: layers per frame (template vs original measured independently at
+  480 px) + mask IoU + type. Sabotage: the old template (one rectangle) FAILS (layers 1×12 vs
+  [1,1,2,2,3×8]). Also `regress.panes_check` on the render.
+
+## 2. A cut hidden inside a fast camera move was missed
+- **Broke:** DboT ~6.4 s: the sunglasses shot tilts up fast into the mountain shot. No single frame changes
+  "impulsively", so the cut detector merged two shots (item 2).
+- **Rule:** `cuts.motion_cuts`: a run of ≥ 3 frames where most blocks change, with unrelated content before
+  and after (colour histogram jump ≥ 0.4 and coarse picture change), contains a cut (at its biggest change).
+  Tilt-whips (vertical) are detected and rendered like pan-whips.
+- **Guard:** `structure.cut_check` recall: reference events include "window" changes (frames k−3 vs k+3).
+  Sabotage: the old template misses 152/160 → FAIL.
+
+## 3. Short reveals before a cut were missed
+- **Broke:** DboT 7.38 s (two people from the next shot appear over the mountains, 6 frames) and 9.51 s (a
+  hiker from the next shot over the sunset, 5 frames). Their first change is small (impulse 0.1), and the old
+  chain rule wanted the second impulse to cover *different* blocks, so both were dropped (item 3).
+- **Rule:** before every plain cut, look back ≤ 12 frames for a partial change and validate it by content
+  (`cuts._is_reveal`): inside the would-be matte the frame is clearly the next shot, outside it is still the
+  last one, for every frame.
+- **Guard:** `structure.cut_check`: reference "partial" events = a step in the share of cells that already
+  look like the next shot. Sabotage: the old template misses 177 and 228 → FAIL.
+
+## 4. Never invent a matte
+- **Broke:** on user clips without a person, the cut-out fell back to a soft oval (items 5 and 7: an oval
+  that is not in the original).
+- **Rule:** a cut-out on the user's clip is that clip's person (face or upper body → GrabCut, tracked); with
+  no person it plays as a hard cut at its end. The planner gives cut-out slots clips with a face at the very
+  start. Shape wipes/insets/panes keep the template's geometry.
+- **Guard:** `autorun.check`: `no_invented_mattes` (only `segment` or `none`), `layers_as_template`;
+  own-clips test: cut-out frames must show only A/B fill and B either a real subject (3–90 %) or nothing.
+
+## 5. Dissolve vs cut-out vs PiP vs wipe
+- **Rule:** a full-frame dissolve is a global blend (one α explains the frame better than any binary mask,
+  `cuts.dissolve_alpha`) and is stored as alpha keyframes, never as a mask; panes = several quads; inset =
+  boxes; wipe = a convex shape that grows; cut-out = a silhouette.
+- **Evidence (DboT 15.64–15.89 s):** ChatGPT called it a ghost dissolve. Measured: the binary-matte residual
+  is 3–5 vs 26–28 for the best global blend; frame 377 shows the next shot's tree and swing rider cut out over
+  the foggy shot, so it is a cut-out (the fog around them is the previous shot, not a ghost).
+- **Guard:** `structure.transition_check` type match (measured independently).
+
+## 6. "all_layers_filled" is not a structure check
+- **Rule:** file completeness says nothing about the edit. Every regression also runs `structure.check`: cut
+  events recall ≥ 0.95 / precision ≥ 0.9 (short beats included), per-transition type, layer count per frame,
+  mask IoU (≥ 0.7 geometric, ≥ 0.5 silhouettes), no matte where the original shows none; and on the render,
+  the same measurement must match the original's.
+
+## 7. A detector built for one reel must not fire on another
+- **Broke:** the game-HUD effect (pearls, nametags) was gated on "≥ 5 teal tracks"; DboT's water and sky
+  passed, and its template drew pixel pearls over a waterfall.
+- **Rule:** an effect family is switched on only by its unmistakable signature (heart bars ≥ 1 s for the
+  HUD); its parts (pearls, titles, chat) are only looked for inside it.
+- **Guard:** the own-clips test (synthetic fills: anything not from the fills or the template's graphics is
+  a leftover); regress on every target.
+
+## 8. "Footage that keeps coming back" needs structure, not just colour
+- **Broke:** DboT's similar landscapes (colour correlation 0.65–0.8) were chained into a false A-roll group,
+  so they would all have been filled with one clip.
+- **Rule:** `overlays.base_groups`: same footage = colour layout AND edge structure both match one hub slot
+  (no transitive chains). De_Aq's talking head stays one group of 5; DboT and DfBga have none.
+
+## 9. Whips go in any direction
+- **Rule:** whips are found on both axes and store the full per-frame move (dx, dy); the render blurs along
+  that vector, and the own-clips check measures smear along it.

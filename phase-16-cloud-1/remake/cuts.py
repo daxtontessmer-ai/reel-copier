@@ -57,7 +57,7 @@ def matte_for(frame, a_ref, b_ref):
     F, A, B = (_blur(x.astype(np.float32)) for x in (frame, a_ref, b_ref))
     da = np.abs(F - A).mean(axis=2)
     db = np.abs(F - B).mean(axis=2)
-    m = (db + 6 < da).astype(np.float32)
+    m = ((db + 10 < da) & (db < 40)).astype(np.float32)
     m = _blur(m, 2)
     return (m > 0.5).astype(np.float32)
 
@@ -125,6 +125,13 @@ def detect(small, fps, text_events=()):
                 chain_end = event[j]
                 break
             j += 1
+        if chain_end is None and imp[k] < 0.85:
+            # a partial change followed by a full cut within 12 frames: a reveal (subject / inset / band) if
+            # what changed really is the next shot (those pixels match B, the rest still match A)
+            nxt = next((e for e in event[i + 1:] if e - k <= 12 and (imp[e] >= 0.5 or is_cut[e])), None)
+            if nxt is not None and _is_reveal(small, k, nxt):
+                chain_end = nxt
+                j = event.index(nxt)
         if chain_end is not None:
             a_ref = small[k - 1]
             b_ref = small[min(n - 1, chain_end + 1)]
@@ -137,8 +144,92 @@ def detect(small, fps, text_events=()):
         if is_cut[k]:
             cuts.append(k)
         i += 1
+    # reveals that start with a small change (a subject stepping in over the old shot): look back from every
+    # plain cut for the partial change that began it
+    ends = {t["end"] for t in transitions}
+    for c in list(cuts):
+        if c in ends:
+            continue
+        lo = max(1, c - 12)
+        ks = [k for k in range(lo, c - 1) if imp[k] >= 0.06]
+        busy = any(t["start"] <= c <= t["end"] for t in transitions)
+        if ks and not busy:
+            k = max(ks, key=lambda k: imp[k])
+            if _is_reveal(small, k, c):
+                a_ref, b_ref = small[k - 1], small[min(n - 1, c + 1)]
+                mattes = [matte_for(small[t], a_ref, b_ref) for t in range(k, c)]
+                transitions.append({"start": k, "end": c, "cover": [float(m.mean()) for m in mattes],
+                                    "mattes": mattes, "rects": [fit_rect(m) for m in mattes], "reveal": True})
+    transitions.sort(key=lambda t: t["start"])
+    hidden = motion_cuts(small, cuts, [t for tr_ in transitions for t in range(tr_["start"], tr_["end"] + 1)])
+    cuts = sorted(set(cuts) | set(hidden))
     fades = detect_fades(small, cuts)
-    return {"cuts": cuts, "transitions": transitions, "fades": fades}
+    return {"cuts": cuts, "transitions": transitions, "fades": fades, "hidden_cuts": hidden}
+
+
+def _is_reveal(small, k, c):
+    A = _blur(small[k - 1].astype(np.float32))
+    B = _blur(small[min(len(small) - 1, c)].astype(np.float32))
+    areas = []
+    for t in range(k, c):
+        F = _blur(small[t].astype(np.float32))
+        da, db = np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)
+        m = db + 6 < da
+        if m.mean() < 0.03 or m.mean() > 0.95:
+            return False
+        # inside the matte the frame is clearly B (B keeps playing, so not exactly its first frame), outside
+        # it is still A
+        if db[m].mean() > 0.6 * da[m].mean() or da[~m].mean() > 20:
+            return False
+        areas.append(m.mean())
+    return len(areas) >= 2
+
+
+def motion_cuts(small, cuts, busy=()):
+    """Cuts hidden in fast camera motion (a whip/tilt into the next shot): a run of >= 3 frames where most
+    blocks change, with no cut in it, whose content before and after is unrelated (colour histogram and
+    coarse picture both jump). The cut goes on the frame with the biggest change."""
+    d = block_diffs(small)
+    n = len(small)
+    big = (d[:n] > 18).mean(axis=(1, 2))
+    dm = d[:n].mean(axis=(1, 2))
+    out = []
+    k = 1
+    cs = set(cuts) | set(busy)
+    while k < n - 1:
+        if big[k] >= 0.25:
+            j = k
+            while j + 1 < n and big[j + 1] >= 0.2:
+                j += 1
+            if j - k + 1 >= 3 and not any(k - 1 <= c <= j + 1 for c in cs):
+                a, b = small[max(0, k - 2)], small[min(n - 1, j + 2)]
+                coarse = np.abs(_coarse(a) - _coarse(b)).mean()
+                if hist_jump(a, b) >= 0.4 and coarse > 22:
+                    out.append(int(k + np.argmax(dm[k:j + 1])))
+            k = j + 1
+        else:
+            k += 1
+    return out
+
+
+def _coarse(x):
+    import cv2
+    g = cv2.cvtColor(np.ascontiguousarray(x), cv2.COLOR_RGB2GRAY)
+    return cv2.resize(g, (8, 8), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+def dissolve_alpha(F, A, B):
+    """Global blend F ~ A + a (B - A): (a, residual), and the residual of the best binary matte."""
+    F, A, B = (_blur(x.astype(np.float32)) for x in (F, A, B))
+    D = B - A
+    w = np.abs(D).mean(axis=2) > 20
+    if w.mean() < 0.05:
+        return None, 0, 0
+    a = float((((F - A) * D).sum(axis=2))[w].sum() / max(1e-6, (D * D).sum(axis=2)[w].sum()))
+    r_dis = np.abs(F - (A + a * D)).mean(axis=2)[w].mean()
+    m = (np.abs(F - B).mean(axis=2) < np.abs(F - A).mean(axis=2))[..., None]
+    r_mat = np.abs(F - np.where(m, B, A)).mean(axis=2)[w].mean()
+    return a, float(r_dis), float(r_mat)
 
 
 def detect_fades(small, cuts):
@@ -172,7 +263,7 @@ def clean_matte(m):
     import cv2
     h, w = m.shape
     u = (m > 0.5).astype(np.uint8)
-    k = max(3, (w // 80) | 1)
+    k = max(3, (w // 160) | 1)          # small kernels: a silhouette keeps its shape
     u = cv2.morphologyEx(u, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
     u = cv2.morphologyEx(u, cv2.MORPH_CLOSE, np.ones((2 * k + 1, 2 * k + 1), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(u)
@@ -194,7 +285,7 @@ def _iou(a, b):
     return float((a & b).sum() / max(1, (a | b).sum()))
 
 
-def fit_shape(m):
+def fit_shape(m, prefer_polys=False):
     """Describe a matte as {"rect": [x0,y0,x1,y1]} (fractions), {"polys": [[[x,y]x4], ...]} (fractions;
     rotated panels) or None (keep the raster). The matte is cleaned first; returns (shape, cleaned)."""
     import cv2
@@ -211,21 +302,26 @@ def fit_shape(m):
     r = np.zeros_like(b)
     r[y0:y1, x0:x1] = True
     # several separate tilted windows (panes with thin gaps) are panes, even when their union is close to a
-    # box: checked before the box so they are not merged into one straight rectangle
-    n0, lab0, st0, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8))
+    # box: checked before the box so they are not merged into one straight rectangle. Looked for on the
+    # matte before hole-closing (closing bridges the thin gaps between panes)
+    light = cv2.morphologyEx((m > 0.5).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n0, lab0, st0, _ = cv2.connectedComponentsWithStats(light)
     big = [i for i in range(1, n0) if st0[i, cv2.CC_STAT_AREA] >= 0.01 * h * w]
-    tilted = []
+    tilted, quad = [], []
     for i in big:
-        rr = cv2.minAreaRect(np.column_stack(np.nonzero(lab0 == i)[::-1]).astype(np.float32))
+        pts = np.column_stack(np.nonzero(lab0 == i)[::-1]).astype(np.float32)
+        rr = cv2.minAreaRect(pts)
         a = abs(rr[2]) % 90
         tilted.append(min(a, 90 - a) > 3)
-    if big and (len(big) >= 2 and any(tilted) or (len(big) == 1 and tilted[0])):
+        quad.append(len(pts) / max(1.0, rr[1][0] * rr[1][1]) >= 0.85)     # a window, not a silhouette
+    if big and (all(quad) or prefer_polys) and (len(big) >= 2 and any(tilted) or (len(big) == 1 and tilted[0])
+                                              or prefer_polys):
         polys, canvas = [], np.zeros((h, w), np.uint8)
         for i in big:
             box = cv2.boxPoints(cv2.minAreaRect(np.column_stack(np.nonzero(lab0 == i)[::-1]).astype(np.float32)))
             polys.append(box)
             cv2.fillPoly(canvas, [box.astype(np.int32)], 1)
-        if _iou(canvas > 0, b) >= 0.85:
+        if _iou(canvas > 0, b) >= (0.7 if prefer_polys else 0.8):
             return {"polys": [[[round(float(x) / w, 4), round(float(y) / h, 4)] for x, y in p] for p in polys]}, \
                 canvas.astype(np.float32)
     if _iou(r, b) >= 0.85:

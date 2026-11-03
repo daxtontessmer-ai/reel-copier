@@ -305,7 +305,9 @@ def audio_offset(ref, test, rate=8000, max_lag_s=2.0):
     return lag / rate * 1000.0, float(corr)
 
 
-def verify(ref, test, ocr_step=6, ocr=True):
+def verify(ref, test, ocr_step=6, ocr=True, soft_cuts=()):
+    """soft_cuts: cuts the template knows are hidden in motion blur in the original (ffmpeg's scene score
+    cannot see them there; a remake may cut a little more cleanly): a cut within 4 frames of one is matched."""
     ri, ti = probe(ref), probe(test)
     res = {"ref": ref, "test": test, "thresholds": PASS,
            "format": {"ref": [ri["w"], ri["h"], round(ri["fps"], 3), ri["nb_frames"]],
@@ -318,8 +320,8 @@ def verify(ref, test, ocr_step=6, ocr=True):
     # a cut is only missing/extra if the other video's score near that frame is clearly below the threshold
     # (a 0.29 vs 0.31 pair around 0.3 is the same frame change, not a timing error)
     near = lambda sc, k: max(sc[max(0, k - 1):k + 2] or [0])
-    miss = [k for k in miss if near(ts, k) < 0.8 * thr]
-    extra = [k for k in extra if near(rs, k) < 0.8 * thr]
+    miss = [k for k in miss if near(ts, k) < 0.8 * thr and not any(abs(k - c) <= 4 for c in soft_cuts)]
+    extra = [k for k in extra if near(rs, k) < 0.8 * thr and not any(abs(k - c) <= 4 for c in soft_cuts)]
     res["cuts"] = {"ref": rc, "test": tc, "matched": len(pairs), "missing": miss, "extra": extra,
                    "max_err": max([abs(a - b) for a, b in pairs], default=0),
                    "pass": not miss and not extra}

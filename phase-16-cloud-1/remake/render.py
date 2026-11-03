@@ -105,6 +105,8 @@ class Source:
 
 def _matte(t, f, W, H, base):
     fr = next(x for x in t["frames"] if x["frame"] == f)
+    if "alpha" in fr:                     # a dissolve: the whole frame at one opacity
+        return np.full((H, W), float(fr["alpha"]), np.float32)
     if "rect" in fr:
         m = np.zeros((H, W), np.float32)
         x0, y0, x1, y1 = fr["rect"]
@@ -133,15 +135,13 @@ def _user_matte(T, f, fb, W, H, base, B, cache):
     fr = next((x for x in T["frames"] if x["frame"] == f), None)
     if fr is None or "raster" not in fr:
         return None
-    if T.get("matte_source") == "shape":
-        from .segment import ellipse
-        return ellipse(W, H, _raster_area(fr, base))
     key = id(T)
     if key not in cache:
         from .segment import UserMatte
         cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
     m = cache[key].get(fb)
-    T.setdefault("_user_matte_mode", cache[key].mode)
+    if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
+        T["_user_matte_mode"] = cache[key].mode
     return m
 
 
@@ -215,6 +215,21 @@ def _shift_blur(img, dx_px, blur_px):
     if k >= 2:
         ker = np.ones((1, k), np.float32) / k
         out = cv2.filter2D(out, -1, ker, borderType=cv2.BORDER_REFLECT)
+    return out
+
+
+def _vec_blur(img, ox, oy, bx, by):
+    """Shift by (ox, oy) px and motion-blur along (bx, by) px (a diagonal whip)."""
+    M = np.float32([[1, 0, ox], [0, 1, oy]])
+    out = cv2.warpAffine(img, M, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REFLECT)
+    L = int(np.hypot(bx, by))
+    if L >= 2:
+        k = np.zeros((2 * L + 1, 2 * L + 1), np.float32)
+        ux, uy = bx / max(1e-6, np.hypot(bx, by)), by / max(1e-6, np.hypot(bx, by))
+        for tt in np.linspace(-L / 2, L / 2, 2 * L + 1):
+            k[int(round(L + tt * uy)), int(round(L + tt * ux))] = 1
+        k /= k.sum()
+        out = cv2.filter2D(out, -1, k, borderType=cv2.BORDER_REFLECT)
     return out
 
 
@@ -349,6 +364,15 @@ def render(spec, out, base=None, crf=None, progress=None):
         if s.get("grade", {}).get("match_original") and s.get("look"):
             frame = match_look(frame, s["look"])
         for e in fx.get(t, []):
+            if e["type"] == "whip" and e.get("shifts_xy"):
+                c, sv = e["cut"], e["shifts_xy"]
+                i = t - e["start"]
+                if t < c:
+                    ox, oy = sum(v[0] for v in sv[: i + 1]), sum(v[1] for v in sv[: i + 1])
+                else:
+                    ox, oy = -sum(v[0] for v in sv[i + 1:]), -sum(v[1] for v in sv[i + 1:])
+                frame = _vec_blur(frame, ox * W, oy * H, sv[i][0] * W, sv[i][1] * H)
+                continue
             if e["type"] == "whip":
                 c, sh = e["cut"], e["shifts"]
                 i = t - e["start"]
@@ -356,7 +380,11 @@ def render(spec, out, base=None, crf=None, progress=None):
                     off = sum(sh[: i + 1])
                 else:
                     off = -sum(sh[i + 1:])
-                frame = _shift_blur(frame, off * W, sh[i] * W)
+                if e.get("axis") == "y":
+                    frame = np.ascontiguousarray(np.transpose(_shift_blur(np.ascontiguousarray(np.transpose(frame, (1, 0, 2))),
+                                                                            off * H, sh[i] * H), (1, 0, 2)))
+                else:
+                    frame = _shift_blur(frame, off * W, sh[i] * W)
             elif e["type"] == "flash":
                 frame = np.clip(frame.astype(np.float32) * 0.2 + 255 * 0.8, 0, 255).astype(np.uint8)
             elif e["type"] == "fade":

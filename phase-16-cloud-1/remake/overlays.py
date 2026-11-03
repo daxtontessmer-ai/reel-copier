@@ -471,25 +471,36 @@ def _slot_sig(mid, a, b):
     return x / (np.linalg.norm(x) + 1e-9)
 
 
-def base_groups(mid, slots, thr=0.65):
-    """Group base slots that show the same footage (an A-roll that keeps coming back, e.g. a talking head):
-    correlation of the lower part of their median frames >= thr with a non-adjacent slot, transitively."""
-    sig = [_slot_sig(mid, s["start"], s["end"]) for s in slots]
-    n = len(slots)
-    parent = list(range(n))
+def _edge_sig(mid, a, b):
+    import cv2
+    fr = np.median(mid[a:b:max(1, (b - a) // 7)], axis=0).astype(np.uint8)
+    g = cv2.cvtColor(fr, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    g = cv2.resize(g, (64, max(8, int(64 * g.shape[0] / g.shape[1]))))
+    e = np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
+    e = cv2.GaussianBlur(e, (0, 0), 1.5)
+    e = (e - e.mean()) / (e.std() + 1e-6)
+    return e.ravel() / np.sqrt(e.size)
 
-    def find(i):
-        while parent[i] != i:
-            i = parent[i]
-        return i
-    for i in range(n):
-        for j in range(i + 2, n):
-            if float(sig[i] @ sig[j]) >= thr:
-                parent[find(j)] = find(i)
-    groups = {}
-    for i in range(n):
-        groups.setdefault(find(i), []).append(i)
-    return [g for g in groups.values() if len(g) >= 3]     # an A-roll keeps coming back
+
+def base_groups(mid, slots, thr=0.65, ethr=0.45):
+    """Group base slots that show the same footage (an A-roll that keeps coming back, e.g. a talking head).
+    Same footage = the same colour layout (correlation of the lower part of the median frames >= thr) AND the
+    same structure (edge-map correlation >= ethr), with one hub slot: every member matches the hub (not a
+    chain of look-alikes: similar landscapes are not one clip). Needs >= 3 slots."""
+    sig = [_slot_sig(mid, s["start"], s["end"]) for s in slots]
+    esig = [_edge_sig(mid, s["start"], s["end"]) for s in slots]
+    n = len(slots)
+    link = [[j for j in range(n) if abs(i - j) >= 2 and float(sig[i] @ sig[j]) >= thr and
+             float(esig[i] @ esig[j]) >= ethr] for i in range(n)]
+    used, out = set(), []
+    for hub in sorted(range(n), key=lambda i: -len(link[i])):
+        if hub in used:
+            continue
+        g = sorted({hub} | {j for j in link[hub] if j not in used})
+        if len(g) >= 3:
+            out.append(g)
+            used |= set(g)
+    return out
 
 
 def recurring_slots(mid, tpl):

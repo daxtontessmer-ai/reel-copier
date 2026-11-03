@@ -508,10 +508,11 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
 
 
 def is_game(eff):
-    """Keep the HUD effects only when the reel really has them: heart bars on screen for >= 1 s, or several
-    pearl tracks."""
+    """Keep the HUD effects only when the reel really has the HUD: heart bars (rows of >= 3 pure-red hearts)
+    on screen for >= 1 s. Teal things alone (water, sky, a jacket) are not pearls; a DboT render once drew
+    pixel pearls over a waterfall because "several teal tracks" was enough."""
     ppl = sum(p["end"] - p["start"] for p in eff.get("people", []))
-    return ppl >= 60 or len(eff.get("pearls", [])) >= 5
+    return ppl >= 60
 
 
 def drop_hud_text(tpl):
