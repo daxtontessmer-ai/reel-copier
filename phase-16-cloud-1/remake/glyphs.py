@@ -22,7 +22,7 @@ def _cmask(crop, colour, k):
         return crop.max(axis=2) < 45
     g = cv2.cvtColor(np.ascontiguousarray(crop), cv2.COLOR_RGB2GRAY)
     th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((k, k), np.uint8))
-    return (crop.min(axis=2) > 175) & (th > 15)
+    return (crop.min(axis=2) > int(os.environ.get("GLYPH_MIN", 175))) & (th > 15)
 
 
 def capture(tpl, video, workdir, min_cover=0.6):
