@@ -78,3 +78,17 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
 - Gaps: word captions (white with black outline) are mostly missed by the text detector (new
   "outlined" class added, not yet re-run on this reel); OCR verify on this 1080x1920 reel timed out at
   30 min and was sped up (half-size frames, skip empty masks), not yet re-run.
+
+### Run 4 — DfBga-4xuEQ template (word-by-word captions, kinetic intro)
+- Template: 17 slots, cuts as in GAPS (6.17, 10.46, … 62.00 s); slot 9 (32.04–36.38 s) is a still; no
+  overlays; 92 text items from the first text pass.
+- Verify, rendered with the original clips (text painted out of the plates and re-rendered by the
+  tool): cuts PASS 15/15 (0 frames), SSIM PASS mean 0.986 / p5 0.941 / min 0.919 (worst: the intro's
+  dense kinetic text), audio PASS 0.0 ms r 0.9999.
+- OCR (word F1 of the remake against the original, every 6th frame, words read per blob with thinned
+  strokes): **F1 0.689** (P 0.741, R 0.643, 485 reference words) — FAIL (< 0.90). Missing: the big intro
+  words ("if", "somebody"), and captions the first text pass never found.
+- Fixed since: OCR verify took > 50 min (tesseract runs multi-threaded; 4 parallel workers
+  oversubscribed 4 cores ~4x, and line-shaped crops took seconds each) → pinned to 1 thread, line-shaped
+  crops skipped (~2 min per reel). Text detector: pop-in fragments merged, local-contrast white mask,
+  OCR with thinned strokes (heavy font). Re-running the DfBga template with it.
