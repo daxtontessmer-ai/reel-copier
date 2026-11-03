@@ -92,3 +92,36 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   oversubscribed 4 cores ~4x, and line-shaped crops took seconds each) → pinned to 1 thread, line-shaped
   crops skipped (~2 min per reel). Text detector: pop-in fragments merged, local-contrast white mask,
   OCR with thinned strokes (heavy font). Re-running the DfBga template with it.
+
+### Run 5 — DfBga text pass 2, regression check, UI on all three pills
+- DfBga, new text detector (pop-in fragments merged, local-contrast white, thinned-stroke OCR, colour-class
+  dedupe, looser confidence when glyph shapes match): 108 words + 7 rejected candidates (shown in the UI
+  with Restore). Verify with original clips: cuts PASS 15/15, SSIM PASS 0.986 / p5 0.942, audio PASS 0 ms;
+  **OCR FAIL: transcript F1 0.814** (P 0.83, R 0.80; 60 reference / 58 remake words); per-frame F1 0.716.
+  The OCR check now compares transcripts (words in order of appearance, each appearance counted once,
+  first sighting within 12 frames, one-letter slips allowed in 4+ letter words, implausible tokens dropped
+  on both sides), because per-frame word sets read off this heavy, overlapping font were too noisy (two
+  near-identical renders differed by 0.3). It is bounded by how well tesseract reads the original: the
+  remake contains words the original's reading misses ("worried", "tell", "felt"). Words the remake
+  really lacks: "nobody", "actually", "where", "schedule", "motivation".
+- DboT rebuilt with the current code: the new layer logic had added a false "A-roll" (2 similar
+  landscape slots) and a false overlay on a cut-out transition → A-roll now needs >= 3 slots, and boxes
+  during a matte transition are not layers. After: 0 layers, no groups; verify cuts PASS 9/9, SSIM PASS
+  0.974 / p5 0.871, audio PASS 0 ms, 17/17 slot boundaries, 8/8 transitions (matte IoU 0.92–0.98).
+  De_AqYOTedK keeps its 8 layers and 5-slot A-roll.
+- UI (Playwright, headless): three pills ("DboTvwWBLWT Template", "De_AqYOTedK Template",
+  "DfBga-4xuEQ Template"); on De_Aq, one clip dropped on slot 1 filled all 5 A-roll slots with in-points
+  0 / 15.4 / 25.8 / 32.57 / 43.6 s, a photo dropped on layer 1 became its fill; DfBga's Words & font shows
+  108 editable rows + the rejected list; no page errors. Screenshots: `phase-16-cloud-1/web/screenshot_*.png`.
+
+## Status
+| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | OCR | overall |
+|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS |
+| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.990 / p5 0.978 | PASS 0 ms | 8/8 layers, boxes within 4 px of GAPS | not run (captions mostly not detected) | PASS without OCR |
+| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.942 | PASS 0 ms | — | FAIL transcript F1 0.814 | FAIL (text) |
+
+Open gaps: De_Aq word captions (white with black outline) and the red arrow / labels; DfBga missed words;
+speed ramps are detected and applied to your clips but cannot be checked against the original (the
+original's frames already carry them); colour grade is "match each slot's look" (Lab mean/std), not a
+measured LUT; beat-snapping cuts to a swapped song is not done.

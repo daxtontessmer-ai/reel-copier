@@ -15,28 +15,23 @@
    "role": "base",
    "kind": "video",
    "orientation": "landscape",
-   "t0": 0,
+   "t0": 0.0,
    "t1": 4.963,
    "frames": 119,
    "duration": 4.963,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 4.96,
    "thumb": "thumbs/slot01.jpg",
-   "fill": {
-    "path": "plates/slot00.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot00.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -71,19 +66,14 @@
    "duration": 0.667,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot02.jpg",
-   "fill": {
-    "path": "plates/slot01.mp4",
-    "in": -0.125125,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot01.mp4",
     "in": -0.125125,
@@ -121,22 +111,17 @@
    "duration": 2.002,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
-   "needs_seconds": 2,
+   "needs_seconds": 2.0,
    "thumb": "thumbs/slot03.jpg",
-   "fill": {
-    "path": "plates/slot02.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot02.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -171,7 +156,7 @@
    "duration": 1.126,
    "speed": [
     {
-     "t": 0,
+     "t": 0.0,
      "rate": 0.1
     },
     {
@@ -192,21 +177,16 @@
     },
     {
      "t": 1.043,
-     "rate": 1
+     "rate": 1.0
     }
    ],
    "speed_kind": "ramp-up",
    "needs_seconds": 0.44,
    "thumb": "thumbs/slot04.jpg",
-   "fill": {
-    "path": "plates/slot03.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot03.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -241,8 +221,8 @@
    "duration": 0.959,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     },
     {
      "t": 0.25,
@@ -264,15 +244,10 @@
    "speed_kind": "ramp-down",
    "needs_seconds": 0.35,
    "thumb": "thumbs/slot05.jpg",
-   "fill": {
-    "path": "plates/slot04.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot04.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -307,22 +282,17 @@
    "duration": 0.542,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.54,
    "thumb": "thumbs/slot06.jpg",
-   "fill": {
-    "path": "plates/slot05.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot05.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -357,22 +327,17 @@
    "duration": 1.084,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 1.08,
    "thumb": "thumbs/slot07.jpg",
-   "fill": {
-    "path": "plates/slot06.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot06.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -407,22 +372,17 @@
    "duration": 0.459,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.46,
    "thumb": "thumbs/slot08.jpg",
-   "fill": {
-    "path": "plates/slot07.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot07.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -457,22 +417,17 @@
    "duration": 0.834,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.83,
    "thumb": "thumbs/slot09.jpg",
-   "fill": {
-    "path": "plates/slot08.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot08.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -507,22 +462,17 @@
    "duration": 0.667,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot10.jpg",
-   "fill": {
-    "path": "plates/slot09.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot09.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -557,22 +507,17 @@
    "duration": 0.751,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.75,
    "thumb": "thumbs/slot11.jpg",
-   "fill": {
-    "path": "plates/slot10.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot10.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -607,22 +552,17 @@
    "duration": 0.375,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "still",
    "needs_seconds": 0.38,
    "thumb": "thumbs/slot12.jpg",
-   "fill": {
-    "path": "plates/slot11.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot11.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -657,22 +597,17 @@
    "duration": 1.001,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
-   "needs_seconds": 1,
+   "needs_seconds": 1.0,
    "thumb": "thumbs/slot13.jpg",
-   "fill": {
-    "path": "plates/slot12.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot12.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -707,22 +642,17 @@
    "duration": 0.501,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "still",
    "needs_seconds": 0.5,
    "thumb": "thumbs/slot14.jpg",
-   "fill": {
-    "path": "plates/slot13.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot13.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -757,22 +687,17 @@
    "duration": 0.501,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.5,
    "thumb": "thumbs/slot15.jpg",
-   "fill": {
-    "path": "plates/slot14.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot14.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -787,7 +712,7 @@
      128.42
     ],
     "std": [
-     55,
+     55.0,
      4.92,
      19.03
     ]
@@ -807,22 +732,17 @@
    "duration": 0.542,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 0.54,
    "thumb": "thumbs/slot16.jpg",
-   "fill": {
-    "path": "plates/slot15.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot15.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -857,22 +777,17 @@
    "duration": 0.459,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "still",
    "needs_seconds": 0.46,
    "thumb": "thumbs/slot17.jpg",
-   "fill": {
-    "path": "plates/slot16.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot16.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -907,22 +822,17 @@
    "duration": 1.585,
    "speed": [
     {
-     "t": 0,
-     "rate": 1
+     "t": 0.0,
+     "rate": 1.0
     }
    ],
    "speed_kind": "normal",
    "needs_seconds": 1.58,
    "thumb": "thumbs/slot18.jpg",
-   "fill": {
-    "path": "plates/slot17.mp4",
-    "in": 0,
-    "pretimed": true,
-    "original": true
-   },
+   "fill": null,
    "original_fill": {
     "path": "plates/slot17.mp4",
-    "in": 0,
+    "in": 0.0,
     "pretimed": true,
     "original": true
    },
@@ -955,18 +865,18 @@
     {
      "frame": 246,
      "rect": [
-      0,
+      0.0,
       0.3148,
-      1,
+      1.0,
       0.6852
      ]
     },
     {
      "frame": 247,
      "rect": [
-      0,
+      0.0,
       0.3148,
-      1,
+      1.0,
       0.6852
      ]
     },
@@ -977,27 +887,27 @@
     {
      "frame": 249,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8407
      ]
     },
     {
      "frame": 250,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8407
      ]
     },
     {
      "frame": 251,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8407
      ]
     }
@@ -1447,36 +1357,36 @@
     {
      "frame": 446,
      "rect": [
-      0,
+      0.0,
       0.3259,
-      1,
+      1.0,
       0.6704
      ]
     },
     {
      "frame": 447,
      "rect": [
-      0,
+      0.0,
       0.163,
-      1,
+      1.0,
       0.8556
      ]
     },
     {
      "frame": 448,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8556
      ]
     },
     {
      "frame": 449,
      "rect": [
-      0,
+      0.0,
       0.163,
-      1,
+      1.0,
       0.8556
      ]
     }
@@ -1492,14 +1402,14 @@
   "original": "audio/original.m4a",
   "use_original": true,
   "swap": null,
-  "offset": 0,
-  "gain_db": 0,
+  "offset": 0.0,
+  "gain_db": 0.0,
   "source": "/home/user/reel-copier/targets/DboTvwWBLWT.mp4"
  },
  "pip": [],
  "template_version": 1,
  "id": "DboTvwWBLWT",
- "name": "DboTvwWBLWT Template (test)",
+ "name": "DboTvwWBLWT Template",
  "fps": 23.976,
  "duration": 21.355,
  "fx": [
@@ -1618,11 +1528,11 @@
     0.1185,
     0.0733,
     0.0288,
-    0,
-    0,
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
    ],
    "color": [
     0,
@@ -1696,18 +1606,18 @@
     {
      "frame": 246,
      "rect": [
-      0,
+      0.0,
       0.3148,
-      1,
+      1.0,
       0.6852
      ]
     },
     {
      "frame": 247,
      "rect": [
-      0,
+      0.0,
       0.3148,
-      1,
+      1.0,
       0.6852
      ]
     },
@@ -1718,27 +1628,27 @@
     {
      "frame": 249,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8407
      ]
     },
     {
      "frame": 250,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8407
      ]
     },
     {
      "frame": 251,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8407
      ]
     }
@@ -2206,36 +2116,36 @@
     {
      "frame": 446,
      "rect": [
-      0,
+      0.0,
       0.3259,
-      1,
+      1.0,
       0.6704
      ]
     },
     {
      "frame": 447,
      "rect": [
-      0,
+      0.0,
       0.163,
-      1,
+      1.0,
       0.8556
      ]
     },
     {
      "frame": 448,
      "rect": [
-      0,
+      0.0,
       0.1593,
-      1,
+      1.0,
       0.8556
      ]
     },
     {
      "frame": 449,
      "rect": [
-      0,
+      0.0,
       0.163,
-      1,
+      1.0,
       0.8556
      ]
     }
@@ -2291,11 +2201,11 @@
     0.1185,
     0.0733,
     0.0288,
-    0,
-    0,
-    0,
-    0,
-    0
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
    ],
    "color": [
     0,
@@ -2307,12 +2217,14 @@
    "t1": 21.355
   }
  ],
+ "groups": [],
  "overlays": [],
+ "text_rejected": [],
  "grade": {
-  "brightness": 0,
-  "contrast": 1,
-  "saturation": 1,
-  "temperature": 0,
+  "brightness": 0.0,
+  "contrast": 1.0,
+  "saturation": 1.0,
+  "temperature": 0.0,
   "match_original": false
  },
  "export": {
@@ -5908,7 +5820,5 @@
    "flow": 0.0,
    "diff": 0.0
   }
- ],
- "last_render": "renders/render_20261103_015221.mp4",
- "last_render_all_original": true
+ ]
 }

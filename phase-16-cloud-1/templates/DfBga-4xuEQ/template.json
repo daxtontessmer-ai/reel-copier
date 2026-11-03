@@ -96,14 +96,14 @@
    "label": "Slot 2: video, full frame, 1080x1080, 6.17-10.46 s",
    "look": {
     "mean": [
-     82.47,
-     125.64,
-     134.79
+     81.87,
+     125.59,
+     134.65
     ],
     "std": [
-     76.34,
-     4.83,
-     11.51
+     76.21,
+     4.8,
+     11.42
     ]
    }
   },
@@ -146,14 +146,14 @@
    "label": "Slot 3: video, full frame, 1080x1080, 10.46-14.33 s",
    "look": {
     "mean": [
-     128.07,
-     122.36,
-     147.21
+     127.88,
+     122.35,
+     147.25
     ],
     "std": [
-     70.97,
+     70.83,
      5.54,
-     11.75
+     11.74
     ]
    }
   },
@@ -196,12 +196,12 @@
    "label": "Slot 4: video, full frame, 1080x1080, 14.33-17.17 s",
    "look": {
     "mean": [
-     106.95,
+     106.86,
      116.61,
-     129.02
+     129.0
     ],
     "std": [
-     47.92,
+     48.02,
      6.77,
      24.94
     ]
@@ -246,14 +246,14 @@
    "label": "Slot 5: video, full frame, 1080x1080, 17.17-20.62 s",
    "look": {
     "mean": [
-     146.36,
+     146.22,
      128.37,
-     159.4
+     159.42
     ],
     "std": [
-     52.03,
-     7.93,
-     21.32
+     51.97,
+     7.94,
+     21.3
     ]
    }
   },
@@ -296,14 +296,14 @@
    "label": "Slot 6: video, full frame, 1080x1080, 20.62-24.71 s",
    "look": {
     "mean": [
-     194.28,
+     194.36,
      124.04,
-     151.36
+     151.35
     ],
     "std": [
-     36.66,
+     36.63,
      3.57,
-     7.89
+     7.9
     ]
    }
   },
@@ -446,14 +446,14 @@
    "label": "Slot 9: photo, full frame, 1080x1080, 32.04-36.38 s",
    "look": {
     "mean": [
-     179.07,
-     112.86,
-     148.89
+     179.13,
+     112.88,
+     148.88
     ],
     "std": [
-     28.4,
-     5.21,
-     17.63
+     28.48,
+     5.22,
+     17.64
     ]
    }
   },
@@ -546,14 +546,14 @@
    "label": "Slot 11: video, full frame, 1080x1080, 39.58-43.21 s",
    "look": {
     "mean": [
-     80.85,
+     80.77,
      124.64,
-     134.38
+     134.36
     ],
     "std": [
-     39.3,
-     3.48,
-     5.09
+     39.36,
+     3.49,
+     5.1
     ]
    }
   },
@@ -696,14 +696,14 @@
    "label": "Slot 14: video, full frame, 1080x1080, 50.83-55.29 s",
    "look": {
     "mean": [
-     162.83,
-     117.5,
-     156.83
+     162.99,
+     117.53,
+     156.81
     ],
     "std": [
-     48.86,
+     48.94,
      7.51,
-     19.12
+     19.14
     ]
    }
   },
@@ -1478,6 +1478,34 @@
   },
   {
    "colour": "white",
+   "start": 266,
+   "end": 274,
+   "shot_end": 344,
+   "box_small": [
+    192,
+    250,
+    349,
+    290
+   ],
+   "_area": 6280,
+   "box": [
+    383,
+    499,
+    697,
+    580
+   ],
+   "text": "reward",
+   "conf": 63.2,
+   "glyph_iou": 0.849,
+   "rgb": [
+    254,
+    254,
+    252
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
    "start": 277,
    "end": 289,
    "shot_end": 344,
@@ -1753,6 +1781,34 @@
     254,
     253,
     250
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 417,
+   "end": 424,
+   "shot_end": 495,
+   "box_small": [
+    222,
+    249,
+    320,
+    290
+   ],
+   "_area": 1830,
+   "box": [
+    444,
+    498,
+    639,
+    580
+   ],
+   "text": "until",
+   "conf": 69.2,
+   "glyph_iou": 0.827,
+   "rgb": [
+    255,
+    253,
+    253
    ],
    "font": "InterDisplay-Black"
   },
@@ -4145,6 +4201,227 @@
  ],
  "groups": [],
  "overlays": [],
+ "text_rejected": [
+  {
+   "colour": "outlined",
+   "start": 363,
+   "end": 372,
+   "shot_end": 412,
+   "box_small": [
+    168,
+    260,
+    372,
+    290
+   ],
+   "_area": 6120,
+   "box": [
+    336,
+    520,
+    743,
+    580
+   ],
+   "text": "conv we",
+   "conf": 66.8,
+   "glyph_iou": 0.58,
+   "rgb": [
+    251,
+    253,
+    255
+   ],
+   "outline": {
+    "width": 4,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "white",
+   "start": 984,
+   "end": 988,
+   "shot_end": 1037,
+   "box_small": [
+    201,
+    250,
+    338,
+    301
+   ],
+   "_area": 6987,
+   "box": [
+    401,
+    500,
+    676,
+    601
+   ],
+   "text": "you're",
+   "conf": 54.4,
+   "glyph_iou": 0.866,
+   "rgb": [
+    251,
+    253,
+    255
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 984,
+   "end": 988,
+   "shot_end": 1037,
+   "box_small": [
+    201,
+    250,
+    338,
+    301
+   ],
+   "_area": 6987,
+   "box": [
+    401,
+    500,
+    676,
+    601
+   ],
+   "text": "you're",
+   "conf": 54.4,
+   "glyph_iou": 0.866,
+   "rgb": [
+    251,
+    253,
+    255
+   ],
+   "outline": {
+    "width": 7,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "white",
+   "start": 1036,
+   "end": 1043,
+   "shot_end": 1037,
+   "box_small": [
+    226,
+    249,
+    312,
+    301
+   ],
+   "_area": 4056,
+   "box": [
+    451,
+    467,
+    621,
+    601
+   ],
+   "text": "just",
+   "conf": 96.2,
+   "glyph_iou": 0.474,
+   "rgb": [
+    251,
+    254,
+    250
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 1327,
+   "end": 1333,
+   "shot_end": 1423,
+   "box_small": [
+    253,
+    532,
+    269,
+    540
+   ],
+   "_area": 128,
+   "box": [
+    503,
+    1065,
+    536,
+    1080
+   ],
+   "text": "the",
+   "conf": 53.9,
+   "glyph_iou": 0.487,
+   "rgb": [
+    6,
+    40,
+    18
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 1334,
+   "end": 1341,
+   "shot_end": 1423,
+   "box_small": [
+    433,
+    483,
+    462,
+    540
+   ],
+   "_area": 1653,
+   "box": [
+    861,
+    965,
+    922,
+    1080
+   ],
+   "text": "rs",
+   "conf": 41.6,
+   "glyph_iou": 0.473,
+   "rgb": [
+    24,
+    46,
+    24
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 1353,
+   "end": 1359,
+   "shot_end": 1423,
+   "box_small": [
+    18,
+    525,
+    51,
+    540
+   ],
+   "_area": 495,
+   "box": [
+    27,
+    1051,
+    103,
+    1080
+   ],
+   "text": "cate",
+   "conf": 46.7,
+   "glyph_iou": 0.53,
+   "rgb": [
+    15,
+    46,
+    29
+   ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  }
+ ],
  "grade": {
   "brightness": 0.0,
   "contrast": 1.0,

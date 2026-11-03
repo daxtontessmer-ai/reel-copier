@@ -29,10 +29,8 @@
    "needs_seconds": 2.7,
    "thumb": "thumbs/slot01.jpg",
    "fill": {
-    "path": "plates/slot00.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
+    "path": "media/1793691277931_aroll.mp4",
+    "in": 0.0
    },
    "original_fill": {
     "path": "plates/slot00.mp4",
@@ -130,10 +128,8 @@
    "needs_seconds": 0.67,
    "thumb": "thumbs/slot03.jpg",
    "fill": {
-    "path": "plates/slot02.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
+    "path": "media/1793691277931_aroll.mp4",
+    "in": 15.4
    },
    "original_fill": {
     "path": "plates/slot02.mp4",
@@ -281,10 +277,8 @@
    "needs_seconds": 6.77,
    "thumb": "thumbs/slot06.jpg",
    "fill": {
-    "path": "plates/slot05.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
+    "path": "media/1793691277931_aroll.mp4",
+    "in": 25.8
    },
    "original_fill": {
     "path": "plates/slot05.mp4",
@@ -332,10 +326,8 @@
    "needs_seconds": 11.03,
    "thumb": "thumbs/slot07.jpg",
    "fill": {
-    "path": "plates/slot06.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
+    "path": "media/1793691277931_aroll.mp4",
+    "in": 32.567
    },
    "original_fill": {
     "path": "plates/slot06.mp4",
@@ -383,10 +375,8 @@
    "needs_seconds": 3.2,
    "thumb": "thumbs/slot08.jpg",
    "fill": {
-    "path": "plates/slot07.mp4",
-    "in": 0.0,
-    "pretimed": true,
-    "original": true
+    "path": "media/1793691277931_aroll.mp4",
+    "in": 43.6
    },
    "original_fill": {
     "path": "plates/slot07.mp4",
@@ -789,10 +779,8 @@
     255
    ],
    "fill": {
-    "path": "overlay_plates/layer01.mp4",
-    "in": 0,
-    "original": true,
-    "pretimed": true
+    "path": "media/1793691279538_my_photo.jpg",
+    "in": 0.0
    },
    "position": "top-left",
    "appear": [

@@ -401,6 +401,9 @@ def detect(video, tpl, small=None, step=5):
     rec = recurring_slots(mid, tpl)
     keep = [L for L in keep if any(s["start"] <= L["frame0"] < s["end"] for s in tpl["slots"] if s["start"] in rec)
             or any(L["frame0"] < c < L["frame1"] for c in cuts)]
+    # boxes during a matte transition are that transition (next clip inset / revealed), not a layer
+    mt = [(t["start"], t["end"]) for t in tpl.get("transitions", [])]
+    keep = [L for L in keep if not any(a < L["frame1"] and L["frame0"] < e for a, e in mt)]
     # the same content moving to another place right after (a position jump / slide): one layer, keyframed
     def look(L):
         x0, y0, x1, y1 = L["box_small"]
@@ -486,7 +489,7 @@ def base_groups(mid, slots, thr=0.65):
     groups = {}
     for i in range(n):
         groups.setdefault(find(i), []).append(i)
-    return [g for g in groups.values() if len(g) > 1]
+    return [g for g in groups.values() if len(g) >= 3]     # an A-roll keeps coming back
 
 
 def recurring_slots(mid, tpl):
