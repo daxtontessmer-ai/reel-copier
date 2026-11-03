@@ -318,6 +318,7 @@ def render(spec, out, base=None, crf=None, progress=None):
         overlays.append(o)
     ov_src = {}
     sprites = {}
+    game_state = {}
     g_all = spec.get("grade") or {}
     exp = spec.get("export") or {}
     OW, OH = int(exp.get("width", W)), int(exp.get("height", H))
@@ -393,6 +394,9 @@ def render(spec, out, base=None, crf=None, progress=None):
             if ov_src[key].alpha is not None:
                 am = am * ov_src[key].alpha
             _blend_into(frame, img, x, y, am)
+        if spec.get("effects"):
+            from . import game
+            game.draw(frame, t, spec["effects"], game_state, fps, base_is_original=_is_original_fill(s.get("fill")))
         for i, it in enumerate(spec.get("text", [])):
             if it.get("hidden") or not it.get("text") or not (it["start"] <= t < it["end"]):
                 continue

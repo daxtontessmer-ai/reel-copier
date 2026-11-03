@@ -271,7 +271,10 @@ def read_words(path):
     words, items = [], {}
     for line in raw.splitlines():
         mm = re.match(r"^\s*#(\d+)\s*=\s*(.*)$", line)
-        if mm:
+        em = re.match(r"^\s*@(name|title|chat)(\d+)\s*=\s*(.*)$", line)
+        if em:                     # game HUD words: @name1 = Daxton, @title2 = Lake Tahoe | 1,897 m, @chat1 = ...
+            items[f"{em.group(1)}{int(em.group(2))}"] = em.group(3).strip().replace(" | ", "\n")
+        elif mm:
             items[int(mm.group(1))] = mm.group(2).strip()
         elif not line.strip().startswith("//"):
             words += line.split()
@@ -302,6 +305,8 @@ def apply_words(tpl, words, items=None, base=None):
     items = items or {}
     strip_original_words(tpl)
     W = tpl["w"]
+    apply_hud_words(tpl, items)
+    items = {k: v for k, v in items.items() if isinstance(k, int)}
     order = sorted(range(len(tpl.get("text", []))),
                    key=lambda i: (tpl["text"][i]["start"], tpl["text"][i]["box"][1], tpl["text"][i]["box"][0]))
     wi = 0
@@ -319,6 +324,20 @@ def apply_words(tpl, words, items=None, base=None):
         it["hidden"] = not it["text"]
     _relayout(tpl, W, base)
     return wi, max(0, len(words) - wi)
+
+
+def apply_hud_words(tpl, items):
+    """@name / @title / @chat words into the game-HUD effects (names default to player1.., titles and chat
+    lines stay empty unless given)."""
+    eff = tpl.get("effects") or {}
+    names = [items[k] for k in sorted((k for k in items if isinstance(k, str) and k.startswith("name")),
+                                      key=lambda k: int(k[4:]))]
+    for nt in eff.get("people", []):
+        nt["names"] = [names[i] if i < len(names) else "" for i in range(len(nt["people"]))]
+    for i, tw in enumerate(eff.get("titles", [])):
+        tw["text"] = items.get(f"title{i + 1}", "")
+    for i, ch in enumerate(eff.get("chat", [])):
+        ch["text"] = items.get(f"chat{i + 1}", "")
 
 
 def _vbox(text, size, font):
