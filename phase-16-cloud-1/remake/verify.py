@@ -24,7 +24,8 @@ def scene_cuts(path, thr=0.3):
     out = subprocess.run(["ffmpeg", "-nostdin", "-i", path, "-an", "-vf",
                           f"select='gt(scene,{thr})',showinfo", "-f", "null", "-"],
                          capture_output=True, text=True).stderr
-    return [int(m) for m in re.findall(r"\bn:\s*(\d+)", out)]
+    fps = probe(path)["fps"]
+    return [int(round(float(m) * fps)) for m in re.findall(r"pts_time:([0-9.]+)", out)]
 
 
 def match_cuts(a, b, tol):

@@ -28,3 +28,10 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   render the reel's own kinetic word layout at its own size (1080x1080, 24 fps).
 
 ## Runs
+
+### Run 1 — DboTvwWBLWT, spec remake (cuts + matte transitions + fade + original audio)
+- analysis: 19 slots, 8 matte transitions (246, 278, 296, 328, 375, 405, 426, 444), fade-out 485–512.
+- verify (no OCR; the reel has no text): cuts PASS 9/9 at 0 frames error (ffmpeg scene 0.3 finds 9);
+  SSIM PASS mean 0.977, p5 0.879, min 0.564 (frames 444–449: band reveal with held frames);
+  audio PASS lag 0.0 ms, r 0.9998. Overall PASS.
+- Not yet covered: whip pan, speed ramps, editable slots/UI (see EDIT_TEMPLATE_PRIORITY.md, now top priority).
