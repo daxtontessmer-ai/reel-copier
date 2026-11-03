@@ -106,22 +106,27 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
             for t in range(T):
                 # close items whose (eroded) pixels are no longer all on
                 released = np.zeros(st[0].shape, bool)
-                for it in open_items:
-                    if it["end"] is None and masks[t][it["_core"]].mean() < 0.8:
-                        it["end"] = s + t
-                        released |= it["_mask"]
                 claimed = np.zeros(st[0].shape, bool)
                 for it in open_items:
-                    if it["end"] is None:
-                        claimed |= it["_mask"]
+                    if it["end"] is not None:
+                        continue
+                    sl = it["_sl"]
+                    if masks[t][sl][it["_core"]].mean() < 0.8:
+                        it["end"] = s + t
+                        released[sl] |= it["_mask"]
+                    else:
+                        claimed[sl] |= it["_mask"]
                 onset = (st[t] & (~masks[t - 1] | released)) if t > 0 else st[0].copy()
                 if onset.sum() < min_px:
                     continue
                 free = st[t] & ~claimed
+                import scipy.ndimage as ndi
                 lab, n = _label(_dilate(free, 6, 2))
+                objs = ndi.find_objects(lab)
                 hit = np.unique(lab[onset & free])
                 for li in hit[hit > 0]:
-                    comp = (lab == li) & free & onset
+                    sl = objs[li - 1]
+                    comp = (lab[sl] == li) & free[sl] & onset[sl]
                     npx = int(comp.sum())
                     if npx < min_px:
                         continue
@@ -131,16 +136,19 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
                     dens = npx / float(hh * ww)
                     if hh < 4 or ww < 3 or dens < 0.12 or dens > 0.85 or hh > small[0].shape[0] * 0.4:
                         continue
-                    if t + 3 < T and masks[t + 3][comp].mean() < 0.8:
+                    Y0, X0 = sl[0].start + y0, sl[1].start + x0
+                    bsl = (slice(Y0, Y0 + hh), slice(X0, X0 + ww))
+                    comp = comp[y0:y1, x0:x1]
+                    if t + 3 < T and masks[t + 3][bsl][comp].mean() < 0.8:
                         continue
-                    import scipy.ndimage as ndi
                     core = ndi.binary_erosion(comp)
                     if core.sum() < 10:
                         core = comp
                     it = {"colour": cname, "start": s + t, "end": None, "shot_end": e,
-                          "box_small": [int(x0), int(y0), int(x1), int(y1)], "_mask": comp, "_core": core}
+                          "box_small": [int(X0), int(Y0), int(X0 + ww), int(Y0 + hh)], "_mask": comp, "_core": core,
+                          "_sl": bsl}
                     open_items.append(it)
-                    claimed |= comp
+                    claimed[bsl] |= comp
             for it in open_items:
                 if it["end"] is None:
                     it["end"] = e
@@ -160,6 +168,7 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
     for it in items:
         it.pop("_mask", None)
         it.pop("_core", None)
+        it.pop("_sl", None)
         if it.get("text") and re.search(r"[A-Za-z0-9]", it["text"]) and it["conf"] >= 40 and it["glyph_iou"] >= (0.8 if len(it["text"]) <= 1 else 0.45) \
                 and it["end"] - it["start"] >= 2:
             out.append(it)
@@ -175,8 +184,7 @@ def _measure(it, frame, scale):
     mask = COLOURS[it["colour"]](crop)
     # keep the components that overlap the onset blob (upscaled)
     sm = np.zeros(mask.shape, bool)
-    om = np.repeat(np.repeat(it["_mask"][it["box_small"][1]:it["box_small"][3],
-                                        it["box_small"][0]:it["box_small"][2]], scale, 0), scale, 1)
+    om = np.repeat(np.repeat(it["_mask"], scale, 0), scale, 1)
     sm[y0 - cy0:y0 - cy0 + om.shape[0], x0 - cx0:x0 - cx0 + om.shape[1]] = om
     keep = mask & _dilate(sm, scale, scale)
     if keep.sum() < 10:
