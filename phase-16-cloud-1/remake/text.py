@@ -154,6 +154,7 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
                     it["end"] = e
                 items.append(it)
     # OCR + full-res boxes: a second pass over the needed frames
+    items = [it for it in items if it["end"] - it["start"] >= 3]
     want = {}
     for i, it in enumerate(items):
         mid = it["start"] + min(2, (it["end"] - it["start"]) // 2)
@@ -164,6 +165,14 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
                 _measure(items[i], f, scale)
         if k > max(want, default=-1):
             break
+    # read the words in parallel
+    from concurrent.futures import ProcessPoolExecutor
+    todo = [it for it in items if it.get("_crop") is not None]
+    with ProcessPoolExecutor(os.cpu_count() or 2) as ex:
+        res = list(ex.map(_read, [it["_crop"] for it in todo], chunksize=8))
+    for it, (txt, conf, giou) in zip(todo, res):
+        it["text"], it["conf"], it["glyph_iou"] = txt, conf, giou
+        it.pop("_crop", None)
     out = []
     for it in items:
         it.pop("_mask", None)
@@ -193,17 +202,22 @@ def _measure(it, frame, scale):
     ys, xs = np.nonzero(keep)
     bx0, by0, bx1, by1 = xs.min() + cx0, ys.min() + cy0, xs.max() + 1 + cx0, ys.max() + 1 + cy0
     it["box"] = [int(bx0), int(by0), int(bx1), int(by1)]
-    txt, conf = ocr_crop(keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1], psm=7)
-    if conf < 60:
-        t2, c2 = ocr_crop(keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1], psm=8)
-        if c2 > conf:
-            txt, conf = t2, c2
-    it["text"], it["conf"] = txt.strip(), round(conf, 1)
-    it["glyph_iou"] = glyph_iou(it["text"], keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1]) if it["text"] else 0
+    it["_crop"] = keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    it["text"], it["conf"], it["glyph_iou"] = "", 0, 0
     px = crop[keep]
     it["rgb"] = [int(v) for v in np.median(px, axis=0)]
     if it["colour"] == "outlined":
         it["outline"] = {"width": max(2, round(0.07 * (by1 - by0))), "rgb": [0, 0, 0]}
+
+
+def _read(binary):
+    txt, conf = ocr_crop(binary, psm=7)
+    if conf < 60:
+        t2, c2 = ocr_crop(binary, psm=8)
+        if c2 > conf:
+            txt, conf = t2, c2
+    txt = txt.strip()
+    return txt, round(conf, 1), (glyph_iou(txt, binary) if txt else 0)
 
 
 def glyph_iou(text, mask):

@@ -76,9 +76,15 @@ def _ocr_words(img_bool):
 
 def _frame_words(frame):
     f = frame
+    if f.shape[0] > 1100:              # tall frames: half size is enough for caption-sized text, 4x faster
+        f = f[::2, ::2]
     white = (f.min(axis=2) > 205) & ((f.max(axis=2).astype(np.int16) - f.min(axis=2)) < 40)
     black = f.max(axis=2) < 52
-    return _ocr_words(white) + _ocr_words(black)
+    out = []
+    for m in (white, black):
+        if 0.0005 < m.mean() < 0.5:     # nothing (or everything) in this colour: no text to read
+            out += _ocr_words(m)
+    return out
 
 
 def ocr_track(path, step):
