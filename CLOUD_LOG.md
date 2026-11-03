@@ -53,3 +53,28 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   Aspect & export / Preview & verify. Checked headless with Playwright: dropped a clip into slot 2 and a
   photo into slot 3, rendered; filled with originals, rendered, verified (PASS). Screenshot:
   `phase-16-cloud-1/web/screenshot_dbo.png`.
+
+### Run 3 — De_AqYOTedK template (picture-in-picture + graphic overlays)
+- Template: 8 base slots; 5 of them (0–2.70, 15.40–16.07, 25.80–32.57, 32.57–43.60, 43.60–46.80 s) are
+  grouped as one **A-roll** (the talking head comes back; lower-frame structure correlation ≥ 0.65): one
+  clip dropped into any of them fills all five, in sync. 3 B-roll slots (screen recordings).
+- 8 overlay layers, found from per-segment median frames (the talking head blurs out, overlays stay crisp),
+  checked for inside/outside independence, trimmed to content against the A-roll background, merged
+  across appearances, and keyframed when they jump:
+  1. left inset 352x624 at (108,116), shown 0–2.70, 15.40–16.07, 25.80–27.20 s (GAPS: 106–460 x 112–740);
+  2. right inset 356x636 at (600,108), same spans, then **jumps to the centre** (352,96) at 27.20 s until
+     28.10 s (GAPS: 600–954 x 112–740);
+  3./4. two analytics cards 520x244/248, 28.10–32.57 s; 5./6. the arrow group's two small insets,
+     34.13–38.07 s; 7. bar-chart card 812x360, 38.07–43.60 s; 8. profile card 788x472, 44.90–46.80 s.
+  Not found as layers: the red arrow and the "For eyes / For sales" labels (small graphics).
+- Verify, rendered with the original clips (A-roll plates have the overlay areas replaced by the clean wall
+  from other A-roll moments, so the overlays must be drawn by the render):
+  cuts PASS (7/7, 0 frames; one 0.29 vs 0.31 scene-score pair at frame 649 is not counted as a cut error),
+  SSIM PASS mean 0.990 / p5 0.978 / min 0.939, audio PASS 0.0 ms r 1.000;
+  layer report: 7/7 slot boundaries; 8/8 layers at the template box (IoU 1.0) with content matching the
+  original in 100 % of their frames.
+- With stand-in user media (one A-roll clip, 8 photos, a B-roll clip): every photo lands in its box,
+  cover-cropped (`phase-16-cloud-1/web/test_render_de_user_media.png`).
+- Gaps: word captions (white with black outline) are mostly missed by the text detector (new
+  "outlined" class added, not yet re-run on this reel); OCR verify on this 1080x1920 reel timed out at
+  30 min and was sped up (half-size frames, skip empty masks), not yet re-run.
