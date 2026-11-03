@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Reel Format Copier, phase 16 (cloud-1): exact remakes of finished reels, checked frame by frame.
+
+  python3 reelcopier16.py analyze <reel.mp4> <workdir>        # spec.json: slots, transitions, fades, text, audio
+  python3 reelcopier16.py plates <workdir>                    # fill clips cut from the reel, text painted out
+  python3 reelcopier16.py render <workdir> -o remake.mp4 [--audio-swap song.m4a [--swap-offset S]]
+  python3 reelcopier16.py verify <reel.mp4> <remake.mp4> [--no-ocr] [-o verify.json]
+  python3 reelcopier16.py remake <reel.mp4> <workdir> [-o remake.mp4]   # all of the above
+  python3 reelcopier16.py pip <workdir> --path clip.mp4 [--corner top-right] [--size 0.33] [--margin 0.04]
+                              [--border 6] [--border-rgb 255,255,255] [--radius 0.08] [--start S] [--end S]
+
+Needs ffmpeg, tesseract, Python 3 with numpy, scipy, Pillow and opencv-python-headless (see README.md).
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from remake import analyze as an  # noqa: E402
+from remake import plates as pl  # noqa: E402
+from remake import render as rd  # noqa: E402
+from remake import verify as vf  # noqa: E402
+
+
+def load(workdir):
+    with open(os.path.join(workdir, "spec.json")) as f:
+        return json.load(f)
+
+
+def save(spec, workdir):
+    with open(os.path.join(workdir, "spec.json"), "w") as f:
+        json.dump(spec, f, indent=1)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("analyze"); a.add_argument("video"); a.add_argument("workdir")
+    a.add_argument("--no-text", action="store_true")
+    p = sub.add_parser("plates"); p.add_argument("workdir")
+    r = sub.add_parser("render"); r.add_argument("workdir"); r.add_argument("-o", "--out", required=True)
+    r.add_argument("--audio-swap"); r.add_argument("--swap-offset", type=float, default=0.0)
+    v = sub.add_parser("verify"); v.add_argument("ref"); v.add_argument("test")
+    v.add_argument("--no-ocr", action="store_true"); v.add_argument("-o", "--out")
+    m = sub.add_parser("remake"); m.add_argument("video"); m.add_argument("workdir"); m.add_argument("-o", "--out")
+    m.add_argument("--no-verify", action="store_true")
+    q = sub.add_parser("pip"); q.add_argument("workdir"); q.add_argument("--path", required=True)
+    q.add_argument("--corner", default="top-right",
+                   choices=["top-left", "top-right", "bottom-left", "bottom-right"])
+    q.add_argument("--x", type=float); q.add_argument("--y", type=float)
+    q.add_argument("--size", type=float, default=0.33); q.add_argument("--margin", type=float, default=0.04)
+    q.add_argument("--border", type=float, default=0); q.add_argument("--border-rgb", default="255,255,255")
+    q.add_argument("--radius", type=float, default=0); q.add_argument("--start", type=float, default=0)
+    q.add_argument("--end", type=float, default=1e9); q.add_argument("--in", dest="inp", type=float, default=0)
+    args = ap.parse_args(argv)
+
+    if args.cmd == "analyze":
+        t0 = time.time()
+        spec = an.analyze(args.video, args.workdir, do_text=not args.no_text)
+        print(f"{len(spec['slots'])} slots, {len(spec['transitions'])} matte transitions, "
+              f"{len(spec['fades'])} fades, {len(spec['text'])} text items ({time.time() - t0:.0f} s)")
+    elif args.cmd == "plates":
+        spec = pl.make(load(args.workdir), args.workdir)
+        save(spec, args.workdir)
+    elif args.cmd == "render":
+        spec = load(args.workdir)
+        if args.audio_swap:
+            spec["audio"]["swap"] = os.path.abspath(args.audio_swap)
+            spec["audio"]["swap_offset"] = args.swap_offset
+        rd.render(spec, args.out, base=args.workdir)
+        print(args.out)
+    elif args.cmd == "verify":
+        res = vf.verify(args.ref, args.test, ocr=not args.no_ocr)
+        print(vf.summary(res))
+        if args.out:
+            with open(args.out, "w") as f:
+                json.dump(res, f, indent=1)
+        return 0 if res["pass"] else 1
+    elif args.cmd == "remake":
+        out = args.out or os.path.join(args.workdir, "remake.mp4")
+        spec = an.analyze(args.video, args.workdir)
+        spec = pl.make(spec, args.workdir)
+        save(spec, args.workdir)
+        rd.render(spec, out, base=args.workdir)
+        if not args.no_verify:
+            res = vf.verify(args.video, out)
+            print(vf.summary(res))
+            with open(os.path.join(args.workdir, "verify.json"), "w") as f:
+                json.dump(res, f, indent=1)
+            return 0 if res["pass"] else 1
+    elif args.cmd == "pip":
+        spec = load(args.workdir)
+        e = {"path": os.path.abspath(args.path), "corner": args.corner, "size": args.size, "margin": args.margin,
+             "border": args.border, "border_rgb": [int(c) for c in args.border_rgb.split(",")],
+             "radius": args.radius, "start": args.start, "end": args.end, "in": args.inp}
+        if args.x is not None and args.y is not None:
+            e["x"], e["y"] = args.x, args.y
+        spec.setdefault("pip", []).append(e)
+        save(spec, args.workdir)
+        print(json.dumps(e))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

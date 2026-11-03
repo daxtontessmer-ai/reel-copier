@@ -1,0 +1,179 @@
+"""Check a remake against the original reel, independently of the analysis that made it.
+
+1. cut timing: ffmpeg's own scene detector on both videos; every cut must have a partner within 1 frame;
+2. SSIM per frame (ffmpeg `ssim`, luma+chroma "All");
+3. OCR: tesseract on colour-binarised frames (white text, black text) of both, every few frames; word F1;
+4. audio: cross-correlation of the two tracks (mono, 8 kHz): best lag and the correlation there.
+"""
+import json
+import os
+import re
+import subprocess
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+
+import numpy as np
+
+from .frames import probe, read_frames
+
+PASS = {"cut_tol_frames": 1, "ssim_mean": 0.95, "ssim_p5": 0.85, "ocr_f1": 0.90,
+        "audio_lag_ms": 1.0, "audio_corr": 0.90}
+
+
+def scene_cuts(path, thr=0.3):
+    out = subprocess.run(["ffmpeg", "-nostdin", "-i", path, "-an", "-vf",
+                          f"select='gt(scene,{thr})',showinfo", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    return [int(m) for m in re.findall(r"\bn:\s*(\d+)", out)]
+
+
+def match_cuts(a, b, tol):
+    """Greedy matching; returns (matched pairs, unmatched in a, unmatched in b)."""
+    b_left = list(b)
+    pairs, miss = [], []
+    for x in a:
+        best = min(b_left, key=lambda y: abs(y - x), default=None)
+        if best is not None and abs(best - x) <= tol:
+            pairs.append((x, best))
+            b_left.remove(best)
+        else:
+            miss.append(x)
+    return pairs, miss, b_left
+
+
+def ssim_per_frame(ref, test):
+    with tempfile.TemporaryDirectory() as td:
+        st = os.path.join(td, "ssim.log")
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", test, "-i", ref, "-lavfi",
+                        f"[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]ssim=stats_file={st}",
+                        "-f", "null", "-"], check=True)
+        vals = [float(m) for m in re.findall(r"All:([0-9.]+)", open(st).read())]
+    return np.array(vals)
+
+
+# --- OCR ---------------------------------------------------------------------------------------------
+
+def _ocr_words(img_bool):
+    from PIL import Image
+    with tempfile.TemporaryDirectory() as td:
+        p = os.path.join(td, "f.png")
+        Image.fromarray(np.where(img_bool, 0, 255).astype(np.uint8)).save(p)
+        out = subprocess.run(["tesseract", p, "-", "--psm", "11", "tsv"], capture_output=True, text=True).stdout
+    words = []
+    for line in out.splitlines()[1:]:
+        c = line.split("\t")
+        if len(c) >= 12 and float(c[10]) >= 60:
+            w = re.sub(r"[^a-z0-9']", "", c[11].lower())
+            if len(w) >= 2:
+                words.append(w)
+    return words
+
+
+def _frame_words(frame):
+    f = frame
+    white = (f.min(axis=2) > 205) & ((f.max(axis=2).astype(np.int16) - f.min(axis=2)) < 40)
+    black = f.max(axis=2) < 52
+    return _ocr_words(white) + _ocr_words(black)
+
+
+def ocr_track(path, step):
+    idx, frames = [], []
+    for k, f in enumerate(read_frames(path)):
+        if k % step == 0:
+            idx.append(k)
+            frames.append(f)
+    with ProcessPoolExecutor(os.cpu_count() or 2) as ex:
+        words = list(ex.map(_frame_words, frames, chunksize=4))
+    return dict(zip(idx, words))
+
+
+def ocr_f1(ref_words, test_words):
+    tp = fp = fn = 0
+    for k in ref_words:
+        a = list(ref_words[k])
+        b = list(test_words.get(k, []))
+        for w in a:
+            if w in b:
+                tp += 1
+                b.remove(w)
+            else:
+                fn += 1
+        fp += len(b)
+    p = tp / (tp + fp) if tp + fp else 1.0
+    r = tp / (tp + fn) if tp + fn else 1.0
+    return (2 * p * r / (p + r) if p + r else 0.0), p, r, tp + fn
+
+
+# --- audio -------------------------------------------------------------------------------------------
+
+def audio_mono(path, rate=8000, seconds=None):
+    cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", str(rate)]
+    if seconds:
+        cmd += ["-t", str(seconds)]
+    cmd += ["-f", "f32le", "-"]
+    return np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, np.float32)
+
+
+def audio_offset(ref, test, rate=8000, max_lag_s=2.0):
+    a = audio_mono(ref, rate)
+    b = audio_mono(test, rate)
+    n = min(len(a), len(b))
+    a, b = a[:n] - a[:n].mean(), b[:n] - b[:n].mean()
+    N = 1 << int(np.ceil(np.log2(2 * n)))
+    c = np.fft.irfft(np.fft.rfft(b, N) * np.conj(np.fft.rfft(a, N)), N)
+    L = int(max_lag_s * rate)
+    lags = np.concatenate([np.arange(0, L), np.arange(-L, 0)])
+    vals = np.concatenate([c[:L], c[-L:]])
+    i = int(np.argmax(vals))
+    lag = int(lags[i])
+    # refine to sub-sample with a parabola
+    corr = vals[i] / (np.sqrt((a * a).sum() * (b * b).sum()) + 1e-9)
+    return lag / rate * 1000.0, float(corr)
+
+
+def verify(ref, test, ocr_step=6, ocr=True):
+    ri, ti = probe(ref), probe(test)
+    res = {"ref": ref, "test": test, "thresholds": PASS,
+           "format": {"ref": [ri["w"], ri["h"], round(ri["fps"], 3), ri["nb_frames"]],
+                      "test": [ti["w"], ti["h"], round(ti["fps"], 3), ti["nb_frames"]]}}
+    rc, tc = scene_cuts(ref), scene_cuts(test)
+    pairs, miss, extra = match_cuts(rc, tc, PASS["cut_tol_frames"])
+    res["cuts"] = {"ref": rc, "test": tc, "matched": len(pairs), "missing": miss, "extra": extra,
+                   "max_err": max([abs(a - b) for a, b in pairs], default=0),
+                   "pass": not miss and not extra}
+    s = ssim_per_frame(ref, test)
+    res["ssim"] = {"mean": round(float(s.mean()), 4), "p5": round(float(np.percentile(s, 5)), 4),
+                   "min": round(float(s.min()), 4), "frames": len(s),
+                   "worst": [[int(i), round(float(s[i]), 3)] for i in np.argsort(s)[:12]],
+                   "pass": bool(s.mean() >= PASS["ssim_mean"] and np.percentile(s, 5) >= PASS["ssim_p5"])}
+    res["_ssim_all"] = [round(float(v), 4) for v in s]
+    if ocr:
+        rw, tw = ocr_track(ref, ocr_step), ocr_track(test, ocr_step)
+        f1, p, r, n = ocr_f1(rw, tw)
+        bad = []
+        for k in sorted(rw):
+            if sorted(rw[k]) != sorted(tw.get(k, [])):
+                bad.append([k, rw[k], tw.get(k, [])])
+        res["ocr"] = {"f1": round(f1, 4), "precision": round(p, 4), "recall": round(r, 4), "ref_words": n,
+                      "step": ocr_step, "mismatched_frames": bad[:25], "n_mismatched": len(bad),
+                      "pass": f1 >= PASS["ocr_f1"]}
+    lag, corr = audio_offset(ref, test)
+    res["audio"] = {"lag_ms": round(lag, 3), "corr": round(corr, 4),
+                    "pass": abs(lag) <= PASS["audio_lag_ms"] and corr >= PASS["audio_corr"]}
+    res["pass"] = all(res[k]["pass"] for k in ("cuts", "ssim", "audio") ) and (not ocr or res["ocr"]["pass"])
+    return res
+
+
+def summary(res):
+    c, s, a = res["cuts"], res["ssim"], res["audio"]
+    out = [f"cuts  {'PASS' if c['pass'] else 'FAIL'}  ref {len(c['ref'])}, test {len(c['test'])}, "
+           f"matched {c['matched']} (max err {c['max_err']} fr), missing {c['missing']}, extra {c['extra']}",
+           f"ssim  {'PASS' if s['pass'] else 'FAIL'}  mean {s['mean']}, p5 {s['p5']}, min {s['min']}; "
+           f"worst {s['worst'][:6]}"]
+    if "ocr" in res:
+        o = res["ocr"]
+        out.append(f"ocr   {'PASS' if o['pass'] else 'FAIL'}  F1 {o['f1']} (P {o['precision']}, R {o['recall']}, "
+                   f"{o['ref_words']} ref words, {o['n_mismatched']} frames differ)")
+    out.append(f"audio {'PASS' if a['pass'] else 'FAIL'}  lag {a['lag_ms']} ms, corr {a['corr']}")
+    out.append("OVERALL " + ("PASS" if res["pass"] else "FAIL"))
+    return "\n".join(out)

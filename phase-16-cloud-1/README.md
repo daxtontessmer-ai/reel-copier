@@ -1,0 +1,44 @@
+# Reel Format Copier, phase 16 (cloud-1): exact remakes
+
+Phase 16 adds an **exact-remake** path next to the phase-15 template tool. It reads a finished reel, writes
+a spec of its edit, renders the edit again from fill clips at the reel's own size and frame rate, and checks
+the result against the original frame by frame. Scores per run are in `../CLOUD_LOG.md`.
+
+```sh
+python3 reelcopier16.py remake ../targets/DfBga-4xuEQ.mp4 work/dfb          # analyze + plates + render + verify
+python3 reelcopier16.py analyze <reel> <workdir>                            # -> <workdir>/spec.json
+python3 reelcopier16.py plates <workdir>                                    # fill clips from the reel, text removed
+python3 reelcopier16.py render <workdir> -o out.mp4 [--audio-swap song.m4a --swap-offset 0]
+python3 reelcopier16.py verify <reel> out.mp4 [-o verify.json]
+python3 reelcopier16.py pip <workdir> --path inset.mp4 --corner bottom-right --size 0.3 --margin 0.04 \
+        --border 6 --radius 0.08 --start 2 --end 9                         # add a picture-in-picture overlay
+```
+
+Unlike phases 1–15 this phase is **not stdlib-only**: it needs `numpy`, `scipy`, `Pillow`,
+`opencv-python-headless` (inpainting) and the `tesseract` binary (OCR), plus ffmpeg ≥ 5.1.
+
+## The spec (`spec.json`)
+
+| key | what |
+|---|---|
+| `w`, `h`, `fps_num`, `fps_den`, `n_frames` | the reference's own format; the render keeps it |
+| `slots[]` | `{index, start, end, fill: {path, in}}`, frame spans of each shot. A fill clip of another size is scaled to cover and centre-cropped |
+| `transitions[]` | `{type: "matte", start, end, from_slot, to_slot, frames: [{frame, rect \| raster}]}`: in each frame, shot B shows inside the matte and shot A outside (inset boxes, bands, cut-out subjects). Rect-like mattes are stored as fractions, others as PNGs |
+| `fades[]` | `{kind: "out", start, end, gains[]}`: the measured luma gain per frame |
+| `text[]` | `{text, start, end, box, colour, rgb, font, size, tracking, shadow?}`: pop-on words; `box` is the ink box in pixels, size/letter spacing are fitted to it |
+| `audio` | `{source, offset, gain_db, swap, swap_offset}`: the original song from frame 0 (`offset` 0) unless `swap` names another track |
+| `pip[]` | `{path, corner \| x,y, size, margin, border, border_rgb, radius, start, end, in}`: a second video over the main one |
+
+## How the analysis works
+
+- **Cuts** (`remake/cuts.py`): on 160 px frames, a 16x9 grid of block differences. A block changes
+  *impulsively* into frame k when its change is > 2.2x the change into k-1 and k+1, so whip pans and motion
+  blur are not cuts. Most blocks impulsive → hard cut.
+- **Matte transitions**: a partial impulse followed, within 12 frames, by others whose blocks together
+  cover the frame. Per frame, the matte is where the picture looks like B's first clean frame rather than
+  A's last one (480 px, blurred).
+- **Fades**: the luma gain of a shot's tail against its first third drops below 0.25 at the cut.
+- **Text** (`remake/text.py`): per shot and colour class (white, black), the stable mask; a word is an
+  *onset* blob (pixels that switch on and stay on for ≥ 3 frames) not claimed by a word already on screen;
+  it ends when its eroded pixels stop being on. tesseract reads a binary crop; the word is kept only if the
+  font rendering of what was read matches the blob's glyph shapes (IoU ≥ 0.35).
