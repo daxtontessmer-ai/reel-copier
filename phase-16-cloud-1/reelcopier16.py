@@ -61,8 +61,16 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     from remake import glyphs
     ov.make_originals(tpl, wd)
     glyphs.capture(tpl, video, wd)          # each word's own glyphs (font "original")
+    from remake import outline, resplit, auto, package
+    new = resplit.split_captions(tpl, video)            # caption words the segmenter merged
+    if new:
+        glyphs.capture(dict(tpl, text=new), video, wd, prefix="s")
+    outline.measure(tpl, video, wd)                     # caption outlines (white words with a dark rim)
+    resplit.normalize_line(tpl)                         # caption boxes on one line / size
+    auto.strip_original_words(tpl)                      # ship without the original's words (hints only)
     tp.save(tpl, wd)
-    return tpl, wd
+    package.make(wd)                                    # self-contained: audio, fonts, graphics
+    return tp.load(wd), wd
 
 
 def use_originals(tpl):

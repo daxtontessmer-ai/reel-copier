@@ -66,6 +66,15 @@ and `report.md` (what went where and why, plus self-checks). Nobody picks anythi
 | song | `beats.py`: a swapped song's beats (spectral flux, autocorrelation tempo, DP beat tracking, numpy only); every cut moves to the nearest beat or half beat (≤ ¼ beat); a short song loops |
 | self-contained templates | `package.py`: `audio/original.m4a`, `fonts/` (Inter, Noto Color Emoji; OFL), graphics, mattes, glyphs in the template folder |
 
+Text analysis passes added in cloud-2 (run by `copy`): `resplit.split_captions` cuts a caption word where the
+line's bright mask changes all at once inside it (De_Aq "more" + "sales" had been one item) and reads each
+part; `outline.measure` finds caption outlines (rings around the white glyphs that stay dark, then end;
+the reel's median rim goes on every caption word, glyphs are re-captured inside the rim);
+`resplit.normalize_line` puts caption words whose measured box is off back on the line's baseline/size.
+OCR in `verify` reports the strict transcript F1 and a robust one (pass/fail): a word counted on one side is
+found on the other if any sample within 12 frames reads it (spell-normalised the same way on both sides).
+Sabotage checks: hiding every 4th caption gives robust F1 0.84, text 1 s late gives 0.12 (both FAIL).
+
 In the UI, each pill has a top strip: drop all clips (or type a folder path), paste your words, **Auto-fill &
 Render**. Plain **Render** auto-fills whatever is still empty. Dropping one clip on a slot picks its best part
 and crop (an A-roll drop fills the whole group). The preview shows the side-by-side, the contact sheet and

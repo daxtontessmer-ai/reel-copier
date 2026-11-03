@@ -7325,9 +7325,9 @@
    "end": 1075,
    "shot_end": 1075,
    "box": [
-    473,
-    477,
-    604,
+    460,
+    500,
+    617,
     580
    ],
    "track": "caption",
@@ -7343,21 +7343,7 @@
    "text": "",
    "conf": 97.0,
    "glyph_iou": 0.581,
-   "font": "original",
-   "glyph": "glyphs/w0136.png",
-   "glyph_text": "for",
-   "glyph_box": [
-    477,
-    476,
-    605,
-    581
-   ],
-   "glyph_at": [
-    473,
-    477,
-    604,
-    580
-   ],
+   "font": "InterDisplay-Black",
    "font_fallback": "InterDisplay-Black",
    "original_text": "for",
    "original_style": {
@@ -7366,7 +7352,8 @@
     "tracking": null,
     "lock_box": null
    },
-   "hidden": false
+   "hidden": false,
+   "box_fixed": true
   },
   {
    "colour": "white",
