@@ -134,8 +134,10 @@ def _decode(fr, box):
     return int("".join("1" if b else "0" for b in out[0]), 2)
 
 
-def run(wd, outdir, keep_video=None, sabotage=None):
-    """`sabotage` = a slot id to leave on the original reel's own footage (checks that the test catches it)."""
+def run(wd, outdir, keep_video=None, sabotage=None, song=None):
+    """`sabotage` = a slot id to leave on the original reel's own footage (checks that the test catches it).
+    `song` = a different song: the template's cuts are snapped to its beats first (remake/beats.py), and every
+    check runs against the snapped timing; plus each on-beat cut must land within 1 frame of the new song's onsets."""
     tpl = json.load(open(os.path.join(wd, "template.json")))
     assets.ensure(tpl, wd, plates=False)
     W, H, n = tpl["w"], tpl["h"], tpl["n_frames"]
@@ -150,6 +152,15 @@ def run(wd, outdir, keep_video=None, sabotage=None):
         for T in (ta, tb):
             s = next(x for x in T["slots"] if x["id"] == int(sabotage))
             s["fill"] = {"path": assets.reference(tpl), "in": s["t0"], "pretimed": True}
+    beat_rows = None
+    if song:
+        from . import beats
+        orig = os.path.join(wd, (tpl.get("audio") or {}).get("original") or "audio/original.m4a")
+        ta, beat_rows = beats.snap(ta, song, 0.0, orig if os.path.isfile(orig) else None)
+        tb = beats.apply(tb, beat_rows)
+        for T in (ta, tb):
+            T["audio"] = dict(T["audio"], swap=os.path.abspath(song), snap_beats=False, offset=0.0)
+        onset_f = beats.onsets(song, 0.0, n / fps)[0] * fps
     ra, rb = os.path.join(mdir, "a.mp4"), os.path.join(mdir, "b.mp4")
     rd.render(ta, ra, base=wd, crf=14)
     rd.render(tb, rb, base=wd, crf=14)
@@ -291,7 +302,15 @@ def run(wd, outdir, keep_video=None, sabotage=None):
     for p in os.listdir(mdir):
         os.remove(os.path.join(mdir, p))
     os.rmdir(mdir)
-    return score(rep, ta, fps)
+    res = score(rep, ta, fps)
+    if beat_rows is not None:
+        on = [r for r in beat_rows if r["on_beat_original"] is not False]
+        land = [r for r in on if len(onset_f) and np.abs(onset_f - r["new"]).min() <= 1.0]
+        moved = [(r["frame"], r["new"]) for r in beat_rows if r["new"] != r["frame"]]
+        res["checks"]["beats"] = {"on_beat_cuts": len(on), "on_new_beat": len(land), "moved": moved,
+                                  "pass": len(land) >= 0.8 * len(on)}
+        res["pass"] = res["pass"] and res["checks"]["beats"]["pass"]
+    return res
 
 
 def score(rep, tpl, fps):
@@ -351,6 +370,10 @@ def summary(res):
              f"-> {'PASS' if C['graphics']['pass'] else 'FAIL'}")
     if "fade" in C:
         L.append(f"  fade: max gain error {C['fade']['max_gain_err']} -> {'PASS' if C['fade']['pass'] else 'FAIL'}")
+    if "beats" in C:
+        B = C["beats"]
+        L.append(f"  beats: {B['on_new_beat']}/{B['on_beat_cuts']} on-beat cuts on a beat of the new song, "
+                 f"moved {B['moved']} -> {'PASS' if B['pass'] else 'FAIL'}")
     bad = {k: v for k, v in C["speed"]["slots"].items() if not v["pass"]}
     ramps = [k for k, v in C["speed"]["slots"].items() if v["ramp"]]
     L.append(f"  speed: {len(C['speed']['slots'])} video slots decoded, ramps on slots {ramps}, "

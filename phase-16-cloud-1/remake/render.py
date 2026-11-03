@@ -224,8 +224,18 @@ def _text_alpha(it, f, fps):
     return 1.0, 0, 1.0
 
 
-def render(spec, out, base=None, crf=None, progress=None):
+def render(spec, out, base=None, crf=None, progress=None, info=None):
     base = base or os.path.dirname(os.path.abspath(out))
+    au = spec.get("audio") or {}
+    if au.get("swap") and au.get("snap_beats"):
+        # cuts that were on the original song's beats move to the swapped song's beats (remake/beats.py)
+        from . import beats
+        song = au["swap"] if os.path.isabs(au["swap"]) else os.path.join(base, au["swap"])
+        orig = au.get("original") and (au["original"] if os.path.isabs(au["original"]) else os.path.join(base, au["original"]))
+        spec, rows = beats.snap(spec, song, float(au.get("offset", 0.0)), orig if orig and os.path.isfile(orig) else None)
+        spec["audio"] = dict(au, snap_beats=False)
+        if info is not None:
+            info["beat_snap"] = rows
     W, H, n = spec["w"], spec["h"], spec["n_frames"]
     fps = spec["fps_num"] / spec["fps_den"]
     slots = spec["slots"]

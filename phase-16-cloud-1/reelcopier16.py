@@ -3,7 +3,7 @@
 
   python3 reelcopier16.py analyze <reel.mp4> <workdir>        # spec.json: slots, transitions, fades, text, audio
   python3 reelcopier16.py plates <workdir>                    # fill clips cut from the reel, text painted out
-  python3 reelcopier16.py render <workdir> -o remake.mp4 [--audio-swap song.m4a [--swap-offset S]]
+  python3 reelcopier16.py render <workdir> -o remake.mp4 [--audio-swap song.m4a [--swap-offset S] [--snap-beats]]
   python3 reelcopier16.py verify <reel.mp4> <remake.mp4> [--no-ocr] [-o verify.json]
   python3 reelcopier16.py remake <reel.mp4> <workdir> [-o remake.mp4]   # all of the above
   python3 reelcopier16.py copy <reel.mp4> [--name "X Template"] [--templates DIR] [--no-text]  # -> a pill
@@ -80,6 +80,7 @@ def main(argv=None):
     p = sub.add_parser("plates"); p.add_argument("workdir")
     r = sub.add_parser("render"); r.add_argument("workdir"); r.add_argument("-o", "--out", required=True)
     r.add_argument("--audio-swap"); r.add_argument("--swap-offset", type=float, default=0.0)
+    r.add_argument("--snap-beats", action="store_true", help="move on-beat cuts to the swapped song's beats")
     v = sub.add_parser("verify"); v.add_argument("ref"); v.add_argument("test")
     v.add_argument("--no-ocr", action="store_true"); v.add_argument("-o", "--out")
     m = sub.add_parser("remake"); m.add_argument("video"); m.add_argument("workdir"); m.add_argument("-o", "--out")
@@ -98,6 +99,7 @@ def main(argv=None):
     fl.add_argument("--in", dest="inp", type=float, default=0.0)
     og = sub.add_parser("originals"); og.add_argument("workdir")
     oc = sub.add_parser("ownclips"); oc.add_argument("workdir"); oc.add_argument("--video"); oc.add_argument("-o", "--out")
+    oc.add_argument("--song", help="a different song: snap the cuts to its beats, then check")
     oc.add_argument("--sabotage", help="slot id to leave on the original footage (the test must FAIL)")
     asx = sub.add_parser("assets"); asx.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
@@ -123,7 +125,7 @@ def main(argv=None):
     if args.cmd == "ownclips":
         from remake import ownclips
         res = ownclips.run(args.workdir, os.path.join(args.workdir, ".ownclips"), keep_video=args.video,
-                           sabotage=args.sabotage)
+                           sabotage=args.sabotage, song=args.song)
         print(ownclips.summary(res))
         if args.out:
             with open(args.out, "w") as f:
@@ -152,7 +154,8 @@ def main(argv=None):
         spec = load(args.workdir)
         if args.audio_swap:
             spec["audio"]["swap"] = os.path.abspath(args.audio_swap)
-            spec["audio"]["swap_offset"] = args.swap_offset
+            spec["audio"]["offset"] = args.swap_offset          # render() plays the song from this reel time
+            spec["audio"]["snap_beats"] = args.snap_beats
         rd.render(spec, args.out, base=args.workdir)
         print(args.out)
     elif args.cmd == "verify":
