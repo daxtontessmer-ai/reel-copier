@@ -75,6 +75,26 @@ OCR in `verify` reports the strict transcript F1 and a robust one (pass/fail): a
 found on the other if any sample within 12 frames reads it (spell-normalised the same way on both sides).
 Sabotage checks: hiding every 4th caption gives robust F1 0.84, text 1 s late gives 0.12 (both FAIL).
 
+Structure (cloud-2, after ChatGPT review round 1; see `../LESSONS.md`): cuts hidden in fast camera moves
+(`cuts.motion_cuts`), short reveals before a cut validated by content, multi-pane tilted quads kept as panes,
+dissolves told apart from mattes by a global-alpha fit, cut-out vs shape wipe vs inset vs panels
+(`template.classify_transition`), A-roll groups need colour AND structure to match one hub shot, whips in any
+direction, in-shot push-in / pull-back as zoom keyframes (crop-zoom on the user's clip). `structure.check`
+(run by `regress.py` on every target) measures the original independently: cut-event recall/precision
+(short beats included) and, per transition, type, layer count per frame and mask IoU, for the template and
+for the render.
+
+Game HUD (`remake/game.py`, only when heart bars are on screen >= 1 s): thrown pearls tracked relative to
+the nearest person, teleport (pearl leaves -> cut -> pearls land), nametags with heart bars over the user's
+people (faces / upper bodies, smoothed), typewriter location titles with a cursor, a chat line; all drawn
+procedurally (pixel art + GNU Unifont). Words: `@name1 = …`, `@title1 = Place | 2,000 m`, `@chat1 = …`.
+
+Photo carousels (`remake/carousel.py`): `reelcopier16.py carousel-copy <folder of slides>` -> a
+"<id> Carousel Template" pill (card inset/radius, collage seams, label text/position/font/colour, Lab grade per
+panel); `carousel <template> <clips> [--words labels.txt]` fills every panel from photos and video stills
+(cropped around faces) and exports numbered 1080x1440 JPGs + a contact sheet; `carousel-regress` re-makes each
+slide from its own panels (label painted out and drawn again) and checks seams, label and SSIM.
+
 In the UI, each pill has a top strip: drop all clips (or type a folder path), paste your words, **Auto-fill &
 Render**. Plain **Render** auto-fills whatever is still empty. Dropping one clip on a slot picks its best part
 and crop (an A-roll drop fills the whole group). The preview shows the side-by-side, the contact sheet and

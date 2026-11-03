@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (17.01 MB, made in 111.8 s, no one touched it)
+Reel: `reel.mp4` (17.02 MB, made in 198.5 s, no one touched it)
 
 ## What went where
 

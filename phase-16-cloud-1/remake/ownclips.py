@@ -218,6 +218,8 @@ def run(wd, outdir, keep_video=None, sabotage=None):
             bar_slots = []
         for y01 in BAR_Y:
             exp[int(y01[0] * ah) - 2:int(y01[1] * ah) + 3, int(BAR_X[0] * AW) - 2:int(BAR_X[1] * AW) + 3] = -2
+        if s is not None and s.get("zoom") and t not in mattes:
+            exp[int(0.55 * ah):] = -2          # a crop-zoom moves the barcode: its band is not layout
         boxes = {}
         for o in ovs:
             spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
@@ -304,7 +306,7 @@ def run(wd, outdir, keep_video=None, sabotage=None):
                 gn = e["gains"][i] if e.get("gains") else 1 - (i + 1) / (e["end"] - e["start"])
                 rep["fade"].append({"frame": t, "gain": round(gn, 3), "mean": float(A.mean())})
         # speed: decode the clip frame number on full-frame slots
-        if s is not None and t not in mattes and not kinds and s.get("kind") != "photo" and \
+        if s is not None and t not in mattes and not kinds and s.get("kind") != "photo" and not s.get("zoom") and \
                 not str(s["fill"]["path"]).endswith(".png"):
             v = _decode(A, (0, 0, AW, ah))
             e = _expected_src(s, t - s["start"], fps)

@@ -218,6 +218,25 @@ def _shift_blur(img, dx_px, blur_px):
     return out
 
 
+def _zoom(frame, keys, tt):
+    """Crop-zoom by the template's magnification at time tt (a push-in / pull-back on the user's clip)."""
+    m = keys[0]["mag"]
+    for a, b in zip(keys[:-1], keys[1:]):
+        if a["t"] <= tt <= b["t"]:
+            u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
+            m = a["mag"] + u * (b["mag"] - a["mag"])
+            break
+    else:
+        if tt > keys[-1]["t"]:
+            m = keys[-1]["mag"]
+    if m <= 1.001:
+        return frame
+    H, W = frame.shape[:2]
+    w, h = int(round(W / m)), int(round(H / m))
+    x0, y0 = (W - w) // 2, (H - h) // 2
+    return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
+
+
 def _vec_blur(img, ox, oy, bx, by):
     """Shift by (ox, oy) px and motion-blur along (bx, by) px (a diagonal whip)."""
     M = np.float32([[1, 0, ox], [0, 1, oy]])
@@ -361,6 +380,8 @@ def render(spec, out, base=None, crf=None, progress=None):
             frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
         else:
             frame = src[s["index"]].get(t - s["start"]).copy()
+            if s.get("zoom") and not _is_original_fill(s.get("fill")):
+                frame = _zoom(frame, s["zoom"], (t - s["start"]) / fps)
         if s.get("grade", {}).get("match_original") and s.get("look"):
             frame = match_look(frame, s["look"])
         for e in fx.get(t, []):

@@ -74,3 +74,14 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 ## 9. Whips go in any direction
 - **Rule:** whips are found on both axes and store the full per-frame move (dx, dy); the render blurs along
   that vector, and the own-clips check measures smear along it.
+
+## 10. Camera zooms inside a shot are part of the edit
+- **Broke:** DboT 5.63–6.42 s pulls back from a close-up (−11 %) and the mountain shot pulls back 34 %; the
+  template kept only speed, so user clips played static (ChatGPT round 1, item 1).
+- **Rule:** `template.zoom_curve`: per-frame scale change = the radial part of the optical flow, integrated
+  between whips; ≥ 8 % in one direction (steady or accelerating) → zoom keyframes, rendered as a crop-zoom.
+- **Guard:** own-clips layout check still runs on zoom slots (barcode band excluded); regress exact remake.
+
+## 11. A check must test the rule, not a coincidence
+- **Broke:** the carousel's `no_original_words` compared each label to the original's text, so a user who
+  typed the same word failed. The rule is "every drawn label came from the user", tracked as `user: true`.

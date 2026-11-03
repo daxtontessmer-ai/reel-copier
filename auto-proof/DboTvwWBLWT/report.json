@@ -27,13 +27,13 @@
  ],
  "cover": {
   "path": "../auto-proof/DboTvwWBLWT/cover.jpg",
-  "t": 6.08
+  "t": 8.0
  },
  "contact": "../auto-proof/DboTvwWBLWT/contact.jpg",
  "compare": "../auto-proof/DboTvwWBLWT/compare.mp4",
  "reel": "../auto-proof/DboTvwWBLWT/reel.mp4",
- "size_mb": 17.01,
- "seconds": 111.8,
+ "size_mb": 17.02,
+ "seconds": 198.5,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,

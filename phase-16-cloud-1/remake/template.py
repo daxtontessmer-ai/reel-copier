@@ -32,8 +32,16 @@ def motion(small):
         diff = float(np.abs(b - a).mean())
         (dx, dy), r = cv2.phaseCorrelate(a.copy(), b.copy(), win)
         fl = cv2.calcOpticalFlowFarneback(g[k - 1], g[k], None, 0.5, 3, 9, 3, 5, 1.1, 0)
+        # zoom: the flow's radial part, flow ~ s * (p - centre) + t  ->  s = scale change per frame
+        if k == 1:
+            yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+            rx, ry = xx - (w - 1) / 2, yy - (h - 1) / 2
+            rr = (rx * rx + ry * ry).sum()
+        fx, fy = fl[..., 0] - fl[..., 0].mean(), fl[..., 1] - fl[..., 1].mean()
+        zs = float((fx * rx + fy * ry).sum() / rr)
         out.append({"dx": round(dx / w, 4), "dy": round(dy / h, 4), "resp": round(float(r), 3),
-                    "flow": round(float(np.median(np.linalg.norm(fl, axis=2))), 3), "diff": round(diff, 3)})
+                    "flow": round(float(np.median(np.linalg.norm(fl, axis=2))), 3), "diff": round(diff, 3),
+                    "zoom": round(zs, 5)})
     return out
 
 
@@ -103,6 +111,33 @@ def classify_transition(t, spec, workdir):
     if grows and solid and np.median(solid) > 0.93:
         return "wipe"
     return "cutout"
+
+
+def zoom_curve(mo, s, e, fps):
+    """In-shot zoom (push-in / pull-back): the per-frame scale change integrated over the slot. Kept when the
+    picture's scale changes by >= 8 % steadily (log-scale fits a line, r2 >= 0.8). Returns keyframes
+    [{t, mag}]: magnification relative to the widest moment (>= 1), applied to the user's clip as a crop-zoom."""
+    zs = np.array([m.get("zoom", 0.0) for m in mo[s + 1:e]], np.float64)
+    if len(zs) < 8:
+        return None
+    zs = np.clip(zs, -0.08, 0.08)
+    cum = np.concatenate([[0.0], np.cumsum(np.log1p(zs))])
+    if abs(cum[-1] - cum[0]) < np.log(1.08):
+        return None
+    x = np.arange(len(cum))
+    A = np.vstack([x, np.ones_like(x)]).T
+    coef, *_ = np.linalg.lstsq(A, cum, rcond=None)
+    fit = A @ coef
+    r2 = 1 - ((cum - fit) ** 2).sum() / max(1e-9, ((cum - cum.mean()) ** 2).sum())
+    same_way = float(np.mean(np.sign(zs) == np.sign(cum[-1] - cum[0])))
+    if r2 < 0.8 and same_way < 0.65:          # a steady (or accelerating) push-in / pull-back, not jitter
+        return None
+    mag = np.exp(cum - cum.min())
+    step = max(1, int(round(fps / 6)))
+    keys = [{"t": round(i / fps, 3), "mag": round(float(mag[i]), 3)} for i in range(0, len(mag), step)]
+    if keys[-1]["t"] != round((len(mag) - 1) / fps, 3):
+        keys.append({"t": round((len(mag) - 1) / fps, 3), "mag": round(float(mag[-1]), 3)})
+    return keys
 
 
 def whips(mo, cuts, n, min_speed=0.045, axis="dx"):
@@ -239,6 +274,20 @@ def build(video, workdir, name=None, do_text=True):
         keys, ramp = speed_curve(mo, a, b, fps) if s["kind"] == "video" else ([{"t": 0.0, "rate": 1.0}], None)
         s["speed"] = keys
         s["speed_kind"] = ramp or ("still" if s["kind"] == "photo" else "normal")
+        # a whip's own motion is not a zoom: measure between the whips that touch this slot
+        za, zb = a, b
+        for w in wh:
+            if w["start"] <= a < w["end"]:
+                za = max(za, w["end"] + 1)
+            if a < w["start"] < b:
+                zb = min(zb, w["start"])
+        z = zoom_curve(mo, za, zb, fps) if zb - za >= 8 else None
+        if z and za > a:
+            for kk in z:
+                kk["t"] = round(kk["t"] + (za - a) / fps, 3)
+        if z:
+            s["zoom"] = z
+            s["label"] = s.get("label", "")
         # source length a clip needs at this speed curve
         s["needs_seconds"] = round(_src_seconds(keys, s["duration"]), 2)
         s["thumb"] = f"thumbs/slot{s['id']:02d}.jpg"
