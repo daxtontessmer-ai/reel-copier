@@ -15,9 +15,31 @@ from PIL import Image
 
 from .frames import read_frames
 
+def _white(f):
+    return (f.min(axis=2) > 205) & ((f.max(axis=2).astype(np.int16) - f.min(axis=2)) < 40)
+
+
+def _outlined_white(f):
+    """White glyphs with a dark outline (caption style): white components whose boundary is mostly next to
+    dark pixels, so a white word over a white shirt is still separated from the shirt."""
+    import scipy.ndimage as ndi
+    w = _white(f)
+    k = ndi.binary_dilation(f.max(axis=2) < 70, iterations=2)
+    edge = w & ~ndi.binary_erosion(w)
+    lab, n = ndi.label(w)
+    if n == 0:
+        return w
+    tot = np.bincount(lab[edge], minlength=n + 1)
+    near = np.bincount(lab[edge & k], minlength=n + 1)
+    ok = (near >= 0.6 * np.maximum(tot, 1)) & (tot >= 8)
+    ok[0] = False
+    return ok[lab]
+
+
 COLOURS = {
-    "white": lambda f: (f.min(axis=2) > 205) & ((f.max(axis=2).astype(np.int16) - f.min(axis=2)) < 40),
+    "white": _white,
     "black": lambda f: f.max(axis=2) < 52,
+    "outlined": _outlined_white,
 }
 
 
@@ -172,6 +194,8 @@ def _measure(it, frame, scale):
     it["glyph_iou"] = glyph_iou(it["text"], keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1]) if it["text"] else 0
     px = crop[keep]
     it["rgb"] = [int(v) for v in np.median(px, axis=0)]
+    if it["colour"] == "outlined":
+        it["outline"] = {"width": max(2, round(0.07 * (by1 - by0))), "rgb": [0, 0, 0]}
 
 
 def glyph_iou(text, mask):

@@ -212,6 +212,7 @@ def build(video, workdir, name=None, do_text=True):
             tpl["slots"][i]["group"] = name
             tpl["slots"][i]["label"] += f", {name} (one clip, in sync)"
     tpl["overlays"] = ov.detect(video, tpl, small)
+    tpl["text"] = clean_text(tpl.get("text", []), tpl["overlays"], W, H)
     # audio: extract the original
     adir = os.path.join(workdir, "audio")
     os.makedirs(adir, exist_ok=True)
@@ -226,6 +227,33 @@ def build(video, workdir, name=None, do_text=True):
     tpl["motion"] = mo
     save(tpl, workdir)
     return tpl
+
+
+def clean_text(items, overlays, W, H):
+    """Keep real words: drop OCR fragments (one or two odd characters, low confidence, glyphs that do not
+    match) and text that sits inside an overlay graphic while it is shown (it belongs to that image)."""
+    import re
+    from .render import _box_at
+    out = []
+    for it in items:
+        t = it.get("text", "")
+        letters = re.sub(r"[^A-Za-z0-9]", "", t)
+        good = len(letters) >= 2 and it.get("conf", 0) >= 70 and it.get("glyph_iou", 1) >= 0.5 and \
+            (re.search(r"[aeiouyAEIOUY0-9]", letters) is not None) and \
+            sum(c.isalnum() or c in " '’,.?!-" for c in t) >= 0.8 * len(t)
+        if t.lower() in ("a", "i") and it.get("conf", 0) >= 85:
+            good = True
+        x0, y0, x1, y1 = it["box"]
+        inside = False
+        for o in overlays:
+            for a, b in (o.get("appear") or [[o["frame0"], o["frame1"]]]):
+                if a <= it["start"] < b:
+                    x, y, w, h, _ = _box_at(o, it["start"], W, H)
+                    if x - 4 <= x0 and y - 4 <= y0 and x1 <= x + w + 4 and y1 <= y + h + 4:
+                        inside = True
+        if good and not inside:
+            out.append(it)
+    return out
 
 
 def _src_seconds(keys, dur):

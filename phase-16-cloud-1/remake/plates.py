@@ -24,8 +24,10 @@ def text_mask(frame, items, grow=5, shadow_grow=0):
         crop = frame[Y0:Y1, X0:X1]
         # the text colour plus its anti-aliased edge: loosen the threshold a little
         c = it["colour"]
-        if c == "white":
+        if c in ("white", "outlined"):
             mm = crop.min(axis=2) > 150
+            if c == "outlined":
+                mm |= crop.max(axis=2) < 90
         else:
             mm = crop.max(axis=2) < 110
         m[Y0:Y1, X0:X1] |= mm.astype(np.uint8)

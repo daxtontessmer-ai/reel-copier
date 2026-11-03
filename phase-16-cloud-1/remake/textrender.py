@@ -81,6 +81,19 @@ def sprite(item, ss=2):
         ink = ink.resize((max(1, ink.width // ss), max(1, ink.height // ss)), Image.LANCZOS)
     a = np.asarray(ink, np.float32) / 255.0
     rgb = np.array(item.get("rgb", [255, 255, 255]), np.float32)
+    ol = item.get("outline")
+    if ol:
+        r = max(1, int(round(ol.get("width", 3))))
+        pad = r + 2
+        h, w = a.shape
+        big = np.zeros((h + 2 * pad, w + 2 * pad), np.float32)
+        big[pad:pad + h, pad:pad + w] = a
+        oa = np.asarray(Image.fromarray((big * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * r + 1)),
+                        np.float32) / 255.0
+        ocol = np.array(ol.get("rgb", [0, 0, 0]), np.float32)
+        alpha = np.maximum(big, oa)
+        col = (big[..., None] * rgb + ((1 - big) * oa)[..., None] * ocol) / np.maximum(alpha, 1e-6)[..., None]
+        return np.concatenate([col, alpha[..., None]], axis=2), (x0 - pad, y0 - pad)
     sh = item.get("shadow")
     if not sh:
         out = np.zeros(a.shape + (4,), np.float32)
