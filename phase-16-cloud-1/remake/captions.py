@@ -34,6 +34,32 @@ def white_mask(f, k=None):
     return cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)) > 0
 
 
+def band_from_items(items, H, min_items=8):
+    """The caption band from words another detector already read: the biggest group of readable white
+    words on one line, centred on one column (a talking-head reel's moving white shirt swamps the onset
+    profile, the words do not)."""
+    import re
+    ws = [it for it in items if it.get("colour") in ("white", "outlined") and it.get("conf", 0) >= 70 and
+          len(re.sub(r"[^A-Za-z]", "", it.get("text", ""))) >= 2]
+    best = []
+    for it in ws:
+        cy = (it["box"][1] + it["box"][3]) / 2
+        hh = it["box"][3] - it["box"][1]
+        grp = [o for o in ws if abs((o["box"][1] + o["box"][3]) / 2 - cy) < 0.6 * hh]
+        if len(grp) > len(best):
+            best = grp
+    if len(best) < min_items:
+        return None
+    cx = np.array([(o["box"][0] + o["box"][2]) / 2 for o in best])
+    best = [o for o, c in zip(best, cx) if abs(c - np.median(cx)) < 0.08 * H]
+    if len(best) < min_items:
+        return None
+    y0 = int(np.percentile([o["box"][1] for o in best], 10))
+    y1 = int(np.percentile([o["box"][3] for o in best], 90))
+    pad = int(0.6 * (y1 - y0))
+    return (max(0, y0 - pad) // 2 * 2, min(H, y1 + pad) // 2 * 2)
+
+
 def find_band(video, scale=2, skip=()):
     """Rows (full-res y0, y1) where white text pops on most, or None."""
     prof = None
@@ -120,9 +146,11 @@ def word_mask(masks, s, e, off):
     return word
 
 
-def detect(video, n_frames, skip=(), scale=2, min_frames=2):
-    """Caption words as text items (same keys as text.detect), or [] if the reel has no caption band."""
-    band = find_band(video, scale, skip)
+def detect(video, n_frames, skip=(), scale=2, min_frames=2, hints=None):
+    """Caption words as text items (same keys as text.detect), or [] if the reel has no caption band.
+    `hints`: words another detector read (used to place the band when they agree on one)."""
+    band = band_from_items(hints, probe(video)["h"]) if hints else None
+    band = band or find_band(video, scale, skip)
     if band is None:
         return []
     Y0, Y1 = band
@@ -181,8 +209,40 @@ def detect(video, n_frames, skip=(), scale=2, min_frames=2):
         c = crops[i][0]
         it["box"], it["rgb"] = c[1], c[2]
         it["text"], it["conf"], it["glyph_iou"] = txt, conf, giou
+        it["_bin"] = c[0]
         out.append(it)
+    # the caption font: of the installed candidates, the one whose glyphs match the confident words best;
+    # glyph matches are then re-measured with it
+    font = pick_font([it for it in out if it["conf"] >= 90 and len(_norm(it["text"])) >= 3])
+    from .text import glyph_iou
+    for it in out:
+        b = it.pop("_bin")
+        if font:
+            it["font"] = font
+            it["glyph_iou"] = max(it["glyph_iou"], glyph_iou(it["text"], b, font)) if it["text"] else 0.0
     return out
+
+
+FONT_CANDIDATES = ["InterDisplay-Black", "InterDisplay-ExtraBold", "InterDisplay-Bold", "InterDisplay-SemiBold",
+                   "InterDisplay-Medium", "Inter-Bold", "Inter-SemiBold", "Inter-Medium"]
+
+
+def pick_font(items, sample=25):
+    from .text import glyph_iou
+    from . import textrender as tr
+    items = items[:: max(1, len(items) // sample)][:sample]
+    if len(items) < 5:
+        return None
+    best, bs = None, -1
+    for f in FONT_CANDIDATES:
+        try:
+            tr.font_path(f)
+        except FileNotFoundError:
+            continue
+        sc = float(np.median([glyph_iou(it["text"], it["_bin"], f) for it in items]))
+        if sc > bs:
+            best, bs = f, sc
+    return best
 
 
 def _wh(c):

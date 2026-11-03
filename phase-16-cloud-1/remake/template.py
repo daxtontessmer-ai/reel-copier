@@ -250,8 +250,14 @@ def clean_text(items, overlays, W, H, rejected=None):
             # a caption-track word: its span and box come from the track, so only the reading is in
             # question: a dictionary word (or a confident reading) whose glyphs match
             from .captions import in_lexicon
-            good = len(letters) >= 1 and giou >= 0.5 and (conf >= 70 or (conf >= 40 and in_lexicon(t)) or
-                                                          (giou >= 0.7 and in_lexicon(t)))
+            from .verify import TWO
+            w = letters.lower()
+            lex = in_lexicon(t)
+            if len(w) <= 2:
+                good = (w in TWO or w in ("a", "i")) and conf >= 60 and giou >= 0.45
+            else:
+                good = (lex and conf >= 50 and giou >= 0.6) or (lex and giou >= 0.75) or \
+                    (lex and conf >= 90 and len(w) >= 4) or (conf >= 90 and giou >= 0.55)
         x0, y0, x1, y1 = it["box"]
         inside = False
         for o in overlays:

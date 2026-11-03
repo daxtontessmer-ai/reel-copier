@@ -65,7 +65,7 @@ def analyze(video, outdir, do_text=True):
     if do_text:
         from . import captions, stacked
         spec["text"] = stacked.merge(spec["text"], stacked.detect(video, st["cuts"], n))
-        spec["text"] = captions.merge(spec["text"], captions.detect(video, n))
+        spec["text"] = captions.merge(spec["text"], captions.detect(video, n, hints=spec["text"]))
     for it in spec["text"]:
         it.setdefault("font", "InterDisplay-Black")
     spec["audio"] = {"source": os.path.abspath(video), "offset": 0.0, "gain_db": 0.0, "swap": None}

@@ -734,6 +734,16 @@ def graphics(video, tpl, workdir, min_len=15, min_px=30):
         return []
     # full-res pixels: median of the span's frames against the clean background
     want = {}
+    # a graphic is drawn on top of a shot: it comes or goes inside the shot (a span that is exactly a whole
+    # slot is the footage itself standing still), and it is not a big part of the frame
+    bounds = set([0, n] + [s["start"] for s in tpl["slots"]] + [s["end"] for s in tpl["slots"]])
+    def boxfrac(m):
+        ys, xs = np.nonzero(m)
+        return (ys.max() - ys.min() + 1) * (xs.max() - xs.min() + 1) / m.size
+    merged = [(a, b, m) for a, b, m in merged
+              if not (a in bounds and b in bounds) and boxfrac(m) <= 0.15 and m.sum() >= 4 * min_px]
+    if not merged:
+        return []
     for gi, (a, b, m) in enumerate(merged):
         for f in range(a, b, max(1, (b - a) // 12)):
             want.setdefault(f, []).append(("g", gi))

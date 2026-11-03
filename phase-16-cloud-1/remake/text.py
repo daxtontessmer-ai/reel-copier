@@ -288,13 +288,14 @@ def _read(binary, always=False):
     return best[0], round(best[1], 1), glyph_iou(best[0], binary)
 
 
-def glyph_iou(text, mask):
+def glyph_iou(text, mask, font=None):
     """Render `text` (fitted to the mask's box) and compare with the mask: real text matches its glyphs."""
     from . import textrender as tr
+    font = font or tr.DEFAULT_FONT
     h, w = mask.shape
     try:
-        size, track = tr.fit(text, w, h)
-        ink = tr.draw_ink(text, size, track).resize((w, h))
+        size, track = tr.fit(text, w, h, font)
+        ink = tr.draw_ink(text, size, track, font).resize((w, h))
     except Exception:
         return 0.0
     g = np.asarray(ink) > 127
