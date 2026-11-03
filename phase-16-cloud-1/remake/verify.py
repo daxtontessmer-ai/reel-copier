@@ -120,12 +120,41 @@ def _frame_words(frame):
     return words
 
 
+_RAPID = None
+
+
+def reader():
+    """"tesseract" if it is installed, else "rapidocr" (rapidocr-onnxruntime); OCR_READER overrides."""
+    import shutil
+    return os.environ.get("OCR_READER") or ("tesseract" if shutil.which("tesseract") else "rapidocr")
+
+
+def _frame_words_rapid(frame, min_score=0.6):
+    """Words on a frame read by RapidOCR (text detection + recognition on the whole frame, no masks)."""
+    global _RAPID
+    if _RAPID is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _RAPID = RapidOCR()
+    res, _ = _RAPID(np.ascontiguousarray(frame[..., ::-1]))      # BGR, as OpenCV would give it
+    words = []
+    for _box, txt, score in res or []:
+        if float(score) < min_score:
+            continue
+        for wd in txt.split():
+            wd = re.sub(r"[^a-z0-9']", "", wd.lower())
+            if len(wd) >= 2:
+                words.append(wd)
+    return words
+
+
 def ocr_track(path, step):
     idx, frames = [], []
     for k, f in enumerate(read_frames(path)):
         if k % step == 0:
             idx.append(k)
             frames.append(f)
+    if reader() == "rapidocr":          # onnxruntime uses every core on its own
+        return dict(zip(idx, [_frame_words_rapid(f) for f in frames]))
     with ProcessPoolExecutor(os.cpu_count() or 2) as ex:
         words = list(ex.map(_frame_words, frames, chunksize=4))
     return dict(zip(idx, words))
@@ -286,7 +315,7 @@ def verify(ref, test, ocr_step=6, ocr=True):
         res["ocr"] = {"f1": round(f1, 4), "precision": round(p, 4), "recall": round(r, 4), "ref_words": n,
                       "transcript_f1": round(tf1, 4), "transcript_precision": round(tp_, 4),
                       "transcript_recall": round(tr_, 4), "ref_transcript": na, "test_transcript": nb,
-                      "step": ocr_step, "mismatched_frames": bad[:25], "n_mismatched": len(bad),
+                      "step": ocr_step, "reader": reader(), "mismatched_frames": bad[:25], "n_mismatched": len(bad),
                       "pass": tf1 >= PASS["ocr_f1"]}
     lag, corr = audio_offset(ref, test)
     res["audio"] = {"lag_ms": round(lag, 3), "corr": round(corr, 4),
