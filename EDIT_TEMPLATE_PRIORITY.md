@@ -21,3 +21,13 @@ Targets, in order:
 - targets/DfBga-4xuEQ (word-by-word captions, which is lower priority now)
 
 Commit to branch cloud-1. Don't merge to master. Log progress in CLOUD_LOG.md.
+
+## UI layout requirement (Daxton, Nov 2 7:34 PM CT)
+- Every Reel that gets copied becomes a **pill** in the UI. Its title is the Reel's template name, e.g. "DboTvwWBLWT Template", and the name can be edited.
+- Each pill has a **dropdown** with these sections:
+  1. **Audio**: the audio extracted from the original, with play, replace with my own song, and offset controls.
+  2. **Words & font**: every on-screen word with its timing, position, font, size, color, and animation, all editable.
+  3. **Clip timing**: the exact in and out times of each clip or slot, with a drop zone for my clip in each slot.
+  4. **Edit**: the overlays and PiP layers, with each one's position, size, crop, movement or keyframes, transitions, and speed changes.
+  5. Claude picks any other useful sections, e.g. color grade or filters, aspect ratio and export settings, and a preview or verify report.
+- Pick a pill, fill the slots, hit Render.
