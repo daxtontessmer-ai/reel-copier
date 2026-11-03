@@ -203,9 +203,15 @@ def build(video, workdir, name=None, do_text=True):
         s["grade"] = {"match_original": False}
         s["label"] = (f"Slot {s['id']}: {s['kind']}, full frame, {W}x{H}, {s['t0']:.2f}-{s['t1']:.2f} s"
                       + (f", {ramp}" if ramp else ""))
-    tpl["overlays"] = ov.detect(video, tpl, small) if hasattr(ov, "detect") else []
-    for o in tpl["overlays"]:
-        o["thumb"] = o.get("thumb")
+    # base groups: footage that comes back (an A-roll): one clip fills them all, in sync
+    tpl["groups"] = []
+    for gi, g in enumerate(ov.base_groups(small, tpl["slots"])):
+        name = "A-roll" if gi == 0 else f"A-roll {gi + 1}"
+        tpl["groups"].append({"name": name, "slots": [tpl["slots"][i]["index"] for i in g]})
+        for i in g:
+            tpl["slots"][i]["group"] = name
+            tpl["slots"][i]["label"] += f", {name} (one clip, in sync)"
+    tpl["overlays"] = ov.detect(video, tpl, small)
     # audio: extract the original
     adir = os.path.join(workdir, "audio")
     os.makedirs(adir, exist_ok=True)

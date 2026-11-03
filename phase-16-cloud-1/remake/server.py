@@ -252,6 +252,11 @@ def make_handler(troot):
                         else:
                             s = next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])
                             s["fill"] = {"path": rel, "in": 0.0}
+                            if s.get("group") and q.get("group", "1") == "1":
+                                # one A-roll clip for every slot of the group, in sync with the original
+                                mem = [x for x in tpl["slots"] if x.get("group") == s["group"]]
+                                for x in mem:
+                                    x["fill"] = {"path": rel, "in": round(x["t0"] - mem[0]["t0"], 3)}
                     elif act == "originals":
                         from reelcopier16 import use_originals
                         use_originals(tpl)

@@ -296,13 +296,22 @@ def render(spec, out, base=None, crf=None, progress=None):
                 col = np.array(e.get("color", [0, 0, 0]), np.float32)
                 frame = np.clip(frame.astype(np.float32) * gn + col * (1 - gn) + 0.5, 0, 255).astype(np.uint8)
         for j, o in enumerate(overlays):
-            if not (o.get("frame0", 0) <= t < o.get("frame1", n)) or o["_src"] is None:
+            if o["_src"] is None:
+                continue
+            spans = o.get("appear") or [[o.get("frame0", 0), o.get("frame1", n)]]
+            off, shown = None, 0
+            for a_, b_ in spans:
+                if a_ <= t < b_:
+                    off = shown + t - a_
+                    break
+                shown += b_ - a_
+            if off is None:
                 continue
             x, y, w, h, op = _box_at(o, t, W, H)
             key = (j, w, h)
             if key not in ov_src:
                 ov_src[key] = Source(o["_src"], w, h, fps, base, o["_label"], o.get("speed"))
-            img = ov_src[key].get(t - o.get("frame0", 0))
+            img = ov_src[key].get(off)
             r = o.get("radius", 0)
             rad = int(round(r * w)) if r < 1 else int(r)
             bw = o.get("border", 0)

@@ -49,6 +49,15 @@ def make(spec, outdir, video=None, key="fill"):
     for fd in spec.get("fades", []) + [e for e in spec.get("fx", []) if e["type"] != "cut"]:
         fade_frames.update(range(fd["start"], fd["end"]))
     looks = {}
+    # base pixels under overlay layers: the clean background from elsewhere in the same base group
+    from . import overlays as ovm
+    from .render import _box_at
+    bg = ovm.background_patches(spec, video) if spec.get("overlays") else {}
+    ov_at = {}
+    for o in spec.get("overlays") or []:
+        for a, b in (o.get("appear") or [[o["frame0"], o["frame1"]]]):
+            for f in range(a, b):
+                ov_at.setdefault(f, []).append(o)
     W, H = spec["w"], spec["h"]
     writers = {}
     for k, f in enumerate(read_frames(video)):
@@ -63,6 +72,15 @@ def make(spec, outdir, video=None, key="fill"):
             s[key] = {"path": os.path.relpath(p, outdir), "in": round(-(k - s["start"]) * spec["fps_den"] /
                                                                      spec["fps_num"], 6),
                       "pretimed": True, "original": True}
+        for o in ov_at.get(k, []):
+            x, y, w, h, _ = _box_at(o, k, W, H)
+            if o["id"] in bg and bg[o["id"]].shape[:2] == f[y:y + h, x:x + w].shape[:2]:
+                f = f.copy()
+                f[y:y + h, x:x + w] = bg[o["id"]]
+            else:
+                m = np.zeros((H, W), np.uint8)
+                m[max(0, y - 2):y + h + 2, max(0, x - 2):x + w + 2] = 1
+                f = cv2.inpaint(np.ascontiguousarray(f), m, 5, cv2.INPAINT_TELEA)
         act = [it for it in items if it["start"] <= k < it["end"]]
         if act:
             sg = 6 if any(it.get("shadow") for it in act) else 0

@@ -165,7 +165,7 @@ function drawClips(){
   const s=$("#secClips"); const g=document.createElement("div"); g.className="slots";
   for(const sl of T.slots){const c=document.createElement("div"); c.className="slot";
     c.innerHTML=`<img class="th" src="/files/${cur}/${sl.thumb}" alt="original slot ${sl.id}" style="aspect-ratio:${T.w}/${T.h}">
-     <div class="row"><b>Slot ${sl.id}</b><span class="tag">${sl.kind}</span><span class="tag">${sl.orientation}</span>${sl.speed_kind&&sl.speed_kind!=="normal"?`<span class="tag">${sl.speed_kind}</span>`:""}</div>
+     <div class="row"><b>Slot ${sl.id}</b><span class="tag">${sl.kind}</span><span class="tag">${sl.orientation}</span>${sl.speed_kind&&sl.speed_kind!=="normal"?`<span class="tag">${sl.speed_kind}</span>`:""}${sl.group?`<span class="tag" title="one clip fills every ${esc(sl.group)} slot, in sync">${esc(sl.group)}</span>`:""}</div>
      <div class="row mute">in ${sl.t0.toFixed(3)} s → out ${sl.t1.toFixed(3)} s · ${sl.duration.toFixed(2)} s (${sl.frames} frames)${sl.kind==="video"?` · needs ≥ ${sl.needs_seconds} s of clip`:""}</div>
      <div class="row">clip starts at ${num((sl.fill&&sl.fill.in)||0,"in")} s</div>`;
     const z=dropZone(sl.fill?`${fname(sl.fill)} (drop to replace)`:`drop your ${sl.kind==="photo"?"photo (or clip)":"clip"} for slot ${sl.id}`,!!sl.fill,f=>upload(`kind=slot&slot=${sl.id}`,f));
@@ -183,14 +183,14 @@ function drawEdit(){
   for(const o of ov){const k=(o.keys||[{}])[0]; const c=document.createElement("div"); c.className="slot";
     c.innerHTML=`${o.thumb?`<img class="th" src="/files/${cur}/${o.thumb}" alt="">`:""}<div class="row"><b>Layer ${o.id}</b><span class="tag">${o.kind||"video"}</span><span class="tag">${o.role||"overlay"}</span>${(o.keys||[]).length>1?`<span class="tag">${o.keys.length} keyframes</span>`:""}</div>
      <div class="row mute">${esc(o.label||"")}</div>
-     <div class="row">in ${num(sec(o.frame0),"t0")} out ${num(sec(o.frame1),"t1")}</div>
+     <div class="row">${(o.appear||[[o.frame0,o.frame1]]).length>1?`shown ${(o.appear).map(a=>sec(a[0])+"–"+sec(a[1])).join(", ")} s`:`in ${num(sec(o.frame0),"t0")} out ${num(sec(o.frame1),"t1")}`}</div>
      <div class="row">x ${num(Math.round(k.x),"x",1)} y ${num(Math.round(k.y),"y",1)}</div>
      <div class="row">w ${num(Math.round(k.w),"w",1)} h ${num(Math.round(k.h),"h",1)}</div>
      <div class="row">radius ${num(o.radius||0,"radius",0.01)} border ${num(o.border||0,"border",1)} opacity ${num(k.opacity??1,"opacity",0.05)}</div>
      <div class="row">crop x0,y0,x1,y1 <input data-on="crop" size="16" value="${(o.fill&&o.fill.crop||[0,0,1,1]).join(",")}"></div>`;
     c.appendChild(dropZone(o.fill?`${fname(o.fill)} (drop to replace)`:`drop the ${o.kind==="photo"?"image":"clip"} for layer ${o.id}`,!!o.fill,f=>upload(`kind=overlay&id=${o.id}`,f)));
     c.querySelectorAll("input[data-on]").forEach(inp=>inp.onchange=()=>{const n=inp.dataset.on, v=parseFloat(inp.value);
-      if(n==="t0") o.frame0=fr(inp.value); else if(n==="t1") o.frame1=fr(inp.value);
+      if(n==="t0"){o.frame0=fr(inp.value); if(o.appear&&o.appear.length===1) o.appear[0][0]=o.frame0} else if(n==="t1"){o.frame1=fr(inp.value); if(o.appear&&o.appear.length===1) o.appear[0][1]=o.frame1}
       else if(["x","y","w","h","opacity"].includes(n)){const d=v-((o.keys[0][n])??(n==="opacity"?1:0)); for(const kk of o.keys) kk[n]=n==="opacity"?v:(kk[n]??0)+d}
       else if(n==="crop"){if(o.fill) o.fill.crop=inp.value.split(",").map(parseFloat)} else o[n]=v; save()});
     g.appendChild(c)}
