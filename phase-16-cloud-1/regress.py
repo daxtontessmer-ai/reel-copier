@@ -3,7 +3,7 @@
 restored from `original_text`) and verify it against the original: cuts, SSIM, audio, OCR (text reels),
 plus the layer report. The templates on disk are not changed (a copy is used).
 
-  python3 regress.py [DboTvwWBLWT De_AqYOTedK DfBga-4xuEQ] [--work DIR] [--no-ocr]
+  python3 regress.py [template ids; default: every template in templates/] [--work DIR] [--no-ocr]
 """
 import argparse
 import json
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from reelcopier16 import TEMPLATES, use_originals  # noqa: E402
 from remake import assets, render as rd, template as tp, verify as vf  # noqa: E402
 
-ALL = ["DboTvwWBLWT", "De_AqYOTedK", "DfBga-4xuEQ"]
+ALL = sorted(d for d in os.listdir(TEMPLATES) if os.path.isfile(os.path.join(TEMPLATES, d, "template.json")))
 
 
 def run(tid, work, ocr=True):

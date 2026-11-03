@@ -197,16 +197,37 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   text baked into the B-roll screen recordings ("11.7M views", "wants and needs brand"), read on different
   frames in the two videos, not the template's captions / labels.
 
-## Status
-| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | own clips (run 7) | OCR | overall |
-|---|---|---|---|---|---|---|---|
-| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps | PASS (+ beat snap PASS) | n/a (no text) | PASS |
-| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + clean graphic, content 1.0 | PASS | FAIL transcript F1 0.848 (rapidocr) | FAIL (text) |
-| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | PASS | PASS transcript F1 0.913 (rapidocr; reads 67 of ~175 words) | PASS (weak OCR evidence) |
+### Run 8 — cloud-2 merged (auto mode), DboT three panes (Daxton feedback), OpenCV 5, new targets start
+- Merged origin/cloud-2 (auto mode, self-contained templates, user-cut mattes, auto-proof/). cloud-2's beat grid
+  is `remake/beatgrid.py` (autorun), cloud-1's `beats.py` stays for render/own-clips.
+- **DboT three panes** (Daxton, Nov 3): the original shows 1 pane at 296, 2 at 298, 3 at 300–307 (tilted
+  parallelograms, each a window on the same full-frame next clip), then the full frame at 308. `fit_shape` had
+  tried one bounding rect first and the three panes with thin gaps passed it, so 298–307 were one horizontal box.
+  Now each separate pane is fitted on its own (`cuts._split_panes`), `remake/refit.py` re-measured the template
+  (only DboT changed). New check `verify.pane_report`: per frame, an edge step along each pane's tilted sides
+  (works on any footage). Original 11/12 frames, new auto-proof 12/12 PASS, old auto-proof FAIL (0 panes after
+  297). Runs in `regress.py` (layers) and in `auto`'s self-checks (`panels_pane_count`).
+- OpenCV 5 (both venvs here) has no `CascadeClassifier` and no Haar files: `auto` skipped every clip. Shipped
+  the two Haar XMLs (`remake/haar/`), face finding degrades to "no faces" instead of failing, `requirements.txt`
+  pins OpenCV 4, `setup_env.sh` makes/reuses the env.
+- Own-clips test: checks the matte the renderer actually drew (cut-outs are now cut from the user's clip), with
+  pixels where the two inverted renders' mattes disagree not counted; `segment` rejects flat strips (it had cut
+  the test's barcode bar out as a "subject").
+- Text analysis reads with rapidocr when tesseract is missing (`text.ocr_crop`), so `copy` runs here.
+- Scores (all three PASS everything): DboT regression PASS (cuts 9/9, SSIM 0.975 / p5 0.873, audio 0 ms,
+  layers + panes PASS), own-clips PASS (all 8 mattes IoU ≥ 0.979). De_Aq regression PASS: SSIM 0.991,
+  **OCR transcript F1 0.929** (P 0.938, R 0.920), own-clips PASS. DfBga regression PASS: SSIM 0.986, OCR 0.978,
+  own-clips PASS. Auto-proof DboT: all self-checks PASS.
 
-Open gaps: De_Aq OCR 0.848: score the template's own text layer (captions + labels) separately from text baked
-into the footage, or read the B-roll's small UI text more steadily; DfBga OCR passes on a reader that misses many
-words (try rapidocr on the caption band at 2x, or the word crops); the "For sales" F loses a few outline pixels at
-the bottom of its stem; overlay box detection should snap to the inset's side edges itself (layer 5/6 were fixed
-by measurement); speed ramps cannot be checked against the original footage; beat onsets are ±1–2 frames on real
+## Status
+| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | own clips | OCR | overall |
+|---|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.975 / p5 0.873 | PASS 0 ms | 8/8 transitions + 3-pane check | PASS | n/a (no text) | PASS |
+| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + graphic | PASS | PASS transcript F1 0.929 | PASS |
+| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | PASS | PASS transcript F1 0.978 | PASS |
+
+New targets (Daxton, Nov 3): DdttsZCqYA5, DZ0du4_x9jX, DeDAuufgn2C (full pipeline), DdTe6VgI2Zh (ender pearls),
+carousel_DdVZdOfkQZX (photo carousel template), DZ-InDltsgq (letterbox, match cuts) — in progress, see below.
+
+Open gaps: speed ramps cannot be checked against the original footage; beat onsets are ±1–2 frames on real
 music; UI drop-in not re-checked with Playwright this run.
