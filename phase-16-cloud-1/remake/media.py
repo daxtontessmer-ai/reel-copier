@@ -210,6 +210,9 @@ def rescore(ms):
             mo = float(np.clip(mm / max(1e-4, 0.4 * p50), 0, 1)) - 1.6 * float(np.clip((mm - p85) / max(1e-4, p85), 0, 1))
             subj = 1.0 if x["face"] else 0.35
             x["score"] = round(lum * max(0.0, 0.2 + 0.4 * shr + 0.2 * mo + 0.25 * subj), 4)
+            # as a still photo: sharp, steady, lit, ideally a face (motion is bad here)
+            steady = float(np.clip(1 - (mm - 0.5 * p50) / max(1e-4, p85), 0, 1))
+            x["still"] = round(lum * shr * (0.55 + 0.25 * steady + 0.2 * (1.0 if x["face"] else 0.0)), 4)
         m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
 
 

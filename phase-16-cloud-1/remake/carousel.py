@@ -286,7 +286,8 @@ def _stills(media, k_per_video=4):
     for m in media:
         if m["kind"] != "video":
             continue
-        s = sorted(m["samples"], key=lambda x: -x["score"])
+        s = sorted([x for x in m["samples"] if x.get("still", x["score"]) >= 0.5],
+                   key=lambda x: -x.get("still", x["score"]))
         took = []
         for x in s:
             if all(abs(x["t"] - t) >= 3 for t in took):
