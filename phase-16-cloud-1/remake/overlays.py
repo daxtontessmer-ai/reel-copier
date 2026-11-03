@@ -563,7 +563,10 @@ def make_originals(tpl, workdir):
                 tp = os.path.join(d, f"layer{o['id']:02d}.jpg")
                 Image.fromarray(crop).save(tp)
                 o["thumb"] = os.path.relpath(tp, workdir)
-            writers[o["id"]].write(crop)
+            wr = writers[o["id"]]
+            if crop.shape != wr.shape:          # the box changed size (a keyframe): fit the first size
+                crop = cv2.resize(crop, (wr.shape[1], wr.shape[0]), interpolation=cv2.INTER_AREA)
+            wr.write(crop)
     for wr in writers.values():
         wr.close()
     return tpl
