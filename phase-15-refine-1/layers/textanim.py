@@ -1142,6 +1142,11 @@ def drawtext_filters(text_section, anim, tmp, placeholders=False):
         return [], ["no font found for drawtext; on-screen text left out"]
     by_id = {a["id"]: a for a in anim.get("items", [])}
     chains, warnings = [], []
+    from . import captionfit
+    # phase 15: wrapped + shrunk into the safe area; simultaneous captions don't overlap
+    lays = captionfit.fit_all(c, text_section["items"],
+                              lambda i: i.get("wording") or (f"TEXT {i['id']}" if placeholders else None),
+                              lambda i: bold if i["weight"] == "bold" else (regular or bold))
     for it in text_section["items"]:
         text = it.get("wording") or (f"TEXT {it['id']}" if placeholders else None)
         if not text:
@@ -1150,8 +1155,7 @@ def drawtext_filters(text_section, anim, tmp, placeholders=False):
         if a is None or not a.get("apply", True):
             a = {"entrance": {"type": "cut"}, "exit": {"type": "cut"}}
         font = bold if it["weight"] == "bold" else (regular or bold)
-        from . import captionfit
-        lay = captionfit.fit(c, it, text, font)        # phase 15: wrapped + shrunk into the safe area
+        lay = lays[it["id"]]
         size = lay["size"]
         lines = lay["lines"]
         h = a.get("highlight") if a.get("highlight") and a["highlight"].get("apply", True) else None

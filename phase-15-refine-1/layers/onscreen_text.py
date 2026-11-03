@@ -837,12 +837,16 @@ def drawtext_filters(section, tmp, placeholders=False):
     chains, warnings = [], []
     if not bold:
         return [], ["no font found for drawtext; on-screen text left out"]
+    # phase 15: measured, wrapped and shrunk into the safe area; simultaneous captions don't overlap
+    lays = captionfit.fit_all(c, section["items"],
+                              lambda i: i.get("wording") or (f"TEXT {i['id']}" if placeholders else None),
+                              lambda i: bold if i["weight"] == "bold" else (regular or bold))
     for it in section["items"]:
         text = it.get("wording") or (f"TEXT {it['id']}" if placeholders else None)
         if not text:
             continue
         font = bold if it["weight"] == "bold" else (regular or bold)
-        lay = captionfit.fit(c, it, text, font)        # phase 15: no more overflowing captions
+        lay = lays[it["id"]]
         box = (f":box=1:boxcolor=0x{it['box'].lstrip('#')}@1:boxborderw={int(lay['size'] * 0.3)}"
                if it.get("box") else "")
         en = f"gte(t\\,{it['start'] - 0.001:.4f})*lt(t\\,{it['end'] - 0.001:.4f})"

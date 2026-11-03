@@ -222,25 +222,54 @@ class TestEditing(unittest.TestCase):
         self.assertEqual([(w["item"], w["code"]) for w in ws], [(2, "more_lines"), (3, "shrunk")])
 
     def test_js_layout_matches_python(self):
-        """The page's preview uses the same wrap/size/position as the render (node)."""
+        """The page's preview uses the same fit (wrap, shrink, safe area) as the render (node).
+
+        phase 15: the render lays text out with layers/captionfit.py, which measures real glyph widths;
+        here both sides get the same synthetic per-character widths, so the layouts must be identical."""
         node = shutil.which("node")
         if not node:
             self.skipTest("node not installed")
+        from layers import captionfit as cf
         with open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8") as f:
             page = f.read()
         js = page[page.index("const LINE_EM = 0.75"):page.index("// Same rules as layers/onscreen_text.py check.")]
+        widths = {ch: 0.45 + (ord(ch) % 7) * 0.05 for ch in map(chr, range(32, 127))}   # per char, at size 1
+
+        def w(s, size):
+            return sum(widths.get(ch, 0.6) for ch in s) * size
+
+        class Ruler(cf._Ruler):
+            def measure(self, words):
+                for x in list(words) + ["x x", "xx"]:
+                    self.cache.setdefault(x, w(x, cf.REF_SIZE))
+                if self.space is None:
+                    self.space = self.cache["x x"] - self.cache["xx"]
+
+            def exact(self, lines, size):
+                return {l: w(l, size) for l in lines}
         s = self.sec()
-        cases = [(it, w) for it in s["items"] for w in ("short", "a much longer line of wording than before", "two\nlines")]
+        cases = [(it, t) for it in s["items"] for t in (
+            "short", "a much longer line of wording than before", "two\nlines",
+            "POV: the whole crew finally made it to the coast after six hours in the car and more",
+            "Supercalifragilisticexpialidociousandthensomemorewordsandmore")]
         c = {"width": 1080, "height": 1920}
-        script = js + f"\nconst cases = {json.dumps([[it, w] for it, w in cases])};\n" \
-                      "console.log(JSON.stringify(cases.map(([b, t]) => layout({width:1080,height:1920}, b, t))));"
+        script = js + f"\nconst WD = {json.dumps(widths)};\n" \
+            "const mw = (s, size) => [...s].reduce((a, ch) => a + (WD[ch] ?? 0.6), 0) * size;\n" \
+            f"const cases = {json.dumps([[it, t] for it, t in cases])};\n" \
+            "console.log(JSON.stringify(cases.map(([b, t]) => layout({width:1080,height:1920}, b, t, mw))));"
         out = json.loads(subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout)
-        for (it, w), got in zip(cases, out):
-            want = car.layout(c, it, w)
-            self.assertEqual(got["lines"], want["lines"])
-            self.assertEqual(got["size"], want["size"])
-            self.assertAlmostEqual(got["top"], want["top"], places=6)
-            self.assertAlmostEqual(got["anchor"], want["anchor"], places=6)
+        old = cf._Ruler
+        cf._Ruler = Ruler
+        try:
+            for (it, t), got in zip(cases, out):
+                with self.subTest(item=it["id"], text=t):
+                    want = cf.fit(c, it, t, font="unused")
+                    self.assertEqual(got["lines"], want["lines"])
+                    self.assertEqual(got["size"], want["size"])
+                    self.assertAlmostEqual(got["top"], want["top"], places=6)
+                    self.assertAlmostEqual(got["anchor"], want["anchor"], places=6)
+        finally:
+            cf._Ruler = old
 
 
 class TestCLIAndRender(unittest.TestCase):

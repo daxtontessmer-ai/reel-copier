@@ -310,7 +310,8 @@
   <label><input type="checkbox" id="textOn" checked> Text layer</label>
   <label><input type="checkbox" id="voOn" checked> Voiceover layer</label>
   <label title="pick the best cover frame from your render, and suggest the top 3"><input type="checkbox" id="coverOn" checked> Cover layer</label>
-  <label title="mark where sound effects hit, and fill each from the built-in CC0 library"><input type="checkbox" id="sfxOn" checked> SFX layer</label>
+  <label title="synthetic sound effects from the built-in CC0 library, on the hits Layer 8 found (off by default: your render carries the original song)"><input type="checkbox" id="sfxOn"> SFX layer</label>
+  <label title="your render carries the original reel's own audio (the song) from its first frame, so your cuts land on the same beats"><input type="checkbox" id="srcAudioOn" checked> Original audio in render</label>
   <label title="copy the original's punch-ins, slow zooms, pans and shake onto your clips"><input type="checkbox" id="zoomOn" checked> Zoom layer</label>
   <label title="copy the original's split screens, picture-in-picture and clips over clips"><input type="checkbox" id="layoutOn" checked> Layout layer</label>
   <label title="copy the original's transitions: crossfade, dip, flash, whip, zoom and glitch"><input type="checkbox" id="trOn" checked> Transitions layer</label>
@@ -861,7 +862,7 @@ $("renderBtn").onclick = async () => {
     loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
     media: { enabled: mediaOn() }, media_assume: mediaAssumes(),
     onscreen_text: { enabled: textOn(), items: textEdits() }, voiceover: { enabled: voOn(), sections: voEdits() },
-    cover: { enabled: coverOn() }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody(), color: colBody(), textanim: taBody() };
+    cover: { enabled: coverOn() }, source_audio: { enabled: $("srcAudioOn").checked }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody(), color: colBody(), textanim: taBody() };
   for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
   $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
   try {
@@ -914,7 +915,7 @@ $("saveTpl").onclick = async () => {
                            media_assume: mediaAssumes(),
                            onscreen_text: { enabled: textOn(), items: textEdits() },
                            voiceover: { enabled: voOn(), sections: voEdits() },
-                           sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody(), color: colBody(), textanim: taBody() }),
+                           source_audio: { enabled: $("srcAudioOn").checked }, sfx: { enabled: sfxOn(), hits: sfxEdits() }, zoom: zoomBody(), layout: layoutBody(), transitions: trBody(), color: colBody(), textanim: taBody() }),
     headers: { "Content-Type": "application/json" } });
   const data = await res.json();
   $("renderMsg").className = res.ok ? "ok" : "err";
@@ -1251,19 +1252,80 @@ function wrap(text, nLines, maxChars) {
   }
   lines.push(cur); return lines;
 }
-function layout(c, b, text) {
-  const W = c.width, H = c.height, bx0 = b.x * W, by0 = b.y * H, bw = b.w * W, bh = b.h * H, margin = 0.05 * W;
-  let size = b.font_size, room;
-  if (b.align === "center") room = Math.max(bw, 2 * Math.min(bx0 + bw / 2, W - bx0 - bw / 2) - 2 * margin);
-  else if (b.align === "right") room = Math.max(bw, bx0 + bw - margin);
-  else room = Math.max(bw, W - bx0 - margin);
-  const lines = wrap(text, b.lines.length, Math.max(4, Math.floor(room / (CHAR_W * size))));
-  const longest = Math.max(1, ...lines.map(l => l.length));
-  if (longest * CHAR_W * size > room) size = Math.max(Math.floor(b.font_size * 0.5), Math.floor(room / (CHAR_W * longest)));
-  const pitch = b.line_pitch * size / b.font_size, lh = size * (b.line_em || LINE_EM), total = (lines.length - 1) * pitch + lh;
+// phase 15: same rules as layers/captionfit.py (the render uses those): measured widths, wrap + shrink
+// into the Reels safe area. Widths come from canvas measureText (the render measures with drawText).
+const SAFE = { x: 0.06, top: 0.08, bottom: 0.16 }, FIT_MIN = 30, FIT_LINES = 5, FIT_GROW = 2.5, FIT_SHARE = 0.22;
+let _measureCtx = null;
+function textWidth(str, size, weight) {
+  if (!_measureCtx) _measureCtx = document.createElement("canvas").getContext("2d");
+  _measureCtx.font = `${weight === "bold" ? "bold " : ""}${size}px "DejaVu Sans", Arial, Helvetica, sans-serif`;
+  return _measureCtx.measureText(str).width;
+}
+function layout(c, b, text, measure) {
+  const tw = measure || ((s, size) => textWidth(s, size, b.weight));
+  const W = c.width, H = c.height, sx0 = SAFE.x * W, sx1 = (1 - SAFE.x) * W, sy0 = SAFE.top * H, sy1 = (1 - SAFE.bottom) * H;
+  const size0 = Math.max(FIT_MIN, Math.round(b.font_size)), origLines = Math.max(1, b.lines.length);
+  const pitchEm = (b.line_pitch || b.font_size * 1.2) / Math.max(1, b.font_size), lineEm = b.line_em || LINE_EM;
+  const padK = b.box ? 0.3 : 0.04, maxH = Math.min(sy1 - sy0, Math.max(FIT_GROW * b.h * H, FIT_SHARE * H));
+  const explicit = text.includes("\n"), paras = (explicit ? text.split("\n") : [text]).map(p => p.split(/\s+/).filter(Boolean));
+  const lw = (ws, size) => tw(ws.join(" "), size);
+  function breakWord(w, size, room) {                 // captionfit._break_word
+    const out = []; let cur = "", acc = 0;
+    for (const ch of w) { const cw = tw(ch, size); if (cur && acc + cw > room) { out.push(cur); cur = ch; acc = cw; } else { cur += ch; acc += cw; } }
+    if (cur) out.push(cur); return out;
+  }
+  function wrapWords(words, size, room) {             // captionfit._wrap: greedy, then balanced
+    let lines = [], cur = [];
+    for (const w of words) { if (cur.length && lw([...cur, w], size) > room) { lines.push(cur); cur = [w]; } else cur = [...cur, w]; }
+    if (cur.length) lines.push(cur);
+    const n = lines.length;
+    if (n > 1) {
+      const target = lw(words, size) / n; const bal = []; cur = [];
+      for (const w of words) {
+        const left = n - bal.length, cand = lw([...cur, w], size);
+        if (cur.length && left > 1 && (cand > room || cand > target * 1.12)) { bal.push(cur); cur = [w]; } else cur = [...cur, w];
+      }
+      bal.push(cur);
+      if (bal.length === n && bal.every(l => lw(l, size) <= room)) lines = bal;
+    }
+    return lines;
+  }
+  function attempt(size, cap) {
+    const pad = padK * size, room = (sx1 - sx0) - 2 * pad; let lines = [], broke = false;
+    for (const p of paras) {
+      const ws = [];
+      for (const w of p) {
+        if (tw(w, size) > room) { broke = true; if (size <= FIT_MIN) ws.push(...breakWord(w, size, room)); else ws.push(w); }
+        else ws.push(w);
+      }
+      lines.push(...(ws.length ? wrapWords(ws, size, room) : [[]]));
+    }
+    const pitch = pitchEm * size, height = (lines.length - 1) * pitch + lineEm * size + 2 * pad;
+    return { ok: lines.length <= cap && height <= maxH && (!broke || size <= FIT_MIN), lines: lines.map(l => l.join(" ")), pitch };
+  }
+  let size = size0, res;
+  for (let k = 0; ; k++) {
+    size = Math.max(FIT_MIN, Math.floor(size0 * Math.pow(0.96, k)));
+    let cap = size >= 0.85 * size0 ? origLines + 1 : FIT_LINES; if (explicit) cap = Math.max(cap, paras.length);
+    res = attempt(size, cap);
+    if (res.ok || size === FIT_MIN) break;
+  }
+  const lines = res.lines;
+  let pad = padK * size, widest = Math.max(0, ...lines.map(l => tw(l, size)));
+  const room = (sx1 - sx0) - 2 * pad;
+  if (widest > room && size > FIT_MIN) {             // the exact check (kerning)
+    size = Math.max(FIT_MIN, Math.floor(size * room / widest)); pad = padK * size;
+    widest = Math.max(0, ...lines.map(l => tw(l, size)));
+  }
+  const pitch = pitchEm * size, total = (lines.length - 1) * pitch + lineEm * size;
+  const bx0 = b.x * W, by0 = b.y * H, bw = b.w * W, bh = b.h * H;
   let top = b.position === "bottom" ? by0 + bh - total : b.position === "middle" ? by0 + bh / 2 - total / 2 : by0;
-  top = Math.max(10, Math.min(H - total - 10, top));
-  const anchor = { left: bx0, center: bx0 + bw / 2, right: bx0 + bw }[b.align];
+  top = Math.max(sy0 + pad, Math.min(sy1 - pad - total, top));
+  let anchor = { left: bx0, center: bx0 + bw / 2, right: bx0 + bw }[b.align];
+  const lo = sx0 + pad, hi = sx1 - pad;
+  if (b.align === "left") anchor = Math.max(lo, Math.min(hi - widest, anchor));
+  else if (b.align === "right") anchor = Math.max(lo + widest, Math.min(hi, anchor));
+  else anchor = Math.max(lo + widest / 2, Math.min(hi - widest / 2, anchor));
   return { lines, size, pitch, top, anchor, height: total };
 }
 // Same rules as layers/onscreen_text.py check.

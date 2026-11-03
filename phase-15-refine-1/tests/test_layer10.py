@@ -237,8 +237,16 @@ class TestCLI(unittest.TestCase, Close):
         self.assertIn("only P1 cuts here", out)
 
     def test_render_copies_the_layouts(self):
+        # phase 15: a single clip in a box (slot 6 over its blurred copy, slot 7 over a colour) is not copied
+        # by default (your clip renders full frame); choosing it copies it like the other layouts
+        tj = p("copy_all.json")
+        shutil.copy(self.tj, tj)
+        slots = {s["slot"]: s for s in load(tj)["layout"]["slots"]}
+        self.assertEqual([k for k in (2, 3, 4, 5, 6, 7) if slots[k]["apply"]], [2, 3, 4, 5])
+        run("layout-set", tj, "6", "--copy")
+        run("layout-set", tj, "7", "--copy")
         out = p("render.mp4")
-        log = run("render", self.tj, "-o", out)
+        log = run("render", tj, "-o", out)
         self.assertIn("composited 6 slot(s)", log)
         info = load(p("render_result.json"))
         self.assertEqual(sorted(x["slot"] for x in info["layout_placed"]), [2, 3, 4, 5, 6, 7])
