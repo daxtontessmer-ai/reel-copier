@@ -78,7 +78,7 @@ def ocr_crop(binary, psm=7):
     return " ".join(words), (sum(confs) / len(confs) if confs else 0.0)
 
 
-def detect(video, cuts, n_frames, scale=2, min_px=60):
+def detect(video, cuts, n_frames, scale=2, min_px=60, debug=False):
     """Find pop-on text items. Returns a list of dicts with frame spans and full-res boxes."""
     bounds = [0] + list(cuts) + [n_frames]
     items = []
@@ -173,6 +173,8 @@ def detect(video, cuts, n_frames, scale=2, min_px=60):
     for it, (txt, conf, giou) in zip(todo, res):
         it["text"], it["conf"], it["glyph_iou"] = txt, conf, giou
         it.pop("_crop", None)
+    if debug:
+        return items
     out = []
     for it in items:
         it.pop("_mask", None)
