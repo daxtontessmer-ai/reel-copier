@@ -58,6 +58,8 @@ def _dilate(mask, rx, ry):
 
 def ocr_crop(binary, psm=7, height=60):
     """tesseract on a black-on-white binary image scaled to `height` px; returns (text, mean confidence)."""
+    if binary.shape[1] > 14 * max(1, binary.shape[0]) or binary.shape[0] > 6 * max(1, binary.shape[1]):
+        return "", 0.0          # a line, not a word: tesseract would take seconds on it
     img = np.where(binary, 0, 255).astype(np.uint8)
     sc = height / max(1, img.shape[0])
     img = cv2.resize(img, (max(1, int(img.shape[1] * sc)), height), interpolation=cv2.INTER_AREA)
