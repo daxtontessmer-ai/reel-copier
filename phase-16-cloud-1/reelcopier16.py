@@ -11,6 +11,9 @@
   python3 reelcopier16.py originals <workdir>                 # fill every slot with the reel's own clips (test)
   python3 reelcopier16.py ownclips <workdir> [--video renders/x.mp4] [-o report.json]  # render with unrelated clips, check
   python3 reelcopier16.py assets <workdir>                    # rebuild missing audio/plates/graphics from targets/
+  python3 reelcopier16.py auto <template-id-or-dir> <clips-folder> [-o OUTDIR] [--words words.txt] [--song x.m4a]
+                              # zero-touch: auto-assign clips, best parts, user words, render, compare, contact sheet
+  python3 reelcopier16.py package <workdir>                   # make a template self-contained (audio, fonts, graphics)
   python3 reelcopier16.py serve [--port 8616] [--templates DIR]  # the pill UI on 127.0.0.1
   python3 reelcopier16.py pip <workdir> --path clip.mp4 [--corner top-right] [--size 0.33] [--margin 0.04]
                               [--border 6] [--border-rgb 255,255,255] [--radius 0.08] [--start S] [--end S]
@@ -58,8 +61,16 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     from remake import glyphs
     ov.make_originals(tpl, wd)
     glyphs.capture(tpl, video, wd)          # each word's own glyphs (font "original")
+    from remake import outline, resplit, auto, package
+    new = resplit.split_captions(tpl, video)            # caption words the segmenter merged
+    if new:
+        glyphs.capture(dict(tpl, text=new), video, wd, prefix="s")
+    outline.measure(tpl, video, wd)                     # caption outlines (white words with a dark rim)
+    resplit.normalize_line(tpl)                         # caption boxes on one line / size
+    auto.strip_original_words(tpl)                      # ship without the original's words (hints only)
     tp.save(tpl, wd)
-    return tpl, wd
+    package.make(wd)                                    # self-contained: audio, fonts, graphics
+    return tp.load(wd), wd
 
 
 def use_originals(tpl):
@@ -69,6 +80,23 @@ def use_originals(tpl):
     for o in tpl.get("overlays", []):
         if o.get("original_fill"):
             o["fill"] = dict(o["original_fill"])
+    # the test render (exact remake) draws the original reel's words, restored from `original_text`
+    for it in tpl.get("text", []):
+        if it.get("original_text") is not None:
+            it["text"] = it["original_text"]
+            if it.get("original_box"):
+                it["box"] = list(it["original_box"])
+            it["user_text"] = False
+            it["hidden"] = False
+            for k, v in (it.get("original_style") or {}).items():
+                if v is None:
+                    it.pop(k, None)
+                else:
+                    it[k] = v
+            for k in ("auto_contrast", "orig_fit"):
+                it.pop(k, None)
+            if (it.get("outline") or {}).get("auto"):
+                it.pop("outline")
     return tpl
 
 
@@ -102,6 +130,11 @@ def main(argv=None):
     oc.add_argument("--song", help="a different song: snap the cuts to its beats, then check")
     oc.add_argument("--sabotage", help="slot id to leave on the original footage (the test must FAIL)")
     asx = sub.add_parser("assets"); asx.add_argument("workdir")
+    au = sub.add_parser("auto"); au.add_argument("template"); au.add_argument("clips")
+    au.add_argument("-o", "--out"); au.add_argument("--words"); au.add_argument("--song")
+    au.add_argument("--no-snap", action="store_true"); au.add_argument("--no-compare", action="store_true")
+    au.add_argument("--crf", type=int)
+    pk = sub.add_parser("package"); pk.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
     args = ap.parse_args(argv)
@@ -137,6 +170,19 @@ def main(argv=None):
         print(assets.ensure(tpl, args.workdir))
         save(tpl, args.workdir)
         return 0
+    if args.cmd == "auto":
+        from remake import autorun
+        wd = args.template if os.path.isdir(args.template) else os.path.join(TEMPLATES, args.template)
+        out = args.out or os.path.join("renders", "auto_" + os.path.basename(os.path.normpath(wd)))
+        rep = autorun.run(wd, args.clips, out, words=args.words, song=args.song, snap=not args.no_snap,
+                          compare=not args.no_compare, crf=args.crf)
+        print(autorun.report_md(rep))
+        return 0 if rep["checks"]["pass"] else 1
+    if args.cmd == "package":
+        from remake import package
+        miss = package.make(args.workdir)
+        print("self-contained" if not miss else f"still missing: {miss}")
+        return 0 if not miss else 1
     if args.cmd == "serve":
         from remake import server
         server.serve(args.port, args.templates)

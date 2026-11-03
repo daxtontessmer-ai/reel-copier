@@ -25,7 +25,7 @@ def _cmask(crop, colour, k):
     return (crop.min(axis=2) > int(os.environ.get("GLYPH_MIN", 175))) & (th > 15)
 
 
-def capture(tpl, video, workdir, min_cover=0.6):
+def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
     """Add `glyph` (PNG path), `glyph_text` and `glyph_box` to text items; set font "original"."""
     items = tpl.get("text") or []
     if not items:
@@ -111,7 +111,7 @@ def capture(tpl, video, workdir, min_cover=0.6):
         ys, xs = np.nonzero(m)
         gx0, gy0, gx1, gy1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
         a = cv2.GaussianBlur(m[gy0:gy1, gx0:gx1].astype(np.float32), (3, 3), 0.7)
-        p = os.path.join(gdir, f"w{i:04d}.png")
+        p = os.path.join(gdir, f"{prefix}{i:04d}.png")
         Image.fromarray((a * 255).astype(np.uint8), "L").save(p)
         it["glyph"] = os.path.relpath(p, workdir)
         it["glyph_text"] = it["text"]

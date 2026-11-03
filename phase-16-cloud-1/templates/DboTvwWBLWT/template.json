@@ -6039,5 +6039,6 @@
    "flow": 0.0,
    "diff": 0.0
   }
- ]
+ ],
+ "self_contained": true
 }

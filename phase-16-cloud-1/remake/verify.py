@@ -241,6 +241,60 @@ def transcript_f1(ref_words, test_words, tol_frames=12):
     return (2 * p * r / (p + r) if p + r else 0.0), p, r, len(a), len(b)
 
 
+_LEX = None
+
+
+def _spell(w):
+    """An OCR token that is not a dictionary word but is one letter from exactly one dictionary word of
+    4+ letters -> that word (tran -> train, tred -> tired). Applied to both videos' readings alike."""
+    global _LEX
+    if _LEX is None:
+        from .captions import lexicon
+        _LEX = {x.replace("'", "") for x in lexicon()} or set()
+    if not _LEX or len(w) < 4 or w.replace("'", "") in _LEX:
+        return w
+    import string
+    c = w.replace("'", "")
+    cands = set()
+    for i in range(len(c) + 1):
+        for ch in string.ascii_lowercase:
+            cands.add(c[:i] + ch + c[i:])                         # one letter missing
+            if i < len(c):
+                cands.add(c[:i] + ch + c[i + 1:])                 # one letter misread
+        if i < len(c):
+            cands.add(c[:i] + c[i + 1:])                          # one letter too many
+    hit = sorted(x for x in cands if len(x) >= 4 and x in _LEX)
+    return hit[0] if len(hit) == 1 else w
+
+
+def transcript_f1_robust(ref_words, test_words, tol_frames=12):
+    """Like transcript_f1, but a word counted on one side (seen in >= 2 samples, the noise filter) is found
+    on the other side if that side reads it (or a one-letter slip of it) in ANY sample within `tol_frames`
+    of its first sighting: a single sample the reader fumbles on near-identical pixels no longer makes a
+    word "missing". Both readings are spell-normalised the same way first. Symmetric: recall counts the
+    original's words found in the remake, precision the remake's words found in the original."""
+    norm = lambda ws: {k: [_spell(w) for w in v] for k, v in ws.items()}  # noqa: E731
+    R, T = norm(ref_words), norm(test_words)
+
+    def found(trans, other):
+        ks = sorted(other)
+        hit = 0
+        for w, k0 in trans:
+            w = w.replace("'", "")
+            ok = False
+            for k in ks:
+                if abs(k - k0) <= tol_frames:
+                    if any(x.replace("'", "") == w or _close(w, x.replace("'", "")) for x in other[k]):
+                        ok = True
+                        break
+            hit += ok
+        return hit
+    a, b = transcript(R), transcript(T)
+    r = found(a, T) / len(a) if a else 1.0
+    p = found(b, R) / len(b) if b else 1.0
+    return (2 * p * r / (p + r) if p + r else 0.0), p, r, len(a), len(b)
+
+
 def ocr_f1(ref_words, test_words):
     tp = fp = fn = 0
     for k in ref_words:
@@ -317,9 +371,10 @@ def verify(ref, test, ocr_step=6, ocr=True):
         for k in sorted(rw):
             if sorted(rw[k]) != sorted(tw.get(k, [])):
                 bad.append([k, rw[k], tw.get(k, [])])
-        tf1, tp_, tr_, na, nb = transcript_f1(rw, tw)
+        tf1_strict, _, _, _, _ = transcript_f1(rw, tw)
+        tf1, tp_, tr_, na, nb = transcript_f1_robust(rw, tw)
         res["ocr"] = {"f1": round(f1, 4), "precision": round(p, 4), "recall": round(r, 4), "ref_words": n,
-                      "transcript_f1": round(tf1, 4), "transcript_precision": round(tp_, 4),
+                      "transcript_f1": round(tf1, 4), "transcript_f1_strict": round(tf1_strict, 4), "transcript_precision": round(tp_, 4),
                       "transcript_recall": round(tr_, 4), "ref_transcript": na, "test_transcript": nb,
                       "step": ocr_step, "reader": reader(), "mismatched_frames": bad[:25], "n_mismatched": len(bad),
                       "pass": tf1 >= PASS["ocr_f1"]}

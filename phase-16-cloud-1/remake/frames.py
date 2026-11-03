@@ -64,7 +64,7 @@ class Writer:
         if audio:
             if audio_offset > 0:
                 cmd += ["-itsoffset", f"{audio_offset:.6f}"]
-            cmd += ["-i", audio]
+            cmd += ["-stream_loop", "-1", "-i", audio]          # a song shorter than the reel loops
             if audio_offset < 0:
                 cmd[-2:-2] = ["-ss", f"{-audio_offset:.6f}"]
         cmd += ["-map", "0:v"] + (["-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-shortest"] if audio else [])

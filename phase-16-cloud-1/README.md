@@ -48,6 +48,43 @@ Unlike phases 1–15 this phase is **not stdlib-only**: it needs `numpy`, `scipy
   it ends when its eroded pixels stop being on. tesseract reads a binary crop; the word is kept only if the
   font rendering of what was read matches the blob's glyph shapes (IoU ≥ 0.35).
 
+## Zero-touch: one command from a folder of clips (cloud-2)
+
+```sh
+python3 reelcopier16.py auto DfBga-4xuEQ ../user_clips -o out/dfb --words my_words.txt [--song song.m4a]
+python3 regress.py                       # every shipped template, original clips + words: cuts, SSIM, audio, OCR, layers
+```
+
+`auto` takes a template (id or folder) and a folder of the user's videos/photos (and optionally a song and a
+`words.txt`) and writes `reel.mp4`, `cover.jpg`, `compare.mp4` (original | yours), `contact.jpg`, `plan.json`
+and `report.md` (what went where and why, plus self-checks). Nobody picks anything:
+
+| step | how (`remake/…`) |
+|---|---|
+| what is in each clip | `media.py`: 4 samples/s: brightness, sharpness (vs the clip's own best), motion (vs the folder's typical), faces (OpenCV Haar), subject x-position |
+| A-roll (talking head) | `auto.plan`: the clip with the most front-on face from a steady camera; in sync if long enough, else each slot its own best part with the face in view |
+| photo slots / photo layers | photos, best first, least cropping, each used once before repeats |
+| B-roll | best window per slot at its speed curve (not dark, sharp, some motion, subject), penalties for back-to-back reuse and reusing the same part, so shots vary |
+| crops | a landscape clip in a portrait/square slot or box is cropped around the face / motion, not the centre |
+| cut-out transitions | `segment.py`: the matte is cut from the user's incoming clip (face → body box → GrabCut, then tracked with the previous mask); no subject → a clean ellipse wipe of the original's area |
+| words | `auto.apply_words`: templates ship with **no** original words (`original_text` is only an editor hint); the user's words go in on-screen order, each row laid out again on the original baseline at the original size; colour emoji supported; text that would vanish on the user's footage gets an opposite-colour outline |
+| song | `beats.py`: a swapped song's beats (spectral flux, autocorrelation tempo, DP beat tracking, numpy only); every cut moves to the nearest beat or half beat (≤ ¼ beat); a short song loops |
+| self-contained templates | `package.py`: `audio/original.m4a`, `fonts/` (Inter, Noto Color Emoji; OFL), graphics, mattes, glyphs in the template folder |
+
+Text analysis passes added in cloud-2 (run by `copy`): `resplit.split_captions` cuts a caption word where the
+line's bright mask changes all at once inside it (De_Aq "more" + "sales" had been one item) and reads each
+part; `outline.measure` finds caption outlines (rings around the white glyphs that stay dark, then end;
+the reel's median rim goes on every caption word, glyphs are re-captured inside the rim);
+`resplit.normalize_line` puts caption words whose measured box is off back on the line's baseline/size.
+OCR in `verify` reports the strict transcript F1 and a robust one (pass/fail): a word counted on one side is
+found on the other if any sample within 12 frames reads it (spell-normalised the same way on both sides).
+Sabotage checks: hiding every 4th caption gives robust F1 0.84, text 1 s late gives 0.12 (both FAIL).
+
+In the UI, each pill has a top strip: drop all clips (or type a folder path), paste your words, **Auto-fill &
+Render**. Plain **Render** auto-fills whatever is still empty. Dropping one clip on a slot picks its best part
+and crop (an A-roll drop fills the whole group). The preview shows the side-by-side, the contact sheet and
+what went where.
+
 ## Edit templates and the pill UI
 
 ```sh
