@@ -167,6 +167,10 @@ def check(tpl, wd, out):
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
     res["under_45mb"] = os.path.getsize(out) < MAX_MB * 1e6
+    from .verify import pane_report
+    panes = pane_report(tpl, out)
+    if panes:
+        res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
     res["pass"] = all(res.values())
     return res
 

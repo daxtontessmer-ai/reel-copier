@@ -162,8 +162,9 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
             T["audio"] = dict(T["audio"], swap=os.path.abspath(song), snap_beats=False, offset=0.0)
         onset_f = beats.onsets(song, 0.0, n / fps)[0] * fps
     ra, rb = os.path.join(mdir, "a.mp4"), os.path.join(mdir, "b.mp4")
-    rd.render(ta, ra, base=wd, crf=14)
-    rd.render(tb, rb, base=wd, crf=14)
+    drawn, drawn_b = {}, {}
+    rd.render(ta, ra, base=wd, crf=14, info=drawn)
+    rd.render(tb, rb, base=wd, crf=14, info=drawn_b)
     pal = np.array(PALETTE, np.float32)
     slots = ta["slots"]
     slot_at = {}
@@ -211,8 +212,14 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
         s = slot_at.get(t)
         if t in mattes:
             T = mattes[t]
-            m = cv2.resize(rd._matte(T, t, W, H, wd), (AW, ah), interpolation=cv2.INTER_AREA)
-            exp[:] = np.where(m > 0.5, legend["slot"][T["to_slot"]], legend["slot"][T["from_slot"]])
+            # the matte the renderer drew: the template's shape, or for a cut-out on user footage the one cut from
+            # the user's clip (segment.py; a clean ellipse wipe when the clip has no subject, as here)
+            # (a cut-out from footage can differ between the two renders: only pixels where both agree count)
+            ms = [d.get("mattes", {}).get(t) for d in (drawn, drawn_b)]
+            ms = [rd._matte(T, t, W, H, wd) if m is None else m for m in ms]
+            ma, mb = [cv2.resize(m.astype(np.float32), (AW, ah), interpolation=cv2.INTER_AREA) > 0.5 for m in ms]
+            exp[:] = np.where(ma, legend["slot"][T["to_slot"]], legend["slot"][T["from_slot"]])
+            exp[ma != mb] = -2
             bar_slots = [T["from_slot"], T["to_slot"]]
         elif s is not None:
             exp[:] = legend["slot"][s["index"]]

@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
-Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (17.05 MB, made in 145.6 s, no one touched it)
+Clips: `/workspace/rc-loop/user_clips`  
+Reel: `reel.mp4` (17.13 MB, made in 67.6 s, no one touched it)
 
 ## What went where
 
@@ -34,5 +34,6 @@ Reel: `reel.mp4` (17.05 MB, made in 145.6 s, no one touched it)
 - no_original_words: PASS
 - frames_ok: PASS
 - under_45mb: PASS
+- panels_pane_count: PASS
 
 Files: reel.mp4, cover.jpg, compare.mp4 (original | this), contact.jpg, plan.json, report.json

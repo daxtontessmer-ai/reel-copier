@@ -23,8 +23,12 @@ def _plausible(m):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), 8)
     if n < 2:
         return False
-    big = st[1:, cv2.CC_STAT_AREA].max()
-    return big >= 0.7 * m.sum()
+    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    if st[i, cv2.CC_STAT_AREA] < 0.7 * m.sum():
+        return False
+    # a person/object is not a thin flat strip (a horizon band, a caption bar, a test barcode)
+    bw, bh = st[i, cv2.CC_STAT_WIDTH], st[i, cv2.CC_STAT_HEIGHT]
+    return bh >= 0.2 * m.shape[0] and bw <= 4 * bh
 
 
 def _largest(m):

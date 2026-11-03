@@ -1,7 +1,7 @@
 {
  "template": "DboTvwWBLWT Template",
- "template_dir": "/home/user/reel-copier/phase-16-cloud-1/templates/DboTvwWBLWT",
- "clips_dir": "/home/user/reel-copier/user_clips",
+ "template_dir": "/workspace/rc-loop/phase-16-cloud-1/templates/DboTvwWBLWT",
+ "clips_dir": "/workspace/rc-loop/user_clips",
  "decisions": [
   "audio: the template's own copy of the original song",
   "slot 1 (video, needs 4.96 s): C0133.mp4 8.00-12.96 s (score 0.82)",
@@ -31,8 +31,8 @@
  "contact": "../auto-proof/DboTvwWBLWT/contact.jpg",
  "compare": "../auto-proof/DboTvwWBLWT/compare.mp4",
  "reel": "../auto-proof/DboTvwWBLWT/reel.mp4",
- "size_mb": 17.05,
- "seconds": 145.6,
+ "size_mb": 17.13,
+ "seconds": 67.6,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
@@ -40,6 +40,7 @@
   "no_original_words": true,
   "frames_ok": true,
   "under_45mb": true,
+  "panels_pane_count": true,
   "pass": true
  }
 }

@@ -351,6 +351,8 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             m = _user_matte(T, t, fb, W, H, base, B, user_mattes)
             if m is None:
                 m = _matte(T, t, W, H, base)
+            if info is not None:
+                info.setdefault("mattes", {})[t] = m          # what was drawn (the own-clips test checks it)
             m = m[..., None]
             frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
         else:
