@@ -85,3 +85,18 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 ## 11. A check must test the rule, not a coincidence
 - **Broke:** the carousel's `no_original_words` compared each label to the original's text, so a user who
   typed the same word failed. The rule is "every drawn label came from the user", tracked as `user: true`.
+
+## 12. A matte needs both halves to be true
+- **Broke:** De_Aq: a moving hand inside a screen recording looked "closer to the next shot" in colour, and a
+  cut inside the recording left the phone UI unchanged; both were taken for reveals. DdTe6: the teleport
+  arrival (a cut, then the people flash red) was taken for an inset box.
+- **Rule:** a reveal/matte transition must have the matte's inside within 28 (8-bit) of the next shot, the
+  outside still the previous shot, and the outside must differ between the two shots
+  (`cuts._is_reveal`, `cuts._outside_is_a`). Otherwise it is a cut, and any tint is an effect.
+- **Guard:** `structure.transition_check` `real_in_original` + type match; regress on every target.
+
+## 13. Cuts under a static layer
+- **Broke:** De_Aq frame 439: the video inside a phone UI cuts while ~25 % of the frame (the UI) never moves;
+  the impulse and motion tests ran on the whole frame and missed it.
+- **Rule:** cut and hidden-cut tests run on the blocks that move (static blocks over ±8 frames are left out).
+- **Guard:** `structure.cut_check` recall (window events) — De_Aq missed 436 before the fix.

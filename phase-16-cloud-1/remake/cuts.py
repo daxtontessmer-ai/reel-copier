@@ -108,6 +108,16 @@ def detect(small, fps, text_events=()):
     ignore = set(text_events)
     event = [k for k in range(1, n) if imp[k] >= 0.12 and k not in ignore]
     is_cut = {k: (imp[k] >= 0.5) or (big[k] >= 0.6 and hist_jump(small[k - 1], small[k]) >= 0.3) for k in event}
+    # a cut under a static layer (a phone UI, a frame, captions): judged on the blocks that are not static
+    d_all = block_diffs(small)
+    for k in event:
+        if is_cut[k]:
+            continue
+        win = d_all[max(0, k - 6):min(n, k + 7)]
+        static = (np.delete(win, min(6, k - max(0, k - 6)), axis=0) < 4).all(axis=0)
+        live = ~static
+        if static.mean() >= 0.15 and live.sum() >= 10 and im[k][live].mean() >= 0.6:
+            is_cut[k] = True
     cuts, transitions = [], []
     i = 0
     while i < len(event):
@@ -132,6 +142,12 @@ def detect(small, fps, text_events=()):
             if nxt is not None and _is_reveal(small, k, nxt):
                 chain_end = nxt
                 j = event.index(nxt)
+        if chain_end is not None and not _outside_is_a(small, k, chain_end):
+            chain_end = None                 # the rest of the frame is not the old shot: a cut + an effect
+            if is_cut.get(k) or imp[k] >= 0.3:
+                cuts.append(k)
+            i += 1
+            continue
         if chain_end is not None:
             a_ref = small[k - 1]
             b_ref = small[min(n - 1, chain_end + 1)]
@@ -165,6 +181,20 @@ def detect(small, fps, text_events=()):
     cuts = sorted(set(cuts) | set(hidden))
     fades = detect_fades(small, cuts)
     return {"cuts": cuts, "transitions": transitions, "fades": fades, "hidden_cuts": hidden}
+
+
+def _outside_is_a(small, k, c):
+    """In a matte transition, the part of the frame that is not yet the next shot is still the old one."""
+    A = _blur(small[k - 1].astype(np.float32))
+    B = _blur(small[min(len(small) - 1, c)].astype(np.float32))
+    bad = 0
+    for t in range(k, c):
+        F = _blur(small[t].astype(np.float32))
+        da, db = np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)
+        m = db + 6 < da
+        if (~m).sum() >= 20 and da[~m].mean() > 30:
+            bad += 1
+    return bad <= 0.3 * (c - k)
 
 
 def _is_reveal(small, k, c):
@@ -203,25 +233,38 @@ def _edges(x):
 
 def motion_cuts(small, cuts, busy=()):
     """Cuts hidden in fast camera motion (a whip/tilt into the next shot): a run of >= 3 frames where most
-    blocks change, with no cut in it, whose content before and after is unrelated (colour histogram and
-    coarse picture both jump). The cut goes on the frame with the biggest change."""
+    of the moving picture changes, with no cut in it, whose content before and after is unrelated (colour
+    histogram and coarse picture both jump). A static layer (a phone UI, a frame) is left out of both tests.
+    The cut goes on the frame with the biggest change."""
+    import cv2
     d = block_diffs(small)
     n = len(small)
-    big = (d[:n] > 18).mean(axis=(1, 2))
-    dm = d[:n].mean(axis=(1, 2))
     out = []
-    k = 1
     cs = set(cuts) | set(busy)
+    k = 1
     while k < n - 1:
-        if big[k] >= 0.25:
+        win = d[max(0, k - 8):min(n, k + 9)]
+        static = (win < 4).sum(axis=0) >= 0.85 * len(win)            # blocks that never move here
+        live = ~static
+        if live.sum() < 0.4 * live.size:
+            k += 1
+            continue
+        frac = lambda j: float((d[j][live] > 18).mean())  # noqa: E731
+        if frac(k) >= 0.25:
             j = k
-            while j + 1 < n and big[j + 1] >= 0.2:
+            while j + 1 < n and frac(j + 1) >= 0.2:
                 j += 1
             if j - k + 1 >= 3 and not any(k - 1 <= c <= j + 1 for c in cs):
                 a, b = small[max(0, k - 2)], small[min(n - 1, j + 2)]
-                coarse = np.abs(_coarse(a) - _coarse(b)).mean()
-                if hist_jump(a, b) >= 0.4 and coarse > 22:
-                    out.append(int(k + np.argmax(dm[k:j + 1])))
+                h, w = a.shape[:2]
+                lm = cv2.resize(live.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
+                ha = cv2.calcHist([np.ascontiguousarray(a)], [0, 1, 2], lm, [8, 8, 8], [0, 256] * 3)
+                hb = cv2.calcHist([np.ascontiguousarray(b)], [0, 1, 2], lm, [8, 8, 8], [0, 256] * 3)
+                hj = cv2.compareHist(cv2.normalize(ha, ha), cv2.normalize(hb, hb), cv2.HISTCMP_BHATTACHARYYA)
+                coarse = np.abs(_coarse(a) - _coarse(b)).mean() / max(0.3, live.mean())
+                if hj >= 0.4 and coarse > 22:
+                    dm = [d[f][live].mean() for f in range(k, j + 1)]
+                    out.append(int(k + np.argmax(dm)))
             k = j + 1
         else:
             k += 1

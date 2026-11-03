@@ -205,7 +205,38 @@ def analyze(video, tpl):
     eff = {"people": _people_spans(bars, shot, fps), "pearls": _tracks(pearls, bars, shot, fps),
            "titles": _titles(title_px, title_masks, shot, fps), "chat": _chat(chat, fps)}
     eff["teleports"] = _teleports(eff["pearls"], tpl, fps)
+    eff["hurt"] = _hurt(video, tpl, fps)
     return eff
+
+
+def _hurt(video, tpl, fps):
+    """The red "hurt" flash on the people right after a cut (the teleport arrival): frames within 40 frames
+    of a cut where >= 3 % of the picture is much redder than a few frames after the flash."""
+    cuts = [s["start"] for s in tpl["slots"][1:]]
+    want = set()
+    for c in cuts:
+        want |= set(range(c, c + 50))
+    red = {}
+    for k, f in enumerate(read_frames(video, w=AW // 2, h=AH // 2)):
+        if k in want:
+            f = f.astype(np.float32)
+            red[k] = np.clip(f[..., 0] - (f[..., 1] + f[..., 2]) / 2, 0, None)
+    out = []
+    for c in cuts:
+        ks = [k for k in range(c, c + 40) if k in red]
+        if len(ks) < 15:
+            continue
+        refk = [k for k in range(c + 40, c + 50) if k in red]
+        ref = red[refk[-1]] if refk else red[ks[-1]]
+        cov = [float(((red[k] - ref) > 40).mean()) for k in ks]
+        on = [k for k, v in zip(ks, cov) if v >= 0.03]
+        if len(on) >= 3:
+            a, b = min(on), max(on) + 1
+            mx = max(cov)
+            out.append({"type": "hurt", "start": a, "end": b, "rgb": [255, 30, 30],
+                        "strength": [round(min(1.0, v / mx), 3) for k, v in zip(ks, cov) if a <= k < b],
+                        "t0": round(a / fps, 3), "t1": round(b / fps, 3)})
+    return out
 
 
 def _people_spans(bars, shot, fps):
@@ -496,6 +527,18 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
                 _box(frame, cxp + 2, y + px * 0.1, cxp + px * 0.45, y + px * 1.05, (255, 255, 255), 0.95)
                 break
             y += px * 1.05
+    for hu in eff.get("hurt", []):
+        if not (hu["start"] <= t < hu["end"]) or hu.get("hidden"):
+            continue
+        st = hu["strength"][min(len(hu["strength"]) - 1, t - hu["start"])]
+        key = ("hurt", hu["start"])
+        from .segment import subject
+        m = subject(frame, state.get(key))
+        if m is not None:
+            state[key] = m
+            big = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+            a = (cv2.GaussianBlur(big, (0, 0), 2) * 0.55 * st)[..., None]
+            frame[:] = np.clip(frame * (1 - a) + np.array(hu["rgb"], np.float32) * a, 0, 255).astype(np.uint8)
     for ch in eff.get("chat", []):
         if not (ch["start"] <= t < ch["end"]) or not ch.get("text") or ch.get("hidden"):
             continue

@@ -91,6 +91,10 @@ def template_units(tpl):
     spans += [(t["start"], t["end"]) for t in tpl.get("fx", []) if t.get("type") in ("whip", "fade", "flash")]
     ends = {t["end"] for t in tpl.get("transitions", [])}
     cuts = [s["start"] for s in tpl["slots"][1:] if s["start"] not in ends]
+    # overlay layers appearing / leaving and text changes are picture changes the template accounts for
+    for o in tpl.get("overlays", []):
+        for a, b in (o.get("appear") or [[o.get("frame0", 0), o.get("frame1", 0)]]):
+            spans += [(a - 1, a + 1), (b - 1, b + 1)]
     return cuts, spans
 
 
