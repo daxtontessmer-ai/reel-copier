@@ -35,3 +35,21 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   SSIM PASS mean 0.977, p5 0.879, min 0.564 (frames 444–449: band reveal with held frames);
   audio PASS lag 0.0 ms, r 0.9998. Overall PASS.
 - Not yet covered: whip pan, speed ramps, editable slots/UI (see EDIT_TEMPLATE_PRIORITY.md, now top priority).
+
+### Run 2 — edit-template system + pill UI; DboTvwWBLWT template
+- `reelcopier16.py copy targets/DboTvwWBLWT.mp4` → `phase-16-cloud-1/templates/DboTvwWBLWT/template.json`:
+  18 slots (15 video, 3 photo/still: 15.27, 17.27, 19.31 s), ramp-up 7.63–8.76 s and ramp-down 8.76–9.72 s;
+  transitions: whip (4.96 s, left, 8 % of width per frame), 2 inset (11.60, 16.89 s), 1 tilted panels (12.35 s),
+  5 cut-out reveals (10.26, 13.68 flash-overlay, 15.64, 17.77, 18.52 s), fade to black 20.23–21.36 s.
+  The fast move at 6.3 s (sunglasses → sky) is camera motion inside one clip, not a cut: a colour-histogram
+  check now rejects cuts that only come from motion (it had produced a false cut and a bad synthetic whip).
+- Template verify, rendered with the reel's own clips (`Fill with original clips`):
+  cuts PASS 9/9 (0 frames), SSIM PASS mean 0.975 / p5 0.871, audio PASS 0.0 ms r 0.9998;
+  layer report: 17/17 slot boundaries, 8/8 matte transitions at the same frames, matte IoU 0.92–0.99
+  (rect/panels/band; raster cut-outs compared too).
+- UI (`reelcopier16.py serve`, http://127.0.0.1:8616): one pill per template (name editable); dropdown
+  sections Audio / Words & font / Clip timing (thumb, in/out, drop zone per slot) / Edit (overlays & PiP with
+  x,y,w,h, radius, border, opacity, crop, in/out, + Add PiP; transitions; speed keyframes) / Color & look /
+  Aspect & export / Preview & verify. Checked headless with Playwright: dropped a clip into slot 2 and a
+  photo into slot 3, rendered; filled with originals, rendered, verified (PASS). Screenshot:
+  `phase-16-cloud-1/web/screenshot_dbo.png`.

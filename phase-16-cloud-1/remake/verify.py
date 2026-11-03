@@ -178,3 +178,40 @@ def summary(res):
     out.append(f"audio {'PASS' if a['pass'] else 'FAIL'}  lag {a['lag_ms']} ms, corr {a['corr']}")
     out.append("OVERALL " + ("PASS" if res["pass"] else "FAIL"))
     return "\n".join(out)
+
+
+def layer_report(tpl, test, base="."):
+    """Re-analyse the render and compare its timeline with the template's, event by event:
+    slot boundaries, matte transitions (span and matte IoU per frame), overlay boxes per frame."""
+    from . import analyze as an
+    from . import cuts as cm
+    from . import overlays as ov
+    from .frames import load_all
+    W, H = tpl["w"], tpl["h"]
+    sh = int(round(an.SMALL_W * H / W / 2)) * 2
+    small = load_all(test, an.SMALL_W, sh)
+    got = cm.detect(small, tpl.get("fps", 24))
+    want_cuts = [s["start"] for s in tpl["slots"][1:]]
+    pairs, miss, extra = match_cuts(want_cuts, got["cuts"], 1)
+    rows = {"slot_boundaries": {"template": want_cuts, "render": got["cuts"], "missing": miss, "extra": extra,
+                                "pass": not miss and not extra}}
+    tr = []
+    for t in tpl.get("transitions", []):
+        g = min(got["transitions"], key=lambda x: abs(x["start"] - t["start"]) + abs(x["end"] - t["end"]),
+                default=None)
+        ok = g is not None and abs(g["start"] - t["start"]) <= 1 and abs(g["end"] - t["end"]) <= 1
+        ious = []
+        if g is not None:
+            mh = g["mattes"][0].shape
+            for f in range(max(t["start"], g["start"]), min(t["end"], g["end"])):
+                from .render import _matte
+                a = _matte(t, f, mh[1], mh[0], base) > 0.5
+                b = g["mattes"][f - g["start"]] > 0.5
+                ious.append(round(float((a & b).sum() / max(1, (a | b).sum())), 3))
+        tr.append({"id": t.get("id"), "type": t.get("type"), "template": [t["start"], t["end"]],
+                   "render": [g["start"], g["end"]] if g else None, "matte_iou": ious, "pass": ok})
+    rows["transitions"] = tr
+    rows["overlays"] = ov.compare(tpl, test) if hasattr(ov, "compare") else []
+    rows["pass"] = rows["slot_boundaries"]["pass"] and all(t["pass"] for t in tr) and \
+        all(o.get("pass", True) for o in rows["overlays"])
+    return rows

@@ -1,0 +1,291 @@
+"""Local web UI for edit templates (127.0.0.1 only, stdlib http.server).
+
+Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
+"""
+import json
+import mimetypes
+import os
+import re
+import shutil
+import threading
+import time
+import traceback
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlparse
+
+from . import render as rd
+from . import template as tp
+from . import verify as vf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(os.path.dirname(HERE), "web")
+REPO = os.path.dirname(os.path.dirname(HERE))
+JOBS = {}
+LOCK = threading.Lock()
+
+
+def _safe_name(s):
+    s = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.basename(s))[:80]
+    return s or "file"
+
+
+def _within(root, path):
+    root = os.path.realpath(root)
+    p = os.path.realpath(path)
+    return p == root or p.startswith(root + os.sep)
+
+
+def fonts():
+    from .textrender import FONT_DIRS
+    out = set()
+    for d in FONT_DIRS:
+        for r, _, fs in os.walk(d):
+            for f in fs:
+                if f.lower().endswith((".ttf", ".otf")):
+                    out.add(os.path.splitext(f)[0])
+    return sorted(out)
+
+
+def _job(fn, *a):
+    jid = uuid.uuid4().hex[:10]
+    JOBS[jid] = {"state": "running", "progress": 0.0, "started": time.time()}
+
+    def run():
+        try:
+            JOBS[jid].update(fn(jid, *a) or {})
+            JOBS[jid]["state"] = "done"
+        except Exception as e:
+            JOBS[jid].update(state="error", error=str(e), trace=traceback.format_exc()[-2000:])
+    threading.Thread(target=run, daemon=True).start()
+    return jid
+
+
+def make_handler(troot):
+    def tdir(tid):
+        d = os.path.join(troot, _safe_name(tid))
+        if not os.path.isfile(os.path.join(d, "template.json")):
+            raise FileNotFoundError(tid)
+        return d
+
+    def do_render(jid, tid):
+        d = tdir(tid)
+        with LOCK:
+            tpl = tp.load(d)
+        os.makedirs(os.path.join(d, "renders"), exist_ok=True)
+        name = time.strftime("render_%Y%m%d_%H%M%S.mp4")
+        out = os.path.join(d, "renders", name)
+        rd.render(tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p, 3)))
+        with LOCK:
+            tpl = tp.load(d)
+            tpl["last_render"] = "renders/" + name
+            tpl["last_render_all_original"] = all((s.get("fill") or {}).get("original") for s in tpl["slots"])
+            tp.save(tpl, d)
+        return {"out": f"/files/{tid}/renders/{name}"}
+
+    def do_verify(jid, tid, ocr):
+        d = tdir(tid)
+        tpl = tp.load(d)
+        if not tpl.get("last_render"):
+            raise RuntimeError("render first")
+        out = os.path.join(d, tpl["last_render"])
+        res = vf.verify(tpl["reference"], out, ocr=ocr)
+        res["layers"] = vf.layer_report(tpl, out, base=d)
+        res.pop("_ssim_all", None)
+        res["summary"] = vf.summary(res)
+        res["all_original_fills"] = tpl.get("last_render_all_original", False)
+        with open(os.path.join(d, "verify.json"), "w") as f:
+            json.dump(res, f, indent=1)
+        return {"report": res}
+
+    def do_copy(jid, path, name, text):
+        from reelcopier16 import copy_reel
+        tpl, wd = copy_reel(path, troot, name=name, do_text=text)
+        return {"id": tpl["id"]}
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, body, ctype="application/json"):
+            if isinstance(body, (dict, list)):
+                body = json.dumps(body).encode()
+            elif isinstance(body, str):
+                body = body.encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _file(self, path):
+            if not os.path.isfile(path):
+                return self._send(404, {"error": "not found"})
+            size = os.path.getsize(path)
+            ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            rng = self.headers.get("Range")
+            start, end = 0, size - 1
+            if rng and rng.startswith("bytes="):
+                a, _, b = rng[6:].partition("-")
+                start = int(a) if a else max(0, size - int(b))
+                end = int(b) if a and b else size - 1
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+
+        def _body(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            return self.rfile.read(n) if n else b""
+
+        def do_GET(self):
+            try:
+                u = urlparse(self.path)
+                p = unquote(u.path)
+                if p in ("/", "/index.html"):
+                    return self._file(os.path.join(WEB, "editor.html"))
+                if p == "/api/templates":
+                    out = []
+                    for tid in sorted(os.listdir(troot)) if os.path.isdir(troot) else []:
+                        f = os.path.join(troot, tid, "template.json")
+                        if os.path.isfile(f):
+                            t = tp.load(os.path.dirname(f))
+                            out.append({"id": tid, "name": t["name"], "w": t["w"], "h": t["h"],
+                                        "duration": t["duration"], "slots": len(t["slots"]),
+                                        "overlays": len(t.get("overlays", [])), "text": len(t.get("text", []))})
+                    return self._send(200, out)
+                if p == "/api/fonts":
+                    return self._send(200, fonts())
+                if p == "/api/reels":
+                    tg = os.path.join(REPO, "targets")
+                    return self._send(200, sorted(os.path.join(tg, f) for f in os.listdir(tg) if f.endswith(".mp4")))
+                m = re.match(r"^/api/t/([^/]+)$", p)
+                if m:
+                    return self._send(200, tp.load(tdir(m.group(1))))
+                m = re.match(r"^/api/job/([0-9a-f]+)$", p)
+                if m:
+                    return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
+                m = re.match(r"^/ref/([^/]+)$", p)
+                if m:
+                    return self._file(tp.load(tdir(m.group(1)))["reference"])
+                m = re.match(r"^/files/([^/]+)/(.+)$", p)
+                if m:
+                    d = tdir(m.group(1))
+                    f = os.path.join(d, m.group(2))
+                    if not _within(d, f):
+                        return self._send(403, {"error": "outside the template"})
+                    return self._file(f)
+                return self._send(404, {"error": "not found"})
+            except FileNotFoundError as e:
+                return self._send(404, {"error": f"no template {e}"})
+
+        def do_PUT(self):
+            m = re.match(r"^/api/t/([^/]+)$", urlparse(self.path).path)
+            if not m:
+                return self._send(404, {"error": "not found"})
+            d = tdir(m.group(1))
+            tpl = json.loads(self._body() or b"{}")
+            with LOCK:
+                old = tp.load(d)
+                for k in ("reference", "id", "motion"):     # not editable
+                    tpl[k] = old.get(k)
+                tp.save(tpl, d)
+            return self._send(200, {"ok": True})
+
+        def do_POST(self):
+            u = urlparse(self.path)
+            p = unquote(u.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            try:
+                if p == "/api/copy":
+                    b = json.loads(self._body() or b"{}")
+                    path = b.get("path")
+                    if b.get("upload"):
+                        pass
+                    if not path or not os.path.isfile(path):
+                        return self._send(400, {"error": "no such reel file"})
+                    return self._send(200, {"job": _job(do_copy, path, b.get("name"), bool(b.get("text", True)))})
+                if p == "/api/copy-upload":
+                    os.makedirs(os.path.join(troot, "_uploads"), exist_ok=True)
+                    fn = os.path.join(troot, "_uploads", _safe_name(self.headers.get("X-Filename", "reel.mp4")))
+                    with open(fn, "wb") as f:
+                        f.write(self._body())
+                    return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip)$", p)
+                if not m:
+                    return self._send(404, {"error": "not found"})
+                tid, act = m.groups()
+                d = tdir(tid)
+                if act == "render":
+                    return self._send(200, {"job": _job(do_render, tid)})
+                if act == "verify":
+                    return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
+                with LOCK:
+                    tpl = tp.load(d)
+                    if act == "upload":
+                        md = os.path.join(d, "media")
+                        os.makedirs(md, exist_ok=True)
+                        fn = f"{int(time.time() * 1000)}_{_safe_name(self.headers.get('X-Filename', 'clip'))}"
+                        with open(os.path.join(md, fn), "wb") as f:
+                            f.write(self._body())
+                        rel = "media/" + fn
+                        kind = q.get("kind", "slot")
+                        if kind == "audio":
+                            tpl["audio"]["swap"] = rel
+                        elif kind == "overlay":
+                            o = next(o for o in tpl["overlays"] if str(o["id"]) == q["id"])
+                            o["fill"] = {"path": rel, "in": 0.0}
+                        else:
+                            s = next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])
+                            s["fill"] = {"path": rel, "in": 0.0}
+                    elif act == "originals":
+                        from reelcopier16 import use_originals
+                        use_originals(tpl)
+                    elif act == "clear":
+                        if q.get("kind") == "audio":
+                            tpl["audio"]["swap"] = None
+                        elif q.get("kind") == "overlay":
+                            next(o for o in tpl["overlays"] if str(o["id"]) == q["id"])["fill"] = None
+                        else:
+                            next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])["fill"] = None
+                    elif act == "addpip":
+                        ids = [o["id"] for o in tpl.get("overlays", [])]
+                        W, H = tpl["w"], tpl["h"]
+                        w = int(W * 0.33)
+                        h = int(w * 16 / 9) if H >= W else int(w * 9 / 16)
+                        o = {"id": (max(ids) + 1) if ids else 1, "kind": "video", "role": "pip",
+                             "frame0": 0, "frame1": tpl["n_frames"], "t0": 0.0, "t1": tpl["duration"],
+                             "keys": [{"frame": 0, "x": W - w - int(0.04 * W), "y": int(0.04 * W), "w": w, "h": h,
+                                       "opacity": 1.0}],
+                             "radius": 0.0, "border": 0, "border_rgb": [255, 255, 255], "fill": None,
+                             "label": "PiP (added)"}
+                        tpl.setdefault("overlays", []).append(o)
+                    tp.save(tpl, d)
+                return self._send(200, tpl)
+            except FileNotFoundError as e:
+                return self._send(404, {"error": f"no template {e}"})
+            except (KeyError, StopIteration) as e:
+                return self._send(400, {"error": f"bad request {e}"})
+
+    return H
+
+
+def serve(port, troot):
+    os.makedirs(troot, exist_ok=True)
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(troot))
+    print(f"edit templates: http://127.0.0.1:{port}/  ({troot})", flush=True)
+    srv.serve_forever()
