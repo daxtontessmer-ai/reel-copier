@@ -1,0 +1,26 @@
+{
+  "name": "Reel Copier",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "forwardPorts": [8626],
+  "portsAttributes": {
+    "8626": {
+      "label": "Reel Copier",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "silent"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start-server.sh",
+  "remoteEnv": {
+    "RC_HOST": "0.0.0.0",
+    "OCR_READER": "rapidocr"
+  },
+  "hostRequirements": {
+    "cpus": 4
+  }
+}

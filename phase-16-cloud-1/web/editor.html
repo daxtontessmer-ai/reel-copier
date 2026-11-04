@@ -113,7 +113,7 @@ function drawCarousel(){
    <details open><summary>Slides <span class="cnt">${T.slides.length}</span></summary><div class="slots" id="slides"></div></details>
    <details open><summary>Export</summary><div id="exp">${L?`<div class="mute">checks: ${Object.entries(L.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
      <a href="/files/${cur}/${L.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${L.dir}/contact.jpg" style="max-width:100%" alt="contact sheet: original over yours"></a>
-     <div class="row">${L.slides.map(p=>`<a href="/files/${cur}/${L.dir}/${p}" download>${esc(p.split("/").pop())}</a>`).join(" ")}</div>`:'<p class="mute">not exported yet</p>'}</div></details></div>`;
+     <div class="row">${L.slides.map(p=>`<a href="/files/${cur}/${L.dir}/${p}?download=1" download>${esc(p.split("/").pop())}</a>`).join(" ")}</div>`:'<p class="mute">not exported yet</p>'}</div></details></div>`;
   const g=$("#slides");
   for(const sl of T.slides){const c=document.createElement("div"); c.className="slot";
     c.innerHTML=`<img class="th" src="/files/${cur}/${sl.thumb}" alt="original slide ${sl.id}" style="aspect-ratio:3/4"><div class="row"><b>Slide ${sl.id}</b><span class="tag">${esc(sl.layout)}</span></div>
@@ -302,7 +302,7 @@ function drawPreview(){
   const s=$("#secPreview");
   s.insertAdjacentHTML("beforeend",`<div class="row" style="align-items:flex-start;gap:16px">
    <div><div class="mute">Original</div><video controls preload="none" src="/ref/${cur}" id="vOrig"></video></div>
-   <div><div class="mute">Last render</div>${T.last_render?`<video controls preload="metadata" src="/files/${cur}/${T.last_render}" id="vOut"></video><div><a href="/files/${cur}/${T.last_render}" download>download</a></div>`:'<p class="mute">not rendered yet</p>'}</div></div>
+   <div><div class="mute">Last render</div>${T.last_render?`<video controls preload="metadata" src="/files/${cur}/${T.last_render}" id="vOut"></video><div><a href="/files/${cur}/${T.last_render}?download=1" download>download</a></div>`:'<p class="mute">not rendered yet</p>'}</div></div>
    ${T.last_auto?`<div style="margin-top:8px"><div class="mute">Auto render: what went where</div><ul class="mute" style="margin:4px 0">${T.last_auto.report.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
      <div class="mute">checks: ${Object.entries(T.last_auto.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
      <div class="row" style="align-items:flex-start;gap:16px;margin-top:6px">${T.last_auto.compare?`<div><div class="mute">Side by side (original | yours)</div><video controls preload="none" style="max-width:480px" src="/files/${cur}/${T.last_auto.dir}/compare.mp4"></video></div>`:""}
