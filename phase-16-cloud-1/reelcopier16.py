@@ -65,8 +65,13 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     from remake import overlays as ov
     from remake import glyphs
     ov.make_originals(tpl, wd)
+    ov.split_graphic_text(tpl, wd, video=video)          # labels inside graphic layers -> editable text
     glyphs.capture(tpl, video, wd)          # each word's own glyphs (font "original")
-    from remake import outline, resplit, auto, package
+    from remake import outline, resplit, auto, package, game
+    eff = game.analyze(video, tpl)                      # game HUD: pearls/teleports, nametags, titles, chat
+    if game.is_game(eff):
+        tpl["effects"] = eff
+        game.drop_hud_text(tpl)
     new = resplit.split_captions(tpl, video)            # caption words the segmenter merged
     if new:
         glyphs.capture(dict(tpl, text=new), video, wd, prefix="s")
@@ -139,6 +144,11 @@ def main(argv=None):
     au.add_argument("-o", "--out"); au.add_argument("--words"); au.add_argument("--song")
     au.add_argument("--no-snap", action="store_true"); au.add_argument("--no-compare", action="store_true")
     au.add_argument("--crf", type=int)
+    cc = sub.add_parser("carousel-copy"); cc.add_argument("folder"); cc.add_argument("--name")
+    ca = sub.add_parser("carousel"); ca.add_argument("template"); ca.add_argument("clips"); ca.add_argument("-o", "--out")
+    ca.add_argument("--words")
+    cr_ = sub.add_parser("carousel-regress"); cr_.add_argument("template")
+    td = sub.add_parser("tidy"); td.add_argument("workdir")
     pk = sub.add_parser("package"); pk.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
@@ -183,6 +193,51 @@ def main(argv=None):
                           compare=not args.no_compare, crf=args.crf)
         print(autorun.report_md(rep))
         return 0 if rep["checks"]["pass"] else 1
+    if args.cmd in ("carousel-copy", "carousel", "carousel-regress"):
+        from remake import carousel
+        if args.cmd == "carousel-copy":
+            wd = os.path.join(TEMPLATES, os.path.basename(os.path.normpath(args.folder)))
+            t = carousel.analyze(args.folder, wd, args.name)
+            for s in t["slides"]:
+                print(s["id"], s["layout"], (s.get("label") or {}).get("original_text"))
+            print(wd)
+            return 0
+        wd = args.template if os.path.isdir(args.template) else os.path.join(TEMPLATES, args.template)
+        if args.cmd == "carousel":
+            rep = carousel.auto(wd, args.clips, args.out or os.path.join("renders", "auto_" + os.path.basename(wd)),
+                                words=args.words)
+            print("\n".join(rep["decisions"]))
+            print(rep["checks"])
+            return 0 if rep["checks"]["pass"] else 1
+        t = json.load(open(os.path.join(wd, "template.json")))
+        from remake import textrender
+        textrender.add_font_dir(os.path.join(wd, "fonts"))
+        res = carousel.regress(t, wd, os.path.join(wd, ".regress"))
+        for r in res["slides"]:
+            print(r)
+        print("carousel regression", "PASS" if res["pass"] else "FAIL")
+        return 0 if res["pass"] else 1
+    if args.cmd == "tidy":
+        # re-run the post-analysis steps of `copy` on an existing template (text cleaning, HUD dedupe)
+        from remake import template as tpm, game
+        t = tpm.load(args.workdir)
+        for it in t.get("text", []):
+            it.setdefault("_t", it.get("text"))
+            it["text"] = it.get("original_text") or it["text"]
+        rej = t.setdefault("text_rejected", [])
+        t["text"] = tpm.clean_text(t.get("text", []), t.get("overlays", []), t["w"], t["h"], rej)
+        for it in t["text"]:
+            it["text"] = it.pop("_t", it["text"])
+        eff = t.get("effects") or {}
+        if eff.get("hurt"):
+            out = []
+            for h in eff["hurt"]:
+                if not any(o["start"] < h["end"] and h["start"] < o["end"] for o in out):
+                    out.append(h)
+            eff["hurt"] = out
+        tpm.save(t, args.workdir)
+        print(len(t["text"]), "text items;", len(eff.get("hurt", [])), "hurt flashes")
+        return 0
     if args.cmd == "package":
         from remake import package
         miss = package.make(args.workdir)

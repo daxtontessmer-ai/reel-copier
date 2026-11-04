@@ -79,7 +79,8 @@ async function poll(job,onp){for(;;){const j=await api(`/api/job/${job}`); onp&&
 async function loadPills(sel){
   const ts=await api("/api/templates"); const el=$("#pills"); el.innerHTML="";
   for(const t of ts){const p=document.createElement("div"); p.className="pill"+(t.id===cur?" on":""); p.dataset.id=t.id;
-    p.innerHTML=`<b>${esc(t.name)}</b><small>${t.w}×${t.h} · ${t.duration.toFixed(1)} s · ${t.slots} slots${t.overlays?` · ${t.overlays} overlays`:""}${t.text?` · ${t.text} words`:""}</small>`;
+    p.innerHTML=t.kind==="carousel"?`<b>${esc(t.name)}</b><small>photo carousel · ${t.slides} slides · ${t.panels} photo slots · 3:4</small>`
+      :`<b>${esc(t.name)}</b><small>${t.w}×${t.h} · ${t.duration.toFixed(1)} s · ${t.slots} slots${t.overlays?` · ${t.overlays} overlays`:""}${t.text?` · ${t.text} words`:""}</small>`;
     p.onclick=()=>open(t.id); el.appendChild(p)}
   if(!ts.length) el.innerHTML='<span class="mute">No templates yet: copy a reel above.</span>';
   if(sel) open(sel);
@@ -98,7 +99,40 @@ async function act(a,q=""){T=await api(`/api/t/${cur}/${a}${q?"?"+q:""}`,{method
 function num(v,on,step=0.01){return `<input type="number" step="${step}" value="${v}" data-on="${on}">`}
 function fname(f){if(!f) return ""; const p=f.path.split("/").pop(); return f.original?"original clip (test)":p.replace(/^\d+_/,"")}
 
+function drawCarousel(){
+  const ed=$("#editor"), L=T.last_export, m=T.media_files||[];
+  ed.innerHTML=`<div class="panel">
+   <div class="top"><input class="name" value="${esc(T.name)}" id="tname" aria-label="Template name"><span class="mute">photo carousel · ${T.slides.length} slides · 1080×1440 (3:4)</span>
+     <span style="flex:1"></span><button class="primary" id="carBtn">Auto-fill &amp; Export</button><span id="rstat" class="mute"></span></div>
+   <div class="row" style="align-items:flex-start;gap:12px;margin:8px 0">
+     <div style="flex:1;min-width:220px"><div class="mute">1. Your photos &amp; clips (stills are taken from clips)</div><div id="mediaDrop"></div>
+       <div class="row"><input id="clipFolder" placeholder="or a folder path on this computer" value="${esc(T.auto_clips||"")}" style="flex:1"></div>
+       <div class="mute">${m.length?m.length+" files":"none yet"}</div></div>
+     <div style="flex:1;min-width:220px"><div class="mute">2. Your labels, one line per slide (the original's are shown as hints)</div>
+       <textarea id="script" rows="5" style="width:100%" placeholder="${esc(T.slides.filter(s=>s.label).map(s=>s.label.original_text).join("\n"))}">${esc(T.words_script||"")}</textarea></div></div>
+   <details open><summary>Slides <span class="cnt">${T.slides.length}</span></summary><div class="slots" id="slides"></div></details>
+   <details open><summary>Export</summary><div id="exp">${L?`<div class="mute">checks: ${Object.entries(L.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
+     <a href="/files/${cur}/${L.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${L.dir}/contact.jpg" style="max-width:100%" alt="contact sheet: original over yours"></a>
+     <div class="row">${L.slides.map(p=>`<a href="/files/${cur}/${L.dir}/${p}" download>${esc(p.split("/").pop())}</a>`).join(" ")}</div>`:'<p class="mute">not exported yet</p>'}</div></details></div>`;
+  const g=$("#slides");
+  for(const sl of T.slides){const c=document.createElement("div"); c.className="slot";
+    c.innerHTML=`<img class="th" src="/files/${cur}/${sl.thumb}" alt="original slide ${sl.id}" style="aspect-ratio:3/4"><div class="row"><b>Slide ${sl.id}</b><span class="tag">${esc(sl.layout)}</span></div>
+     <div class="row mute">${sl.label?`label: “${esc(sl.label.original_text)}” · ${esc(sl.label.font)} · ${sl.label.align}`:"no label"}</div>`;
+    sl.boxes.forEach((b,i)=>{c.appendChild(dropZone(b.fill?`panel ${i+1}: ${esc((b.fill.path||"").split("/").pop().replace(/^\d+_/,""))} (drop to replace)`:`drop a photo for panel ${i+1} (${b.box[2]-b.box[0]}×${b.box[3]-b.box[1]})`,!!b.fill,f=>upload(`kind=panel&slide=${sl.id}&box=${i}`,f),"image/*,video/*"))});
+    g.appendChild(c)}
+  const z=dropZone("drop all your photos and clips here",m.length>0,null,"video/*,image/*");
+  const many=async files=>{for(const f of files) await fetch(`/api/t/${cur}/upload?kind=media`,{method:"POST",headers:{"X-Filename":f.name},body:f}); T=await api(`/api/t/${cur}`); draw()};
+  z.ondrop=e=>{e.preventDefault(); many([...e.dataTransfer.files])}; const inp=$("input",z); inp.multiple=true; inp.onchange=e=>many([...e.target.files]);
+  $("#mediaDrop").appendChild(z);
+  $("#tname").onchange=e=>{T.name=e.target.value; save(); setTimeout(()=>loadPills(),400)};
+  $("#clipFolder").onchange=e=>{T.auto_clips=e.target.value; save()};
+  $("#script").onchange=e=>{T.words_script=e.target.value; save()};
+  $("#carBtn").onclick=async()=>{clearTimeout(saveTimer); await api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)}); $("#carBtn").disabled=true; $("#rstat").textContent="filling and exporting…";
+    const {job}=await api(`/api/t/${cur}/carousel`,{method:"POST",body:JSON.stringify({clips:T.auto_clips||"",words:T.words_script||""})});
+    const j=await poll(job); if(j.state==="done"){T=await api(`/api/t/${cur}`); draw(); $("#rstat").textContent="exported"} else {$("#carBtn").disabled=false; $("#rstat").innerHTML=`<span class="bad">${esc(j.error)}</span>`}};
+}
 function draw(){
+  if(T.kind==="carousel") return drawCarousel();
   const ed=$("#editor"); const dur=T.duration, W=T.w, H=T.h;
   ed.innerHTML=`<div class="panel">
    <div class="top"><input class="name" value="${esc(T.name)}" id="tname" aria-label="Template name">

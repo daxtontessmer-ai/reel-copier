@@ -1,0 +1,151 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 7.233,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 10.75,
+    "auto": true,
+    "crop": [
+     0.413,
+     0.0,
+     0.7294,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 7.233,
+   "t1": 8.183,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 16.0,
+    "auto": true,
+    "crop": [
+     0.6086,
+     0.0,
+     0.925,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 8.183,
+   "t1": 14.433,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 6.0,
+    "auto": true,
+    "crop": [
+     0.3354,
+     0.0,
+     0.6518,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 14.433,
+   "t1": 19.467,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 2.5,
+    "auto": true,
+    "crop": [
+     0.3354,
+     0.0,
+     0.6518,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 19.467,
+   "t1": 19.85,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 0.25,
+    "auto": true,
+    "crop": [
+     0.0634,
+     0.0,
+     0.3798,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 19.85,
+   "t1": 27.683,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 10.5,
+    "auto": true,
+    "crop": [
+     0.2754,
+     0.0,
+     0.5918,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 27.683,
+   "t1": 28.083,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 14.75,
+    "auto": true,
+    "crop": [
+     0.089,
+     0.0,
+     0.4054,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 28.083,
+   "t1": 34.167,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 6.5,
+    "auto": true,
+    "crop": [
+     0.1634,
+     0.0,
+     0.4798,
+     1.0
+    ]
+   }
+  }
+ ],
+ "overlays": [],
+ "text": [],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/home/user/reel-copier/targets/DdTe6VgI2Zh.mp4"
+ },
+ "transitions": []
+}

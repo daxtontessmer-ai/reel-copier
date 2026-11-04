@@ -128,6 +128,8 @@ class Boxed:
 
 def _matte(t, f, W, H, base):
     fr = next(x for x in t["frames"] if x["frame"] == f)
+    if "alpha" in fr:                     # a dissolve: the whole frame at one opacity
+        return np.full((H, W), float(fr["alpha"]), np.float32)
     if "rect" in fr:
         m = np.zeros((H, W), np.float32)
         x0, y0, x1, y1 = fr["rect"]
@@ -156,15 +158,15 @@ def _user_matte(T, f, fb, W, H, base, B, cache):
     fr = next((x for x in T["frames"] if x["frame"] == f), None)
     if fr is None or "raster" not in fr:
         return None
-    if T.get("matte_source") == "shape":
-        from .segment import ellipse
-        return ellipse(W, H, _raster_area(fr, base))
     key = id(T)
     if key not in cache:
         from .segment import UserMatte
         cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
     m = cache[key].get(fb)
-    T.setdefault("_user_matte_mode", cache[key].mode)
+    if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
+        T["_user_matte_mode"] = cache[key].mode
+    if cache[key].sample is not None and "_matte_sample" not in T:
+        T["_matte_sample"] = cache[key].sample
     return m
 
 
@@ -238,6 +240,40 @@ def _shift_blur(img, dx_px, blur_px):
     if k >= 2:
         ker = np.ones((1, k), np.float32) / k
         out = cv2.filter2D(out, -1, ker, borderType=cv2.BORDER_REFLECT)
+    return out
+
+
+def _zoom(frame, keys, tt):
+    """Crop-zoom by the template's magnification at time tt (a push-in / pull-back on the user's clip)."""
+    m = keys[0]["mag"]
+    for a, b in zip(keys[:-1], keys[1:]):
+        if a["t"] <= tt <= b["t"]:
+            u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
+            m = a["mag"] + u * (b["mag"] - a["mag"])
+            break
+    else:
+        if tt > keys[-1]["t"]:
+            m = keys[-1]["mag"]
+    if m <= 1.001:
+        return frame
+    H, W = frame.shape[:2]
+    w, h = int(round(W / m)), int(round(H / m))
+    x0, y0 = (W - w) // 2, (H - h) // 2
+    return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
+
+
+def _vec_blur(img, ox, oy, bx, by):
+    """Shift by (ox, oy) px and motion-blur along (bx, by) px (a diagonal whip)."""
+    M = np.float32([[1, 0, ox], [0, 1, oy]])
+    out = cv2.warpAffine(img, M, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REFLECT)
+    L = int(np.hypot(bx, by))
+    if L >= 2:
+        k = np.zeros((2 * L + 1, 2 * L + 1), np.float32)
+        ux, uy = bx / max(1e-6, np.hypot(bx, by)), by / max(1e-6, np.hypot(bx, by))
+        for tt in np.linspace(-L / 2, L / 2, 2 * L + 1):
+            k[int(round(L + tt * uy)), int(round(L + tt * ux))] = 1
+        k /= k.sum()
+        out = cv2.filter2D(out, -1, k, borderType=cv2.BORDER_REFLECT)
     return out
 
 
@@ -356,6 +392,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
         overlays.append(o)
     ov_src = {}
     sprites = {}
+    game_state = {}
     g_all = spec.get("grade") or {}
     exp = spec.get("export") or {}
     OW, OH = int(exp.get("width", W)), int(exp.get("height", H))
@@ -385,9 +422,20 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
         else:
             frame = src[s["index"]].get(t - s["start"]).copy()
+            if s.get("zoom") and not _is_original_fill(s.get("fill")):
+                frame = _zoom(frame, s["zoom"], (t - s["start"]) / fps)
         if s.get("grade", {}).get("match_original") and s.get("look"):
             frame = match_look(frame, s["look"])
         for e in fx.get(t, []):
+            if e["type"] == "whip" and e.get("shifts_xy"):
+                c, sv = e["cut"], e["shifts_xy"]
+                i = t - e["start"]
+                if t < c:
+                    ox, oy = sum(v[0] for v in sv[: i + 1]), sum(v[1] for v in sv[: i + 1])
+                else:
+                    ox, oy = -sum(v[0] for v in sv[i + 1:]), -sum(v[1] for v in sv[i + 1:])
+                frame = _vec_blur(frame, ox * W, oy * H, sv[i][0] * W, sv[i][1] * H)
+                continue
             if e["type"] == "whip":
                 c, sh = e["cut"], e["shifts"]
                 i = t - e["start"]
@@ -395,7 +443,11 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                     off = sum(sh[: i + 1])
                 else:
                     off = -sum(sh[i + 1:])
-                frame = _shift_blur(frame, off * W, sh[i] * W)
+                if e.get("axis") == "y":
+                    frame = np.ascontiguousarray(np.transpose(_shift_blur(np.ascontiguousarray(np.transpose(frame, (1, 0, 2))),
+                                                                            off * H, sh[i] * H), (1, 0, 2)))
+                else:
+                    frame = _shift_blur(frame, off * W, sh[i] * W)
             elif e["type"] == "flash":
                 frame = np.clip(frame.astype(np.float32) * 0.2 + 255 * 0.8, 0, 255).astype(np.uint8)
             elif e["type"] == "fade":
@@ -433,6 +485,9 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             if ov_src[key].alpha is not None:
                 am = am * ov_src[key].alpha
             _blend_into(frame, img, x, y, am)
+        if spec.get("effects"):
+            from . import game
+            game.draw(frame, t, spec["effects"], game_state, fps, base_is_original=_is_original_fill(s.get("fill")))
         for i, it in enumerate(spec.get("text", [])):
             if it.get("hidden") or not it.get("text") or not (it["start"] <= t < it["end"]):
                 continue

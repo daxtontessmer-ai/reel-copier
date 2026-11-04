@@ -1,7 +1,7 @@
 # Auto render: DfBga-4xuEQ Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (31.12 MB, made in 156.5 s, no one touched it)
+Reel: `reel.mp4` (31.18 MB, made in 266.5 s, no one touched it)
 
 ## What went where
 
@@ -23,7 +23,7 @@ Reel: `reel.mp4` (31.12 MB, made in 156.5 s, no one touched it)
 - slot 15 (video, needs 4.00 s): C0128.mp4 9.50-13.50 s (score 0.55)
 - slot 16 (video, needs 2.71 s): C0129.mp4 7.25-9.96 s (score 0.55)
 - slot 17 (video, needs 2.79 s): C0130.mp4 5.75-8.54 s (score 0.54)
-- words: 195 text items from words_DfBga-4xuEQ.txt (3 words left over)
+- words: 193 text items from words_DfBga-4xuEQ.txt (5 words left over)
 
 ## Checks
 
@@ -32,6 +32,8 @@ Reel: `reel.mp4` (31.12 MB, made in 156.5 s, no one touched it)
 - no_original_footage: PASS
 - no_original_words: PASS
 - frames_ok: PASS
+- no_invented_mattes: PASS
+- layers_as_template: PASS
 - under_45mb: PASS
 
 Files: reel.mp4, cover.jpg, compare.mp4 (original | this), contact.jpg, plan.json, report.json

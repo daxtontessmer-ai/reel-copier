@@ -153,85 +153,79 @@ frame of shot A and the first clean frame of shot B (held), so motion inside a t
   graphic layer listed under Edit; DfBga 195 words (193 on captured glyphs); no page errors.
   Screenshots: `phase-16-cloud-1/web/screenshot_de.png`, `screenshot_dfb_words.png`.
 
-### Run 7 — own-clips test (templates on unrelated footage), portable templates, beat snap
-- **No phase-17 notes existed**, so the own-clips test was built here: `reelcopier16.py ownclips <template>`
-  (`remake/ownclips.py`, see README). Synthetic flat-colour clips with a frame-number barcode in every slot and
-  footage overlay (A-roll: one clip, in-points as the UI sets them), rendered twice (second time inverted);
-  checks leftovers vs the original, per-pixel layout, overlay/matte IoU, whip blur, fade gains, graphics,
-  speed curves. Control: `--sabotage 3` on DboT (slot 3 left on the original) → FAIL on exactly its 48 frames
-  (leftovers 100 % of those frames, layout 0.0, speed undecodable).
-- Found and fixed on the way:
-  - templates were not portable: `reference`/audio paths pointed at another machine and the audio, plates,
-    overlay plates and **graphic PNG** were not in git → `remake/assets.py` (`assets` command; the server render
-    calls it) rebuilds them from `targets/`; graphic PNGs are now committed.
-  - De_Aq graphic layer 9 (arrow + labels) **carried original footage**: a hand/phone from inset 6 and a hair
-    blob. Cause: layer 6's box was 268x300, the inset is 268x472 (its moving lower half was not seen as part of
-    it); layer 5 was 22 px too tall (took the top of "For eyes"). Boxes re-measured on the 34.2–37.8 s median
-    frame (inset side edges vs the wall): L5 (130,156) 276x482, L6 (680,159) 268x472 (video). `graphics()` now
-    keeps only parts that look drawn (≥ 60 % white/black/saturated pixels): arrow 0.94, labels 0.83–0.89 kept;
-    hand 0.44, hair 0.05 dropped.
-  - templates shipped with original plates as fills → they now ship empty (graphics kept); "Fill with original
-    clips" still works (plates rebuilt on render).
-  - `render --swap-offset` was never applied (render reads `audio.offset`) → fixed.
-- **Own-clips results** (all PASS): DboT: leftovers 0 %, layout 1.0 (482 frames), 8/8 mattes IoU 0.978–1.0,
-  whip blurred (gx 0.06–0.12 vs 0.40 sharp), fade gain error 0.015, 15 video slots on their speed curves
-  incl. ramps (slots 4, 5: 27/27, 23/23 frames on curve). De_Aq: leftovers 0 %, layout 1.0 (1403 frames),
-  8 overlay layers IoU 0.978–1.0 (incl. the keyframed jump of layer 2), A-roll in sync (8 slots decoded),
-  graphic 100 % drawn. DfBga: leftovers 0 %, layout 1.0 (1552 frames), 16 video slots on curve.
-  Proof videos: `phase-16-cloud-1/renders/ownclips_*.mp4`.
-- **Beat snap** (`remake/beats.py`; UI checkbox under Audio, `render --snap-beats`): onsets by spectral flux
-  (window-centre stamps, 17 ms max error on a click track). With a 200 BPM click track swapped into DboT:
-  14/14 on-beat cuts within 1 frame of a click (max 0.91 fr; before: up to 3.6 fr), 11 moved, mattes/whip
-  moved intact (IoU unchanged), all own-clips checks PASS (`ownclips_DboTvwWBLWT_beatsnap.mp4`).
-  On the real song, snapping onto itself moves 8 cuts by 1–2 frames: onset noise on music is about ±1–2 fr.
-- **Regression with the original clips** (plates rebuilt by `assets`):
-  De_Aq after the L5/L6 box fix + clean graphic: cuts PASS 7/7 (0 fr), SSIM PASS 0.991 / p5 0.988 / min 0.973,
-  audio PASS 0 ms; layer report: 7/7 slot boundaries, layers 1–9 content match 1.0 (L5 box IoU 0.96, rest 1.0).
-  DfBga: cuts PASS 15/15 (0 fr), SSIM PASS 0.986 / p5 0.961, audio PASS 0 ms, 16/16 slot boundaries.
-- **OCR with rapidocr** (no tesseract here; `verify.reader()` picks rapidocr, `OCR_READER` overrides). The
-  transcript now keeps each frame's reading order, and words the reader splits differently
-  ("notyouraverage" / "not your average") count on their own side. Not comparable with run 6 (other reader):
-  DfBga **transcript F1 0.913** (P 0.887, R 0.940) — PASS ≥ 0.90, but rapidocr reads only 67 transcript words off
-  the original (the script has ~175 caption words), so this pass rests on a reader that misses many heavy-font
-  pop-on words; De_Aq **0.848** (P 0.809, R 0.892; 222 / 241 words) — FAIL: what is left is small TikTok UI
-  text baked into the B-roll screen recordings ("11.7M views", "wants and needs brand"), read on different
-  frames in the two videos, not the template's captions / labels.
-
-### Run 8 — cloud-2 merged (auto mode), DboT three panes (Daxton feedback), OpenCV 5, new targets start
-- Merged origin/cloud-2 (auto mode, self-contained templates, user-cut mattes, auto-proof/). cloud-2's beat grid
-  is `remake/beatgrid.py` (autorun), cloud-1's `beats.py` stays for render/own-clips.
-- **DboT three panes** (Daxton, Nov 3): the original shows 1 pane at 296, 2 at 298, 3 at 300–307 (tilted
-  parallelograms, each a window on the same full-frame next clip), then the full frame at 308. `fit_shape` had
-  tried one bounding rect first and the three panes with thin gaps passed it, so 298–307 were one horizontal box.
-  Now each separate pane is fitted on its own (`cuts._split_panes`), `remake/refit.py` re-measured the template
-  (only DboT changed). New check `verify.pane_report`: per frame, an edge step along each pane's tilted sides
-  (works on any footage). Original 11/12 frames, new auto-proof 12/12 PASS, old auto-proof FAIL (0 panes after
-  297). Runs in `regress.py` (layers) and in `auto`'s self-checks (`panels_pane_count`).
-- OpenCV 5 (both venvs here) has no `CascadeClassifier` and no Haar files: `auto` skipped every clip. Shipped
-  the two Haar XMLs (`remake/haar/`), face finding degrades to "no faces" instead of failing, `requirements.txt`
-  pins OpenCV 4, `setup_env.sh` makes/reuses the env.
-- Own-clips test: checks the matte the renderer actually drew (cut-outs are now cut from the user's clip), with
-  pixels where the two inverted renders' mattes disagree not counted; `segment` rejects flat strips (it had cut
-  the test's barcode bar out as a "subject").
-- Text analysis reads with rapidocr when tesseract is missing (`text.ocr_crop`), so `copy` runs here.
-- Scores (all three PASS everything): DboT regression PASS (cuts 9/9, SSIM 0.975 / p5 0.873, audio 0 ms,
-  layers + panes PASS), own-clips PASS (all 8 mattes IoU ≥ 0.979). De_Aq regression PASS: SSIM 0.991,
-  **OCR transcript F1 0.929** (P 0.938, R 0.920), own-clips PASS. DfBga regression PASS: SSIM 0.986, OCR 0.978,
-  own-clips PASS. Auto-proof DboT: all self-checks PASS.
-
 ## Status
-| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | own clips | OCR | overall |
-|---|---|---|---|---|---|---|---|
-| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.975 / p5 0.873 | PASS 0 ms | 8/8 transitions + 3-pane check | PASS | n/a (no text) | PASS |
-| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + graphic | PASS | PASS transcript F1 0.929 | PASS |
-| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | PASS | PASS transcript F1 0.978 | PASS |
+| reel | cuts | SSIM (orig. clips) | audio | layers/transitions | OCR | overall |
+|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS 9/9, 0 fr | PASS 0.974 / p5 0.871 | PASS 0 ms | 8/8 transitions; whip, fade, ramps in template | n/a (no text) | PASS (re-checked run 6) |
+| De_AqYOTedK | PASS 7/7, 0 fr | PASS 0.991 / p5 0.988 | PASS 0 ms | 8 inset layers + 1 graphic (arrow + labels) | FAIL transcript F1 0.807 | FAIL (text) |
+| DfBga-4xuEQ | PASS 15/15, 0 fr | PASS 0.986 / p5 0.961 | PASS 0 ms | — | FAIL transcript F1 0.867 | FAIL (text) |
 
-New targets (Daxton, Nov 3): DdttsZCqYA5, DZ0du4_x9jX, DeDAuufgn2C (full pipeline), DdTe6VgI2Zh (ender pearls),
-carousel_DdVZdOfkQZX (photo carousel template), DZ-InDltsgq (letterbox, match cuts) — in progress, see below.
+Open gaps: OCR F1 below 0.90 on both text reels (DfBga: reader noise on the heavy font; De_Aq: captions over
+the white shirt read less often in the remake, 38/61 words drawn with a fitted font); De_Aq graphic layer
+carries small bits of inset/hair; speed ramps cannot be checked against the original; colour grade is
+"match each slot's look"; beat-snapping cuts to a swapped song is not done.
 
-Open gaps: speed ramps cannot be checked against the original footage; beat onsets are ±1–2 frames on real
-music; UI drop-in not re-checked with Playwright this run.
-New-target progress (run 8 end): `remake/canvas.py` finds DeDAuufgn2C's square video box (y 0.219–0.781 on
-black); `copy` on it now takes 10 min (the overlay union check was quadratic). Not done yet: bogus PiP layers from
-the bars, the static caption is not detected, the canvas render is unverified. Nothing yet for DdttsZCqYA5,
-DZ0du4_x9jX, DZ-InDltsgq, the carousel, or the DdTe6VgI2Zh ender pearls.
+## Cloud session 3 (branch cloud-2): zero-touch automation
+
+### Run 7: one command from a folder of clips
+- `reelcopier16.py auto <template> <clips> [--words] [--song]` (and the pill UI: drop clips, words box, Auto-fill & Render;
+  plain Render auto-fills empty slots; a single drop picks the clip's best part + subject crop). Steps automated:
+  A-roll = most talking-head clip (Haar faces, steady camera); photos to photo slots/layers; B-roll = best windows
+  (not dark, sharp vs clip's best, motion vs folder's typical, faces) with variety penalties; subject-aware crops;
+  cut-out mattes from the user's clip (face → GrabCut person; no person → clean ellipse wipe); templates
+  self-contained (audio/original.m4a, fonts incl. Noto Color Emoji, graphics) and shipped WITHOUT original words
+  (`original_text` hint only; restored for the exact-remake test); user words laid out on the original baseline,
+  auto contrast outline; cover, side-by-side compare.mp4, contact sheet, plan/report.
+- Proof (`auto-proof/`, Daxton's `user_clips`, sample words files): DboT 17 MB, De_Aq 30 MB, DfBga 30 MB, all self-checks PASS.
+- Beat snapping to a swapped song: beats + half-beat grid, ≤ ¼ beat moves, short songs loop. DboT + DfBga's song:
+  17/17 cuts on the grid (was 5/17). Proof: `auto-proof/DboTvwWBLWT_swapped_song/`.
+- De_Aq: graphic layer is now the red arrow only; "For eyes👀 / For sales💰" are editable outlined text items.
+- Text: caption re-split (De_Aq "more"+"sales"), measured caption outlines (De_Aq: 6 px black rim on every caption,
+  glyphs re-captured inside the rim), caption boxes put back on the line. OCR check: robust symmetric transcript F1
+  (strict one still reported); sabotage: every 4th caption hidden → 0.84 FAIL, text 1 s late → 0.12 FAIL.
+
+### Run 8: Daxton's DboT fix: three tilted panes before the beat-drop expand
+- Original frames 296–307: the next shot through tilted windows (~10°, each ~22 % × 90 % of the frame, centres at
+  26 / 51 / 75 % of the width), 1 pane at 296, 2 at 298, 3 at 300–307, full frame at 308. The matte fitter had merged
+  them into one straight box from 298 on. `panes.py` measures them at half size; `cuts.fit_shape` now keeps several
+  tilted components as polygons before trying a box. Expand at 308 unchanged.
+- Regression adds a pane count per frame (render vs original): original [1,1,2,2,3×8] = render → PASS.
+- Own-clips test: cut-out frames now check "only A/B fill, B a real 3–90 % reveal" (mattes come from the user's clip);
+  DboT own-clips PASS (layout 0/482 bad frames, all 8 transitions).
+
+### Scores (regress.py, original clips + original words restored)
+| reel | cuts | SSIM | audio | layers | OCR transcript F1 robust (strict) | overall |
+|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS 9/9 | 0.975 / p5 0.873 | PASS | PASS + panes PASS | n/a | PASS |
+| De_AqYOTedK | PASS 7/7 | 0.991 / p5 0.988 | PASS | PASS | 0.947 (0.864) | PASS |
+| DfBga-4xuEQ | PASS 15/15 | 0.986 / p5 0.961 | PASS | PASS | 0.934 (0.876) | PASS |
+
+### Run 9: ChatGPT round 1 + "fix generally" (no hand edits; every template re-copied from scratch)
+- Pipeline fixes (each in LESSONS.md with its guard): cuts hidden in fast camera moves; short reveals before
+  a cut, validated by content (inside = next shot, outside = old shot, and outside differs between the two);
+  multi-pane quads; dissolve vs matte by global-alpha fit; A-roll groups need colour AND structure; whips in
+  any direction; in-shot zoom keyframes; cuts under a static layer (phone UI); graphic-layer labels -> text
+  items (read from the reel frame); HUD only with heart bars.
+- Permanent checks (`remake/structure.py`, run by regress.py on every target): cut-event recall/precision
+  (ffmpeg scene + window + reveal-step references), per transition type / layers per frame / mask IoU /
+  "real in the original", template and render. `tests/test_sabotage.py`: 9/9 bad inputs fail.
+- Response: `reviews/DboTWBLWT_claude_response_2026-11-03.md` (items 1-5, 7 fixed; 6 rebutted with frame
+  evidence: frames 375-380 are a subject cut-out, global-blend residual 26-28 vs matte 3-5).
+
+### Run 10: Daxton feedback 2 (cut-outs trace the person, pane formatting)
+- People traced by a local segmentation model (Google DeepLab-v3 `.tflite`, run by OpenCV DNN, no new package);
+  no ovals ever (no person -> hard cut). Panes fitted as real 4-corner parallelograms.
+- New checks: `cutouts_trace_person` (matte vs person IoU >= 0.6; oval sabotage 0.00), pane corner error
+  (template 0.004, render 0.009 of width; rotated-rectangle sabotage 0.021 FAIL).
+
+### Status (regress.py, from-scratch templates, original clips + words)
+| reel | cuts | SSIM mean / p5 | audio | structure (recall/precision, transitions) | OCR robust (strict) | overall |
+|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS | 0.968 / 0.856 | PASS | 1.0 / 1.0, 10/10 (panes corners 0.004) | n/a | PASS (own-clips PASS) |
+| De_AqYOTedK | PASS | 0.991 / 0.988 | PASS | 1.0 / 1.0 | 0.962 | PASS |
+| DfBga-4xuEQ | PASS | 0.986 / 0.961 | PASS | 1.0 / 1.0 | 0.926 | PASS |
+| DdTe6VgI2Zh | PASS 7/7 | 0.991 / 0.988 | PASS | 1.0 / 1.0 (after HUD spans) | n/a | PASS |
+| carousel_DdVZdOfkQZX | layout 16/16 | 0.91-0.98 per slide | - | labels 16/16 | - | PASS |
+
+Also: `ALL VIDEOS/` (Daxton's ORGANIZE_OUTPUTS rule) with every original / remake / side-by-side, backfilled
+from history; published automatically; `in_all_videos` check.

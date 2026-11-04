@@ -16,8 +16,12 @@ python3 reelcopier16.py pip <workdir> --path inset.mp4 --corner bottom-right --s
 
 On a fresh checkout, `python3 reelcopier16.py assets templates/<id>` rebuilds what git does not carry (the
 original audio, the slot plates, the overlay plates) from `targets/<id>.mp4`; renders from the server do this
-by themselves. Templates ship with every slot and footage overlay empty; template graphics (arrow, labels)
-are committed PNGs.
+by themselves.
+
+Model file (cloud-2): `models/deeplab_v3.tflite` (Google's DeepLab-v3 MobileNet-v2 person segmentation, published
+for MediaPipe, Apache-2.0, 2.7 MB, sha256 ff36e24d40547fe9e645e2f4e8745d1876d6e38b332d39a82f0bf0f5d1d561b3),
+read by OpenCV's DNN module: no extra Python package, nothing downloaded at run time. Used to trace people for
+cut-out transitions and the game HUD. `tests/test_sabotage.py` proves each permanent check fails on bad input.
 
 Unlike phases 1–15 this phase is **not stdlib-only**: it needs `numpy`, `scipy`, `Pillow`,
 `opencv-python-headless` (inpainting) and the `tesseract` binary (OCR), plus ffmpeg ≥ 5.1.
@@ -80,6 +84,26 @@ OCR in `verify` reports the strict transcript F1 and a robust one (pass/fail): a
 found on the other if any sample within 12 frames reads it (spell-normalised the same way on both sides).
 Sabotage checks: hiding every 4th caption gives robust F1 0.84, text 1 s late gives 0.12 (both FAIL).
 
+Structure (cloud-2, after ChatGPT review round 1; see `../LESSONS.md`): cuts hidden in fast camera moves
+(`cuts.motion_cuts`), short reveals before a cut validated by content, multi-pane tilted quads kept as panes,
+dissolves told apart from mattes by a global-alpha fit, cut-out vs shape wipe vs inset vs panels
+(`template.classify_transition`), A-roll groups need colour AND structure to match one hub shot, whips in any
+direction, in-shot push-in / pull-back as zoom keyframes (crop-zoom on the user's clip). `structure.check`
+(run by `regress.py` on every target) measures the original independently: cut-event recall/precision
+(short beats included) and, per transition, type, layer count per frame and mask IoU, for the template and
+for the render.
+
+Game HUD (`remake/game.py`, only when heart bars are on screen >= 1 s): thrown pearls tracked relative to
+the nearest person, teleport (pearl leaves -> cut -> pearls land), nametags with heart bars over the user's
+people (faces / upper bodies, smoothed), typewriter location titles with a cursor, a chat line; all drawn
+procedurally (pixel art + GNU Unifont). Words: `@name1 = …`, `@title1 = Place | 2,000 m`, `@chat1 = …`.
+
+Photo carousels (`remake/carousel.py`): `reelcopier16.py carousel-copy <folder of slides>` -> a
+"<id> Carousel Template" pill (card inset/radius, collage seams, label text/position/font/colour, Lab grade per
+panel); `carousel <template> <clips> [--words labels.txt]` fills every panel from photos and video stills
+(cropped around faces) and exports numbered 1080x1440 JPGs + a contact sheet; `carousel-regress` re-makes each
+slide from its own panels (label painted out and drawn again) and checks seams, label and SSIM.
+
 In the UI, each pill has a top strip: drop all clips (or type a folder path), paste your words, **Auto-fill &
 Render**. Plain **Render** auto-fills whatever is still empty. Dropping one clip on a slot picks its best part
 and crop (an A-roll drop fills the whole group). The preview shows the side-by-side, the contact sheet and
@@ -114,27 +138,3 @@ Each copied reel is a pill named "<id> Template" (rename it in place). Its dropd
 
 Then **Render**: the original's own size and frame rate, every clip placed, cropped, sped, overlaid and
 transitioned as in the template.
-
-## Own-clips test (does the edit land on *your* clips?)
-
-```sh
-python3 reelcopier16.py ownclips templates/<id> [--video renders/x.mp4] [-o report.json]
-python3 reelcopier16.py ownclips templates/<id> --song other_song.m4a      # + snap the cuts to its beats
-python3 reelcopier16.py ownclips templates/<id> --sabotage 3               # control: slot 3 left on the original -> FAIL
-```
-
-Every slot (one clip per A-roll, dropped like the UI does) and every footage overlay gets a synthetic clip of
-its own flat colour with a barcode of the clip's frame number; the template is rendered twice, the second time
-with every fill pixel inverted. Checks, frame by frame: **leftovers** (pixels the same in both renders that look
-like the original, outside the template's text and graphics: must be none), **layout** (each pixel shows the fill
-the template puts there: cut timing, B inside / A outside each matte), **overlays** (box IoU per layer),
-**mattes** (IoU), **whip** (sideways blur of the user's frames), **fade** (gains), **graphics** (drawn, not
-footage), **speed** (decoded clip frame follows the slot's speed curve: ramps, A-roll sync), and with `--song`
-**beats** (each cut that was on a beat of the original lands within 1 frame of an onset of the new song).
-
-## Beat snap (`remake/beats.py`)
-
-With a swapped song and "snap cuts to my song's beats" (UI Audio section, or `render --snap-beats`), each cut that
-sat on an onset of the original song (±2 frames) moves to the nearest onset of the new one (≤ 4 frames away;
-kept if one is within 1 frame). Matte transitions, whips and cuts move as rigid blocks; slot contents, words and
-overlay spans stretch between neighbouring cuts; no slot gets shorter than 3 frames.

@@ -112,6 +112,36 @@ def make_handler(troot):
             tp.save(tpl, d)
         return {"out": f"/files/{tid}/renders/{name}/reel.mp4", "report": rep["decisions"]}
 
+    def do_carousel(jid, tid, clips, words):
+        """Fill every empty panel from the clips (photos + video stills), labels from the words, export
+        numbered 3:4 JPGs + a contact sheet (original over yours)."""
+        from . import carousel
+        d = tdir(tid)
+        folder = clips if clips and os.path.isdir(clips) else os.path.join(d, "media")
+        if not os.path.isdir(folder) or not os.listdir(folder):
+            raise RuntimeError("no photos: drop photos/clips or give a folder path")
+        name = time.strftime("export_%Y%m%d_%H%M%S")
+        out = os.path.join(d, "renders", name)
+        os.makedirs(out, exist_ok=True)
+        wpath = None
+        if words.strip():
+            wpath = os.path.join(out, "words.txt")
+            with open(wpath, "w", encoding="utf-8") as f:
+                f.write(words)
+        with LOCK:
+            tpl = tp.load(d)
+            keep = {(s["id"], i): b["fill"] for s in tpl["slides"] for i, b in enumerate(s["boxes"])
+                    if b.get("fill") and not b["fill"].get("auto")}
+        rep = carousel.auto(d, folder, out, words=wpath, keep=keep, log=lambda *a: None)
+        with LOCK:
+            tpl = tp.load(d)
+            tpl["last_export"] = {"dir": f"renders/{name}", "slides": rep["slides"], "checks": rep["checks"],
+                                  "decisions": rep["decisions"]}
+            if words:
+                tpl["words_script"] = words
+            tp.save(tpl, d)
+        return {"out": f"/files/{tid}/renders/{name}/contact.jpg"}
+
     def do_verify(jid, tid, ocr):
         d = tdir(tid)
         tpl = tp.load(d)
@@ -194,6 +224,11 @@ def make_handler(troot):
                         f = os.path.join(troot, tid, "template.json")
                         if os.path.isfile(f):
                             t = tp.load(os.path.dirname(f))
+                            if t.get("kind") == "carousel":
+                                out.append({"id": tid, "name": t["name"], "kind": "carousel", "w": t["w"], "h": t["h"],
+                                            "slides": len(t["slides"]),
+                                            "panels": sum(len(x["boxes"]) for x in t["slides"])})
+                                continue
                             out.append({"id": tid, "name": t["name"], "w": t["w"], "h": t["h"],
                                         "duration": t["duration"], "slots": len(t["slots"]),
                                         "overlays": len(t.get("overlays", [])), "text": len(t.get("text", []))})
@@ -261,13 +296,16 @@ def make_handler(troot):
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
-                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto)$", p)
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel)$", p)
                 if not m:
                     return self._send(404, {"error": "not found"})
                 tid, act = m.groups()
                 d = tdir(tid)
                 if act == "render":
                     return self._send(200, {"job": _job(do_render, tid)})
+                if act == "carousel":
+                    b = json.loads(self._body() or b"{}")
+                    return self._send(200, {"job": _job(do_carousel, tid, b.get("clips") or "", b.get("words") or "")})
                 if act == "auto":
                     b = json.loads(self._body() or b"{}")
                     return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
@@ -287,6 +325,18 @@ def make_handler(troot):
                             tpl["audio"]["swap"] = rel
                         elif kind == "media":
                             pass                    # into the template's clip folder, for Auto-fill
+                        elif kind == "panel":       # a carousel panel: the photo, cropped around its subject
+                            from . import carousel, media as md_
+                            sl = next(x for x in tpl["slides"] if str(x["id"]) == q["slide"])
+                            b = sl["boxes"][int(q["box"])]
+                            m = md_.scan_file(os.path.join(d, rel))
+                            x0, y0, x1, y1 = b["box"]
+                            from .auto import crop_for
+                            if m["kind"] == "video":
+                                t_ = max(m["samples"], key=lambda x: x["score"])["t"]
+                                b["fill"] = {"path": rel, "t": t_, "crop": crop_for(dict(m, kind="photo", samples=[max(m["samples"], key=lambda x: x["score"])]), 0, 0, (x1 - x0) / (y1 - y0))}
+                            else:
+                                b["fill"] = {"path": rel, "t": None, "crop": crop_for(m, 0, 0, (x1 - x0) / (y1 - y0))}
                         else:
                             # the best part of the dropped clip (not dark, sharp, motion, subject), cropped
                             # around the subject; an A-roll drop fills every slot of the group

@@ -1,0 +1,6 @@
+DAXTON (Nov 3, 3:23 PM CT): Fix ChatGPT's review items so they STAY fixed for every future Reel, not just patched for DboT.
+- Fix the root cause in the analysis and template pipeline, never by hand-editing one template. Re-running the copier from scratch on the original must reproduce the fix automatically.
+- Detection must generalize: count overlay panes and measure skewed/slanted quad masks (not just axis-aligned rectangles); tell apart full-frame opacity dissolves, subject cut-outs (segmentation matte traced to the person), PiP reveals, and shape wipes; catch short beats (cuts under 0.5 s and foreground reveals) instead of merging them; never invent a matte or oval that isn't in the original.
+- Add permanent regression checks that run on EVERY target: layer count per transition, mask geometry IoU at transition frames, transition-type match, and cut-list recall/precision (including short beats). Prove each check FAILS on the old broken output (sabotage test) before trusting it.
+- Re-run all targets (old and new) through the fixed pipeline and keep them passing.
+- Write each lesson into a LESSONS.md in the repo (what went wrong, the general rule, and the check that guards it) so future runs and future targets use it.

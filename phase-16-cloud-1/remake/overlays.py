@@ -481,25 +481,36 @@ def _slot_sig(mid, a, b):
     return x / (np.linalg.norm(x) + 1e-9)
 
 
-def base_groups(mid, slots, thr=0.65):
-    """Group base slots that show the same footage (an A-roll that keeps coming back, e.g. a talking head):
-    correlation of the lower part of their median frames >= thr with a non-adjacent slot, transitively."""
-    sig = [_slot_sig(mid, s["start"], s["end"]) for s in slots]
-    n = len(slots)
-    parent = list(range(n))
+def _edge_sig(mid, a, b):
+    import cv2
+    fr = np.median(mid[a:b:max(1, (b - a) // 7)], axis=0).astype(np.uint8)
+    g = cv2.cvtColor(fr, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    g = cv2.resize(g, (64, max(8, int(64 * g.shape[0] / g.shape[1]))))
+    e = np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
+    e = cv2.GaussianBlur(e, (0, 0), 1.5)
+    e = (e - e.mean()) / (e.std() + 1e-6)
+    return e.ravel() / np.sqrt(e.size)
 
-    def find(i):
-        while parent[i] != i:
-            i = parent[i]
-        return i
-    for i in range(n):
-        for j in range(i + 2, n):
-            if float(sig[i] @ sig[j]) >= thr:
-                parent[find(j)] = find(i)
-    groups = {}
-    for i in range(n):
-        groups.setdefault(find(i), []).append(i)
-    return [g for g in groups.values() if len(g) >= 3]     # an A-roll keeps coming back
+
+def base_groups(mid, slots, thr=0.65, ethr=0.45):
+    """Group base slots that show the same footage (an A-roll that keeps coming back, e.g. a talking head).
+    Same footage = the same colour layout (correlation of the lower part of the median frames >= thr) AND the
+    same structure (edge-map correlation >= ethr), with one hub slot: every member matches the hub (not a
+    chain of look-alikes: similar landscapes are not one clip). Needs >= 3 slots."""
+    sig = [_slot_sig(mid, s["start"], s["end"]) for s in slots]
+    esig = [_edge_sig(mid, s["start"], s["end"]) for s in slots]
+    n = len(slots)
+    link = [[j for j in range(n) if abs(i - j) >= 2 and float(sig[i] @ sig[j]) >= thr and
+             float(esig[i] @ esig[j]) >= ethr] for i in range(n)]
+    used, out = set(), []
+    for hub in sorted(range(n), key=lambda i: -len(link[i])):
+        if hub in used:
+            continue
+        g = sorted({hub} | {j for j in link[hub] if j not in used})
+        if len(g) >= 3:
+            out.append(g)
+            used |= set(g)
+    return out
 
 
 def recurring_slots(mid, tpl):
@@ -850,3 +861,160 @@ def _compare_graphic(o, mid, ref, sx, sy, W, H):
     return {"id": o["id"], "kind": "graphic", "frames": ", ".join(f"{a}-{e}" for a, e in (o.get("appear") or [[o["frame0"], o["frame1"]]])),
             "content_match": round(match / max(1, nf), 3), "mean_iou": 1.0, "min_iou": 1.0,
             "pass": nf > 0 and match / nf >= 0.9}
+
+
+def _label_from_frame(video, frame_no, box, H, W):
+    """The full label line in the reel's own frame: outlined-white glyph pieces on the line's rows that
+    connect (gaps < 1.5 line heights) to the part seen in the graphic. A label partly over another layer
+    (an inset box) is cut off in the graphic PNG but whole in the frame. Returns (mask, x0, y0, x1, y1)."""
+    import cv2
+    from .frames import read_frames
+    from .text import _outlined_white
+    f = None
+    for k, fr in enumerate(read_frames(video)):
+        if k == frame_no:
+            f = fr
+            break
+    if f is None:
+        return None
+    x0, y0, x1, y1 = box
+    h = y1 - y0
+    ya, yb = max(0, y0 - h // 3), min(H, y1 + h // 3)
+    wm = _outlined_white(np.ascontiguousarray(f[ya:yb])).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(wm)
+    comps = sorted([(st[i, 0], st[i, 0] + st[i, 2], i) for i in range(1, n) if st[i, 4] >= 15])
+    keep = {i for a, b, i in comps if b >= x0 and a <= x1}
+    lo, hi = x0, x1
+    changed = True
+    while changed:
+        changed = False
+        for a, b, i in comps:
+            if i not in keep and (lo - 1.5 * h <= b <= lo or hi <= a <= hi + 1.5 * h):
+                keep.add(i)
+                lo, hi = min(lo, a), max(hi, b)
+                changed = True
+    m = np.isin(lab, list(keep))
+    ys, xs = np.nonzero(m)
+    if not len(xs):
+        return None
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1], int(xs.min()), int(ys.min() + ya), int(xs.max() + 1), int(ys.max() + 1 + ya)
+
+
+def split_graphic_text(tpl, wd, log=None, video=None):
+    """Words inside a graphic layer (e.g. the labels under an arrow) become text items: white glyphs with a
+    dark rim, read by OCR as dictionary words, are cut out of the graphic's alpha (with their rim) and added to
+    the text list in the same place/time with the measured rim, so the user's words replace them. What is
+    left (arrow, emoji, sticker) stays the graphic."""
+    import cv2
+    import re
+    from PIL import Image
+    from .captions import in_lexicon
+    from .text import ocr_crop, _outlined_white
+    from . import textrender as tr
+    added = []
+    for o in tpl.get("overlays", []):
+        if o.get("kind") != "graphic" or not o.get("original_fill"):
+            continue
+        p = os.path.join(wd, o["original_fill"]["path"])
+        if not os.path.isfile(p):
+            continue
+        im = np.array(Image.open(p).convert("RGBA"))
+        rgb, al = im[..., :3], im[..., 3]
+        wm = _outlined_white(np.where((al > 128)[..., None], rgb, 0).astype(np.uint8)) & (al > 128)
+        wm = cv2.morphologyEx(wm.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        n, lab, st, _ = cv2.connectedComponentsWithStats(wm)
+        comps = sorted([(st[i, 0], st[i, 1], st[i, 2], st[i, 3]) for i in range(1, n) if st[i, 4] >= 15],
+                       key=lambda c: c[0])
+        lines = []
+        for c in comps:
+            cy = c[1] + c[3] / 2
+            for L in lines:
+                if abs(L["cy"] - cy) < 0.7 * max(c[3], L["h"]) and c[0] - L["x1"] < 1.5 * max(c[3], L["h"]):
+                    L.update(x1=max(L["x1"], c[0] + c[2]), y0=min(L["y0"], c[1]), y1=max(L["y1"], c[1] + c[3]),
+                             h=max(L["h"], c[3]))
+                    break
+            else:
+                lines.append({"x0": c[0], "x1": c[0] + c[2], "y0": c[1], "y1": c[1] + c[3], "cy": cy, "h": c[3]})
+        k = o["keys"][0]
+        sx, sy = k["w"] / im.shape[1], k["h"] / im.shape[0]
+        for L in lines:
+            crop = wm[L["y0"]:L["y1"], L["x0"]:L["x1"]] > 0
+            gbox = [int(round(k["x"] + L["x0"] * sx)), int(round(k["y"] + L["y0"] * sy)),
+                    int(round(k["x"] + L["x1"] * sx)), int(round(k["y"] + L["y1"] * sy))]
+            full = None
+            if video:
+                spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
+                full = _label_from_frame(video, (spans[0][0] + spans[0][1]) // 2, gbox, tpl["h"], tpl["w"])
+            ocr_mask = full[0] if full else crop
+            txt, conf = ocr_crop(ocr_mask, psm=7)
+            words = [w for w in re.findall(r"[A-Za-z']+", txt)]
+            # word by word, the dictionary word whose rendering matches the glyphs best (For, not "ror")
+            fixed = []
+            colsum = ocr_mask.any(axis=0)
+            runs, st0 = [], None
+            gap = max(4, int(0.35 * ocr_mask.shape[0]))
+            for x in range(len(colsum) + 1):
+                on = x < len(colsum) and colsum[x]
+                if on and st0 is None:
+                    st0 = x
+                if not on and st0 is not None:
+                    if runs and st0 - runs[-1][1] < gap:
+                        runs[-1][1] = x
+                    else:
+                        runs.append([st0, x])
+                    st0 = None
+            if len(runs) == len(words):
+                from .captions import _read_many
+                for (a, b), w in zip(runs, words):
+                    t2, c2, g2 = _read_many([ocr_mask[:, a:b]])
+                    t2 = re.sub(r"[^A-Za-z']", "", t2) or w
+                    if len(t2) > 2 and not t2.isupper() and not t2[1:].islower():
+                        t2 = t2[0] + t2[1:].lower()            # "FOr" -> "For" (case slips, not words)
+                    fixed.append(t2)
+                words = fixed
+            if conf < 70 or not words or not all(in_lexicon(w) or len(w) <= 2 for w in words):
+                continue
+            txt = " ".join(words)
+            # rim width: how far dark pixels reach around the glyphs
+            ring_w = 0
+            P = 14
+            ya, yb = max(0, L["y0"] - P), min(al.shape[0], L["y1"] + P)
+            xa, xb = max(0, L["x0"] - P), min(al.shape[1], L["x1"] + P)
+            big = np.zeros((yb - ya, xb - xa), bool)
+            big[L["y0"] - ya:L["y1"] - ya, L["x0"] - xa:L["x1"] - xa] = crop
+            big = cv2.dilate(big.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0     # antialiased edge
+            sub, suba = rgb[ya:yb, xa:xb], al[ya:yb, xa:xb]
+            prev = big
+            for r in range(1, 12):
+                d = cv2.dilate(big.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
+                ring = d & ~prev
+                prev = d
+                dark = (sub.max(axis=2) < 90) & (suba > 100)
+                if ring.any() and dark[ring].mean() > 0.5:
+                    ring_w = r
+                else:
+                    break
+            cut = np.zeros(al.shape, np.uint8)
+            cut[L["y0"]:L["y1"], L["x0"]:L["x1"]] = crop
+            cut = cv2.dilate(cut, np.ones((2 * ring_w + 11, 2 * ring_w + 11), np.uint8))
+            al[cut > 0] = 0
+            box = list(full[1:]) if full else gbox
+            fonts = ["InterDisplay-SemiBold", "InterDisplay-Bold", "InterDisplay-Medium", "InterDisplay-Black"]
+            from .text import glyph_iou
+            font = max(fonts, key=lambda f: glyph_iou(txt, ocr_mask, font=f))
+            spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
+            for a, b in spans:
+                it = {"text": txt, "original_text": txt, "start": a, "end": b, "shot_end": b, "box": box,
+                      "original_box": list(box), "colour": "outlined", "rgb": [255, 255, 255], "font": font,
+                      "outline": {"width": max(2, int(round(ring_w * sx))), "rgb": [0, 0, 0]}, "track": "label",
+                      "conf": round(conf, 1), "glyph_iou": 1.0, "from_graphic": o["id"],
+                      "original_style": {"font": font, "size": None, "tracking": None, "lock_box": None}}
+                tpl.setdefault("text", []).append(it)
+                added.append(it)
+            if log:
+                log(f"graphic layer {o['id']}: label '{txt}' -> text item (rim {ring_w} px)")
+        im[..., 3] = al
+        Image.fromarray(im).save(p)
+        o["alpha_px"] = int((al > 0).sum())
+    tpl["text"] = sorted(tpl.get("text", []), key=lambda x: (x["start"], x["box"][1], x["box"][0]))
+    return added

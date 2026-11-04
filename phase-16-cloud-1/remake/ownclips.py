@@ -134,10 +134,8 @@ def _decode(fr, box):
     return int("".join("1" if b else "0" for b in out[0]), 2)
 
 
-def run(wd, outdir, keep_video=None, sabotage=None, song=None):
-    """`sabotage` = a slot id to leave on the original reel's own footage (checks that the test catches it).
-    `song` = a different song: the template's cuts are snapped to its beats first (remake/beats.py), and every
-    check runs against the snapped timing; plus each on-beat cut must land within 1 frame of the new song's onsets."""
+def run(wd, outdir, keep_video=None, sabotage=None):
+    """`sabotage` = a slot id to leave on the original reel's own footage (checks that the test catches it)."""
     tpl = json.load(open(os.path.join(wd, "template.json")))
     assets.ensure(tpl, wd, plates=False)
     W, H, n = tpl["w"], tpl["h"], tpl["n_frames"]
@@ -152,19 +150,9 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
         for T in (ta, tb):
             s = next(x for x in T["slots"] if x["id"] == int(sabotage))
             s["fill"] = {"path": assets.reference(tpl), "in": s["t0"], "pretimed": True}
-    beat_rows = None
-    if song:
-        from . import beats
-        orig = os.path.join(wd, (tpl.get("audio") or {}).get("original") or "audio/original.m4a")
-        ta, beat_rows = beats.snap(ta, song, 0.0, orig if os.path.isfile(orig) else None)
-        tb = beats.apply(tb, beat_rows)
-        for T in (ta, tb):
-            T["audio"] = dict(T["audio"], swap=os.path.abspath(song), snap_beats=False, offset=0.0)
-        onset_f = beats.onsets(song, 0.0, n / fps)[0] * fps
     ra, rb = os.path.join(mdir, "a.mp4"), os.path.join(mdir, "b.mp4")
-    drawn, drawn_b = {}, {}
-    rd.render(ta, ra, base=wd, crf=14, info=drawn)
-    rd.render(tb, rb, base=wd, crf=14, info=drawn_b)
+    rd.render(ta, ra, base=wd, crf=14)
+    rd.render(tb, rb, base=wd, crf=14)
     pal = np.array(PALETTE, np.float32)
     slots = ta["slots"]
     slot_at = {}
@@ -210,16 +198,18 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
         # expected fill index per pixel: -2 = don't care
         exp = np.full((ah, AW), -2, np.int32)
         s = slot_at.get(t)
+        user_cut = False
         if t in mattes:
             T = mattes[t]
-            # the matte the renderer drew: the template's shape, or for a cut-out on user footage the one cut from
-            # the user's clip (segment.py; a clean ellipse wipe when the clip has no subject, as here)
-            # (a cut-out from footage can differ between the two renders: only pixels where both agree count)
-            ms = [d.get("mattes", {}).get(t) for d in (drawn, drawn_b)]
-            ms = [rd._matte(T, t, W, H, wd) if m is None else m for m in ms]
-            ma, mb = [cv2.resize(m.astype(np.float32), (AW, ah), interpolation=cv2.INTER_AREA) > 0.5 for m in ms]
-            exp[:] = np.where(ma, legend["slot"][T["to_slot"]], legend["slot"][T["from_slot"]])
-            exp[ma != mb] = -2
+            fr_ = next((x for x in T["frames"] if x["frame"] == t), {})
+            user_cut = T.get("type") == "cutout" and "raster" in fr_ and T.get("matte_source") != "original"
+            if user_cut:
+                # the cut-out is cut from the user's own clip (segment.py), not the original's silhouette:
+                # every pixel must be A's or B's fill, and B must show as a real reveal (3-90 % of the frame)
+                exp[:] = -3
+            else:
+                m = cv2.resize(rd._matte(T, t, W, H, wd), (AW, ah), interpolation=cv2.INTER_AREA)
+                exp[:] = np.where(m > 0.5, legend["slot"][T["to_slot"]], legend["slot"][T["from_slot"]])
             bar_slots = [T["from_slot"], T["to_slot"]]
         elif s is not None:
             exp[:] = legend["slot"][s["index"]]
@@ -228,6 +218,8 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
             bar_slots = []
         for y01 in BAR_Y:
             exp[int(y01[0] * ah) - 2:int(y01[1] * ah) + 3, int(BAR_X[0] * AW) - 2:int(BAR_X[1] * AW) + 3] = -2
+        if s is not None and s.get("zoom") and t not in mattes:
+            exp[int(0.55 * ah):] = -2          # a crop-zoom moves the barcode: its band is not layout
         boxes = {}
         for o in ovs:
             spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
@@ -260,7 +252,17 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
                           np.ones((5, 5), np.uint8)) > 0
         care = (exp >= 0) & ~edge
         kinds = {e["type"] for e in fx.get(t, [])}
-        if care.any() and not kinds & {"whip", "flash", "fade"}:
+        if user_cut:
+            T = mattes[t]
+            ab = (legend["slot"][T["from_slot"]], legend["slot"][T["to_slot"]])
+            either = exp == -3
+            if either.any() and not kinds & {"whip", "flash", "fade"}:
+                rep["layout"].append((t, round(float(np.isin(cls[either], ab).mean()), 4)))
+                share = float((cls[either] == ab[1]).mean())
+                # the user's subject (3-90 % of the frame) or, with no person in the shot, nothing (a hard cut):
+                # never an invented shape in between
+                rep["matte_iou"].setdefault(T["start"], []).append(1.0 if (0.03 <= share <= 0.9 or share <= 0.001) else 0.0)
+        elif care.any() and not kinds & {"whip", "flash", "fade"}:
             rep["layout"].append((t, round(float((cls[care] == exp[care]).mean()), 4)))
         for oid, bx in boxes.items():
             if kinds & {"whip", "flash", "fade"}:
@@ -272,20 +274,30 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
             got &= ~excl
             iou = float((got & want).sum() / max(1, (got | want).sum()))
             rep["overlay_iou"].setdefault(oid, []).append(iou)
-        if t in mattes and not kinds:
+        if t in mattes and not kinds and not user_cut:
             T = mattes[t]
             got = (cls == legend["slot"][T["to_slot"]]) & (exp != -2)
             want = (exp == legend["slot"][T["to_slot"]])
             rep["matte_iou"].setdefault(T["start"], []).append(float((got & want).sum() / max(1, (got | want).sum())))
         # whip: the barcode's vertical edges smear sideways (horizontal gradient energy drops)
-        gx = float(np.abs(np.diff(A.astype(np.float32).mean(2), axis=1)).mean())
+        # whip: the barcode's edges smear along the camera move (gradient energy in both axes drops)
+        _g = A.astype(np.float32).mean(2)
+        _gx, _gy = np.diff(_g, axis=1)[:-1], np.diff(_g, axis=0)[:, :-1]
+        dirE = lambda ux, uy, X=_gx, Y=_gy: float(np.abs(ux * X + uy * Y).mean())  # noqa: E731
         if s is not None and not kinds and t not in mattes:
-            sharp_ref[s["index"]] = gx
+            sharp_ref[s["index"]] = (_gx, _gy)
         for e in fx.get(t, []):
             if e["type"] == "whip":
                 i = t - e["start"]
-                ref_gx = sharp_ref.get(slot_at[e["start"] - 1]["index"]) if e["start"] > 0 else None
-                rep["whip"].append({"frame": t, "shift": e["shifts"][i], "gx": round(gx, 3),
+                sv = (e.get("shifts_xy") or [[e["shifts"][i], 0]] * len(e["shifts"]))[i]
+                if e.get("axis") == "y" and not e.get("shifts_xy"):
+                    sv = [0, e["shifts"][i]]
+                nn = max(1e-9, float(np.hypot(sv[0], sv[1])))
+                ux, uy = sv[0] / nn, sv[1] / nn
+                gx = dirE(ux, uy)                        # edge energy along the camera move
+                rf = sharp_ref.get(slot_at[e["start"] - 1]["index"]) if e["start"] > 0 else None
+                ref_gx = float(np.abs(ux * rf[0] + uy * rf[1]).mean()) if rf is not None else None
+                rep["whip"].append({"frame": t, "shift": float(np.hypot(sv[0], sv[1])), "gx": round(gx, 3),
                                     "gx_ref": round(ref_gx, 3) if ref_gx else None})
             if e["type"] == "fade":
                 i = t - e["start"]
@@ -294,7 +306,7 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
                 gn = e["gains"][i] if e.get("gains") else 1 - (i + 1) / (e["end"] - e["start"])
                 rep["fade"].append({"frame": t, "gain": round(gn, 3), "mean": float(A.mean())})
         # speed: decode the clip frame number on full-frame slots
-        if s is not None and t not in mattes and not kinds and s.get("kind") != "photo" and \
+        if s is not None and t not in mattes and not kinds and s.get("kind") != "photo" and not s.get("zoom") and \
                 not str(s["fill"]["path"]).endswith(".png"):
             v = _decode(A, (0, 0, AW, ah))
             e = _expected_src(s, t - s["start"], fps)
@@ -309,15 +321,7 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
     for p in os.listdir(mdir):
         os.remove(os.path.join(mdir, p))
     os.rmdir(mdir)
-    res = score(rep, ta, fps)
-    if beat_rows is not None:
-        on = [r for r in beat_rows if r["on_beat_original"] is not False]
-        land = [r for r in on if len(onset_f) and np.abs(onset_f - r["new"]).min() <= 1.0]
-        moved = [(r["frame"], r["new"]) for r in beat_rows if r["new"] != r["frame"]]
-        res["checks"]["beats"] = {"on_beat_cuts": len(on), "on_new_beat": len(land), "moved": moved,
-                                  "pass": len(land) >= 0.8 * len(on)}
-        res["pass"] = res["pass"] and res["checks"]["beats"]["pass"]
-    return res
+    return score(rep, ta, fps)
 
 
 def score(rep, tpl, fps):
@@ -377,10 +381,6 @@ def summary(res):
              f"-> {'PASS' if C['graphics']['pass'] else 'FAIL'}")
     if "fade" in C:
         L.append(f"  fade: max gain error {C['fade']['max_gain_err']} -> {'PASS' if C['fade']['pass'] else 'FAIL'}")
-    if "beats" in C:
-        B = C["beats"]
-        L.append(f"  beats: {B['on_new_beat']}/{B['on_beat_cuts']} on-beat cuts on a beat of the new song, "
-                 f"moved {B['moved']} -> {'PASS' if B['pass'] else 'FAIL'}")
     bad = {k: v for k, v in C["speed"]["slots"].items() if not v["pass"]}
     ramps = [k for k, v in C["speed"]["slots"].items() if v["ramp"]]
     L.append(f"  speed: {len(C['speed']['slots'])} video slots decoded, ramps on slots {ramps}, "

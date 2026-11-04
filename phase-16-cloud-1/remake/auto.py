@@ -96,7 +96,7 @@ class Planner:
         self.log = []
 
     # -- videos -------------------------------------------------------------------------------------------
-    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None):
+    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -108,8 +108,15 @@ class Planner:
                 if d < dur:
                     sc -= 0.5 * (1 - d / dur)               # clip too short: it will hold its last frame
                 if prefer_person:
-                    head = _window(m, t0, min(d, 0.75))
-                    sc += 0.15 * (np.mean([bool(x["face"]) for x in head]) if head else 0)
+                    # a cut-out reveals this shot's person: a face must be there at the very start
+                    head = _window(m, t0, min(d, 0.5))
+                    share = np.mean([bool(x["face"]) for x in head]) if head else 0
+                    sc += 0.4 * share - (0.3 if share < 0.5 else 0)
+                if people:
+                    # nametags need people seen whole (heads in frame): as many as the original shows
+                    w_ = _window(m, t0, d)
+                    seen = np.mean([min(people, x.get("people", 0)) / people for x in w_]) if w_ else 0
+                    sc += 0.6 * seen
                 if m["path"] == self.last_clip:
                     sc -= REUSE_SAME_CLIP_BACK_TO_BACK
                 for a, b in self.used.get(m["path"], []):
@@ -138,8 +145,24 @@ class Planner:
         return m
 
 
+def _hud_slots(tpl):
+    """Slots with game nametags: {slot index: how many people the original shows}."""
+    out = {}
+    for nt in (tpl.get("effects") or {}).get("people", []):
+        for s in tpl["slots"]:
+            if s["start"] < nt["end"] and nt["start"] < s["end"]:
+                out[s["index"]] = max(out.get(s["index"], 0), len(nt["people"]))
+    return out
+
+
 def _cutout_targets(tpl):
-    return {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
+    out = {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    for nt in (tpl.get("effects") or {}).get("people", []):
+        for s in tpl["slots"]:
+            if s["start"] < nt["end"] and nt["start"] < s["end"]:
+                out.add(s["index"])
+    return out
 
 
 def plan(tpl, media):
@@ -151,6 +174,7 @@ def plan(tpl, media):
     if cb:
         slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
     cut_to = _cutout_targets(tpl)
+    hud = _hud_slots(tpl)
     out = []
     if not P.videos and not P.photos:
         raise RuntimeError("no clips or photos found")
@@ -210,7 +234,7 @@ def plan(tpl, media):
                 s["fill"]["crop"] = c
             out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}")
             continue
-        b = P.best_window(need, prefer_person=s["index"] in cut_to,
+        b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect)
@@ -274,7 +298,10 @@ def read_words(path):
     words, items = [], {}
     for line in raw.splitlines():
         mm = re.match(r"^\s*#(\d+)\s*=\s*(.*)$", line)
-        if mm:
+        em = re.match(r"^\s*@(name|title|chat)(\d+)\s*=\s*(.*)$", line)
+        if em:                     # game HUD words: @name1 = Daxton, @title2 = Lake Tahoe | 1,897 m, @chat1 = ...
+            items[f"{em.group(1)}{int(em.group(2))}"] = em.group(3).strip().replace(" | ", "\n")
+        elif mm:
             items[int(mm.group(1))] = mm.group(2).strip()
         elif not line.strip().startswith("//"):
             words += line.split()
@@ -305,6 +332,8 @@ def apply_words(tpl, words, items=None, base=None):
     items = items or {}
     strip_original_words(tpl)
     W = tpl["w"]
+    apply_hud_words(tpl, items)
+    items = {k: v for k, v in items.items() if isinstance(k, int)}
     order = sorted(range(len(tpl.get("text", []))),
                    key=lambda i: (tpl["text"][i]["start"], tpl["text"][i]["box"][1], tpl["text"][i]["box"][0]))
     wi = 0
@@ -322,6 +351,20 @@ def apply_words(tpl, words, items=None, base=None):
         it["hidden"] = not it["text"]
     _relayout(tpl, W, base)
     return wi, max(0, len(words) - wi)
+
+
+def apply_hud_words(tpl, items):
+    """@name / @title / @chat words into the game-HUD effects (names default to player1.., titles and chat
+    lines stay empty unless given)."""
+    eff = tpl.get("effects") or {}
+    names = [items[k] for k in sorted((k for k in items if isinstance(k, str) and k.startswith("name")),
+                                      key=lambda k: int(k[4:]))]
+    for nt in eff.get("people", []):
+        nt["names"] = [names[i] if i < len(names) else "" for i in range(len(nt["people"]))]
+    for i, tw in enumerate(eff.get("titles", [])):
+        tw["text"] = items.get(f"title{i + 1}", "")
+    for i, ch in enumerate(eff.get("chat", [])):
+        ch["text"] = items.get(f"chat{i + 1}", "")
 
 
 def _vbox(text, size, font):

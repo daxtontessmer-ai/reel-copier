@@ -25,7 +25,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 2
+VERSION = 3
 
 
 _CASCADES = {}
@@ -96,6 +96,23 @@ def _frame_stats(rgb, prev_gray=None):
                "face": face, "cx": round(cx, 3)}
 
 
+def _people(f):
+    """How many whole-ish people are in view (person-model components with the head inside the frame)."""
+    try:
+        from . import persons
+        p = persons.person_prob(f)
+    except Exception:
+        return 0
+    m = (p > 0.5).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    c = 0
+    for i in range(1, n):
+        a = st[i, cv2.CC_STAT_AREA] / m.size
+        if 0.01 <= a <= 0.45 and st[i, cv2.CC_STAT_TOP] > 0.04 * m.shape[0]:
+            c += 1
+    return c
+
+
 def score(s):
     """0-1: not dark (or blown out), sharp, some motion, a subject in view."""
     b = s["bright"]
@@ -123,6 +140,7 @@ def _sample_video(path):
     samples, prev = [], None
     for i, f in enumerate(arr):
         prev, st = _frame_stats(f, prev)
+        st["people"] = _people(f) if i % 2 == 0 else (samples[-1]["people"] if samples else 0)
         st["t"] = round(i / SAMPLE_FPS, 3)
         st["score"] = score(st)
         samples.append(st)
@@ -231,6 +249,9 @@ def rescore(ms):
             mo = float(np.clip(mm / max(1e-4, 0.4 * p50), 0, 1)) - 1.6 * float(np.clip((mm - p85) / max(1e-4, p85), 0, 1))
             subj = 1.0 if x["face"] else 0.35
             x["score"] = round(lum * max(0.0, 0.2 + 0.4 * shr + 0.2 * mo + 0.25 * subj), 4)
+            # as a still photo: sharp, steady, lit, ideally a face (motion is bad here)
+            steady = float(np.clip(1 - (mm - 0.5 * p50) / max(1e-4, p85), 0, 1))
+            x["still"] = round(lum * shr * (0.55 + 0.25 * steady + 0.2 * (1.0 if x["face"] else 0.0)), 4)
         m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
 
 

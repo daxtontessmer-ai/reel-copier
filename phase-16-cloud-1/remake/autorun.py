@@ -111,17 +111,18 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     out = os.path.join(out_dir, "reel.mp4")
     exp = tpl.setdefault("export", {})
     exp["crf"] = crf or exp.get("crf_auto") or 20
-    rd.render(tpl, out, base=template_dir, progress=progress)
+    _render_atomic(tpl, out, template_dir, progress)
     mb = os.path.getsize(out) / 1e6
     while mb > MAX_MB and exp["crf"] < 34:
         exp["crf"] += 3
         log(f"{mb:.1f} MB > {MAX_MB} MB: rendering again at crf {exp['crf']}")
-        rd.render(tpl, out, base=template_dir, progress=progress)
+        _render_atomic(tpl, out, template_dir, progress)
         mb = os.path.getsize(out) / 1e6
     mattes = {t["id"]: t.get("_user_matte_mode") for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
     if mattes:
-        report["decisions"].append("cut-out transitions: mattes cut from the user's clip: " +
-                                   ", ".join(f"#{k} {v or 'n/a'}" for k, v in mattes.items()))
+        report["decisions"].append("cut-out transitions: " + ", ".join(
+            f"#{k} " + {"segment": "your subject cut out", "none": "no person in your shot -> hard cut (no invented shape)"}.get(v, str(v))
+            for k, v in mattes.items()))
     from . import compare as cp
     report["cover"] = cp.cover(out, os.path.join(out_dir, "cover.jpg"))
     if compare:
@@ -135,7 +136,21 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     report["reel"] = out
     report["size_mb"] = round(mb, 2)
     report["seconds"] = round(time.time() - t_start, 1)
+    # Daxton's standing rule: every finished render, side-by-side and original also goes in ALL VIDEOS/
+    from . import allvideos
+    rid = tpl.get("id") or os.path.basename(os.path.normpath(template_dir))
+    label = f"auto, {os.path.basename(os.path.normpath(clips_dir))}" + (", swapped song" if song else "")
+    try:
+        allvideos.publish("ORIGINAL", rid, assets.reference(tpl), desc="the original reel (target)")
+    except FileNotFoundError:
+        pass
+    allvideos.publish("REMAKE", rid, out, label, f"remake of {rid} with {os.path.basename(os.path.normpath(clips_dir))}",
+                      newest=not song)
+    if report.get("compare"):
+        allvideos.publish("SIDE BY SIDE", rid, report["compare"], label, f"original | remake, {rid}", newest=not song)
     report["checks"] = check(tpl, template_dir, out)
+    report["checks"]["in_all_videos"] = allvideos.check([out] + ([report["compare"]] if report.get("compare") else []))[0]
+    report["checks"]["pass"] = all(v for k, v in report["checks"].items() if k != "pass")
     plan = {"slots": [{"id": s["id"], "kind": s["kind"], "t0": s["t0"], "t1": s["t1"], "fill": s.get("fill")}
                       for s in tpl["slots"]],
             "overlays": [{"id": o["id"], "kind": o["kind"], "fill": o.get("fill")} for o in tpl.get("overlays", [])],
@@ -152,6 +167,13 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     return report
 
 
+def _render_atomic(tpl, out, base, progress=None):
+    """Render to a side file and rename when complete: an interrupted run never leaves a stub reel.mp4."""
+    part = out[:-4] + ".part.mp4"
+    rd.render(tpl, part, base=base, progress=progress)
+    os.replace(part, out)
+
+
 def check(tpl, wd, out):
     """Self-checks on the finished reel: every slot filled with the user's media, no original words drawn,
     no original footage, size limit, the reel's length."""
@@ -164,8 +186,30 @@ def check(tpl, wd, out):
                                          tpl["slots"] + [o for o in tpl.get("overlays", []) if o.get("kind") != "graphic"])
     res["no_original_words"] = not any(
         it.get("text") and not it.get("hidden") and not it.get("user_text") for it in tpl.get("text", []))
+    if tpl.get("effects"):
+        from . import game
+        g = game.check_render(tpl, out)
+        res["hud_drawn"] = bool(g["pass"])
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
+    # never invent a matte: every cut-out is the user's subject or degrades to a cut, nothing else
+    # each cut-out traces the person in the user's frame: the matte used vs the person model on that frame
+    ious = []
+    for t in tpl.get("transitions", []):
+        if t.get("type") == "cutout" and t.get("_matte_sample") is not None:
+            from . import persons
+            fb, mt = t["_matte_sample"]
+            pm = persons.person_mask(fb)
+            if pm is not None:
+                a, b = mt > 0.5, pm > 0.5
+                ious.append(float((a & b).sum() / max(1, (a | b).sum())))
+            t.pop("_matte_sample", None)
+    res["cutouts_trace_person"] = all(v >= 0.6 for v in ious)
+    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "none")
+                                    for t in tpl.get("transitions", []) if t.get("type") == "cutout")
+    # layer count per frame of every pane / box transition is the template's (the render draws all of them)
+    res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
+                                    for f, n in zip(t["frames"], t.get("layers") or [len(f.get("polys", [1])) for f in t["frames"]]))
     res["under_45mb"] = os.path.getsize(out) < MAX_MB * 1e6
     from .verify import pane_report
     panes = pane_report(tpl, out)

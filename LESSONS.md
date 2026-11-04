@@ -1,0 +1,138 @@
+# Lessons (reel copier)
+
+Each lesson: what broke, the general rule now in the pipeline, and the check that guards it. Checks run on
+every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16.py auto` (user renders).
+
+## 1. Adjacent tilted panes collapsed into one rectangle
+- **Broke:** DboT 12.35–12.85 s shows the next clip through 3 slanted panes (added 2 frames apart). The matte
+  fitter closed holes before fitting, which bridged the thin gaps; the union was "close enough" to a box, so it
+  became one straight rectangle (ChatGPT round 1, item 4; Daxton's top fix).
+- **Rule:** `cuts.fit_shape` looks for separate tilted quads on the matte *before* hole-closing and keeps
+  them as polygons; a transition is `panels` only if ≥ 2 quads show in ≥ 30 % of its frames
+  (`template.classify_transition`); a single (even slightly tilted) box/band is an `inset`.
+- **Guard:** `structure.transition_check`: layers per frame (template vs original measured independently at
+  480 px) + mask IoU + type. Sabotage: the old template (one rectangle) FAILS (layers 1×12 vs
+  [1,1,2,2,3×8]). Also `regress.panes_check` on the render.
+
+## 2. A cut hidden inside a fast camera move was missed
+- **Broke:** DboT ~6.4 s: the sunglasses shot tilts up fast into the mountain shot. No single frame changes
+  "impulsively", so the cut detector merged two shots (item 2).
+- **Rule:** `cuts.motion_cuts`: a run of ≥ 3 frames where most blocks change, with unrelated content before
+  and after (colour histogram jump ≥ 0.4 and coarse picture change), contains a cut (at its biggest change).
+  Tilt-whips (vertical) are detected and rendered like pan-whips.
+- **Guard:** `structure.cut_check` recall: reference events include "window" changes (frames k−3 vs k+3).
+  Sabotage: the old template misses 152/160 → FAIL.
+
+## 3. Short reveals before a cut were missed
+- **Broke:** DboT 7.38 s (two people from the next shot appear over the mountains, 6 frames) and 9.51 s (a
+  hiker from the next shot over the sunset, 5 frames). Their first change is small (impulse 0.1), and the old
+  chain rule wanted the second impulse to cover *different* blocks, so both were dropped (item 3).
+- **Rule:** before every plain cut, look back ≤ 12 frames for a partial change and validate it by content
+  (`cuts._is_reveal`): inside the would-be matte the frame is clearly the next shot, outside it is still the
+  last one, for every frame.
+- **Guard:** `structure.cut_check`: reference "partial" events = a step in the share of cells that already
+  look like the next shot. Sabotage: the old template misses 177 and 228 → FAIL.
+
+## 4. Never invent a matte
+- **Broke:** on user clips without a person, the cut-out fell back to a soft oval (items 5 and 7: an oval
+  that is not in the original).
+- **Rule:** a cut-out on the user's clip is that clip's person (face or upper body → GrabCut, tracked); with
+  no person it plays as a hard cut at its end. The planner gives cut-out slots clips with a face at the very
+  start. Shape wipes/insets/panes keep the template's geometry.
+- **Guard:** `autorun.check`: `no_invented_mattes` (only `segment` or `none`), `layers_as_template`;
+  own-clips test: cut-out frames must show only A/B fill and B either a real subject (3–90 %) or nothing.
+
+## 5. Dissolve vs cut-out vs PiP vs wipe
+- **Rule:** a full-frame dissolve is a global blend (one α explains the frame better than any binary mask,
+  `cuts.dissolve_alpha`) and is stored as alpha keyframes, never as a mask; panes = several quads; inset =
+  boxes; wipe = a convex shape that grows; cut-out = a silhouette.
+- **Evidence (DboT 15.64–15.89 s):** ChatGPT called it a ghost dissolve. Measured: the binary-matte residual
+  is 3–5 vs 26–28 for the best global blend; frame 377 shows the next shot's tree and swing rider cut out over
+  the foggy shot, so it is a cut-out (the fog around them is the previous shot, not a ghost).
+- **Guard:** `structure.transition_check` type match (measured independently).
+
+## 6. "all_layers_filled" is not a structure check
+- **Rule:** file completeness says nothing about the edit. Every regression also runs `structure.check`: cut
+  events recall ≥ 0.95 / precision ≥ 0.9 (short beats included), per-transition type, layer count per frame,
+  mask IoU (≥ 0.7 geometric, ≥ 0.5 silhouettes), no matte where the original shows none; and on the render,
+  the same measurement must match the original's.
+
+## 7. A detector built for one reel must not fire on another
+- **Broke:** the game-HUD effect (pearls, nametags) was gated on "≥ 5 teal tracks"; DboT's water and sky
+  passed, and its template drew pixel pearls over a waterfall.
+- **Rule:** an effect family is switched on only by its unmistakable signature (heart bars ≥ 1 s for the
+  HUD); its parts (pearls, titles, chat) are only looked for inside it.
+- **Guard:** the own-clips test (synthetic fills: anything not from the fills or the template's graphics is
+  a leftover); regress on every target.
+
+## 8. "Footage that keeps coming back" needs structure, not just colour
+- **Broke:** DboT's similar landscapes (colour correlation 0.65–0.8) were chained into a false A-roll group,
+  so they would all have been filled with one clip.
+- **Rule:** `overlays.base_groups`: same footage = colour layout AND edge structure both match one hub slot
+  (no transitive chains). De_Aq's talking head stays one group of 5; DboT and DfBga have none.
+
+## 9. Whips go in any direction
+- **Rule:** whips are found on both axes and store the full per-frame move (dx, dy); the render blurs along
+  that vector, and the own-clips check measures smear along it.
+
+## 10. Camera zooms inside a shot are part of the edit
+- **Broke:** DboT 5.63–6.42 s pulls back from a close-up (−11 %) and the mountain shot pulls back 34 %; the
+  template kept only speed, so user clips played static (ChatGPT round 1, item 1).
+- **Rule:** `template.zoom_curve`: per-frame scale change = the radial part of the optical flow, integrated
+  between whips; ≥ 8 % in one direction (steady or accelerating) → zoom keyframes, rendered as a crop-zoom.
+- **Guard:** own-clips layout check still runs on zoom slots (barcode band excluded); regress exact remake.
+
+## 11. A check must test the rule, not a coincidence
+- **Broke:** the carousel's `no_original_words` compared each label to the original's text, so a user who
+  typed the same word failed. The rule is "every drawn label came from the user", tracked as `user: true`.
+
+## 12. A matte needs both halves to be true
+- **Broke:** De_Aq: a moving hand inside a screen recording looked "closer to the next shot" in colour, and a
+  cut inside the recording left the phone UI unchanged; both were taken for reveals. DdTe6: the teleport
+  arrival (a cut, then the people flash red) was taken for an inset box.
+- **Rule:** a reveal/matte transition must have the matte's inside within 28 (8-bit) of the next shot, the
+  outside still the previous shot, and the outside must differ between the two shots
+  (`cuts._is_reveal`, `cuts._outside_is_a`). Otherwise it is a cut, and any tint is an effect.
+- **Guard:** `structure.transition_check` `real_in_original` + type match; regress on every target.
+
+## 13. Cuts under a static layer
+- **Broke:** De_Aq frame 439: the video inside a phone UI cuts while ~25 % of the frame (the UI) never moves;
+  the impulse and motion tests ran on the whole frame and missed it.
+- **Rule:** cut and hidden-cut tests run on the blocks that move (static blocks over ±8 frames are left out).
+- **Guard:** `structure.cut_check` recall (window events) — De_Aq missed 436 before the fix.
+
+## 14. Fit what the window is, not a convenient shape
+- **Broke:** the three panes were fitted as rotated rectangles; the original's are parallelograms (sides
+  slanted ~10°, tops level), so the remake's panes tilted their tops and grew taller (Daxton, feedback 2).
+- **Rule:** `cuts.fit_quad`: a window is its convex hull reduced to 4 corners.
+- **Guard:** pane corner error ≤ 2 % of the width (template and render vs original); sabotage with rotated
+  rectangles → 0.021 FAIL.
+
+## 15. A cut-out is the person, traced
+- **Broke:** when GrabCut failed, its seed (a head-and-shoulders shape) was used as the matte: an oval.
+- **Rule:** people are traced by a local person-segmentation model (DeepLab-v3 via OpenCV DNN,
+  `remake/persons.py`); a component counts only if it is sizable and confidently a person; a seed or a
+  default shape is never a matte. No person → a hard cut.
+- **Guard:** `cutouts_trace_person` (matte vs person mask IoU ≥ 0.6); sabotage: oval → 0.00 FAIL; own-clips:
+  synthetic clips have no person, so cut-outs must show nothing of B.
+
+## 16. Every video in one place
+- **Rule (Daxton, ORGANIZE_OUTPUTS.md):** every original, remake and side-by-side is also copied to the flat
+  `ALL VIDEOS/` folder (`ORIGINAL - id`, `REMAKE - id - label`, `SIDE BY SIDE - id - label`, the newest per reel
+  prefixed `NEWEST - `, carousel slides in `Carousel <id> slides/`), with `README.txt`. `remake/allvideos.py`;
+  `autorun` and the carousel export publish automatically.
+- **Guard:** `in_all_videos` in every auto report (fails if the finished render / side-by-side has no
+  identical copy there); `allvideos.check()` over all targets and proofs.
+
+## 17. A short shot of its own is not a matte
+- **Broke:** DZ-In frames 56-66 are their own shot between two cuts; colours partly resembled both
+  neighbours, so the analysis made a 12-frame "cut-out" from the shot before into the shot after (render SSIM
+  0.72 there, and the remake lost the cut at 56).
+- **Rule:** every pixel of a matte frame must be explained by the old shot or the new one: mean
+  min(|F-A|, |F-B|) <= 22 (real mattes measure 2-19, the short shot 25-28); reveals need >= 3 frames
+  (1-2 frame "reveals" were motion-blur coincidences).
+- **Guard:** regress `cuts` (ffmpeg scene cuts render vs original caught the missing 56) and structure.
+
+## 18. Atomic outputs
+- **Broke:** a worker restart mid-render left a 0.1 s `reel.mp4` next to an older report.
+- **Rule:** renders and side-by-sides are written to `*.part.mp4` and renamed when complete.
