@@ -110,7 +110,10 @@ def detect(video, tpl=None, samples=60, min_on=0.6, frange=None, contrast=70):
     fa, fb = frange or (0, n)
     step = max(1, (fb - fa) // samples)
     idx, small, full = [], [], []
-    for i, f in enumerate(read_frames(video)):
+    fps = info["fps"]
+    # seek to the span (a long reel read from frame 0 for every span took 20+ min on DZ0du)
+    it_ = read_frames(video, start=fa / fps, count=fb - fa) if frange and fa > 0 else read_frames(video)
+    for i, f in enumerate(it_, start=fa if (frange and fa > 0) else 0):
         if i >= fb:
             break
         if i >= fa and (i - fa) % step == 0:

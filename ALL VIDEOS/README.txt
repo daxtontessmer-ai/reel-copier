@@ -18,12 +18,12 @@ Carousel DdVZdOfkQZX slides/slide 15.jpg: carousel DdVZdOfkQZX, your slide 15 (a
 Carousel DdVZdOfkQZX slides/slide 16.jpg: carousel DdVZdOfkQZX, your slide 16 (auto)
 NEWEST - REMAKE - DboTvwWBLWT - auto-proof, user_clips.mp4: remake of DboTvwWBLWT with Daxton's user_clips (auto-proof, user_clips)
 NEWEST - REMAKE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 0712).mp4: remake of DdTe6VgI2Zh with user_clips
-NEWEST - REMAKE - DeDAuufgn2C - auto, user_clips (2026-11-03 2308).mp4: remake of DeDAuufgn2C with user_clips
+NEWEST - REMAKE - DeDAuufgn2C - auto, user_clips (2026-11-04 0754).mp4: remake of DeDAuufgn2C with user_clips
 NEWEST - REMAKE - De_AqYOTedK - auto, user_clips (2026-11-04 0717).mp4: remake of De_AqYOTedK with user_clips
 NEWEST - REMAKE - DfBga-4xuEQ - auto-proof, user_clips.mp4: remake of DfBga-4xuEQ with Daxton's user_clips (auto-proof, user_clips)
 NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto-proof, user_clips.mp4: original | remake, DboTvwWBLWT (auto-proof, user_clips)
 NEWEST - SIDE BY SIDE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 0712).mp4: original | remake, DdTe6VgI2Zh
-NEWEST - SIDE BY SIDE - DeDAuufgn2C - auto, user_clips (2026-11-03 2308).mp4: original | remake, DeDAuufgn2C
+NEWEST - SIDE BY SIDE - DeDAuufgn2C - auto, user_clips (2026-11-04 0754).mp4: original | remake, DeDAuufgn2C
 NEWEST - SIDE BY SIDE - De_AqYOTedK - auto, user_clips (2026-11-04 0717).mp4: original | remake, De_AqYOTedK
 NEWEST - SIDE BY SIDE - DfBga-4xuEQ - auto-proof, user_clips.mp4: original | remake, DfBga-4xuEQ (auto-proof, user_clips)
 ORIGINAL - DZ-InDltsgq.mp4: the original reel (target)
@@ -43,6 +43,7 @@ REMAKE - DboTvwWBLWT - own-clips test (synthetic colour clips).mp4: test render 
 REMAKE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 0656).mp4: remake of DdTe6VgI2Zh with user_clips
 REMAKE - DdTe6VgI2Zh - auto, user_clips.mp4: remake of DdTe6VgI2Zh with user_clips
 REMAKE - DdTe6VgI2Zh - auto-proof, user_clips.mp4: remake of DdTe6VgI2Zh with Daxton's user_clips (auto-proof, user_clips)
+REMAKE - DeDAuufgn2C - auto, user_clips (2026-11-03 2308).mp4: remake of DeDAuufgn2C with user_clips
 REMAKE - DeDAuufgn2C - auto, user_clips.mp4: remake of DeDAuufgn2C with user_clips
 REMAKE - De_AqYOTedK - auto, user_clips.mp4: remake of De_AqYOTedK with user_clips
 REMAKE - De_AqYOTedK - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4: older remake of De_AqYOTedK from commit ef152d8 (2026-11-03 1914)
@@ -60,6 +61,7 @@ SIDE BY SIDE - DboTvwWBLWT - auto-proof, user_clips, swapped song (beat-snapped)
 SIDE BY SIDE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 0656).mp4: original | remake, DdTe6VgI2Zh
 SIDE BY SIDE - DdTe6VgI2Zh - auto, user_clips.mp4: original | remake, DdTe6VgI2Zh
 SIDE BY SIDE - DdTe6VgI2Zh - auto-proof, user_clips.mp4: original | remake, DdTe6VgI2Zh (auto-proof, user_clips)
+SIDE BY SIDE - DeDAuufgn2C - auto, user_clips (2026-11-03 2308).mp4: original | remake, DeDAuufgn2C
 SIDE BY SIDE - DeDAuufgn2C - auto, user_clips.mp4: original | remake, DeDAuufgn2C
 SIDE BY SIDE - De_AqYOTedK - auto, user_clips.mp4: original | remake, De_AqYOTedK
 SIDE BY SIDE - De_AqYOTedK - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4: older side by side of De_AqYOTedK from commit ef152d8 (2026-11-03 1914)

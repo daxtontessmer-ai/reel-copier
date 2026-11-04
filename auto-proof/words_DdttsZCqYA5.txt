@@ -1,0 +1,4 @@
+// SAMPLE words for the proof render (stand-ins for what Daxton would type). Captions in on-screen order.
+"bro, i need a vacation"
+"same bro"
+what we actually got:
