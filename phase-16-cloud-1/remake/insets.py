@@ -37,8 +37,11 @@ def detect(tpl, video):
     if not groups:
         return []
     member = {i for g in groups for i in g["slots"]}
-    cand = [s for s in tpl["slots"] if s["index"] not in member and s.get("kind") != "photo"
-            and s["end"] - s["start"] >= 12]
+    # an embedded post sits between A-roll moments: only slots next to an A-roll slot (or next to such a slot,
+    # for a post that cuts inside itself) are looked at (DZ0du: 40 shots, the box search took 20+ min)
+    near = {i + d for i in member for d in (-2, -1, 1, 2)}
+    cand = [s for s in tpl["slots"] if s["index"] not in member and s["index"] in near
+            and s.get("kind") != "photo" and s["end"] - s["start"] >= 12]
     if not cand:
         return []
     want = {}
@@ -189,3 +192,63 @@ def apply(tpl, video, log=None):
             log.append(o["label"])
         next_id += 1
     return layers
+
+
+def splits(tpl, video, log=None):
+    """A new picture that takes over part of the frame in the middle of a shot and stays (DZ-In 9.67 s: the next
+    shot fills the right 56 % while the old one carries on at the left until the cut at 11.5 s): a footage layer
+    over the slot from that frame to the slot's end. Found as a partial impulse (20-85 % of the blocks change at
+    once, no cut within 12 frames) whose changed blocks fill their bounding box (>= 80 %), with the outside still
+    the old shot and the inside staying different from what was there."""
+    from . import cuts
+    from .frames import load_all
+    W, H = tpl["w"], tpl["h"]
+    sw = 160
+    sh = int(round(sw * H / W / 2)) * 2
+    small = load_all(video, sw, sh)
+    d = cuts.block_diffs(small)
+    imp, _ = cuts.impulses(small)
+    n = len(small)
+    cut_frames = {s["start"] for s in tpl["slots"]}
+    out = []
+    next_id = max([o.get("id", 0) for o in tpl.get("overlays", [])] + [0]) + 1
+    for s in tpl["slots"]:
+        for k in range(s["start"] + 3, s["end"] - 8):
+            if not (0.2 <= imp[k] < 0.85) or any(abs(k - c) <= 12 for c in cut_frames):
+                continue
+            m = d[k] > 18
+            ys, xs = np.nonzero(m)
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            fill = m[y0:y1, x0:x1].mean()
+            area = (y1 - y0) * (x1 - x0) / m.size
+            if fill < 0.8 or not 0.15 <= area <= 0.85:
+                continue
+            by, bx = small.shape[1] / m.shape[0], small.shape[2] / m.shape[1]
+            Y0, Y1, X0, X1 = int(y0 * by), int(y1 * by), int(x0 * bx), int(x1 * bx)
+            inside = np.zeros(small.shape[1:3], bool)
+            inside[Y0:Y1, X0:X1] = True
+            a, b, later = small[k - 1].astype(np.int16), small[k + 1].astype(np.int16), small[min(n - 1, k + 8)].astype(np.int16)
+            out_same = np.abs(later - a).mean(axis=2)[~inside].mean()
+            in_new = np.abs(later - a).mean(axis=2)[inside].mean()
+            if not (out_same < 18 and in_new > 35 and np.abs(b - a).mean(axis=2)[inside].mean() > 35):
+                continue
+            # exact edges at a larger size: where k-1 and k+1 differ
+            x = int(round(X0 / sw * W))
+            y = int(round(Y0 / sh * H))
+            w = int(round(X1 / sw * W)) - x
+            h = int(round(Y1 / sh * H)) - y
+            fps = tpl.get("fps") or tpl["fps_num"] / tpl["fps_den"]
+            o = {"id": next_id, "role": "overlay", "kind": "video", "split": True, "frame0": k, "frame1": s["end"],
+                 "t0": round(k / fps, 3), "t1": round(s["end"] / fps, 3),
+                 "keys": [{"frame": k, "x": x, "y": y, "w": w, "h": h, "opacity": 1.0, "hold": True}],
+                 "radius": 0.0, "border": 0, "border_rgb": [255, 255, 255], "fill": None,
+                 "appear": [[k, s["end"]]], "motion": "static",
+                 "label": f"Layer {next_id}: split screen (video) over slot {s['id']}, {w}x{h}, "
+                          f"{k / fps:.2f}-{s['end'] / fps:.2f} s"}
+            tpl.setdefault("overlays", []).append(o)
+            out.append(o)
+            if log is not None:
+                log.append(o["label"])
+            next_id += 1
+            break
+    return out

@@ -456,6 +456,8 @@ def read_words(path):
             items[int(mm.group(1))] = mm.group(2).strip()
         elif not line.strip().startswith("//"):
             words += line.split()
+            if line.strip():
+                items.setdefault("_lines", []).append(line.strip())
     return words, items
 
 
@@ -503,8 +505,12 @@ def apply_words(tpl, words, items=None, base=None):
     W = tpl["w"]
     apply_hud_words(tpl, items)
     items_s = {k: v for k, v in items.items() if isinstance(k, str)}
+    lines = items_s.pop("_lines", [])
     items = {k: v for k, v in items.items() if isinstance(k, int)}
     from .textroles import role_of
+    if lines and not items and _fill_by_lines(tpl, lines):
+        _relayout(tpl, W, base)
+        return sum(len(x.split()) for x in lines), 0
     order = reading_order(tpl.get("text", []))
     wi = 0
     nrole = {}
@@ -527,6 +533,50 @@ def apply_words(tpl, words, items=None, base=None):
         it["hidden"] = not it["text"]
     _relayout(tpl, W, base)
     return wi, max(0, len(words) - wi)
+
+
+def _fill_by_lines(tpl, lines):
+    """When the words file has exactly one line per caption line on screen (main words that sit on one row at the
+    same time: a static caption read as 2 or 4 OCR pieces), each line goes to its row as a whole: the row's first
+    item carries the line, the other pieces are hidden, and the relayout places it on the original baseline."""
+    from .textroles import role_of
+    txt = tpl.get("text", [])
+    main = [i for i in reading_order(txt) if role_of(txt[i]) == "main"]
+    rows = []
+    for i in main:
+        it = txt[i]
+        b = it.get("original_box") or it["box"]
+        for r in rows:
+            j = r[0]
+            bj = txt[j].get("original_box") or txt[j]["box"]
+            if txt[j]["start"] == it["start"] and min(b[3], bj[3]) - max(b[1], bj[1]) >= 0.4 * min(b[3] - b[1], bj[3] - bj[1]):
+                r.append(i)
+                break
+        else:
+            rows.append([i])
+    if len(rows) != len(lines) or len(rows) == len(main):
+        return False                       # not line-shaped: one word per item as before
+    for r, line in zip(rows, lines):
+        r = sorted(r, key=lambda i: (txt[i].get("original_box") or txt[i]["box"])[0])
+        for k, i in enumerate(r):
+            it = txt[i]
+            if k == 0:
+                bs = [(txt[q].get("original_box") or txt[q]["box"]) for q in r]
+                bs += [txt[q]["line_box"] for q in r if txt[q].get("line_box")]   # the whole inked line
+                it["original_box"] = [min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)]
+                it["original_text"] = " ".join(txt[q].get("original_text") or "" for q in r).strip() or it.get("original_text")
+                it.pop("orig_fit", None)
+                it["text"] = line
+            else:
+                it["text"] = ""
+            it["user_text"] = bool(it["text"])
+            it["auto_contrast"] = True
+            it["hidden"] = not it["text"]
+    for i in range(len(txt)):
+        if i not in main:
+            txt[i]["text"], txt[i]["hidden"] = txt[i].get("text", "") if txt[i].get("user_text") else "", \
+                not txt[i].get("user_text")
+    return True
 
 
 def apply_hud_words(tpl, items):

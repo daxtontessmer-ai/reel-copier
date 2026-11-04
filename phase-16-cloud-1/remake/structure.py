@@ -123,12 +123,24 @@ def cut_check(tpl, video, ref=None):
             "ref": ref["all"], "pass": rec >= 0.95 and prec >= 0.9}
 
 
-def _measure(fr, k, a, b):
-    """Mask of the next shot in frame k (A = frame a, B = frame b), layer count, dissolve alpha fit."""
+def _measure(fr, k, a, b, prev=None):
+    """Mask of the next shot in frame k (A = frame a, B = frame b), layer count, dissolve alpha fit. prev =
+    (frame k-1, its mask): where k-1 was still the old shot, the old shot may have moved on (a split screen
+    whose old half keeps playing), so "looks like A" also means "looks like A's pixel one frame ago"."""
     F, A, B = (cv2.GaussianBlur(fr[x].astype(np.float32), (0, 0), 1.5) for x in (k, a, b))
     da, db = np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)
-    m = ((db + 10) < da).astype(np.uint8)
+    if prev is not None and prev[0] in fr:
+        P = cv2.GaussianBlur(fr[prev[0]].astype(np.float32), (0, 0), 1.5)
+        dp = np.abs(F - P).mean(axis=2)
+        pm = cv2.resize(prev[1].astype(np.uint8), (da.shape[1], da.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        da = np.where(~pm, np.minimum(da, dp), da)
+    # where A and B look alike (grey sky in both) a pixel says nothing about which shot it is: only informative
+    # pixels vote (DZ-In 3.47 s: the old shot keeps moving above a band of the new one; its sky matched the
+    # new shot's sky and broke the band into "layers")
+    inf = np.abs(A - B).mean(axis=2) > 20
+    m = (((db + 10) < da) & inf).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     comps = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= 0.01 * m.size]
     clean = np.isin(lab, comps)
@@ -155,6 +167,17 @@ def _measure(fr, k, a, b):
         ys, xs = np.nonzero(clean)
         bb = (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
         boxy = clean.sum() / max(1, bb) > 0.85
+    elif comps:
+        # one big box plus thin bits (the outline of something moving in the old shot that keeps playing beside
+        # it: a split screen): the box is the layer, if it holds >= 75 % of the mask and fills its box
+        big = max(comps, key=lambda i: st[i, cv2.CC_STAT_AREA])
+        bm = cv2.morphologyEx((lab == big).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+        ys, xs = np.nonzero(bm)
+        bb = (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
+        if st[big, cv2.CC_STAT_AREA] >= 0.75 * clean.sum() and bm.sum() / max(1, bb) > 0.85:
+            boxy = True
+            comps = [big]
+            clean = bm.astype(bool)
     from .cuts import fit_quad
     qs = []
     for i in comps:
@@ -170,7 +193,9 @@ def measured_type(ms):
         return "dissolve"
     if sum(m["quads"] >= 2 and m["quads"] == m["layers"] for m in ms) >= max(1, 0.3 * len(ms)):
         return "panels"
-    if sum(m["boxy"] for m in ms) >= 0.7 * len(ms):
+    # a box in most frames: frames where the box's content happens to match the old shot measure as blobs
+    # (DZ-In 3.47 s: 7 of 12 frames boxy, the rest fragments of the same band)
+    if sum(m["boxy"] for m in ms) >= 0.55 * len(ms):
         return "inset"
     return "cutout"
 
@@ -211,7 +236,9 @@ def transition_check(tpl, video, base, render=None):
     rows = []
     for T in tpl.get("transitions", []):
         a, b = T["start"] - 1, T["end"]
-        ms = [_measure(fr, k, a, b) for k in range(T["start"], T["end"])]
+        ms = []
+        for k in range(T["start"], T["end"]):
+            ms.append(_measure(fr, k, a, b, prev=(k - 1, ms[-1]["mask"]) if ms else None))
         mt = measured_type(ms)
         tt = T.get("type")
         ious, lay_ok = [], []
@@ -222,7 +249,8 @@ def transition_check(tpl, video, base, render=None):
             ious.append(float((tm & m["mask"]).sum() / max(1, (tm | m["mask"]).sum())))
             fr_t = next(x for x in T["frames"] if x["frame"] == k)
             tl = len(fr_t["polys"]) if "polys" in fr_t else 1
-            lay_ok.append(tl == m["layers"] or (mt == "cutout" and m["layers"] >= 1))
+            lay_ok.append(tl == m["layers"] or (mt == "cutout" and m["layers"] >= 1)
+                          or (mt == "inset" and tl == 1 and not m["boxy"]))   # a fragmented frame of one box
         real = sum(0.02 <= m["area"] <= 0.95 for m in ms) >= 0.5 * len(ms) or mt == "dissolve"
         # the label follows the geometry: a box/band whose subject breaks out of it measures as a cut-out, but
         # if the masks agree closely the edit is the same; cut-out and shape wipe are both "the next shot's
@@ -246,7 +274,9 @@ def transition_check(tpl, video, base, render=None):
         r["pass"] = type_ok and r["layers_ok"] and real and (not ious or r["iou_mean"] >= need) and \
             (qerr is None or qerr <= 0.02)
         if rf is not None:
-            rm = [_measure(rf, k, a, b) for k in range(T["start"], T["end"])]
+            rm = []
+            for k in range(T["start"], T["end"]):
+                rm.append(_measure(rf, k, a, b, prev=(k - 1, rm[-1]["mask"]) if rm else None))
             ri = [float((x["mask"] & m["mask"]).sum() / max(1, (x["mask"] | m["mask"]).sum())) for x, m in zip(rm, ms)]
             r["render_layers"] = [x["layers"] for x in rm]
             r["render_iou_mean"] = round(float(np.mean(ri)), 3) if ri and mt != "dissolve" else None

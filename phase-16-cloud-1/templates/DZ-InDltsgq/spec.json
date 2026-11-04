@@ -1,0 +1,180 @@
+{
+ "version": 1,
+ "reference": "/home/user/reel-copier/targets/DZ-InDltsgq.mp4",
+ "w": 1916,
+ "h": 1078,
+ "fps_num": 30,
+ "fps_den": 1,
+ "n_frames": 422,
+ "slots": [
+  {
+   "index": 0,
+   "start": 0,
+   "end": 55
+  },
+  {
+   "index": 1,
+   "start": 55,
+   "end": 67
+  },
+  {
+   "index": 2,
+   "start": 67,
+   "end": 83
+  },
+  {
+   "index": 3,
+   "start": 83,
+   "end": 104
+  },
+  {
+   "index": 4,
+   "start": 116,
+   "end": 153
+  },
+  {
+   "index": 5,
+   "start": 153,
+   "end": 178
+  },
+  {
+   "index": 6,
+   "start": 178,
+   "end": 203
+  },
+  {
+   "index": 7,
+   "start": 203,
+   "end": 242
+  },
+  {
+   "index": 8,
+   "start": 242,
+   "end": 345
+  },
+  {
+   "index": 9,
+   "start": 345,
+   "end": 377
+  },
+  {
+   "index": 10,
+   "start": 377,
+   "end": 422
+  }
+ ],
+ "transitions": [
+  {
+   "type": "matte",
+   "start": 104,
+   "end": 116,
+   "from_slot": 3,
+   "to_slot": 4,
+   "frames": [
+    {
+     "frame": 104,
+     "rect": [
+      0.0,
+      0.6148,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 105,
+     "rect": [
+      0.0,
+      0.6148,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 106,
+     "rect": [
+      0.0,
+      0.6148,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 107,
+     "rect": [
+      0.0,
+      0.6148,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 108,
+     "rect": [
+      0.0,
+      0.6148,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 109,
+     "raster": "matte_00104/00109.png"
+    },
+    {
+     "frame": 110,
+     "raster": "matte_00104/00110.png"
+    },
+    {
+     "frame": 111,
+     "rect": [
+      0.0,
+      0.6111,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 112,
+     "rect": [
+      0.0,
+      0.6111,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 113,
+     "rect": [
+      0.0,
+      0.6111,
+      1.0,
+      1.0
+     ]
+    },
+    {
+     "frame": 114,
+     "raster": "matte_00104/00114.png"
+    },
+    {
+     "frame": 115,
+     "rect": [
+      0.0,
+      0.6111,
+      1.0,
+      1.0
+     ]
+    }
+   ]
+  }
+ ],
+ "hidden_cuts": [],
+ "fades": [],
+ "text": [],
+ "audio": {
+  "source": "/home/user/reel-copier/targets/DZ-InDltsgq.mp4",
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "swap": null
+ },
+ "pip": []
+}

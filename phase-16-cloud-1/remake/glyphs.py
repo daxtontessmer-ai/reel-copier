@@ -53,6 +53,10 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
                     if abs(o["start"] - s) < 60 and o.get("track") == it.get("track"):
                         ctx.append((o["start"] + o["end"]) // 2)
         ctx = [k for k in ctx if 0 <= k < n and not (s <= k < e)]
+        if it.get("track") == "static":
+            # a caption that stays while the footage under it moves: its ink is what stays bright (dark) in
+            # every frame of its span; no font drawing needed (its OCR may be wrong)
+            ctx = sorted(set(np.linspace(s, max(s, e - 1), 12).astype(int).tolist()) - {mid})
         plan[i] = (mid, ctx)
     want = {}
     for i, (mid, ctx) in plan.items():
@@ -77,6 +81,36 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
             continue
         (cx0, cy0, cx1, cy1), crop = crops[i][mid]
         x0, y0, x1, y1 = it["box"]
+        if it.get("track") == "static":
+            st_ = [cv2.cvtColor(np.ascontiguousarray(crops[i][c][1]), cv2.COLOR_RGB2GRAY) for c in [mid] + ctx
+                   if c in crops[i] and crops[i][c][1].shape == crop.shape]
+            if len(st_) >= 6:
+                g_ = np.stack(st_).astype(np.int16)
+                if it.get("colour") == "black":
+                    m = g_.max(axis=0) < 60
+                else:
+                    m = g_.min(axis=0) > 165
+                    thm = cv2.morphologyEx(np.median(g_, axis=0).astype(np.uint8), cv2.MORPH_TOPHAT,
+                                           np.ones((max(15, ((y1 - y0) // 2) | 1),) * 2, np.uint8)) > 15
+                    m &= thm
+                inbox = np.zeros(m.shape, bool)
+                inbox[max(0, y0 - cy0 - 2):y1 - cy0 + 2, max(0, x0 - cx0 - 2):x1 - cx0 + 2] = True
+                m &= inbox
+                frac = m.sum() / max(1, (x1 - x0) * (y1 - y0))
+                if 0.04 <= frac <= 0.6:
+                    ys, xs = np.nonzero(m)
+                    gx0, gy0, gx1, gy1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+                    a = cv2.GaussianBlur(m[gy0:gy1, gx0:gx1].astype(np.float32), (3, 3), 0.7)
+                    p = os.path.join(gdir, f"{prefix}{i:04d}.png")
+                    Image.fromarray((a * 255).astype(np.uint8), "L").save(p)
+                    it["glyph"] = os.path.relpath(p, workdir)
+                    it["glyph_text"] = it["text"]
+                    it["glyph_box"] = [int(gx0 + cx0), int(gy0 + cy0), int(gx1 + cx0), int(gy1 + cy0)]
+                    it["glyph_at"] = list(it["box"])
+                    it["font_fallback"] = it.get("font_fallback") or (
+                        it.get("font") if it.get("font") not in (None, "original") else tr.DEFAULT_FONT)
+                    it["font"] = "original"
+                    continue
         k = max(15, ((y1 - y0) // 2) | 1)
         col = "black" if it.get("colour") == "black" else "white"
         m = _cmask(crop, col, k)

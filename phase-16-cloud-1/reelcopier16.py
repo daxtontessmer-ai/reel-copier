@@ -64,6 +64,7 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
         tpl["overlays"] = [o for o in tpl.get("overlays", []) if not canvas.is_canvas(o, cv, tpl["w"], tpl["h"])]
     from remake import insets, cards
     insets.apply(tpl, video)                            # embedded posts over a continuing A-roll
+    insets.splits(tpl, video)                           # a new picture taking over part of the frame mid-shot
     pl.make(tpl, wd, key="original_fill")
     from remake import overlays as ov
     from remake import glyphs
@@ -240,6 +241,8 @@ def main(argv=None):
                 log.append(f"slot {s_['index']}: camera move {pc['travel']:.2f} of the frame")
         if not any(o.get("inset") for o in t.get("overlays", [])):
             insets.apply(t, ref, log)
+        if not any(o.get("split") for o in t.get("overlays", [])):
+            insets.splits(t, ref, log)
         cards.make(t, ref, args.workdir, log)
         for it in t.get("text", []):
             it.pop("role", None)

@@ -148,6 +148,11 @@ def detect(video, tpl=None, samples=60, min_on=0.6, frange=None, contrast=70):
         bgv = float(np.median(gray))
         hi, lo = float(np.percentile(gray, 99)), float(np.percentile(gray, 1))
         white = hi - bgv > bgv - lo
+        li = ink[y0:y1, x0:x1]
+        if li.any():
+            # the still ink itself says which it is (over a dark shirt a white caption's frame can look inverted)
+            white = float(med[y0:y1, x0:x1][li].mean()) > 128
+            inkv = hi if white else lo
         inkv = hi if white else lo
         lm = (gray > (inkv + bgv) / 2) if white else (gray < (inkv + bgv) / 2)
         # only static pixels (the crop can reach into the footage next to the caption)
