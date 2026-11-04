@@ -140,88 +140,88 @@
  "overlays": [],
  "text": [
   {
-   "text": "with",
+   "text": "",
    "start": 0,
    "end": 322,
    "box": [
-    605,
+    600,
     292,
-    709,
+    704,
     331
    ],
-   "hidden": false
+   "hidden": true
   },
   {
-   "text": "bro",
+   "text": "",
    "start": 0,
    "end": 322,
    "box": [
-    726,
+    721,
     292,
-    803,
+    798,
     331
    ],
-   "hidden": false
+   "hidden": true
   },
   {
-   "text": "Sendmaxxing",
+   "text": "Sendmaxxing with bro",
    "start": 0,
    "end": 322,
    "box": [
     277,
-    291,
-    588,
+    292,
+    803,
     344
    ],
    "hidden": false
   },
   {
-   "text": "before",
+   "text": "before life catches us:",
    "start": 0,
    "end": 322,
    "box": [
-    292,
-    359,
-    436,
-    398
-   ],
-   "hidden": false
-  },
-  {
-   "text": "catches",
-   "start": 0,
-   "end": 322,
-   "box": [
-    547,
-    359,
-    708,
-    399
-   ],
-   "hidden": false
-  },
-  {
-   "text": "life",
-   "start": 0,
-   "end": 322,
-   "box": [
-    457,
+    294,
     358,
-    526,
+    786,
     399
    ],
    "hidden": false
   },
   {
-   "text": "us:",
+   "text": "",
    "start": 0,
    "end": 322,
    "box": [
-    729,
-    373,
-    788,
+    624,
+    358,
+    759,
     399
    ],
-   "hidden": false
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 0,
+   "end": 322,
+   "box": [
+    402,
+    361,
+    603,
+    411
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 0,
+   "end": 322,
+   "box": [
+    780,
+    373,
+    839,
+    399
+   ],
+   "hidden": true
   }
  ],
  "audio": {
