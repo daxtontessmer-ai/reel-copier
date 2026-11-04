@@ -23,16 +23,26 @@ PASS = {"cut_tol_frames": 1, "ssim_mean": 0.95, "ssim_p5": 0.85, "ocr_f1": 0.90,
         "audio_lag_ms": 1.0, "audio_corr": 0.90}
 
 
-def scene_scores(path):
-    """ffmpeg's scene score for every frame (index = frame number)."""
+def _crop_vf(box):
+    """ffmpeg crop filter for a canvas box (fractions): scene scores of footage on bars / a card are measured
+    inside the box (static bars dilute a real cut below the threshold, DeDAu frame 229)."""
+    if not box:
+        return ""
+    x0, y0, x1, y1 = box
+    return f"crop=iw*{x1 - x0:.4f}:ih*{y1 - y0:.4f}:iw*{x0:.4f}:ih*{y0:.4f},"
+
+
+def scene_scores(path, box=None):
+    """ffmpeg's scene score for every frame (index = frame number); `box`: only inside this canvas box."""
     out = subprocess.run(["ffmpeg", "-nostdin", "-i", path, "-an", "-vf",
-                          "select='gte(scene,0)',metadata=print:key=lavfi.scene_score", "-f", "null", "-"],
+                          _crop_vf(box) + "select='gte(scene,0)',metadata=print:key=lavfi.scene_score",
+                          "-f", "null", "-"],
                          capture_output=True, text=True).stderr
     return [0.0] + [float(m) for m in re.findall(r"scene_score=([0-9.]+)", out)]
 
 
-def scene_cuts(path, thr=0.3):
-    return [k for k, v in enumerate(scene_scores(path)) if v > thr]
+def scene_cuts(path, thr=0.3, box=None):
+    return [k for k, v in enumerate(scene_scores(path, box)) if v > thr]
 
 
 def match_cuts(a, b, tol):
@@ -340,14 +350,14 @@ def audio_offset(ref, test, rate=8000, max_lag_s=2.0):
     return lag / rate * 1000.0, float(corr)
 
 
-def verify(ref, test, ocr_step=6, ocr=True, soft_cuts=()):
+def verify(ref, test, ocr_step=6, ocr=True, soft_cuts=(), box=None):
     """soft_cuts: cuts the template knows are hidden in motion blur in the original (ffmpeg's scene score
     cannot see them there; a remake may cut a little more cleanly): a cut within 4 frames of one is matched."""
     ri, ti = probe(ref), probe(test)
     res = {"ref": ref, "test": test, "thresholds": PASS,
            "format": {"ref": [ri["w"], ri["h"], round(ri["fps"], 3), ri["nb_frames"]],
                       "test": [ti["w"], ti["h"], round(ti["fps"], 3), ti["nb_frames"]]}}
-    rs, ts = scene_scores(ref), scene_scores(test)
+    rs, ts = scene_scores(ref, box), scene_scores(test, box)
     thr = 0.3
     rc = [k for k, v in enumerate(rs) if v > thr]
     tc = [k for k, v in enumerate(ts) if v > thr]

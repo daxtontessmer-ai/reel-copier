@@ -423,7 +423,12 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
         else:
             frame = src[s["index"]].get(t - s["start"]).copy()
             if s.get("zoom") and not _is_original_fill(s.get("fill")):
-                frame = _zoom(frame, s["zoom"], (t - s["start"]) / fps)
+                sb = src[s["index"]]
+                if isinstance(sb, Boxed):         # zoom the footage inside its box, not the bars / caption
+                    frame[sb.y0:sb.y1, sb.x0:sb.x1] = _zoom(frame[sb.y0:sb.y1, sb.x0:sb.x1].copy(), s["zoom"],
+                                                            (t - s["start"]) / fps)
+                else:
+                    frame = _zoom(frame, s["zoom"], (t - s["start"]) / fps)
         if s.get("grade", {}).get("match_original") and s.get("look"):
             frame = match_look(frame, s["look"])
         for e in fx.get(t, []):

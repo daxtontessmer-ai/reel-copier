@@ -8,6 +8,10 @@
 3. pane corner geometry:   the current template's panes refitted as rotated rectangles (the round-2 bug).
 4. cut-out traces person:  a cut-out matte replaced by an oval of the same area, vs the person in the frame.
 5. dissolve vs matte:      a synthetic 50 % blend is classified `dissolve`, a synthetic subject paste is not.
+6. canvas box (DeDAu):     the cut check without the box calls the real cut at 229 extra; grouping without
+                           the box makes a false A-roll of unrelated shots; both pass with the box.
+7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
+                           sort scrambled the user's caption).
 """
 import json
 import os
@@ -89,6 +93,26 @@ ad, rd, rm = cuts.dissolve_alpha(blend, A, B)
 expect(f"a 50 % blend is a dissolve (alpha {ad:.2f}, residual {rd:.1f} < matte {rm:.1f})", rd < 0.75 * rm)
 ad, rd, rm = cuts.dissolve_alpha(paste, A, B)
 expect(f"a subject paste is NOT a dissolve (residual {rd:.1f} vs matte {rm:.1f})", not rd < 0.75 * rm)
+
+# 6. canvas box
+from remake import overlays as ov, analyze as an, auto  # noqa: E402
+from remake.frames import load_all  # noqa: E402
+DV = os.path.join(REPO, "targets", "DeDAuufgn2C.mp4")
+dt = json.load(open(os.path.join(HERE, "templates", "DeDAuufgn2C", "template.json")))
+nobox = dict(dt, canvas=None)
+r_box, r_nobox = st.cut_check(dt, DV), st.cut_check(nobox, DV)
+expect(f"DeDAu cut check passes inside the box ({r_box['precision']})", r_box["pass"])
+expect(f"DeDAu cut check FAILS on the whole frame (extra {r_nobox['extra']})", not r_nobox["pass"])
+small = load_all(DV, an.SMALL_W, int(round(an.SMALL_W * dt["h"] / dt["w"] / 2)) * 2)
+expect("DeDAu: no A-roll inside the box", not ov.base_groups(small, dt["slots"], canvas=dt["canvas"]))
+expect("DeDAu: whole-frame grouping makes the false A-roll", bool(ov.base_groups(small, dt["slots"])))
+
+# 7. reading order
+row = [{"start": 0, "box": [600, 292, 704, 331]}, {"start": 0, "box": [721, 292, 798, 331]},
+       {"start": 0, "box": [281, 293, 583, 344]}, {"start": 0, "box": [237, 358, 381, 398]}]
+expect("reading order: Loremaxxing, with, bro, before", auto.reading_order(row) == [2, 0, 1, 3])
+oldo = sorted(range(4), key=lambda i: (row[i]["start"], row[i]["box"][1], row[i]["box"][0]))
+expect("the old top-pixel sort scrambles it", oldo != [2, 0, 1, 3])
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

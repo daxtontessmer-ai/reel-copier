@@ -57,7 +57,7 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     wd = os.path.join(templates, tid)
     tpl = tp.build(video, wd, name=name, do_text=do_text)
     from remake import canvas
-    cv = canvas.detect(video)                           # footage in a box on plain bars / a card
+    cv = tpl.get("canvas") or canvas.detect(video)      # footage in a box on plain bars / a card
     if cv:
         tpl["canvas"] = cv
         tpl["overlays"] = [o for o in tpl.get("overlays", []) if not canvas.is_canvas(o, cv, tpl["w"], tpl["h"])]

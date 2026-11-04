@@ -38,7 +38,8 @@ def run(tid, work, ocr=True):
     out = os.path.join(wd, "regress.mp4")
     rd.render(tpl, out, base=wd)
     has_text = bool(tpl.get("text"))
-    res = vf.verify(assets.reference(tpl), out, ocr=ocr and has_text, soft_cuts=tpl.get("hidden_cuts", []))
+    res = vf.verify(assets.reference(tpl), out, ocr=ocr and has_text, soft_cuts=tpl.get("hidden_cuts", []),
+                    box=(tpl.get("canvas") or {}).get("box"))
     res["layers"] = vf.layer_report(tpl, out, base=wd)
     res["panes"] = panes_check(tpl, out)
     from remake import structure

@@ -1,0 +1,236 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 2.333,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
+    "in": 15.75,
+    "auto": true,
+    "crop": [
+     0.4374,
+     0.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 2.333,
+   "t1": 3.375,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
+    "in": 14.0,
+    "auto": true,
+    "crop": [
+     0.0,
+     0.0,
+     0.5626,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 3.375,
+   "t1": 4.375,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
+    "in": 10.5,
+    "auto": true,
+    "crop": [
+     0.2899,
+     0.0,
+     0.8525,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "photo",
+   "t0": 4.375,
+   "t1": 5.458,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/DAX09630.jpg",
+    "in": 0.0,
+    "auto": true,
+    "crop": [
+     0.0385,
+     0.0,
+     0.6015,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 5.458,
+   "t1": 7.958,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
+    "in": 8.0,
+    "auto": true,
+    "crop": [
+     0.0403,
+     0.0,
+     0.6029,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 7.958,
+   "t1": 9.542,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
+    "in": 0.25,
+    "auto": true,
+    "crop": [
+     0.0,
+     0.0,
+     0.5626,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 9.542,
+   "t1": 11.125,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
+    "in": 2.75,
+    "auto": true,
+    "crop": [
+     0.2291,
+     0.0,
+     0.7917,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 11.125,
+   "t1": 13.417,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
+    "in": 17.5,
+    "auto": true,
+    "crop": [
+     0.2251,
+     0.0,
+     0.7877,
+     1.0
+    ]
+   }
+  }
+ ],
+ "overlays": [],
+ "text": [
+  {
+   "text": "with",
+   "start": 0,
+   "end": 322,
+   "box": [
+    605,
+    292,
+    709,
+    331
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bro",
+   "start": 0,
+   "end": 322,
+   "box": [
+    726,
+    292,
+    803,
+    331
+   ],
+   "hidden": false
+  },
+  {
+   "text": "Sendmaxxing",
+   "start": 0,
+   "end": 322,
+   "box": [
+    277,
+    291,
+    588,
+    344
+   ],
+   "hidden": false
+  },
+  {
+   "text": "before",
+   "start": 0,
+   "end": 322,
+   "box": [
+    292,
+    359,
+    436,
+    398
+   ],
+   "hidden": false
+  },
+  {
+   "text": "catches",
+   "start": 0,
+   "end": 322,
+   "box": [
+    547,
+    359,
+    708,
+    399
+   ],
+   "hidden": false
+  },
+  {
+   "text": "life",
+   "start": 0,
+   "end": 322,
+   "box": [
+    457,
+    358,
+    526,
+    399
+   ],
+   "hidden": false
+  },
+  {
+   "text": "us:",
+   "start": 0,
+   "end": 322,
+   "box": [
+    729,
+    373,
+    788,
+    399
+   ],
+   "hidden": false
+  }
+ ],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/workspace/rc-loop/targets/DeDAuufgn2C.mp4"
+ },
+ "transitions": []
+}

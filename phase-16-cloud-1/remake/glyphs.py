@@ -22,7 +22,11 @@ def _cmask(crop, colour, k):
         return crop.max(axis=2) < 45
     g = cv2.cvtColor(np.ascontiguousarray(crop), cv2.COLOR_RGB2GRAY)
     th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((k, k), np.uint8))
-    return (crop.min(axis=2) > int(os.environ.get("GLYPH_MIN", 175))) & (th > 15)
+    lo = int(os.environ.get("GLYPH_MIN", 175))
+    edge = np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]])
+    if np.percentile(edge, 90) < 40:
+        lo = 100          # a plain dark card (caption on the bars): thin anti-aliased strokes are ink too
+    return (crop.min(axis=2) > lo) & (th > 15)
 
 
 def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
@@ -82,8 +86,10 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
         # colour is the word (neighbouring captions often cover the same centre pixels, so "static" there
         # is not background); further out only pixels that are not that colour anyway
         try:
-            size, track = tr.fit(it["text"], x1 - x0, y1 - y0, it.get("font_fallback", tr.DEFAULT_FONT))
-            ink = np.asarray(tr.draw_ink(it["text"], size, track).resize((x1 - x0, y1 - y0))) > 127
+            fnt = it.get("font_fallback") or (it.get("font") if it.get("font") not in (None, "original")
+                                              else tr.DEFAULT_FONT)
+            size, track = tr.fit(it["text"], x1 - x0, y1 - y0, fnt)
+            ink = np.asarray(tr.draw_ink(it["text"], size, track, fnt).resize((x1 - x0, y1 - y0))) > 127
         except Exception:
             continue
         near = np.zeros(m.shape, bool)
@@ -96,12 +102,17 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
         inbox[max(0, y0 - cy0 - 2):y1 - cy0 + 2, max(0, x0 - cx0 - 2):x1 - cx0 + 2] = True
         m &= inbox & (near | ~static)
         m &= near | ~static
-        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)) > 0
+        g = cv2.cvtColor(np.ascontiguousarray(crop), cv2.COLOR_RGB2GRAY)
+        plain = np.percentile(np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]]), 90) < 40
+        if not plain:     # on a plain dark card everything bright is the word (thin strokes survive)
+            m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)) > 0
         if m.sum() < 20:
             continue
-        # sanity: the capture covers most of what the font draws for this word in this box
+        # sanity: the capture covers most of what the font draws for this word in this box (the stand-in
+        # font is only roughly the reel's; on a plain card there is nothing else it could be)
         cap = m[y0 - cy0:y1 - cy0, x0 - cx0:x1 - cx0]
-        if cap.shape != ink.shape or (cap & ink).sum() < min_cover * ink.sum() or cap.sum() > 1.3 * ink.sum():
+        cover = 0.4 if plain else min_cover
+        if cap.shape != ink.shape or (cap & ink).sum() < cover * ink.sum() or cap.sum() > 1.3 * ink.sum():
             continue
         # outside the grown font area: keep only pixels connected to the word
         import scipy.ndimage as ndi
@@ -117,6 +128,7 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
         it["glyph_text"] = it["text"]
         it["glyph_box"] = [int(gx0 + cx0), int(gy0 + cy0), int(gx1 + cx0), int(gy1 + cy0)]
         it["glyph_at"] = list(it["box"])          # the word box when captured (a moved box moves the glyphs)
-        it["font_fallback"] = it.get("font") if it.get("font") not in (None, "original") else tr.DEFAULT_FONT
+        it["font_fallback"] = it.get("font_fallback") or (
+            it.get("font") if it.get("font") not in (None, "original") else tr.DEFAULT_FONT)
         it["font"] = "original"
     return tpl

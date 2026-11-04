@@ -325,6 +325,24 @@ def _font_for(it):
     return it.get("font_fallback") or tr.DEFAULT_FONT if f == "original" else f
 
 
+def reading_order(items):
+    """Item indices in reading order: by start time, then row (words whose boxes overlap vertically by half
+    their height are one row, whatever their exact tops: "Loremaxxing" sits 1 px lower than "with"), then x."""
+    bx = lambda i: items[i].get("original_box") or items[i]["box"]  # noqa: E731
+    rows = []                                   # (start, top, bottom, [indices])
+    for i in sorted(range(len(items)), key=lambda i: (items[i]["start"], bx(i)[1])):
+        x0, y0, x1, y1 = bx(i)
+        for r in rows:
+            if r[0] == items[i]["start"] and min(y1, r[2]) - max(y0, r[1]) >= 0.5 * min(y1 - y0, r[2] - r[1]):
+                r[3].append(i)
+                r[1], r[2] = min(r[1], y0), max(r[2], y1)
+                break
+        else:
+            rows.append([items[i]["start"], y0, y1, [i]])
+    rows.sort(key=lambda r: (r[0], r[1]))
+    return [i for r in rows for i in sorted(r[3], key=lambda i: bx(i)[0])]
+
+
 def apply_words(tpl, words, items=None, base=None):
     """Put the user's words into the template's text items, in on-screen order. Lines of words (items on one
     row at the same time) are laid out again so longer/shorter words keep the spacing and alignment.
@@ -334,8 +352,7 @@ def apply_words(tpl, words, items=None, base=None):
     W = tpl["w"]
     apply_hud_words(tpl, items)
     items = {k: v for k, v in items.items() if isinstance(k, int)}
-    order = sorted(range(len(tpl.get("text", []))),
-                   key=lambda i: (tpl["text"][i]["start"], tpl["text"][i]["box"][1], tpl["text"][i]["box"][0]))
+    order = reading_order(tpl.get("text", []))
     wi = 0
     for n, i in enumerate(order):
         it = tpl["text"][i]

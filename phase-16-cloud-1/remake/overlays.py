@@ -377,7 +377,7 @@ def detect(video, tpl, small=None, step=5):
                     M["frame0"] < L["frame1"] and L["frame0"] < M["frame1"] for M in merged)]
     # trim each box to its content: sides whose strip looks like the base background (median of the same
     # base group's segments where this box is not shown) move in
-    groups = base_groups(mid, tpl["slots"])
+    groups = base_groups(mid, tpl["slots"], canvas=tpl.get("canvas"))
     slot_idx = {}
     for i, s_ in enumerate(tpl["slots"]):
         for f in range(s_["start"], s_.get("end", s_["start"] + 1)):
@@ -492,11 +492,23 @@ def _edge_sig(mid, a, b):
     return e.ravel() / np.sqrt(e.size)
 
 
-def base_groups(mid, slots, thr=0.65, ethr=0.45):
+def footage_view(mid, canvas):
+    """The frames cropped to the canvas box (footage on plain bars / a card), so static bars and captions on them
+    do not make every shot look alike."""
+    b = (canvas or {}).get("box")
+    if not b:
+        return mid
+    h, w = mid.shape[1:3]
+    return mid[:, int(b[1] * h):max(int(b[1] * h) + 2, int(round(b[3] * h))),
+               int(b[0] * w):max(int(b[0] * w) + 2, int(round(b[2] * w)))]
+
+
+def base_groups(mid, slots, thr=0.65, ethr=0.45, canvas=None):
     """Group base slots that show the same footage (an A-roll that keeps coming back, e.g. a talking head).
     Same footage = the same colour layout (correlation of the lower part of the median frames >= thr) AND the
     same structure (edge-map correlation >= ethr), with one hub slot: every member matches the hub (not a
-    chain of look-alikes: similar landscapes are not one clip). Needs >= 3 slots."""
+    chain of look-alikes: similar landscapes are not one clip). Needs >= 3 slots. Only the canvas box counts."""
+    mid = footage_view(mid, canvas)
     sig = [_slot_sig(mid, s["start"], s["end"]) for s in slots]
     esig = [_edge_sig(mid, s["start"], s["end"]) for s in slots]
     n = len(slots)
@@ -516,7 +528,7 @@ def base_groups(mid, slots, thr=0.65, ethr=0.45):
 def recurring_slots(mid, tpl):
     """Start frames of base slots in a recurring group (A-roll)."""
     out = set()
-    for g in base_groups(mid, tpl["slots"]):
+    for g in base_groups(mid, tpl["slots"], canvas=tpl.get("canvas")):
         for i in g:
             out.add(tpl["slots"][i]["start"])
     return out

@@ -297,8 +297,13 @@ def build(video, workdir, name=None, do_text=True):
         s["label"] = (f"Slot {s['id']}: {s['kind']}, full frame, {W}x{H}, {s['t0']:.2f}-{s['t1']:.2f} s"
                       + (f", {ramp}" if ramp else ""))
     # base groups: footage that comes back (an A-roll): one clip fills them all, in sync
+    # footage in a box on plain bars / a card (DeDAu): grouping, overlays and text look inside / outside it
+    from . import canvas as cvs
+    cv = cvs.detect(video)
+    if cv:
+        tpl["canvas"] = cv
     tpl["groups"] = []
-    for gi, g in enumerate(ov.base_groups(small, tpl["slots"])):
+    for gi, g in enumerate(ov.base_groups(small, tpl["slots"], canvas=tpl.get("canvas"))):
         name = "A-roll" if gi == 0 else f"A-roll {gi + 1}"
         tpl["groups"].append({"name": name, "slots": [tpl["slots"][i]["index"] for i in g]})
         for i in g:
@@ -308,6 +313,8 @@ def build(video, workdir, name=None, do_text=True):
     tpl["overlays"] += ov.graphics(video, tpl, workdir)
     tpl["text_rejected"] = []
     tpl["text"] = clean_text(tpl.get("text", []), tpl["overlays"], W, H, tpl["text_rejected"])
+    if do_text:
+        add_static_text(tpl, video)
     # audio: extract the original
     adir = os.path.join(workdir, "audio")
     os.makedirs(adir, exist_ok=True)
@@ -322,6 +329,30 @@ def build(video, workdir, name=None, do_text=True):
     tpl["motion"] = mo
     save(tpl, workdir)
     return tpl
+
+
+def add_static_text(tpl, video):
+    """Text on screen the whole time (a caption on the bars, a title): the pop-on detector misses it. Its words
+    replace pop-on items they overlap; the stand-in font is the installed one that draws them most alike."""
+    from . import statictext
+    st = statictext.detect(video, tpl)
+    if not st:
+        return
+    def ov(a, b):
+        ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        return ix / max(1, min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])))
+    tpl["text"] = [it for it in tpl.get("text", []) if not any(ov(it["box"], s["box"]) > 0.3 for s in st)]
+    frame = None
+    for k, f in enumerate(read_frames(video)):
+        if k >= min(st[0]["end"] - 1, (st[0]["start"] + st[0]["end"]) // 2):
+            frame = f
+            break
+    font, score = statictext.best_font(st, frame) if frame is not None else (None, 0)
+    for it in st:
+        if font:
+            it["font"] = font
+            it["font_match"] = round(score, 3)
+    tpl["text"] = sorted(tpl["text"] + st, key=lambda it: (it["start"], it["box"][1], it["box"][0]))
 
 
 def clean_text(items, overlays, W, H, rejected=None):

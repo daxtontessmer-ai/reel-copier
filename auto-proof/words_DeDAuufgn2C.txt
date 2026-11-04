@@ -1,0 +1,3 @@
+// SAMPLE words for the proof render (stand-in for what Daxton would type). One word per text item, in on-screen order.
+Sendmaxxing with bro
+before life catches us:
