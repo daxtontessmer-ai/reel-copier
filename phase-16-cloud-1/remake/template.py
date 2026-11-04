@@ -439,13 +439,15 @@ def add_static_text(tpl, video):
     def ov(a, b):
         ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
         return ix / max(1, min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])))
-    tpl["text"] = [it for it in tpl.get("text", []) if not any(ov(it["box"], s["box"]) > 0.3 for s in st)]
+    tpl["text"] = [it for it in tpl.get("text", []) if not any(
+        ov(it["box"], s["box"]) > 0.3 and it["start"] < s["end"] and s["start"] < it["end"] for s in st)]
     frame = None
     for k, f in enumerate(read_frames(video)):
-        if k >= min(st[0]["end"] - 1, (st[0]["start"] + st[0]["end"]) // 2):
+        if k >= (st[0]["start"] + st[0]["end"]) // 2:
             frame = f
             break
-    font, score = statictext.best_font(st, frame) if frame is not None else (None, 0)
+    first = [it for it in st if it["start"] < (st[0]["start"] + st[0]["end"]) // 2 < it["end"]]
+    font, score = statictext.best_font(first, frame) if frame is not None else (None, 0)
     for it in st:
         if font:
             it["font"] = font

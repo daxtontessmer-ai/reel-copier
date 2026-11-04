@@ -69,12 +69,15 @@ def _word_spans(mask):
     return spans
 
 
-def _read_word(gray, white):
-    """OCR one word crop (both polarities; RapidOCR may run its own detector and drop parts): best read."""
+def _read_word(gray, white, mask=None):
+    """OCR one word crop (both polarities, and the clean ink mask alone; RapidOCR may run its own detector and
+    drop parts): best read."""
     from .text import _rapid_rec
     best = ("", 0.0)
-    for inv in (False, True):
-        im = 255 - gray if inv else gray
+    imgs = [gray, 255 - gray]
+    if mask is not None and mask.any():           # the clean ink alone, dark on white
+        imgs.append(np.where(mask, 0, 255).astype(np.uint8))
+    for im in imgs:
         sc = 48 / max(1, im.shape[0])
         im = cv2.resize(im, (max(1, int(im.shape[1] * sc)), 48), interpolation=cv2.INTER_AREA)
         pad = int(np.median(np.concatenate([im[0], im[-1]])))
@@ -186,7 +189,7 @@ def detect(video, tpl=None, samples=60, min_on=0.6, frange=None, contrast=70):
         for a, b in _word_spans(lm):
             r = np.nonzero(lm[:, a:b].any(axis=1))[0]
             wy0, wy1 = max(0, int(r.min()) - 4), int(r.max()) + 5
-            t, c = _read_word(gray[wy0:wy1, max(0, a - 4):b + 4], white)
+            t, c = _read_word(gray[wy0:wy1, max(0, a - 4):b + 4], white, lm[wy0:wy1, max(0, a - 4):b + 4])
             if t:
                 words.append((t, c, [ox + a, oy + int(r.min()), ox + b, oy + int(r.max()) + 1]))
         words = [w_ for w_ in words if w_[1] >= 30]          # a speck read as one letter at conf 8
@@ -214,11 +217,23 @@ def detect(video, tpl=None, samples=60, min_on=0.6, frange=None, contrast=70):
     return items
 
 
+def _ink(crop, light):
+    """The word's strokes in a full-size grey crop: brighter (darker) than the local background by half the
+    way to white (black), and thin (top-hat): on a bright shot a fixed 128 would count the background."""
+    k = np.ones((15, 15), np.uint8)
+    if not light:
+        crop = 255 - crop
+    th = cv2.morphologyEx(crop, cv2.MORPH_TOPHAT, k)
+    bgp = crop[th < 15]
+    bg = float(np.median(bgp)) if bgp.size else 0.0
+    return (crop > (255 + bg) / 2) & (th > 20)
+
+
 def best_font(items, video_frame, candidates=None):
     """The installed font whose drawing of each word matches the captured ink best (serif vs sans): IoU of
     the word drawn at its box size against the binarised ink, averaged over the words."""
     from . import textrender as tr
-    cands = candidates or ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular",
+    cands = candidates or ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
                            "InterDisplay-SemiBold", "InterDisplay-Black", "LiberationSans-Regular", "DejaVuSans"]
     gray = cv2.cvtColor(video_frame, cv2.COLOR_RGB2GRAY)
     best, bs = None, -1
@@ -233,7 +248,7 @@ def best_font(items, video_frame, candidates=None):
             if x1 - x0 < 4 or y1 - y0 < 4:
                 continue
             crop = gray[y0:y1, x0:x1]
-            ink = crop > 128 if it["colour"] == "white" else crop < 128
+            ink = _ink(crop, it["colour"] != "black")
             try:
                 size, track = tr.fit(it["text"], x1 - x0, y1 - y0, fnt)
                 d = np.asarray(tr.draw_ink(it["text"], size, track, fnt).resize((x1 - x0, y1 - y0))) > 127

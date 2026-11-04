@@ -239,3 +239,25 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 - **Guard:** regress structure recall (DZ-In 290 found); `layer_types`. Known limit: the independent structure
   measure still calls DZ-In 3.47 s a cut-out because the old shot above the band keeps moving (frames 109-115
   show the band intact: `reviews` / CLOUD_LOG).
+## 29. Someone passing the lens is not a cut
+- **Broke:** DdttsZCqYA5 325-385 is one shot of runners passing close to the camera; legs filling the frame
+  swing the colours, so `motion_cuts` added hidden cuts at 327/354/367 and the overlay pass made two "PiP"
+  layers of the legs.
+- **Rule:** a hidden cut needs the scene to change: frames before vs after the would-be cut (bounded by the
+  neighbouring cuts) must not match on >= 27 % of the picture outside layers that stay static for +-40 frames
+  (a phone UI). Passers-by 0.32-0.36, real hidden cuts <= 0.22.
+- **Guard:** sabotage 8 (Dtts none; disabled test -> false cuts return; DboT 154 and De_Aq 439 kept);
+  regress structure recall/precision.
+
+## 30. Captions held through a section
+- **Broke:** Dtts captions ("bro, i need a girlfriend", "same bro", "what we really need:") stay on for
+  several shots; neither the pop-on detector nor the whole-reel static pass found them. White text over a
+  bright busy shot failed a "differs from a smooth background" test; the font picker thresholded at 128 and
+  chose the heaviest face; glyphs taken from one frame baked a white shirt into "same bro".
+- **Rule:** `statictext` scans the whole reel and every shot span; ink = static + top-hat (thin strokes
+  brighter than their surroundings), light and dark text separately; words merged across spans (same box,
+  alike text), on/off walked by the word's own strokes and snapped to cuts; font picked on top-hat ink;
+  held-caption glyphs = per-pixel minimum over the word's frames. Words on one row share one size in the
+  user relayout (a misread "wel" no longer shrinks "we").
+- **Guard:** regress OCR (Dtts 0.889: still just under 0.90, reader noise on small text over moving shots,
+  see CLOUD_LOG), DeDAu OCR 1.0.

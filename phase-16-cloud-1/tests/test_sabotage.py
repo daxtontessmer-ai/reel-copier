@@ -10,6 +10,9 @@
 5. dissolve vs matte:      a synthetic 50 % blend is classified `dissolve`, a synthetic subject paste is not.
 6. canvas box (DeDAu):     the cut check without the box calls the real cut at 229 extra; grouping without
                            the box makes a false A-roll of unrelated shots; both pass with the box.
+8. hidden cuts:            someone passing the lens (DdttsZCqYA5) is not a cut hidden in motion; with the
+                           same-scene test disabled the false cuts come back; real ones (DboT 154, De_Aq 439
+                           under a phone UI) are still found.
 7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -179,16 +182,40 @@ expect(f"arrival recolour drawn on the people ({game._duotone_px(pf).mean():.3f}
        game._duotone_px(pf).mean() > 0.03)
 expect(f"no recolour FAILS it ({game._duotone_px(plain).mean():.3f})", game._duotone_px(plain).mean() <= 0.03)
 
-# 11. an occluder crossing the lens is not a cut
+# 11-12. an occluder crossing the lens is not a cut: two independent guards (cloud-2's steady-share rule,
+# cloud-1's same-scene test); each one alone keeps the false cuts out, both off brings them back
 from remake.frames import load_all  # noqa: E402
 small = load_all(os.path.join(REPO, "targets", "DdttsZCqYA5.mp4"), 160, 284)
+raw = [c for c in cuts.detect(small, 60)["cuts"] if c not in (354, 367)]
 h_ok = cuts.motion_cuts(small, cuts.detect(small, 60)["cuts"])
-old_max = cuts.MOTION_STEADY_MAX
-cuts.MOTION_STEADY_MAX = 1.0
-h_bad = cuts.motion_cuts(small, [c for c in cuts.detect(small, 60)["cuts"] if c not in (354, 367)])
-cuts.MOTION_STEADY_MAX = old_max
 expect(f"no hidden cut where a runner crosses the lens ({h_ok})", not any(340 <= c <= 380 for c in h_ok))
-expect(f"without the steady-share rule the false cuts come back ({h_bad})", any(340 <= c <= 380 for c in h_bad))
+old_max, _keep = cuts.MOTION_STEADY_MAX, cuts._continues
+cuts.MOTION_STEADY_MAX = 1.0
+h_s = cuts.motion_cuts(small, raw)
+expect(f"steady-share rule off, same-scene test alone still keeps them out ({h_s})",
+       not any(340 <= c <= 380 for c in h_s))
+cuts.MOTION_STEADY_MAX = old_max
+cuts._continues = lambda a, b, live=None: 0.0
+h_c = cuts.motion_cuts(small, raw)
+expect(f"same-scene test off, steady-share rule alone still keeps them out ({h_c})",
+       not any(340 <= c <= 380 for c in h_c))
+cuts.MOTION_STEADY_MAX = 1.0
+h_bad = cuts.motion_cuts(small, raw)
+cuts.MOTION_STEADY_MAX, cuts._continues = old_max, _keep
+expect(f"both guards off: the false cuts come back ({h_bad})", any(340 <= c <= 380 for c in h_bad))
+
+
+def _hidden(v):
+    t = json.load(open(os.path.join(HERE, "templates", v, "template.json")))
+    sm = load_all(os.path.join(REPO, "targets", v + ".mp4"), an.SMALL_W, int(round(an.SMALL_W * t["h"] / t["w"] / 2)) * 2)
+    cs = [x["start"] for x in t["slots"][1:] if x["start"] not in set(t.get("hidden_cuts", []))]
+    busy = [f for T in t.get("transitions", []) for f in range(T["start"], T["end"] + 1)]
+    return cuts.motion_cuts(sm, cs, busy)
+
+
+expect("DdttsZCqYA5 template cuts: no hidden cuts (runners passing the lens)", _hidden("DdttsZCqYA5") == [])
+expect("DboT hidden cut 154 still found", 154 in _hidden("DboTvwWBLWT"))
+expect("De_Aq hidden cut 439 (under the phone UI) still found", 439 in _hidden("De_AqYOTedK"))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
