@@ -66,6 +66,9 @@ def fill(tpl, mdir, invert=False):
     """Fill every slot and footage overlay with synthetic media. Returns (tpl, legend)."""
     tpl = assets.clear_fills(json.loads(json.dumps(tpl)))
     W, H = tpl["w"], tpl["h"]
+    cb = (tpl.get("canvas") or {}).get("box")
+    if cb:                              # slots play inside a box: clips of the box's shape (the barcode stays in)
+        W, H = W * (cb[2] - cb[0]), H * (cb[3] - cb[1])
     cw = 480 if W >= H else int(480 * W / H)
     ch = int(round(cw * H / W))
     legend, k = {"slot": {}, "overlay": {}}, 0
@@ -134,8 +137,10 @@ def _decode(fr, box):
     return int("".join("1" if b else "0" for b in out[0]), 2)
 
 
-def run(wd, outdir, keep_video=None, sabotage=None):
-    """`sabotage` = a slot id to leave on the original reel's own footage (checks that the test catches it)."""
+def run(wd, outdir, keep_video=None, sabotage=None, song=None):
+    """`sabotage` = a slot id to leave on the original reel's own footage (checks that the test catches it).
+    `song` = a different song: the template's cuts are snapped to its beats first (remake/beats.py), and every
+    check runs against the snapped timing; plus each on-beat cut must land within 1 frame of the new song's onsets."""
     tpl = json.load(open(os.path.join(wd, "template.json")))
     assets.ensure(tpl, wd, plates=False)
     W, H, n = tpl["w"], tpl["h"], tpl["n_frames"]
@@ -151,6 +156,15 @@ def run(wd, outdir, keep_video=None, sabotage=None):
             s = next(x for x in T["slots"] if x["id"] == int(sabotage))
             s["fill"] = {"path": assets.reference(tpl), "in": s["t0"], "pretimed": True}
     ra, rb = os.path.join(mdir, "a.mp4"), os.path.join(mdir, "b.mp4")
+    beat_rows = None
+    if song:
+        from . import beats
+        orig = os.path.join(wd, (tpl.get("audio") or {}).get("original") or "audio/original.m4a")
+        ta, beat_rows = beats.snap(ta, song, 0.0, orig if os.path.isfile(orig) else None)
+        tb = beats.apply(tb, beat_rows)
+        for T in (ta, tb):
+            T["audio"] = dict(T["audio"], swap=os.path.abspath(song), snap_beats=False, offset=0.0)
+        onset_f = beats.onsets(song, 0.0, n / fps)[0] * fps
     rd.render(ta, ra, base=wd, crf=14)
     rd.render(tb, rb, base=wd, crf=14)
     pal = np.array(PALETTE, np.float32)
@@ -183,7 +197,16 @@ def run(wd, outdir, keep_video=None, sabotage=None):
             al = im[..., 3] > 128
             kept = _flat_parts(al, im[..., :3])
             gcheck[o["id"]] = round(float(kept.sum() / max(1, al.sum())), 4)
-    rep = {"graphics": gcheck, "leak": [], "layout": [], "overlay_iou": {}, "matte_iou": {}, "whip": [], "fade": [], "speed": {}}
+    cbox = (ta.get("canvas") or {}).get("box")
+    if cbox:      # footage box in analysis px; outside it the frame must stay the canvas colour (bars)
+        CB = (int(round(cbox[0] * AW)), int(round(cbox[1] * ah)), int(round(cbox[2] * AW)), int(round(cbox[3] * ah)))
+        outside = np.ones((ah, AW), bool)
+        outside[max(0, CB[1] - 2):CB[3] + 2, max(0, CB[0] - 2):CB[2] + 2] = False
+        crgb = np.array(ta["canvas"].get("rgb", [0, 0, 0]), np.int16)
+    else:
+        CB = (0, 0, AW, ah)
+    bw_, bh_ = CB[2] - CB[0], CB[3] - CB[1]
+    rep = {"graphics": gcheck, "canvas": [], "leak": [], "layout": [], "overlay_iou": {}, "matte_iou": {}, "whip": [], "fade": [], "speed": {}}
     sharp_ref = {}
     prev_mean = None
     gen = zip(read_frames(ra, AW, ah), read_frames(rb, AW, ah), read_frames(assets.reference(tpl), AW, ah))
@@ -217,9 +240,14 @@ def run(wd, outdir, keep_video=None, sabotage=None):
         else:
             bar_slots = []
         for y01 in BAR_Y:
-            exp[int(y01[0] * ah) - 2:int(y01[1] * ah) + 3, int(BAR_X[0] * AW) - 2:int(BAR_X[1] * AW) + 3] = -2
+            exp[CB[1] + int(y01[0] * bh_) - 2:CB[1] + int(y01[1] * bh_) + 3,
+                CB[0] + int(BAR_X[0] * bw_) - 2:CB[0] + int(BAR_X[1] * bw_) + 3] = -2
         if s is not None and s.get("zoom") and t not in mattes:
-            exp[int(0.55 * ah):] = -2          # a crop-zoom moves the barcode: its band is not layout
+            exp[CB[1] + int(0.55 * bh_):CB[3]] = -2   # a crop-zoom moves the barcode: its band is not layout
+        if cbox:
+            exp[outside] = -2
+            ok_ = (np.abs(Ai - crgb).max(axis=2) < 30) | excl
+            rep["canvas"].append(round(float(ok_[outside].mean()), 4))
         boxes = {}
         for o in ovs:
             spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
@@ -308,7 +336,7 @@ def run(wd, outdir, keep_video=None, sabotage=None):
         # speed: decode the clip frame number on full-frame slots
         if s is not None and t not in mattes and not kinds and s.get("kind") != "photo" and not s.get("zoom") and \
                 not str(s["fill"]["path"]).endswith(".png"):
-            v = _decode(A, (0, 0, AW, ah))
+            v = _decode(A, CB)
             e = _expected_src(s, t - s["start"], fps)
             rep["speed"].setdefault(s["id"], []).append((t, v, round(e, 2)))
         prev_mean = float(A.mean())
@@ -321,7 +349,15 @@ def run(wd, outdir, keep_video=None, sabotage=None):
     for p in os.listdir(mdir):
         os.remove(os.path.join(mdir, p))
     os.rmdir(mdir)
-    return score(rep, ta, fps)
+    res = score(rep, ta, fps)
+    if beat_rows is not None:
+        on = [r for r in beat_rows if r["on_beat_original"] is not False]
+        land = [r for r in on if len(onset_f) and np.abs(onset_f - r["new"]).min() <= 1.0]
+        moved = [(r["frame"], r["new"]) for r in beat_rows if r["new"] != r["frame"]]
+        res["checks"]["beats"] = {"on_beat_cuts": len(on), "on_new_beat": len(land), "moved": moved,
+                                  "pass": len(land) >= 0.8 * len(on)}
+        res["pass"] = res["pass"] and res["checks"]["beats"]["pass"]
+    return res
 
 
 def score(rep, tpl, fps):
@@ -349,6 +385,8 @@ def score(rep, tpl, fps):
         base = rep.get("fade_base") or fd[0]["mean"] / max(fd[0]["gain"], 1e-3)
         errs = [abs(f["mean"] / base - f["gain"]) for f in fd]
         C["fade"] = {"frames": len(fd), "max_gain_err": round(max(errs), 3), "pass": max(errs) < 0.1}
+    cv_ = rep.get("canvas") or []
+    C["canvas"] = {"min_plain_frac": min(cv_) if cv_ else None, "pass": not cv_ or min(cv_) >= 0.98}
     C["graphics"] = {"drawn_frac": rep["graphics"], "pass": all(v >= 0.99 for v in rep["graphics"].values())}
     sp = {}
     allok = True
@@ -385,4 +423,11 @@ def summary(res):
     ramps = [k for k, v in C["speed"]["slots"].items() if v["ramp"]]
     L.append(f"  speed: {len(C['speed']['slots'])} video slots decoded, ramps on slots {ramps}, "
              f"failing {bad} -> {'PASS' if C['speed']['pass'] else 'FAIL'}")
+    if C.get("canvas", {}).get("min_plain_frac") is not None:
+        L.append(f"  canvas bars stay plain (min share of bar pixels): {C['canvas']['min_plain_frac']} -> "
+                 f"{'PASS' if C['canvas']['pass'] else 'FAIL'}")
+    if "beats" in C:
+        B = C["beats"]
+        L.append(f"  beats: {B['on_new_beat']}/{B['on_beat_cuts']} on-beat cuts on a beat of the new song, "
+                 f"moved {B['moved']} -> {'PASS' if B['pass'] else 'FAIL'}")
     return "\n".join(L)

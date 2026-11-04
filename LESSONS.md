@@ -136,3 +136,26 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 ## 18. Atomic outputs
 - **Broke:** a worker restart mid-render left a 0.1 s `reel.mp4` next to an older report.
 - **Rule:** renders and side-by-sides are written to `*.part.mp4` and renamed when complete.
+
+## 19. Footage in a box: compare only the box
+- **Broke:** DeDAuufgn2C (a square video on a black card under a static caption): the black bars and the caption
+  made every shot "look alike", so 5 of 8 unrelated shots became one false A-roll; ffmpeg's whole-frame scene
+  score missed the real cut at 229 (bars dilute it), so the structure check called it "extra"; the slot zoom
+  cropped the whole frame, so the bars and caption zoomed with the footage.
+- **Rule:** `canvas.detect` runs first in `template.build`; grouping (`overlays.footage_view`), scene scores
+  (`verify.scene_scores(box=)`), structure reference events and slot zooms (render, `Boxed`) all work inside
+  the canvas box.
+- **Guard:** regress `cuts` + `structure` use the box (DeDAu 7/7, recall/precision 1.0); the template shows no
+  groups.
+
+## 20. Text that never pops on
+- **Broke:** the DeDAu caption is on screen from frame 0 to the end; the word detector only finds text that
+  switches on, so the template had 0 text items (and later 7 unordered ones: words were sorted by their top
+  pixel, "with" 1 px above "Loremaxxing", so the user's words came out scrambled).
+- **Rule:** `statictext.py`: pixels that stay put across all shots and stand out from their surroundings ->
+  lines -> words split at the biggest gap-width jump -> each word read on its own; stand-in font = the
+  installed face that draws the words most alike (serif here). Reading order groups words into rows first
+  (`auto.reading_order`). Glyphs on a plain dark card keep thin anti-aliased strokes.
+- **Also:** older RapidOCR ignores `use_det/use_cls` and runs its detector + 180-degree classifier on a word
+  crop ("us:" read as ":sn", words dropped): `text._rapid_rec` calls the recognizer directly.
+- **Guard:** regress OCR on DeDAu (transcript F1 1.0); auto report `no_original_words`.

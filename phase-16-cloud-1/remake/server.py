@@ -149,7 +149,7 @@ def make_handler(troot):
             raise RuntimeError("render first")
         out = os.path.join(d, tpl["last_render"])
         from . import assets
-        res = vf.verify(assets.reference(tpl), out, ocr=ocr)
+        res = vf.verify(assets.reference(tpl), out, ocr=ocr, box=(tpl.get("canvas") or {}).get("box"))
         res["layers"] = vf.layer_report(tpl, out, base=d)
         res.pop("_ssim_all", None)
         res["summary"] = vf.summary(res)

@@ -68,7 +68,16 @@ def _rapid_rec(img):
     if _REC is None:
         from rapidocr_onnxruntime import RapidOCR
         _REC = RapidOCR()
-    res, _ = _REC(cv2.cvtColor(img, cv2.COLOR_GRAY2BGR), use_det=False, use_cls=False, use_rec=True)
+    bgr = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    rec = getattr(_REC, "text_recognizer", None)
+    if rec is not None:
+        # recognition only: older RapidOCR versions ignore use_det/use_cls and run their own detector (drops
+        # words) and the 180-degree classifier (short words come back flipped: "us:" -> ":sn")
+        out, _ = rec([bgr])
+        if out and str(out[0][0]).strip():
+            return str(out[0][0]).strip(), 100.0 * float(out[0][1])
+        return "", 0.0
+    res, _ = _REC(bgr, use_det=False, use_cls=False, use_rec=True)
     if not res:
         return "", 0.0
     # rows are [text, score] (recognition only) or [box, text, score] (this version may still detect)

@@ -38,13 +38,17 @@ def _hist(x):
     return cv2.normalize(hs, hs).flatten()
 
 
-def reference_events(video):
+def reference_events(video, box=None):
+    """`box`: a canvas box (fractions; footage on bars / a card): events are measured inside it."""
     from .verify import scene_scores
-    sc = scene_scores(video)
+    sc = scene_scores(video, box)
     info = probe(video)
     w = 96
     h = max(2, int(round(w * info["h"] / info["w"] / 2)) * 2)
     fr = [f for f in read_frames(video, w=w, h=h)]
+    if box:
+        fr = [f[int(box[1] * h):max(int(box[1] * h) + 2, int(round(box[3] * h))),
+                int(box[0] * w):max(int(box[0] * w) + 2, int(round(box[2] * w)))] for f in fr]
     n = len(fr)
     hard = [k for k in range(1, min(n, len(sc))) if sc[k] > 0.3]
     hists = [_hist(f) for f in fr]
@@ -102,7 +106,7 @@ def template_units(tpl):
 
 
 def cut_check(tpl, video, ref=None):
-    ref = ref or reference_events(video)
+    ref = ref or reference_events(video, (tpl.get("canvas") or {}).get("box"))
     cuts, spans = template_units(tpl)
     soft = set(ref["soft"])
     tol = lambda k: 6 if k in soft else TOL  # noqa: E731  (a cut inside motion blur has no exact frame)
