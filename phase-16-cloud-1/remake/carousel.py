@@ -512,6 +512,10 @@ def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
                       "no_original_words": all(not s.get("label") or not s["label"].get("text") or s["label"].get("user")
                                                for s in tpl["slides"]),
                       "3x4": all(Image.open(p).size == (SW, SH) for p in paths)}}
+    from . import allvideos
+    allvideos.publish_slides(tpl["id"].replace("carousel_", ""), paths, "auto")
+    ix = allvideos._load()
+    rep["checks"]["in_all_videos"] = all(any(v["sha"] == allvideos._sha(p) for v in ix.values()) for p in paths)
     rep["checks"]["pass"] = all(rep["checks"].values())
     with open(os.path.join(out_dir, "report.json"), "w") as f:
         json.dump(rep, f, indent=1)

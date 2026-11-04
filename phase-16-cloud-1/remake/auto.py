@@ -96,7 +96,7 @@ class Planner:
         self.log = []
 
     # -- videos -------------------------------------------------------------------------------------------
-    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None):
+    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -112,6 +112,11 @@ class Planner:
                     head = _window(m, t0, min(d, 0.5))
                     share = np.mean([bool(x["face"]) for x in head]) if head else 0
                     sc += 0.4 * share - (0.3 if share < 0.5 else 0)
+                if people:
+                    # nametags need people seen whole (heads in frame): as many as the original shows
+                    w_ = _window(m, t0, d)
+                    seen = np.mean([min(people, x.get("people", 0)) / people for x in w_]) if w_ else 0
+                    sc += 0.6 * seen
                 if m["path"] == self.last_clip:
                     sc -= REUSE_SAME_CLIP_BACK_TO_BACK
                 for a, b in self.used.get(m["path"], []):
@@ -140,6 +145,16 @@ class Planner:
         return m
 
 
+def _hud_slots(tpl):
+    """Slots with game nametags: {slot index: how many people the original shows}."""
+    out = {}
+    for nt in (tpl.get("effects") or {}).get("people", []):
+        for s in tpl["slots"]:
+            if s["start"] < nt["end"] and nt["start"] < s["end"]:
+                out[s["index"]] = max(out.get(s["index"], 0), len(nt["people"]))
+    return out
+
+
 def _cutout_targets(tpl):
     """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
     out = {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
@@ -156,6 +171,7 @@ def plan(tpl, media):
     W, H = tpl["w"], tpl["h"]
     slot_aspect = W / H
     cut_to = _cutout_targets(tpl)
+    hud = _hud_slots(tpl)
     out = []
     if not P.videos and not P.photos:
         raise RuntimeError("no clips or photos found")
@@ -215,7 +231,7 @@ def plan(tpl, media):
                 s["fill"]["crop"] = c
             out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}")
             continue
-        b = P.best_window(need, prefer_person=s["index"] in cut_to,
+        b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect)

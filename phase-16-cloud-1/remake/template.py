@@ -373,6 +373,13 @@ def clean_text(items, overlays, W, H, rejected=None):
                   _box_overlap(o["box"], b) > 0.3 for o in keep)
         if not dup:
             keep.append(it)
+    # a two-letter token is a word only if it is a common two-letter word ("il", "ae" are OCR noise)
+    from .verify import TWO
+    for i in [i for i in keep if len(re.sub(r"[^A-Za-z0-9]", "", i.get("text", ""))) == 2
+              and re.sub(r"[^A-Za-z]", "", i.get("text", "")).lower() not in TWO and not re.search(r"\d", i.get("text", ""))]:
+        keep.remove(i)
+        if rejected is not None:
+            rejected.append(dict(i, rejected_because="a two-letter token that is not a word"))
     # a one-letter word ("a", "I") is only believable on a reel that has other words
     if sum(len(re.sub(r"[^A-Za-z0-9]", "", i.get("text", ""))) >= 2 for i in keep) < 3:
         for i in [i for i in keep if len(re.sub(r"[^A-Za-z0-9]", "", i.get("text", ""))) < 2]:

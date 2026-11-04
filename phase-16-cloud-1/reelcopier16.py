@@ -141,6 +141,7 @@ def main(argv=None):
     ca = sub.add_parser("carousel"); ca.add_argument("template"); ca.add_argument("clips"); ca.add_argument("-o", "--out")
     ca.add_argument("--words")
     cr_ = sub.add_parser("carousel-regress"); cr_.add_argument("template")
+    td = sub.add_parser("tidy"); td.add_argument("workdir")
     pk = sub.add_parser("package"); pk.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
@@ -209,6 +210,27 @@ def main(argv=None):
             print(r)
         print("carousel regression", "PASS" if res["pass"] else "FAIL")
         return 0 if res["pass"] else 1
+    if args.cmd == "tidy":
+        # re-run the post-analysis steps of `copy` on an existing template (text cleaning, HUD dedupe)
+        from remake import template as tpm, game
+        t = tpm.load(args.workdir)
+        for it in t.get("text", []):
+            it.setdefault("_t", it.get("text"))
+            it["text"] = it.get("original_text") or it["text"]
+        rej = t.setdefault("text_rejected", [])
+        t["text"] = tpm.clean_text(t.get("text", []), t.get("overlays", []), t["w"], t["h"], rej)
+        for it in t["text"]:
+            it["text"] = it.pop("_t", it["text"])
+        eff = t.get("effects") or {}
+        if eff.get("hurt"):
+            out = []
+            for h in eff["hurt"]:
+                if not any(o["start"] < h["end"] and h["start"] < o["end"] for o in out):
+                    out.append(h)
+            eff["hurt"] = out
+        tpm.save(t, args.workdir)
+        print(len(t["text"]), "text items;", len(eff.get("hurt", [])), "hurt flashes")
+        return 0
     if args.cmd == "package":
         from remake import package
         miss = package.make(args.workdir)

@@ -95,6 +95,9 @@ def template_units(tpl):
     for o in tpl.get("overlays", []):
         for a, b in (o.get("appear") or [[o.get("frame0", 0), o.get("frame1", 0)]]):
             spans += [(a - 1, a + 1), (b - 1, b + 1)]
+    # HUD effects (hurt flashes) change the picture where the template draws them
+    for h in (tpl.get("effects") or {}).get("hurt", []):
+        spans.append((h["start"] - 1, h["end"] + 1))
     return cuts, spans
 
 

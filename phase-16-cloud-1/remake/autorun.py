@@ -136,7 +136,21 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     report["reel"] = out
     report["size_mb"] = round(mb, 2)
     report["seconds"] = round(time.time() - t_start, 1)
+    # Daxton's standing rule: every finished render, side-by-side and original also goes in ALL VIDEOS/
+    from . import allvideos
+    rid = tpl.get("id") or os.path.basename(os.path.normpath(template_dir))
+    label = f"auto, {os.path.basename(os.path.normpath(clips_dir))}" + (", swapped song" if song else "")
+    try:
+        allvideos.publish("ORIGINAL", rid, assets.reference(tpl), desc="the original reel (target)")
+    except FileNotFoundError:
+        pass
+    allvideos.publish("REMAKE", rid, out, label, f"remake of {rid} with {os.path.basename(os.path.normpath(clips_dir))}",
+                      newest=not song)
+    if report.get("compare"):
+        allvideos.publish("SIDE BY SIDE", rid, report["compare"], label, f"original | remake, {rid}", newest=not song)
     report["checks"] = check(tpl, template_dir, out)
+    report["checks"]["in_all_videos"] = allvideos.check([out] + ([report["compare"]] if report.get("compare") else []))[0]
+    report["checks"]["pass"] = all(v for k, v in report["checks"].items() if k != "pass")
     plan = {"slots": [{"id": s["id"], "kind": s["kind"], "t0": s["t0"], "t1": s["t1"], "fill": s.get("fill")}
                       for s in tpl["slots"]],
             "overlays": [{"id": o["id"], "kind": o["kind"], "fill": o.get("fill")} for o in tpl.get("overlays", [])],

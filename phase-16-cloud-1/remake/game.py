@@ -232,6 +232,8 @@ def _hurt(video, tpl, fps):
         on = [k for k, v in zip(ks, cov) if v >= 0.03]
         if len(on) >= 3:
             a, b = min(on), max(on) + 1
+            if any(o["start"] < b and a < o["end"] for o in out):     # the same flash seen from two cuts
+                continue
             mx = max(cov)
             out.append({"type": "hurt", "start": a, "end": b, "rgb": [255, 30, 30],
                         "strength": [round(min(1.0, v / mx), 3) for k, v in zip(ks, cov) if a <= k < b],
@@ -394,48 +396,58 @@ def _chat(chat, fps):
 
 # ----------------------------------------------------------------------------------------------------- render
 class People:
-    """People in the user's frames -> smoothed head positions (fractions): faces (OpenCV Haar, frontal and
-    profile), else upper bodies (head = top third of the box). A person not found keeps their last place for
-    up to a second; never found -> None (the template's own place is used)."""
+    """People in the user's frames -> smoothed head positions (fractions): each person is a component of the
+    person-segmentation mask (`persons.py`); the head is its top. Matched to the previous frame's people by x;
+    a person not found keeps their place for up to a second, then is dropped (no tag floats over nobody)."""
 
     def __init__(self):
         self.tracks = None
         self.age = None
+        self.k = 0
+
+    def _detect(self, frame, want):
+        from . import persons
+        H, W = frame.shape[:2]
+        sw = 360
+        sh = int(sw * H / W)
+        p = persons.person_prob(cv2.resize(frame, (sw, sh), interpolation=cv2.INTER_AREA))
+        m = (p > 0.5).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        dets = []
+        for i in range(1, n):
+            if st[i, cv2.CC_STAT_AREA] < 0.01 * m.size or float(p[lab == i].mean()) < 0.7:
+                continue
+            ys, xs = np.nonzero(lab == i)
+            top = ys.min()
+            hh = max(4, int(0.12 * (ys.max() - top + 1)))
+            band = xs[ys < top + hh]                        # the head: the top of the silhouette
+            cx = float(np.median(band)) / sw
+            hw = max(0.04, (np.percentile(band, 90) - np.percentile(band, 10) + 1) / sw)
+            dets.append((cx, top / sh, hw, st[i, cv2.CC_STAT_AREA]))
+        dets = sorted(dets, key=lambda d: -d[3])[:want]
+        return [d[:3] for d in sorted(dets)]
 
     def update(self, frame, want):
-        from .media import _cascade, faces
-        H, W = frame.shape[:2]
-        sw = 480
-        sh = int(sw * H / W)
-        g = cv2.cvtColor(cv2.resize(frame, (sw, sh), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
-        dets = [((x + w / 2) / sw, y / sh, w / sw) for x, y, w, h, _ in faces(g)]
-        if len(dets) < want:
-            ub = _cascade("haarcascade_upperbody.xml").detectMultiScale(cv2.equalizeHist(g), 1.08, 3,
-                                                                        minSize=(sw // 6, sw // 6))
-            for x, y, w, h in ub:
-                hd = ((x + w / 2) / sw, (y + 0.08 * h) / sh, 0.38 * w / sw)
-                if all(abs(hd[0] - d[0]) > 0.6 * max(hd[2], d[2]) for d in dets):
-                    dets.append(hd)
-        dets = sorted(dets, key=lambda d: -d[2])[:want]
         if self.tracks is None or len(self.tracks) != want:
             self.tracks, self.age = [None] * want, [99] * want
-        free = list(range(want))
-        for d in sorted(dets):
-            # nearest existing track, else the leftmost free slot in x order
-            cand = [i for i in free if self.tracks[i] is not None]
-            i = min(cand, key=lambda i: abs(self.tracks[i][0] - d[0])) if cand else None
-            if i is None or abs(self.tracks[i][0] - d[0]) > 0.25:
-                empty = [j for j in free if self.tracks[j] is None or self.age[j] > 30]
-                i = empty[0] if empty else (i if i is not None else free[0])
-            t = self.tracks[i]
-            self.tracks[i] = d if t is None or self.age[i] > 30 else tuple(0.6 * a + 0.4 * b for a, b in zip(t, d))
-            self.age[i] = 0
-            free.remove(i)
-        for i in free:
-            self.age[i] += 1
-            if self.age[i] > 60:
-                self.tracks[i] = None
-        # keep left-to-right order stable for names
+        self.k += 1
+        if self.k % 2 == 1 or all(t is None for t in self.tracks):
+            dets = self._detect(frame, want)
+            free = list(range(want))
+            for d in dets:
+                cand = [i for i in free if self.tracks[i] is not None]
+                i = min(cand, key=lambda i: abs(self.tracks[i][0] - d[0])) if cand else None
+                if i is None or abs(self.tracks[i][0] - d[0]) > 0.2:
+                    empty = [j for j in free if self.tracks[j] is None]
+                    i = empty[0] if empty else (i if i is not None else free[0])
+                t = self.tracks[i]
+                self.tracks[i] = d if t is None else tuple(0.6 * a + 0.4 * b for a, b in zip(t, d))
+                self.age[i] = 0
+                free.remove(i)
+            for i in free:
+                self.age[i] += 2
+                if self.age[i] > 60:
+                    self.tracks[i] = None
         return list(self.tracks)
 
 
@@ -444,8 +456,8 @@ def _anchor(person_tpl, track, W, H):
     floats ~0.9 face widths above the face's top), else the template's own place."""
     if track is not None:
         cx, top, fw = track
-        bw = max(0.12, min(0.45, 2.2 * fw)) * W
-        return cx * W, top * H - 0.55 * fw * W, bw
+        bw = max(0.14, min(0.4, 2.4 * fw)) * W
+        return cx * W, top * H - 0.35 * fw * W, bw
     return person_tpl["x"] * W, person_tpl["y"] * H, person_tpl["w"] * W
 
 
@@ -461,7 +473,9 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
         ppl = state.setdefault(("people", nt["start"]), People())
         trk = ppl.update(frame, len(nt["people"]))
         for i, p in enumerate(nt["people"]):
-            cx, cy, bw = _anchor(p, trk[i] if i < len(trk) else None, W, H)
+            if i >= len(trk) or trk[i] is None:
+                continue                            # nobody there in the user's shot: no floating tag
+            cx, cy, bw = _anchor(p, trk[i], W, H)
             anchors[i] = (cx, cy, bw)
             nh = nt.get("hearts_total", 10)
             hs = bw / nh
@@ -473,6 +487,8 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
             px = max(16, int(round(hs * 1.6 / 16)) * 16)
             txt = pixel_text(name, px)
             tw, th = txt.shape[1], txt.shape[0]
+            # keep tag and bar inside the frame (a close-up's head can touch the top)
+            cy = max(cy, hs * 0.8 + th + px * 0.6)
             ty = cy - hs * 0.8 - th - px * 0.25
             _box(frame, cx - tw / 2 - px * 0.25, ty - px * 0.12, cx + tw / 2 + px * 0.25, ty + th + px * 0.05,
                  (40, 40, 40), 0.62)
@@ -532,12 +548,15 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
             continue
         st = hu["strength"][min(len(hu["strength"]) - 1, t - hu["start"])]
         key = ("hurt", hu["start"])
-        from .segment import subject
-        m = subject(frame, state.get(key))
-        if m is not None:
+        from . import persons
+        if key not in state or (t - hu["start"]) % 2 == 0:
+            sw = 480
+            m = persons.person_mask(cv2.resize(frame, (sw, int(sw * H / W)), interpolation=cv2.INTER_AREA))
             state[key] = m
-            big = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
-            a = (cv2.GaussianBlur(big, (0, 0), 2) * 0.55 * st)[..., None]
+        m = state.get(key)
+        if m is not None:
+            big = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+            a = (np.clip(cv2.GaussianBlur(big, (0, 0), max(3, W / 200)), 0, 1) * 0.5 * st)[..., None]
             frame[:] = np.clip(frame * (1 - a) + np.array(hu["rgb"], np.float32) * a, 0, 255).astype(np.uint8)
     for ch in eff.get("chat", []):
         if not (ch["start"] <= t < ch["end"]) or not ch.get("text") or ch.get("hidden"):
@@ -589,7 +608,8 @@ def drop_hud_text(tpl):
 
 def check_render(tpl, video):
     """On a render with the user's clips: the HUD is drawn where the template has it. Every 4th frame of each
-    nametag span must show as many heart bars as the template's people; every pearl track must show a pearl
+    nametag span: every person the segmentation model finds carries a heart bar over their head, and no bar
+    floats over nobody; every pearl track must show a pearl
     on at least half of its sampled frames; typewriter titles with text must show white title pixels."""
     eff = tpl.get("effects") or {}
     if not eff:
@@ -612,7 +632,13 @@ def check_render(tpl, video):
         if k not in need:
             continue
         if k in want_bars:
-            bars_ok.append(len(_hearts(f)) >= want_bars[k])
+            # every person found carries a bar just above their head, and no bar floats over nobody
+            ppl = People()._detect(f, want_bars[k])
+            bars = _hearts(f)
+            on_head = all(any(abs((b["x0"] + b["x1"]) / 2 - px) < 0.12 and -0.12 < max(ty, 0.06) - b["y"] < 0.08 for b in bars)
+                          for px, ty, _ in ppl)
+            floating = any(not any(abs((b["x0"] + b["x1"]) / 2 - px) < 0.15 for px, _, _ in ppl) for b in bars)
+            bars_ok.append(on_head and not floating)
         if k in want_pearls:
             pearls_ok.append(len(_pearls(f)) >= 1)
         if k in want_title:

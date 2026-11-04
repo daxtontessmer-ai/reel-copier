@@ -115,3 +115,11 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   default shape is never a matte. No person → a hard cut.
 - **Guard:** `cutouts_trace_person` (matte vs person mask IoU ≥ 0.6); sabotage: oval → 0.00 FAIL; own-clips:
   synthetic clips have no person, so cut-outs must show nothing of B.
+
+## 16. Every video in one place
+- **Rule (Daxton, ORGANIZE_OUTPUTS.md):** every original, remake and side-by-side is also copied to the flat
+  `ALL VIDEOS/` folder (`ORIGINAL - id`, `REMAKE - id - label`, `SIDE BY SIDE - id - label`, the newest per reel
+  prefixed `NEWEST - `, carousel slides in `Carousel <id> slides/`), with `README.txt`. `remake/allvideos.py`;
+  `autorun` and the carousel export publish automatically.
+- **Guard:** `in_all_videos` in every auto report (fails if the finished render / side-by-side has no
+  identical copy there); `allvideos.check()` over all targets and proofs.
