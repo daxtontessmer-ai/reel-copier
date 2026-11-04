@@ -23,4 +23,8 @@ so no "filled" check could have caught it.
 | 6.5–8.0, 15.0–18.3, 27–31, 31–34.3 clips lack action; car interiors / scratch ticket overused | HIGH/MED | **Rebuttal (footage)** | All six video clips in `user_clips` are inside a car, most with scratch tickets (`reviews/evidence/user_clips_contact_2026-11-04.jpg`). The picker ranks windows by the original shot's motion and sideways speed and penalises reusing a moment, but it cannot invent a cliff jump. The six outdoor stills go to the photo slots. |
 | Cut timing | — | — | 16/16 matched at 0 frames (regress). |
 
-Regress DZ0du (original clips + original words, RapidOCR reader): see CLOUD_LOG run 14 for the numbers.
+Regress DZ0du (original clips + original words, RapidOCR reader): cuts 16/16, SSIM 0.990 / p5 0.986, audio PASS,
+structure PASS, **OCR transcript F1 0.928** (was 0.831; P 0.956, R 0.902): overall PASS. The re-rendered auto-proof passes every
+self-check, including the new `text_drawn`. Remake frames: 2.3 s "really good", 13.5 s "like when i drive to airports" over the
+pushed-in photo, 20 s "what if we miss the exit?" then "what if..." as two captions, 33-37 s the whole run, 37.7-38.5 s the
+end card typing with its cursor.
