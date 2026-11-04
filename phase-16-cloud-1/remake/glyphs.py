@@ -29,6 +29,43 @@ def _cmask(crop, colour, k):
     return (crop.min(axis=2) > lo) & (th > 15)
 
 
+def _shape_ok(cap, it, w, h, min_iou=0.55):
+    """A held caption's capture is its word: the stand-in font's drawing of the word in the same box overlaps it
+    (IoU >= 0.55, dilated 1 px either side; fonts differ: clean captures measured 0.69-0.80, broken ones
+    0.25-0.47). Over white water or pale rock the minimum over the
+    frames keeps bright background in, or a box cut short loses letters: such a capture read "tinderstand",
+    "mincl", "jounave" in the remake where the font reads true (DZ0du)."""
+    from . import textrender as tr
+    try:
+        fnt = it.get("font_fallback") or (it.get("font") if it.get("font") not in (None, "original")
+                                          else tr.DEFAULT_FONT)
+        size, track = tr.fit(it["text"], w, h, fnt)
+        ink = np.asarray(tr.draw_ink(it["text"], size, track, fnt).resize((w, h))) > 127
+    except Exception:  # noqa: BLE001
+        return True
+    if cap.shape != ink.shape or not ink.any():
+        return True
+    k = np.ones((3, 3), np.uint8)
+    a, b = cv2.dilate(cap.astype(np.uint8), k) > 0, cv2.dilate(ink.astype(np.uint8), k) > 0
+    iou = float((a & b).sum()) / max(1, float((a | b).sum()))
+    it["static_glyph_iou"] = round(iou, 3)        # (not "glyph_iou": clean_text would drop the WORD on it)
+    return iou >= min_iou
+
+
+def _font_near(it, w, h):
+    """Where the stand-in font draws the word in its box, grown by ~12 % of the height (fonts differ)."""
+    from . import textrender as tr
+    try:
+        fnt = it.get("font_fallback") or (it.get("font") if it.get("font") not in (None, "original")
+                                          else tr.DEFAULT_FONT)
+        size, track = tr.fit(it["text"], w, h, fnt)
+        ink = np.asarray(tr.draw_ink(it["text"], size, track, fnt).resize((w, h))) > 127
+    except Exception:  # noqa: BLE001
+        return None
+    r = max(2, int(0.12 * h))
+    return cv2.dilate(ink.astype(np.uint8), np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
+
+
 def capture_static(tpl, video, workdir, prefix="w", samples=10):
     """Held captions (track "static": on through whole shots): the per-pixel minimum (white text; maximum for
     black) over frames across the word's time. A moving background drops out, the caption stays: no
@@ -42,7 +79,15 @@ def capture_static(tpl, video, workdir, prefix="w", samples=10):
     want = {}
     for i in idx:
         it = items[i]
-        for k in np.unique(np.linspace(it["start"], it["end"] - 1, samples).astype(int)):
+        s0 = it["start"]
+        rev = (it.get("animation") or {}).get("reveal") if (it.get("animation") or {}).get("type") == "type-on" else None
+        if rev:                     # typed on: only the frames where the whole word is there (a minimum over the
+            s0 = it["start"] + next((o for o, v in rev if v >= 0.97), rev[-1][0])     # typing would cut it)
+            s0 = min(s0, it["end"] - 1)
+        zs = (it.get("animation") or {}).get("scale") if (it.get("animation") or {}).get("type") == "zoom" else None
+        if zs:                      # zooming in: only the frames at its final size (smaller frames blur the glyph)
+            s0 = min(it["start"] + next((o for o, v in zs if v >= 0.99), zs[-1][0]), it["end"] - 1)
+        for k in np.unique(np.linspace(s0, it["end"] - 1, samples).astype(int)):
             want.setdefault(int(k), []).append(i)
     acc = {}
     last = max(want)
@@ -53,16 +98,20 @@ def capture_static(tpl, video, workdir, prefix="w", samples=10):
             r = (max(0, x0 - m), max(0, y0 - m), min(W, x1 + m), min(H, y1 + m))
             g = cv2.cvtColor(np.ascontiguousarray(f[r[1]:r[3], r[0]:r[2]]), cv2.COLOR_RGB2GRAY)
             light = items[i].get("colour") != "black"
-            prev = acc.get(i, (r, None))[1]
-            v = g if prev is None else (np.minimum(prev, g) if light else np.maximum(prev, g))
-            acc[i] = (r, v)
+            acc.setdefault(i, (r, []))[1].append(g)
         if k >= last:
             break
     gdir = os.path.join(workdir, "glyphs")
     os.makedirs(gdir, exist_ok=True)
     from . import textrender as tr
     done = set()
-    for i, ((cx0, cy0, cx1, cy1), g) in acc.items():
+    for i, ((cx0, cy0, cx1, cy1), gs) in acc.items():
+        # a low percentile (white text; high for black) over the samples, not the minimum: one sample just off
+        # the caption (a boundary a frame early) must not erase it (DZ0du "your mind starts")
+        st = np.stack(gs).astype(np.float32)
+        q = 20 if items[i].get("colour") != "black" else 80
+        g = np.percentile(st, q, axis=0).astype(np.uint8) if len(gs) >= 5 else \
+            (st.min(axis=0) if items[i].get("colour") != "black" else st.max(axis=0)).astype(np.uint8)
         it = items[i]
         light = it.get("colour") != "black"
         x = g if light else 255 - g
@@ -76,6 +125,25 @@ def capture_static(tpl, video, workdir, prefix="w", samples=10):
         m &= inbox
         if m.sum() < 20:
             continue
+        if it.get("card_slot") is None and \
+                not _shape_ok(m[max(0, y0 - cy0):y1 - cy0, max(0, x0 - cx0):x1 - cx0], it, x1 - x0, y1 - y0):
+            # not the word's shape (bright background kept in, letters lost): keep only the captured pixels near
+            # where the word's letters are. A font stand-in drawn instead never sits exactly on the reel's own
+            # letters (doubled letters, an outline cutting them: DZ0du "I think that the more"); these pixels do.
+            # (On a plain card the capture is clean: no test.)
+            near = _font_near(it, x1 - x0, y1 - y0)
+            if near is None:
+                continue
+            full = np.zeros(m.shape, bool)
+            oy, ox = y0 - cy0, x0 - cx0
+            hh, ww = min(near.shape[0], m.shape[0] - oy), min(near.shape[1], m.shape[1] - ox)
+            if oy < 0 or ox < 0 or hh <= 0 or ww <= 0:
+                continue
+            full[oy:oy + hh, ox:ox + ww] = near[:hh, :ww]
+            m &= full
+            it["glyph_trimmed"] = True
+            if m.sum() < 20:
+                continue
         ys, xs = np.nonzero(m)
         gx0, gy0, gx1, gy1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
         # soft alpha from the brightness ramp (anti-aliased edges), not a hard mask

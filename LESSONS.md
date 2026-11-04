@@ -261,3 +261,65 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   user relayout (a misread "wel" no longer shrinks "we").
 - **Guard:** regress OCR (Dtts 0.889: still just under 0.90, reader noise on small text over moving shots,
   see CLOUD_LOG), DeDAu OCR 1.0.
+
+## 31. Captions over bright, moving footage: find them with a text detector, not an ink mask
+- **Broke:** DZ0du's phrase captions over white water and pale rock: every ink-mask reader (static pixels,
+  top-hat marks present in 60 % of a segment) missed ~1/4 of them (2-3 s, 12.5-15 s, all of 31-37 s) and garbled
+  others ("secausefyudon't", "dosomething"). ChatGPT round 1 scored the reel 4/10 for it.
+- **Rule:** on a phrase-caption reel (>= 6 caption segments, >= 40 % of them not on a cut) `statictext.band_ocr`
+  runs the text DETECTOR + reader on the caption band every 4th frame; runs of alike reads are one caption, its
+  change frame is where the band's bright marks change most, its text the read most samples agree with (the
+  longest for a typed line). A run joins reads that are alike or that EXTEND the last one (typing); a shorter
+  line the last one starts with is a new caption ("what if..." after "what if we miss the flight?"). Each caption
+  LINE is one item boxed by the detector: word boxes split out of it (by letter count, or by ink gaps that water
+  speckle shifts) cut letters off the glyphs and off the painted-out plates. Its items replace the ink readers'
+  in the band. A short centred word needs less confidence ("bro", "do"); a shirt logo off to the side does not.
+- **Also:** in regress the plates have the captions painted out, and the template's text is drawn back. Text that
+  is not pixel-aligned (a font stand-in, an outline, a shifted glyph) doubles or cuts the letters and the reading
+  fails. So a held caption's glyph whose shape does not match its word (IoU < 0.55 with the font's drawing) keeps
+  only the captured pixels near the word's letters instead of switching to the font.
+- **Guard:** regress OCR transcript F1 (DZ0du); `text_drawn` render check (below).
+
+## 32. A line that types on is not a line that zooms in
+- **Broke:** DZ0du's end card types "to make mountains out of molehills." with a white cursor; the card reader
+  read the last frame (black: the reel fades out) and drew nothing. A first test ("share of the final ink
+  columns drawn") called the slowly zooming "to create fears out of nothing." card a typewriter too.
+- **Rule:** card text is read on the card's frame with the most ink; a line TYPES when its left edge and letter
+  height hold while its right edge grows from < 60 % of the line; each word gets `animation` type-on with the
+  measured reveal and cursor position; the render draws only the typed letters plus the cursor block. A typed
+  word's glyph is captured only from frames where it is whole.
+- **Guard:** `text_drawn` (a type-on word is checked on its last frame).
+
+## 33. Check the text in the RENDER, not in the template
+- **Broke:** `all_layers_filled` and `no_original_words` passed while whole caption runs were missing on screen.
+- **Rule:** `autorun.text_drawn`: at every text item's middle frame the render's pixels under the item's own
+  drawn ink are its colour in >= 50 % of them; >= 90 % of items must pass.
+
+## 34. A split screen can end before the cut
+- **Broke:** DZ-In 9.67 s: the right panel takes the whole frame at 10.50 s, a second before the cut; the template
+  kept both panels to 11.50 s (ChatGPT round 1 HIGH).
+- **Rule:** after a split starts, a second partial impulse whose changed blocks are outside the layer, after which
+  the old side is gone, keys the layer to full frame; a layer plate that changes size has the largest box.
+- **Guard:** regress DZ-In SSIM (p5 0.992 with the full-frame phase; 0.74 when the plate was the small box).
+
+## 35. The structure measure: an old shot that keeps moving is not a second layer
+- **Broke:** DZ-In 3.47 s band: the man above the band moves, so his edges look less unlike the next frame than
+  the frame before did: 2-3 "layers" and a cut-out label (two earlier fixes broke DboT's cut-out measurements).
+- **Rule:** pieces under 15 % of the biggest are not layers; a mask whose rows cover half the frame in one strip
+  that holds it is a band, unless pixels outside the strip really match the next shot (|F - B| within 4x the
+  strip's own) on >= 1 % of the mask: then a subject is stepping out of the band (DboT 246) and it is a cut-out.
+- **Guard:** sabotage 13 (DZ-In inset; DboT 246 cut-out; band test off -> DZ-In cut-out); every other template's
+  transitions measured exactly as before.
+
+## 36. Pick the stand-in font over many captions
+- **Broke:** DZ0du's plain sans captions got DejaVuSerif (retext) / InterDisplay-Black (shipped): the font was
+  scored on one frame of one caption over turbulent water. ChatGPT: "heavier, bolder captions".
+- **Rule:** `statictext.best_font_spread`: up to 8 captions spread over the reel, each on its own middle frame.
+
+## 37. Dropped items are events after a death, drawn as game art
+- **Broke:** DdTe6 28.1 s-end: the player's items burst out and lie bobbing on the rocks; nothing was drawn.
+- **Rule:** `game.drops`: saturated pixels that were not saturated just before the death (the chat line's start)
+  form blobs below the HUD; linked tracks that last >= 1 s and end at rest, bright and not brown/dark (lichen and
+  skin drift with the camera), are items; same-family tracks that continue each other are joined; one size for
+  all. Drawn as generated pixel-art icons by colour family with a soft shadow and a bob.
+- **Guard:** `hud_drawn` includes `drops` (the item's palette at its tracked place).

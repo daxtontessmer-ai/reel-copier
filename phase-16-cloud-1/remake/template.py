@@ -424,13 +424,26 @@ def add_static_text(tpl, video):
                     got += statictext.detect(video, tpl, samples=20, frange=(s_["start"], s_["end"]), contrast=40)
         st += got
     # phrase captions that change on their own beat (not with the cuts)
-    for a, b in statictext.caption_segments(video, tpl):
+    segs = statictext.caption_segments(video, tpl)
+    for a, b in segs:
         if any(it["start"] <= a + 2 and b - 2 <= it["end"] for it in st):
             continue
         got = statictext.detect(video, tpl, samples=min(20, b - a), frange=(a, b), contrast=40)
         if not got:                    # moving / bright footage behind it: read the band itself
             got = statictext.read_segment(video, tpl, a, b, statictext.caption_segments.band)
         st += got
+    cards_ = [s_ for s_ in tpl["slots"] if s_.get("kind") == "card"]
+    cuts_ = {s_["start"] for s_ in tpl["slots"]}
+    own_beat = [a for a, _ in segs if not any(abs(a - c) <= 2 for c in cuts_)]
+    if len(segs) >= 6 and len(own_beat) >= 0.4 * len(segs):
+        # a phrase-caption reel (DZ0du): the ink-mask readers above miss captions over white water / pale rock
+        # and garble others; the text detector on the band finds every caption: its items replace theirs
+        y0b, y1b = statictext.caption_segments.band
+        band = statictext.band_ocr(video, tpl, (y0b, y1b), skip=[(c["start"], c["end"]) for c in cards_])
+        if band:
+            h_ = y1b - y0b
+            st = [it for it in st if not (y0b - 1.5 * h_ <= (it["box"][1] + it["box"][3]) / 2 <= y1b + 1.5 * h_)]
+            st += band
     st += [it for it in statictext.card_text(video, tpl)
            if not any(o["start"] < it["end"] and it["start"] < o["end"] for o in st)]
     st = statictext.merge_runs(st)
@@ -441,13 +454,8 @@ def add_static_text(tpl, video):
         return ix / max(1, min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])))
     tpl["text"] = [it for it in tpl.get("text", []) if not any(
         ov(it["box"], s["box"]) > 0.3 and it["start"] < s["end"] and s["start"] < it["end"] for s in st)]
-    frame = None
-    for k, f in enumerate(read_frames(video)):
-        if k >= (st[0]["start"] + st[0]["end"]) // 2:
-            frame = f
-            break
-    first = [it for it in st if it["start"] < (st[0]["start"] + st[0]["end"]) // 2 < it["end"]]
-    font, score = statictext.best_font(first, frame) if frame is not None else (None, 0)
+    # the stand-in font: scored over captions spread across the reel (one frame misleads over busy footage)
+    font, score = statictext.best_font_spread(video, [it for it in st if it.get("card_slot") is None] or st)
     for it in st:
         if font:
             it["font"] = font

@@ -347,7 +347,47 @@ def _text_alpha(it, f, fps):
         return 1.0, 0, 0.6 + 0.4 * (k + 1) / (nfr + 1)
     if typ == "slide-up" and k < nfr:
         return (k + 1) / (nfr + 1), int(30 * (1 - (k + 1) / (nfr + 1))), 1.0
+    if typ == "zoom" and an.get("scale"):          # measured growth (a card line zooming in), share of final size
+        v = an["scale"][0][1]
+        for off, sh in an["scale"]:
+            if k >= off:
+                v = sh
+            else:
+                break
+        return 1.0, 0, float(v)
     return 1.0, 0, 1.0
+
+
+def _reveal(it, f):
+    """Share of a type-on word drawn at frame f (animation {"type": "type-on", "reveal": [[offset, share]]},
+    measured on the original); 1.0 for any other text."""
+    an = it.get("animation") or {}
+    rev = an.get("reveal")
+    if an.get("type") != "type-on" or not rev:
+        return 1.0
+    k = f - it["start"]
+    v = 0.0
+    for off, share in rev:
+        if k >= off:
+            v = share
+        else:
+            break
+    return float(v)
+
+
+def _cursor(it, f):
+    """Where the typing cursor stands at frame f, as a share of the word's box (None: not shown)."""
+    an = it.get("animation") or {}
+    cur = an.get("cursor")
+    if an.get("type") != "type-on" or not cur or f < it["start"]:
+        return None
+    v = -1
+    for off, x in cur:
+        if f - it["start"] >= off:
+            v = x
+        else:
+            break
+    return None if v is None or v < 0 else float(v)
 
 
 def _contrast(it, frame):
@@ -548,15 +588,35 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                 sprites[i] = (key, tr.sprite(it, base=base))
             spr, xy = sprites[i][1]
             a, dy, sc = _text_alpha(it, t, fps)
+            rv = _reveal(it, t)
+            if rv < 1:                                   # typewriter: only the letters typed so far
+                spr = spr.copy()
+                cols = np.nonzero(spr[..., 3].max(axis=0) > 0)[0]
+                if len(cols):
+                    spr[:, int(cols[0] + rv * (cols[-1] + 1 - cols[0])):, 3] = 0
             if a < 1 or dy or sc != 1:
                 spr = spr.copy()
                 if sc != 1:
                     h0, w0 = spr.shape[:2]
                     spr = cv2.resize(spr, (max(1, int(w0 * sc)), max(1, int(h0 * sc))))
-                    xy = (xy[0] + (w0 - spr.shape[1]) // 2, xy[1] + (h0 - spr.shape[0]) // 2)
+                    cen = (it.get("animation") or {}).get("center")
+                    if cen:                        # the whole line zooms about its centre, each word with it
+                        cx_ = cen[0] + (xy[0] + w0 / 2 - cen[0]) * sc
+                        cy_ = cen[1] + (xy[1] + h0 / 2 - cen[1]) * sc
+                        xy = (int(round(cx_ - spr.shape[1] / 2)), int(round(cy_ - spr.shape[0] / 2)))
+                    else:
+                        xy = (xy[0] + (w0 - spr.shape[1]) // 2, xy[1] + (h0 - spr.shape[0]) // 2)
                 spr[..., 3] *= a
                 xy = (xy[0], xy[1] + dy)
             tr.composite(frame, spr, xy)
+            cx = _cursor(it, t)
+            if cx is not None:                           # the typing cursor: a white block just after the letters
+                x0, y0, x1, y1 = [int(v) for v in it["box"]]
+                wcur = max(2, int(0.45 * (y1 - y0)))
+                cols = np.nonzero(spr[..., 3].max(axis=0) > 0.3)[0] if rv < 1 else []
+                # after the typed edge (the user's line is not the original's width), else where it was measured
+                X = int(xy[0] + cols[-1] + 0.15 * (y1 - y0)) if len(cols) else int(x0 + cx * (x1 - x0)) - wcur // 2
+                frame[max(0, y0):max(0, y1), max(0, X):max(0, X + wcur)] = 255
         frame = grade(frame, g_all)
         if (OW, OH) != (W, H):
             frame = cover(frame, OW, OH)

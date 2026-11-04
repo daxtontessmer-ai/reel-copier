@@ -254,6 +254,11 @@ def main(argv=None):
                     if prev.get(k_) is not None:
                         o[k_] = prev[k_]
         cards.make(t, ref, args.workdir, log)
+        eff = t.get("effects") or {}
+        if eff.get("chat") and "drops" not in eff:
+            from remake import game
+            eff["drops"] = game.drops(ref, t, eff["chat"])          # items dropped at a death (game reels)
+            log.append(f"{len(eff['drops'])} dropped items: " + ", ".join(d["family"] for d in eff["drops"]))
         for it in t.get("text", []):
             it.pop("role", None)
         print(textroles.classify(t))

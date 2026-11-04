@@ -391,110 +391,50 @@
  "overlays": [],
  "text": [
   {
-   "text": "",
-   "start": 0,
-   "end": 28,
-   "box": [
-    574,
-    940,
-    806,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 0,
-   "end": 28,
-   "box": [
-    345,
-    942,
-    500,
-    980
-   ],
-   "hidden": true
-  },
-  {
    "text": "i'm starting to get it",
    "start": 0,
    "end": 28,
    "box": [
-    335,
-    940,
-    745,
-    980
+    336,
+    941,
+    744,
+    981
    ],
    "hidden": false
-  },
-  {
-   "text": "",
-   "start": 0,
-   "end": 28,
-   "box": [
-    517,
-    944,
-    557,
-    973
-   ],
-   "hidden": true
   },
   {
    "text": "why road trips are actually",
    "start": 28,
    "end": 57,
    "box": [
-    268,
-    940,
-    812,
-    980
+    265,
+    941,
+    815,
+    983
    ],
    "hidden": false
   },
   {
-   "text": "",
-   "start": 28,
-   "end": 57,
+   "text": "really good",
+   "start": 57,
+   "end": 78,
    "box": [
-    481,
-    942,
-    536,
-    973
+    418,
+    936,
+    662,
+    985
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "",
-   "start": 28,
-   "end": 57,
-   "box": [
-    552,
-    943,
-    710,
-    980
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 86,
+   "text": "to do something",
+   "start": 78,
    "end": 97,
    "box": [
-    427,
-    942,
-    712,
-    980
-   ],
-   "hidden": true
-  },
-  {
-   "text": "good for you",
-   "start": 86,
-   "end": 97,
-   "box": [
-    403,
-    942,
-    677,
-    980
+    369,
+    941,
+    711,
+    983
    ],
    "hidden": false
   },
@@ -504,81 +444,33 @@
    "end": 132,
    "box": [
     382,
-    943,
+    941,
     698,
-    980
+    983
    ],
    "hidden": false
-  },
-  {
-   "text": "",
-   "start": 97,
-   "end": 132,
-   "box": [
-    606,
-    950,
-    714,
-    980
-   ],
-   "hidden": true
   },
   {
    "text": "every now and then",
    "start": 132,
    "end": 159,
    "box": [
-    296,
-    938,
-    784,
-    992
+    328,
+    942,
+    752,
+    990
    ],
    "hidden": false
-  },
-  {
-   "text": "",
-   "start": 132,
-   "end": 159,
-   "box": [
-    468,
-    940,
-    559,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 132,
-   "end": 159,
-   "box": [
-    631,
-    942,
-    719,
-    980
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 132,
-   "end": 159,
-   "box": [
-    575,
-    944,
-    615,
-    973
-   ],
-   "hidden": true
   },
   {
    "text": "especially",
    "start": 159,
    "end": 181,
    "box": [
-    439,
+    437,
     941,
-    641,
-    980
+    643,
+    983
    ],
    "hidden": false
   },
@@ -587,9 +479,9 @@
    "start": 181,
    "end": 202,
    "box": [
-    416,
+    414,
     941,
-    664,
+    666,
     986
    ],
    "hidden": false
@@ -599,46 +491,46 @@
    "start": 181,
    "end": 202,
    "box": [
-    573,
+    559,
     941,
-    717,
+    721,
     986
    ],
    "hidden": true
   },
   {
-   "text": "when you don't plan",
+   "text": "because if you never",
    "start": 202,
-   "end": 238,
+   "end": 245,
    "box": [
-    206,
-    921,
-    874,
-    992
+    324,
+    919,
+    756,
+    961
    ],
    "hidden": false
   },
   {
-   "text": "",
-   "start": 246,
-   "end": 270,
+   "text": "get lost",
+   "start": 202,
+   "end": 245,
    "box": [
-    545,
-    942,
-    625,
-    973
+    463,
+    963,
+    617,
+    1006
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "real adventure",
-   "start": 246,
+   "text": "real fear",
+   "start": 245,
    "end": 270,
    "box": [
-    394,
-    942,
-    686,
-    973
+    454,
+    941,
+    626,
+    975
    ],
    "hidden": false
   },
@@ -647,82 +539,22 @@
    "start": 270,
    "end": 293,
    "box": [
-    337,
-    943,
-    743,
-    983
+    328,
+    942,
+    752,
+    990
    ],
    "hidden": false
   },
   {
-   "text": "",
-   "start": 270,
-   "end": 293,
-   "box": [
-    465,
-    943,
-    556,
-    974
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 270,
-   "end": 293,
-   "box": [
-    570,
-    943,
-    615,
-    974
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 270,
-   "end": 293,
-   "box": [
-    629,
-    943,
-    719,
-    974
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
+   "text": "your mind starts",
    "start": 293,
-   "end": 330,
+   "end": 331,
    "box": [
-    481,
-    942,
-    577,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 293,
-   "end": 330,
-   "box": [
-    592,
-    944,
-    714,
-    976
-   ],
-   "hidden": true
-  },
-  {
-   "text": "keeps your mind awake",
-   "start": 293,
-   "end": 330,
-   "box": [
-    314,
-    943,
-    766,
-    980
+    370,
+    941,
+    710,
+    983
    ],
    "hidden": false
   },
@@ -731,9 +563,9 @@
    "start": 331,
    "end": 371,
    "box": [
-    188,
+    190,
     941,
-    892,
+    890,
     986
    ],
    "hidden": false
@@ -743,9 +575,9 @@
    "start": 331,
    "end": 371,
    "box": [
-    264,
+    265,
     941,
-    403,
+    407,
     986
    ],
    "hidden": true
@@ -755,9 +587,9 @@
    "start": 331,
    "end": 371,
    "box": [
-    417,
+    419,
     941,
-    533,
+    532,
     986
    ],
    "hidden": true
@@ -769,7 +601,7 @@
    "box": [
     546,
     941,
-    616,
+    620,
     986
    ],
    "hidden": true
@@ -779,9 +611,9 @@
    "start": 331,
    "end": 371,
    "box": [
-    630,
+    633,
     941,
-    676,
+    681,
     986
    ],
    "hidden": true
@@ -791,537 +623,465 @@
    "start": 331,
    "end": 371,
    "box": [
-    690,
+    692,
     941,
-    875,
+    874,
     986
    ],
    "hidden": true
   },
   {
-   "text": "stressing out about",
-   "start": 443,
-   "end": 494,
+   "text": "like when i drive to airports",
+   "start": 371,
+   "end": 407,
    "box": [
-    382,
-    947,
-    698,
-    974
+    259,
+    937,
+    821,
+    975
    ],
    "hidden": false
   },
   {
-   "text": "",
-   "start": 443,
-   "end": 494,
+   "text": "i always hear people",
+   "start": 407,
+   "end": 443,
    "box": [
-    547,
-    947,
-    612,
-    974
+    327,
+    939,
+    753,
+    983
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "",
+   "text": "stressing out about",
    "start": 443,
+   "end": 468,
+   "box": [
+    340,
+    941,
+    740,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "\"the long drive\"",
+   "start": 468,
    "end": 494,
    "box": [
-    625,
-    947,
-    734,
-    974
+    388,
+    942,
+    692,
+    976
    ],
-   "hidden": true
+   "hidden": false
   },
   {
    "text": "like oh",
    "start": 494,
    "end": 520,
    "box": [
-    475,
-    942,
-    605,
-    973
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 494,
-   "end": 520,
-   "box": [
-    556,
-    943,
-    605,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "the gas light?",
-   "start": 520,
-   "end": 560,
-   "box": [
-    410,
-    944,
-    670,
-    981
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 520,
-   "end": 560,
-   "box": [
-    495,
-    943,
-    683,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "what if the map is wrong?",
-   "start": 560,
-   "end": 618,
-   "box": [
-    43,
-    943,
-    576,
-    981
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 560,
-   "end": 618,
-   "box": [
-    361,
-    942,
-    384,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 560,
-   "end": 587,
-   "box": [
-    606,
-    942,
-    633,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 560,
-   "end": 587,
-   "box": [
-    398,
-    943,
-    462,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 560,
-   "end": 587,
-   "box": [
-    480,
-    943,
-    589,
-    980
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 560,
-   "end": 587,
-   "box": [
-    650,
-    943,
-    835,
-    980
-   ],
-   "hidden": true
-  },
-  {
-   "text": "we missed the exit?",
-   "start": 587,
-   "end": 618,
-   "box": [
-    582,
-    943,
-    1037,
-    973
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 587,
-   "end": 618,
-   "box": [
-    483,
-    943,
-    568,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 587,
-   "end": 618,
-   "box": [
-    581,
-    943,
-    646,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 587,
-   "end": 618,
-   "box": [
-    658,
-    943,
-    809,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "chill",
-   "start": 642,
-   "end": 676,
-   "box": [
-    506,
-    952,
-    574,
-    973
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 676,
-   "end": 713,
-   "box": [
-    385,
-    942,
-    415,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 676,
-   "end": 713,
-   "box": [
-    470,
-    942,
-    616,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 676,
-   "end": 713,
-   "box": [
-    633,
-    943,
-    839,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "you're in a truck",
-   "start": 676,
-   "end": 713,
-   "box": [
-    369,
-    943,
-    711,
-    980
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 676,
-   "end": 713,
-   "box": [
-    433,
-    950,
-    453,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "with snacks",
-   "start": 714,
-   "end": 736,
-   "box": [
-    408,
+    466,
     941,
-    672,
-    973
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 736,
-   "end": 764,
-   "box": [
-    402,
-    942,
-    429,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 736,
-   "end": 764,
-   "box": [
-    445,
-    942,
-    538,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "there is food everywhere",
-   "start": 736,
-   "end": 764,
-   "box": [
-    278,
-    943,
-    802,
-    980
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 736,
-   "end": 764,
-   "box": [
-    552,
-    943,
-    802,
-    980
-   ],
-   "hidden": true
-  },
-  {
-   "text": "who cares if",
-   "start": 764,
-   "end": 814,
-   "box": [
-    410,
-    944,
-    670,
-    974
-   ],
-   "hidden": false
-  },
-  {
-   "text": "",
-   "start": 764,
-   "end": 814,
-   "box": [
-    451,
-    944,
-    607,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 764,
-   "end": 814,
-   "box": [
-    620,
-    944,
-    687,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "the road is closed",
-   "start": 814,
-   "end": 842,
-   "box": [
-    368,
-    949,
-    712,
+    614,
     975
    ],
    "hidden": false
   },
   {
-   "text": "",
-   "start": 814,
-   "end": 842,
+   "text": "what do we do",
+   "start": 520,
+   "end": 534,
    "box": [
-    516,
-    949,
-    558,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 814,
-   "end": 842,
-   "box": [
-    571,
-    949,
-    719,
-    981
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 844,
-   "end": 867,
-   "box": [
-    448,
-    940,
-    499,
-    973
-   ],
-   "hidden": true
-  },
-  {
-   "text": "",
-   "start": 844,
-   "end": 867,
-   "box": [
-    517,
+    384,
     941,
-    698,
+    696,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "with the bags?",
+   "start": 534,
+   "end": 560,
+   "box": [
+    390,
+    941,
+    690,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what if the map is wrong?",
+   "start": 560,
+   "end": 587,
+   "box": [
+    270,
+    941,
+    810,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what if we miss the exit?",
+   "start": 587,
+   "end": 617,
+   "box": [
+    286,
+    937,
+    794,
     973
    ],
-   "hidden": true
+   "hidden": false
+  },
+  {
+   "text": "what if...",
+   "start": 617,
+   "end": 641,
+   "box": [
+    453,
+    941,
+    627,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bro",
+   "start": 641,
+   "end": 655,
+   "box": [
+    505,
+    941,
+    575,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "relax",
+   "start": 655,
+   "end": 676,
+   "box": [
+    491,
+    941,
+    589,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you're in a heated truck",
+   "start": 676,
+   "end": 713,
+   "box": [
+    293,
+    941,
+    787,
+    981
+   ],
+   "hidden": false
+  },
+  {
+   "text": "cruising",
+   "start": 713,
+   "end": 736,
+   "box": [
+    456,
+    941,
+    624,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "there are snacks everywhere",
+   "start": 736,
+   "end": 764,
+   "box": [
+    234,
+    941,
+    846,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "all around you",
+   "start": 764,
+   "end": 797,
+   "box": [
+    392,
+    941,
+    688,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "who cares if the",
+   "start": 797,
+   "end": 829,
+   "box": [
+    372,
+    941,
+    708,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "road is closed",
+   "start": 829,
+   "end": 843,
+   "box": [
+    397,
+    941,
+    683,
+    974
+   ],
+   "hidden": false
   },
   {
    "text": "for an hour?",
-   "start": 844,
+   "start": 843,
    "end": 867,
    "box": [
     416,
-    940,
+    941,
     664,
-    971
+    974
    ],
    "hidden": false
   },
   {
    "text": "how can you get so",
-   "start": 868,
+   "start": 867,
    "end": 893,
    "box": [
-    340,
+    335,
+    943,
+    745,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "worked up",
+   "start": 893,
+   "end": 906,
+   "box": [
+    429,
+    941,
+    651,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "about things",
+   "start": 906,
+   "end": 926,
+   "box": [
+    409,
     940,
-    740,
-    980
+    671,
+    982
    ],
    "hidden": false
   },
   {
-   "text": "",
-   "start": 868,
-   "end": 893,
+   "text": "that",
+   "start": 926,
+   "end": 933,
    "box": [
-    623,
+    498,
     944,
-    688,
-    980
+    582,
+    975
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "",
-   "start": 868,
-   "end": 893,
+   "text": "do",
+   "start": 933,
+   "end": 943,
    "box": [
-    445,
-    947,
     514,
-    973
+    944,
+    566,
+    975
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "",
-   "start": 868,
-   "end": 893,
+   "text": "not",
+   "start": 943,
+   "end": 953,
    "box": [
-    531,
-    948,
-    605,
+    504,
+    943,
+    576,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "matter",
+   "start": 953,
+   "end": 967,
+   "box": [
+    471,
+    945,
+    609,
+    977
+   ],
+   "hidden": false
+  },
+  {
+   "text": "i think that the more",
+   "start": 967,
+   "end": 988,
+   "box": [
+    326,
+    943,
+    754,
     980
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "",
-   "start": 868,
-   "end": 893,
+   "text": "miles you drive",
+   "start": 988,
+   "end": 1016,
    "box": [
-    702,
-    948,
-    749,
-    973
+    382,
+    943,
+    698,
+    989
    ],
-   "hidden": true
+   "hidden": false
   },
   {
-   "text": "upset about it",
-   "start": 894,
-   "end": 926,
+   "text": "with real fear",
+   "start": 1016,
+   "end": 1039,
    "box": [
-    421,
-    951,
-    659,
-    979
+    402,
+    941,
+    678,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and real danger",
+   "start": 1039,
+   "end": 1065,
+   "box": [
+    368,
+    936,
+    712,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the less likely",
+   "start": 1065,
+   "end": 1099,
+   "box": [
+    399,
+    939,
+    681,
+    985
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you are",
+   "start": 1099,
+   "end": 1120,
+   "box": [
+    453,
+    943,
+    627,
+    982
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to make mountains out of molehills.",
+   "start": 1120,
+   "end": 1167,
+   "box": [
+    242,
+    949,
+    867,
+    980
    ],
    "hidden": false
   },
   {
    "text": "",
-   "start": 894,
-   "end": 926,
+   "start": 1120,
+   "end": 1167,
    "box": [
-    533,
-    951,
-    647,
+    288,
+    940,
+    379,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1121,
+   "end": 1167,
+   "box": [
+    389,
+    940,
+    564,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1134,
+   "end": 1167,
+   "box": [
+    574,
+    940,
+    629,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1140,
+   "end": 1167,
+   "box": [
+    638,
+    940,
+    674,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1141,
+   "end": 1167,
+   "box": [
+    681,
+    940,
+    862,
     980
    ],
    "hidden": true

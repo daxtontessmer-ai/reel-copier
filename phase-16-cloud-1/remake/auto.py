@@ -379,8 +379,11 @@ def plan(tpl, media):
             c = crop_for(m, 0, 0, slot_aspect)
             if c:
                 s["fill"]["crop"] = c
-            mo = (tpl.get("motion") or [])[s["start"]:s["end"]]
-            if mo and not s.get("zoom") and np.mean([x.get("diff", 0) for x in mo]) > 1.0:
+            # the cut itself is not the shot's motion: its first two frames are left out (with them, DZ0du's night
+            # bridge, a near-still hold that drifts, averaged 0.81 and stayed frozen; without, holds 0.28-0.36,
+            # true stills 0.13-0.14)
+            mo = (tpl.get("motion") or [])[s["start"] + 2:s["end"]]
+            if mo and not s.get("zoom") and np.mean([x.get("diff", 0) for x in mo]) > 0.2:
                 # the original shot is not frozen (a handheld hold): a photo gets a slow 4 % push-in, not a stop
                 s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.04}]
             out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}"
@@ -557,6 +560,49 @@ def apply_words(tpl, words, items=None, base=None):
     return wi, max(0, len(words) - wi)
 
 
+def _merge_typeon(first, row, line, boxes):
+    """A typed line filled as one item: one reveal for the whole line from its words' reveals (the typed edge
+    across the line's box), the cursor likewise; the item starts with the line's first letter."""
+    if not any((q.get("animation") or {}).get("type") == "type-on" for q in row):
+        return
+    x0, x1 = line[0], line[2]
+    st0 = min(q["start"] for q in row)
+    end = max(q["end"] for q in row)
+    edge, cur = {}, {}
+    for q, bx in zip(row, boxes):
+        an = q.get("animation") or {}
+        rev = an.get("reveal") or [[0, 1.0]]
+        for k in range(q["start"], end):
+            v = 0.0
+            for off, sh in rev:
+                if k - q["start"] >= off:
+                    v = sh
+            if v > 0:
+                edge[k] = max(edge.get(k, x0), bx[0] + v * (bx[2] - bx[0]))
+        for off, c in an.get("cursor") or []:
+            if c is not None and c >= 0:
+                cur[q["start"] + off] = bx[0] + c * (bx[2] - bx[0])
+            else:
+                cur.setdefault(q["start"] + off, None)
+    rv, last = [], -1.0
+    for k in range(st0, end):
+        v = round(float(np.clip((edge.get(k, x0) - x0) / max(1, x1 - x0), 0, 1)), 3)
+        v = max(v, last)
+        if v - last >= 0.01:
+            rv.append([k - st0, v])
+            last = v
+    cv, lastc = [], "x"
+    for k in sorted(cur):
+        c = cur[k]
+        val = -1 if c is None else round((c - x0) / max(1, x1 - x0), 3)
+        if val != lastc:
+            cv.append([k - st0, val])
+            lastc = val
+    first["start"] = st0
+    first["end"] = end
+    first["animation"] = {"type": "type-on", "reveal": rv, "cursor": cv}
+
+
 def _fill_by_lines(tpl, lines):
     """When the words file has exactly one line per caption line on screen (main words that sit on one row at the
     same time: a static caption read as 2 or 4 OCR pieces), each line goes to its row as a whole: the row's first
@@ -571,13 +617,19 @@ def _fill_by_lines(tpl, lines):
         for r in rows:
             j = r[0]
             bj = txt[j].get("original_box") or txt[j]["box"]
-            if txt[j]["start"] == it["start"] and min(b[3], bj[3]) - max(b[1], bj[1]) >= 0.4 * min(b[3] - b[1], bj[3] - bj[1]):
+            # one row: same start, or (a line that types on word by word) the same measured line box while both
+            # are on screen
+            same_line = it.get("line_box") and txt[j].get("line_box") == it.get("line_box") and \
+                it["start"] < txt[j]["end"] and txt[j]["start"] < it["end"]
+            if (txt[j]["start"] == it["start"] or same_line) and \
+                    min(b[3], bj[3]) - max(b[1], bj[1]) >= 0.4 * min(b[3] - b[1], bj[3] - bj[1]):
                 r.append(i)
                 break
         else:
             rows.append([i])
-    if len(rows) != len(lines) or len(rows) == len(main):
-        return False                       # not line-shaped: one word per item as before
+    if len(rows) != len(lines) or (len(rows) == len(main) and not any(txt[i].get("line_item") for i in main)):
+        return False                       # not line-shaped: one word per item as before (a template whose
+        #                                    captions are whole-line items is line-shaped by itself)
     for r, line in zip(rows, lines):
         r = sorted(r, key=lambda i: (txt[i].get("original_box") or txt[i]["box"])[0])
         for k, i in enumerate(r):
@@ -585,7 +637,11 @@ def _fill_by_lines(tpl, lines):
             if k == 0:
                 bs = [(txt[q].get("original_box") or txt[q]["box"]) for q in r]
                 bs += [txt[q]["line_box"] for q in r if txt[q].get("line_box")]   # the whole inked line
-                it["original_box"] = [min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)]
+                lb = [min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)]
+                # the words' own boxes, before the first word's box becomes the line's
+                _merge_typeon(it, [txt[q] for q in r], lb,
+                              [list(txt[q].get("original_box") or txt[q]["box"]) for q in r])
+                it["original_box"] = lb
                 it["original_text"] = " ".join(txt[q].get("original_text") or "" for q in r).strip() or it.get("original_text")
                 it.pop("orig_fit", None)
                 it["text"] = line
@@ -673,6 +729,8 @@ def _relayout(tpl, W, base=None):
         hs = [i["original_box"][3] - i["original_box"][1] for i in r]
         gap = float(np.clip(np.median(gaps), 0.15 * np.median(hs), 0.6 * np.median(hs))) if gaps else 0.0
         centred = abs((ox0 + ox1) / 2 - W / 2) < 0.06 * W
+        if any((i.get("animation") or {}).get("type") == "type-on" for i in r):
+            centred = False                 # a typed line grows from its left edge: keep that edge
         lay = []
         for it in r:                        # every word's fit first (the row median needs them all)
             if "orig_fit" not in it:
@@ -694,6 +752,12 @@ def _relayout(tpl, W, base=None):
                 med = float(np.median([i["orig_fit"][0] for i in r]))
                 if abs(size - med) > 0.15 * med:
                     size = med
+            if track < -0.02:
+                # the stand-in font is wider than the reel's: a smaller size, not letters (and the spaces between
+                # words) squeezed together ("whatifwemisstheexit?" at -0.05)
+                w_at = tr.draw_ink(orig, size, -0.02, font).width
+                size *= min(1.0, (ob[2] - ob[0]) / max(1, w_at))
+                track = -0.02
             track = max(-0.05, min(0.1, track))
             ink = tr.draw_ink(it["text"], size, track, font)
             top_o, bot_o = _vbox(orig, size, font)

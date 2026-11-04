@@ -244,6 +244,19 @@ stc._band = lambda m, db, **k: False
 expect(f"band test off: DZ-In falls back to cut-out ({_mtype('DZ-InDltsgq', 4)[0]})", _mtype("DZ-InDltsgq", 4)[0] == "cutout")
 stc._band = _bd
 
+# 14. card text that types on (DZ0du end card) vs card text that zooms in (DZ0du 11 s); the reel fades to black on
+# its last frame, so reading the card's last frame (the old rule) finds no ink at all
+from remake import statictext as stx  # noqa: E402
+t14 = json.load(open(os.path.join(HERE, "templates", "DZ0du4_x9jX", "template.json")))
+v14 = os.path.join(REPO, "targets", "DZ0du4_x9jX.mp4")
+ct = stx.card_text(v14, t14)
+typed = {it["card_slot"] for it in ct if (it.get("animation") or {}).get("type") == "type-on"}
+end_words = [it["text"] for it in ct if it["card_slot"] == 23]
+expect(f"end card read and typed on ({' '.join(end_words)})", 23 in typed and len(end_words) >= 4)
+expect("zooming card (slot 12) is not called a typewriter", 12 not in typed)
+last = next(read_frames(v14, start=1166 / 30, count=1))
+expect(f"the end card's last frame is black ({int(last.max())}): a last-frame read finds nothing", last.max() < 60)
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

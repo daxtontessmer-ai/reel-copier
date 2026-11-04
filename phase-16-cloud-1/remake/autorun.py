@@ -195,6 +195,9 @@ def check(tpl, wd, out):
         from . import game
         g = game.check_render(tpl, out)
         res["hud_drawn"] = bool(g["pass"])
+    td = text_drawn(tpl, out, wd)
+    if td is not None:
+        res["text_drawn"] = td >= 0.9
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
     # never invent a matte: every cut-out is the user's subject or degrades to a cut, nothing else
@@ -225,6 +228,51 @@ def check(tpl, wd, out):
         res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
     res["pass"] = all(res.values())
     return res
+
+
+def text_drawn(tpl, video, base):
+    """Every text item that has words is on screen in the render (ChatGPT DZ0du round 1: captions were missing
+    at 2-3 s, 12.5-15 s and 31-38.9 s while every "filled" check passed). At each item's middle frame (a typed or
+    zooming line: its last frames), the render's pixels under the item's own drawn ink must be its colour (within 60) in
+    >= 50 % of them. Returns the share of items that pass (None: no words)."""
+    from . import textrender as tr
+    from .frames import read_frames
+    want = {}
+    for it in tpl.get("text", []):
+        if not it.get("text") or it.get("hidden") or it["end"] <= it["start"]:
+            continue
+        # a typed or zooming line is checked where it is whole and at full size (its last frames)
+        grows = (it.get("animation") or {}).get("type") in ("type-on", "zoom")
+        k = it["end"] - 2 if grows else (it["start"] + it["end"]) // 2
+        want.setdefault(max(it["start"], k), []).append(it)
+    if not want:
+        return None
+    ok = []
+    last = max(want)
+    for k, f in enumerate(read_frames(video)):
+        if k > last:
+            break
+        for it in want.get(k, []):
+            try:
+                spr, (x, y) = tr.sprite(it, base=base)
+            except Exception:  # noqa: BLE001
+                ok.append(False)
+                continue
+            a = spr[..., 3]
+            core = a > 0.8
+            if (it.get("animation") or {}).get("type") == "type-on":
+                pass
+            H, W = f.shape[:2]
+            ys, xs = np.nonzero(core)
+            ys, xs = ys + y, xs + x
+            inb = (ys >= 0) & (ys < H) & (xs >= 0) & (xs < W)
+            if inb.sum() < 10:
+                ok.append(False)
+                continue
+            px = f[ys[inb], xs[inb]].astype(np.int16)
+            col = spr[..., :3][core][inb].astype(np.int16)
+            ok.append(float((np.abs(px - col).max(axis=1) < 60).mean()) >= 0.5)
+    return float(np.mean(ok)) if ok else None
 
 
 def layer_types(tpl, video):
