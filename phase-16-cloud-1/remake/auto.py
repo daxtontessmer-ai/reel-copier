@@ -121,7 +121,7 @@ class Planner:
 
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
-                    no_people=False, lateral=0.0):
+                    no_people=False, lateral=0.0, arrive=False):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -146,6 +146,14 @@ class Planner:
                     w_ = _window(m, t0, d)
                     seen = np.mean([min(people, x.get("people", 0)) / people for x in w_]) if w_ else 0
                     sc += 0.6 * seen
+                if arrive:
+                    # the teleport arrival recolours the people the moment the shot starts: a face must be seen
+                    # clearly in the first half second (a hand or a blur is no one to arrive)
+                    hd = _window(m, t0, min(d, 0.5))
+                    fs = np.mean([bool(x["face"]) for x in hd]) if hd else 0
+                    med_sh = m.setdefault("_med_sharp", float(np.median([x["sharp"] for x in m["samples"]])))
+                    sharp_ok = bool(hd) and np.mean([x["sharp"] for x in hd]) >= med_sh - 0.3
+                    sc += 0.8 * fs - (0.5 if fs < 0.5 else 0) - (0.3 if not sharp_ok else 0)
                 if level is not None or no_people:
                     w_ = _window(m, t0, d)
                 if level is not None:
@@ -165,7 +173,8 @@ class Planner:
                 if m["path"] == self.last_clip:
                     sc -= REUSE_SAME_CLIP_BACK_TO_BACK
                 for a, b in self.used.get(m["path"], []):
-                    sc -= REUSE_OVERLAP * _overlap(t0, t0 + d, a, b)
+                    ov_ = _overlap(t0, t0 + d, a, b)
+                    sc -= REUSE_OVERLAP * ov_ + (0.6 if ov_ > 0.5 else 0)   # the same moment twice reads as a loop
                 sc -= REUSE_PER_USE * len(self.used.get(m["path"], []))
                 if near is not None:
                     sc -= 0.02 * abs(t0 - near)
@@ -352,7 +361,7 @@ def plan(tpl, media):
             continue
         b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",
-                          lateral=lateral.get(s["index"], 0.0),
+                          lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect)
@@ -567,6 +576,19 @@ def _relayout(tpl, W, base=None):
                 break
         else:
             rows.append([it])
+    # items far apart on one line are separate lines (two labels under two pictures), not one row of words
+    split = []
+    for r in rows:
+        r.sort(key=lambda i: i["original_box"][0])
+        cur = [r[0]]
+        for a, b in zip(r[:-1], r[1:]):
+            h_ = max(a["original_box"][3] - a["original_box"][1], b["original_box"][3] - b["original_box"][1])
+            if b["original_box"][0] - a["original_box"][2] > 1.5 * h_:
+                split.append(cur)
+                cur = []
+            cur.append(b)
+        split.append(cur)
+    rows = split
     for r in rows:
         r.sort(key=lambda i: i["original_box"][0])
         ox0, ox1 = min(i["original_box"][0] for i in r), max(i["original_box"][2] for i in r)

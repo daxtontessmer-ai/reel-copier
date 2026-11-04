@@ -333,7 +333,7 @@ def fill(tpl, media):
                 face = 0.15 if m["samples"][0].get("face") and len(s["boxes"]) == 1 else 0
                 hero = 0.2 if len(s["boxes"]) == 1 and m["kind"] == "photo" else 0   # full-bleed: a real photo
                 return m["quality"] + 0.3 * fit + face + hero - 0.6 * uses.get((m["path"], m.get("t")), 0) \
-                    - 0.3 * uses.get(m["path"], 0)
+                    - (0.7 if m["kind"] == "photo" else 0.3) * uses.get(m["path"], 0)
             m = max(pool, key=key)
             uses[(m["path"], m.get("t"))] = uses.get((m["path"], m.get("t")), 0) + 1
             uses[m["path"]] = uses.get(m["path"], 0) + 1
@@ -524,6 +524,20 @@ def _ssim(a, b):
     return float(m.mean())
 
 
+def normalize_labels(tpl):
+    """One label style per carousel: a label box much taller than the others (a misread that took in a
+    neighbouring mark, e.g. slide 15) is cut back to the median height on its own baseline."""
+    hs = [s["label"]["box"][3] - s["label"]["box"][1] for s in tpl["slides"] if s.get("label") and s["label"].get("box")]
+    if len(hs) < 3:
+        return
+    med = float(np.median(hs))
+    for s in tpl["slides"]:
+        L = s.get("label")
+        if L and L.get("box") and L["box"][3] - L["box"][1] > 1.3 * med:
+            x0, y0, x1, y1 = L["box"]
+            L["box"] = [x0, int(round(y1 - med)), x1, y1]
+
+
 def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
     """Zero-touch: fill every panel from the clips folder (photos + video stills), the user's labels, export
     numbered JPGs + a contact sheet + report."""
@@ -535,6 +549,7 @@ def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
             b["fill"] = (keep or {}).get((s["id"], i))       # panels the user filled by hand stay
         if s.get("label"):
             s["label"]["text"] = ""
+    normalize_labels(tpl)
     media = md.scan(clips, cache_dir=os.path.join(out_dir, ".cache"))
     dec = fill(tpl, media)
     wpath = words or next((os.path.join(clips, n) for n in ("words.txt", "labels.txt") if os.path.isfile(os.path.join(clips, n))), None)

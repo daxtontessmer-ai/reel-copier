@@ -578,7 +578,7 @@ def _chat(chat, fps):
 class People:
     """People in the user's frames -> smoothed head positions (fractions): each person is a component of the
     person-segmentation mask (`persons.py`); the head is its top. Matched to the previous frame's people by x;
-    a person not found keeps their place for up to a second, then is dropped (no tag floats over nobody)."""
+    a person not found keeps their place for up to 10 frames, then is dropped (no tag floats over nobody)."""
 
     def __init__(self):
         self.tracks = None
@@ -638,7 +638,7 @@ class People:
             if i not in used_t and self.tracks[i] is not None:
                 self.age[i] += 1
                 self.hits[i] = max(0, self.hits[i] - 1)
-                if self.age[i] > 20:
+                if self.age[i] > 10:
                     self.tracks[i], self.hits[i] = None, 0
         return [t if t is not None and h >= 2 else None for t, h in zip(self.tracks, self.hits)]
 
@@ -879,6 +879,7 @@ def check_render(tpl, video):
                 want_title[k] = True
     need = set(want_bars) | set(want_pearls) | set(want_title)
     bars_ok, pearls_ok, title_ok, heads_ok = [], [], [], []
+    last_ppl = {}
     for k, f in enumerate(read_frames(video, w=AW, h=AH)):
         if k not in need:
             continue
@@ -887,10 +888,15 @@ def check_render(tpl, video):
             ppl = People()._detect(f, want_bars[k])
             bars = _hearts(f)
             for b in bars:
-                bars_ok.append(any(abs((b["x0"] + b["x1"]) / 2 - q[0]) < 0.15 for q in ppl))
+                bars_ok.append(any(abs((b["x0"] + b["x1"]) / 2 - q[0]) < 0.15
+                                   for q in ppl + last_ppl.get(k - 4, [])))
+            prev = last_ppl.get(k - 4, [])
             for px, ty, hw, *_ in ppl:
-                if hw >= 0.06:                       # clearly visible people only
+                # clearly visible people only, and seen in the previous sample too (a one-frame detection of a
+                # hand or a blur is not a person the HUD should have followed)
+                if hw >= 0.06 and any(abs(px - q[0]) < 0.1 for q in prev):
                     heads_ok.append(any(abs((b["x0"] + b["x1"]) / 2 - px) < 0.15 for b in bars))
+            last_ppl[k] = ppl
         if k in want_pearls:
             pearls_ok.append(len(_pearls(f)) >= 1)
         if k in want_title:

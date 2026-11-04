@@ -243,6 +243,10 @@ def _edges(x):
     return np.hypot(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
 
 
+DEBUG_MOTION = False
+MOTION_STEADY_MAX = 0.22     # occlusions measured 0.28-0.31 (Ddtts runner), real hidden cuts 0.0-0.14
+
+
 def motion_cuts(small, cuts, busy=()):
     """Cuts hidden in fast camera motion (a whip/tilt into the next shot): a run of >= 3 frames where most
     of the moving picture changes, with no cut in it, whose content before and after is unrelated (colour
@@ -266,7 +270,7 @@ def motion_cuts(small, cuts, busy=()):
             j = k
             while j + 1 < n and frac(j + 1) >= 0.2:
                 j += 1
-            if j - k + 1 >= 3 and not any(k - 1 <= c <= j + 1 for c in cs):
+            if j - k + 1 >= 3 and not any(k - 8 <= c <= j + 1 for c in cs):   # a cut's own blur is no second cut
                 a, b = small[max(0, k - 2)], small[min(n - 1, j + 2)]
                 h, w = a.shape[:2]
                 lm = cv2.resize(live.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
@@ -274,7 +278,13 @@ def motion_cuts(small, cuts, busy=()):
                 hb = cv2.calcHist([np.ascontiguousarray(b)], [0, 1, 2], lm, [8, 8, 8], [0, 256] * 3)
                 hj = cv2.compareHist(cv2.normalize(ha, ha), cv2.normalize(hb, hb), cv2.HISTCMP_BHATTACHARYYA)
                 coarse = np.abs(_coarse(a) - _coarse(b)).mean() / max(0.3, live.mean())
-                if hj >= 0.4 and coarse > 22:
+                # part of the picture that never jumps through the run: something crossed in front of the
+                # camera (a runner's legs), the shot carries on behind it
+                steady = float((d[k:j + 1][:, live] <= 18).all(axis=0).mean())
+                if DEBUG_MOTION:
+                    print("motion run", k, j, "hist", round(float(hj), 2), "coarse", round(float(coarse), 1),
+                          "steady", round(steady, 3))
+                if hj >= 0.4 and coarse > 22 and steady < MOTION_STEADY_MAX:
                     dm = [d[f][live].mean() for f in range(k, j + 1)]
                     out.append(int(k + np.argmax(dm)))
             k = j + 1
