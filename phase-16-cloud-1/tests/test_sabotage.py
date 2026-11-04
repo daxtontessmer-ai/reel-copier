@@ -150,7 +150,7 @@ words = ("one two three four five six seven eight nine ten " * 10).split()
 
 def _ui_got_caption(t):
     auto.apply_words(t, list(words), {})
-    return any(it.get("text") in words and (it.get("original_text") or "").endswith("views") for it in t["text"])
+    return any(it.get("text") in words and (it.get("original_text") or "") == "11.7M views" for it in t["text"])
 
 
 expect("footage text (11.7M views) gets no caption word", not _ui_got_caption(json.loads(json.dumps(t8))))

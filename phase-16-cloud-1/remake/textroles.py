@@ -76,7 +76,8 @@ def classify(tpl):
             elif is_speck(txt):
                 role = "noise"
                 why = "a speck, not a word"
-            elif dur >= 1.0 and has_main:
+            elif dur >= 1.0 and sum(1 for m in main if m.get("track") == "caption" and
+                                    it["start"] <= m["start"] < it["end"]) >= 3:
                 role = "ui"                           # on screen while the captions change: part of the footage
             else:
                 role = "main"

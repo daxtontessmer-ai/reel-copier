@@ -549,7 +549,8 @@
     704,
     331
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   },
   {
    "colour": "white",
@@ -601,7 +602,8 @@
     798,
     331
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   },
   {
    "colour": "white",
@@ -653,7 +655,8 @@
     583,
     344
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   },
   {
    "colour": "white",
@@ -705,7 +708,8 @@
     381,
     398
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   },
   {
    "colour": "white",
@@ -757,7 +761,8 @@
     759,
     399
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   },
   {
    "colour": "white",
@@ -809,7 +814,8 @@
     603,
     411
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   },
   {
    "colour": "white",
@@ -861,7 +867,8 @@
     839,
     399
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "role": "main"
   }
  ],
  "audio": {

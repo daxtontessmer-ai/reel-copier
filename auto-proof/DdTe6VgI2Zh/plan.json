@@ -6,13 +6,13 @@
    "t0": 0.0,
    "t1": 7.233,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
-    "in": 10.75,
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 2.25,
     "auto": true,
     "crop": [
-     0.413,
+     0.3514,
      0.0,
-     0.7294,
+     0.6678,
      1.0
     ]
    }
@@ -23,13 +23,13 @@
    "t0": 7.233,
    "t1": 8.183,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
-    "in": 16.0,
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 11.0,
     "auto": true,
     "crop": [
-     0.6086,
+     0.3698,
      0.0,
-     0.925,
+     0.6862,
      1.0
     ]
    }
@@ -40,8 +40,8 @@
    "t0": 8.183,
    "t1": 14.433,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
-    "in": 6.0,
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 2.5,
     "auto": true,
     "crop": [
      0.3354,
@@ -57,13 +57,13 @@
    "t0": 14.433,
    "t1": 19.467,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
-    "in": 2.5,
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 14.75,
     "auto": true,
     "crop": [
-     0.3354,
+     0.6018,
      0.0,
-     0.6518,
+     0.9182,
      1.0
     ]
    }
@@ -74,13 +74,13 @@
    "t0": 19.467,
    "t1": 19.85,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
-    "in": 0.25,
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 3.75,
     "auto": true,
     "crop": [
-     0.0634,
+     0.377,
      0.0,
-     0.3798,
+     0.6934,
      1.0
     ]
    }
@@ -91,13 +91,13 @@
    "t0": 19.85,
    "t1": 27.683,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
-    "in": 10.5,
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 11.0,
     "auto": true,
     "crop": [
-     0.2754,
+     0.433,
      0.0,
-     0.5918,
+     0.7494,
      1.0
     ]
    }
@@ -108,13 +108,13 @@
    "t0": 27.683,
    "t1": 28.083,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
-    "in": 14.75,
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 19.0,
     "auto": true,
     "crop": [
-     0.089,
+     0.3706,
      0.0,
-     0.4054,
+     0.687,
      1.0
     ]
    }
@@ -126,12 +126,12 @@
    "t1": 34.167,
    "fill": {
     "path": "/home/user/reel-copier/user_clips/C0133.mp4",
-    "in": 6.5,
+    "in": 9.25,
     "auto": true,
     "crop": [
-     0.1634,
+     0.6018,
      0.0,
-     0.4798,
+     0.9182,
      1.0
     ]
    }

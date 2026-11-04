@@ -601,6 +601,8 @@ class People:
             ys, xs = np.nonzero(lab == i)
             if xs.min() <= 1 and xs.mean() < 0.12 * sw or xs.max() >= sw - 2 and xs.mean() > 0.88 * sw:
                 continue                                    # cut off by the frame edge: not a whole person
+            if ys.min() <= 1 and xs.max() - xs.min() > 0.6 * sw:
+                continue                                    # a body filling the frame, head cut off: no one to tag
             top = ys.min()
             hh = max(4, int(0.12 * (ys.max() - top + 1)))
             band = xs[ys < top + hh]                        # the head: the top of the silhouette
