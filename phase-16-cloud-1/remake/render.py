@@ -315,6 +315,18 @@ def grade(frame, g):
     return np.clip(f + 0.5, 0, 255).astype(np.uint8)
 
 
+def reel_look(frame, rl):
+    """The reel's grade on a user clip: Lab chroma scaled to the reel's spread (never boosted above 1.1x) and
+    shifted halfway toward the reel's tint."""
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB).astype(np.float32)
+    for c, ks, km in ((1, "a_std", "a"), (2, "b_std", "b")):
+        ch = lab[..., c]
+        m, sd = float(ch.mean()), float(ch.std()) + 1e-3
+        k = float(np.clip(rl[ks] / sd, 0.3, 1.1))
+        lab[..., c] = 128 + (ch - m) * k + (m - 128) * k + 0.5 * (rl[km] - 128 - (m - 128) * k)
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
 def match_look(frame, look):
     """Reinhard colour transfer (Lab mean/std) toward the original slot's look."""
     if not look:
@@ -455,6 +467,8 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                 frame = _pan(frame, s["pan"], (t - s["start"]) / fps)
         if s.get("grade", {}).get("match_original") and s.get("look"):
             frame = match_look(frame, s["look"])
+        elif g_all.get("match_reel") and g_all.get("reel_look") and not _is_original_fill(s.get("fill")):
+            frame = reel_look(frame, g_all["reel_look"])
         for e in fx.get(t, []):
             if e["type"] == "whip" and e.get("shifts_xy"):
                 c, sv = e["cut"], e["shifts_xy"]

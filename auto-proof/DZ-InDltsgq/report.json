@@ -1,0 +1,43 @@
+{
+ "template": "DZ-InDltsgq Template",
+ "template_dir": "/home/user/reel-copier/phase-16-cloud-1/templates/DZ-InDltsgq",
+ "clips_dir": "/home/user/reel-copier/user_clips",
+ "decisions": [
+  "audio: the template's own copy of the original song",
+  "slot 1 (video, needs 1.83 s): C0133.mp4 8.00-9.83 s (score 0.86), motion rank 0.40 in the original",
+  "slot 2 (video, needs 0.40 s): C0128.mp4 3.00-3.40 s (score 0.78), motion rank 1.00 in the original",
+  "slot 3 (video, needs 0.53 s): C0131.mp4 3.75-4.28 s (score 0.88), motion rank 0.80 in the original",
+  "slot 4 (video, needs 0.25 s): C0133.mp4 18.00-18.25 s (score 1.18), motion rank 0.90 in the original",
+  "slot 5 (video, needs 1.23 s): C0129.mp4 12.50-13.73 s (score 0.72), motion rank 0.00 in the original",
+  "slot 6 (video, needs 0.83 s): C0128.mp4 14.25-15.08 s (score 0.76), motion rank 0.10 in the original",
+  "slot 7 (video, needs 0.83 s): C0133.mp4 16.75-17.58 s (score 0.94), motion rank 0.50 in the original",
+  "slot 8 (video, needs 1.30 s): C0130.mp4 18.25-19.55 s (score 0.80), motion rank 0.20 in the original",
+  "slot 9 (video, needs 0.83 s): C0132.mp4 10.50-11.33 s (score 0.86), motion rank 0.70 in the original",
+  "slot 10 (video, needs 1.07 s): C0129.mp4 18.75-19.82 s (score 0.72), motion rank 0.30 in the original",
+  "slot 11 (video, needs 1.50 s): C0130.mp4 10.50-12.00 s (score 0.85), motion rank 0.60 in the original",
+  "layer 1 (video box 1078x1078, 1.83 s): C0132.mp4 4.50 s"
+ ],
+ "cover": {
+  "path": "../auto-proof/DZ-InDltsgq/cover.jpg",
+  "t": 5.94
+ },
+ "contact": "../auto-proof/DZ-InDltsgq/contact.jpg",
+ "compare": "../auto-proof/DZ-InDltsgq/compare.mp4",
+ "reel": "../auto-proof/DZ-InDltsgq/reel.mp4",
+ "size_mb": 10.14,
+ "seconds": 204.0,
+ "checks": {
+  "all_slots_filled": true,
+  "all_layers_filled": true,
+  "no_original_footage": true,
+  "no_original_words": true,
+  "frames_ok": true,
+  "cutouts_trace_person": true,
+  "no_invented_mattes": true,
+  "layers_as_template": true,
+  "layer_types": true,
+  "under_45mb": true,
+  "pass": true,
+  "in_all_videos": true
+ }
+}

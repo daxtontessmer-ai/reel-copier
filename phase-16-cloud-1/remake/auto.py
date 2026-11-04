@@ -209,6 +209,22 @@ def _hud_slots(tpl):
     return out
 
 
+def reel_grade(tpl, log=None):
+    """A reel with a muted cinematic grade (DZ-In: colour spread a* 2.9 / b* 6.8 in Lab, where ordinary footage
+    is 5-9 / 9-22) gets that grade on the user's clips: their colour is pulled down to the reel's spread and
+    toward its tint. Other reels keep the user's own colour."""
+    L = [s_["look"] for s_ in tpl["slots"] if s_.get("look")]
+    if not L:
+        return
+    look = {"a_std": float(np.median([l_["std"][1] for l_ in L])), "b_std": float(np.median([l_["std"][2] for l_ in L])),
+            "a": float(np.median([l_["mean"][1] for l_ in L])), "b": float(np.median([l_["mean"][2] for l_ in L]))}
+    g = tpl.setdefault("grade", {})
+    g["reel_look"] = {k: round(v, 2) for k, v in look.items()}
+    g["match_reel"] = bool(look["a_std"] < 4.5 and look["b_std"] < 9)
+    if g["match_reel"] and log is not None:
+        log.append(f"grade: the reel's muted colour (Lab spread {look['a_std']:.1f}/{look['b_std']:.1f}) applied to every clip")
+
+
 def _motion_levels(tpl):
     """Each slot's motion in the original as a rank among the reel's slots (0 = stillest, 1 = busiest), from
     the template's per-frame picture change."""
@@ -271,13 +287,14 @@ def plan(tpl, media):
     cb = (tpl.get("canvas") or {}).get("box")            # slots play inside a box (letterbox / video on a card)
     if cb:
         slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
+    reel_grade(tpl, out_log := [])
     cut_to = _cutout_targets(tpl)
     hud = _hud_slots(tpl)
     roles = _game_roles(tpl)
     levels = _motion_levels(tpl)
     lateral = _lateral(tpl)
     cut_to |= {k for k, v in roles.items() if v == "arrive"}
-    out = []
+    out = list(out_log)
     if not P.videos and not P.photos:
         raise RuntimeError("no clips or photos found")
     # 1. A-roll groups: the most talking-head-like clip
