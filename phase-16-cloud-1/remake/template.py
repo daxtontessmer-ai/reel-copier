@@ -427,7 +427,10 @@ def add_static_text(tpl, video):
     for a, b in statictext.caption_segments(video, tpl):
         if any(it["start"] <= a + 2 and b - 2 <= it["end"] for it in st):
             continue
-        st += statictext.detect(video, tpl, samples=min(20, b - a), frange=(a, b), contrast=40)
+        got = statictext.detect(video, tpl, samples=min(20, b - a), frange=(a, b), contrast=40)
+        if not got:                    # moving / bright footage behind it: read the band itself
+            got = statictext.read_segment(video, tpl, a, b, statictext.caption_segments.band)
+        st += got
     st = statictext.merge_runs(st)
     if not st:
         return

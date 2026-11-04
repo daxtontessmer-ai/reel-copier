@@ -179,6 +179,17 @@ expect(f"arrival recolour drawn on the people ({game._duotone_px(pf).mean():.3f}
        game._duotone_px(pf).mean() > 0.03)
 expect(f"no recolour FAILS it ({game._duotone_px(plain).mean():.3f})", game._duotone_px(plain).mean() <= 0.03)
 
+# 11. an occluder crossing the lens is not a cut
+from remake.frames import load_all  # noqa: E402
+small = load_all(os.path.join(REPO, "targets", "DdttsZCqYA5.mp4"), 160, 284)
+h_ok = cuts.motion_cuts(small, cuts.detect(small, 60)["cuts"])
+old_max = cuts.MOTION_STEADY_MAX
+cuts.MOTION_STEADY_MAX = 1.0
+h_bad = cuts.motion_cuts(small, [c for c in cuts.detect(small, 60)["cuts"] if c not in (354, 367)])
+cuts.MOTION_STEADY_MAX = old_max
+expect(f"no hidden cut where a runner crosses the lens ({h_ok})", not any(340 <= c <= 380 for c in h_ok))
+expect(f"without the steady-share rule the false cuts come back ({h_bad})", any(340 <= c <= 380 for c in h_bad))
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

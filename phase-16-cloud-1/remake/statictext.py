@@ -359,6 +359,7 @@ def caption_segments(video, tpl, step=2, min_len=8):
     pad = max(2, (y1 - y0) // 3)
     y0, y1 = max(0, y0 - pad), min(len(sm), y1 + pad + 1)
     masks = {k: np.unpackbits(v, axis=1)[:, :W // S].astype(bool)[y0:y1] for k, v in full.items()}
+    caption_segments.band = (y0 * S, y1 * S)
     cuts = {s_["start"] for s_ in tpl["slots"]}
     segs, cur, last = [], None, None
     for k in sorted(masks):
@@ -385,3 +386,57 @@ def caption_segments(video, tpl, step=2, min_len=8):
             if q - p >= min_len:
                 out.append((p, q))
     return out
+
+
+def read_segment(video, tpl, a, b, band):
+    """One phrase caption in band rows (full-res y0, y1) over frames a..b: its ink = small bright marks present in
+    >= 60 % of the segment's frames; read as a whole line on the frame where it stands out most; words get
+    boxes in proportion to their letters across the ink's extent. Returns text items (track "static")."""
+    info = probe(video)
+    W, H = info["w"], info["h"]
+    y0, y1 = band
+    n = b - a
+    ks = set(np.linspace(a, b - 1, min(12, n)).astype(int).tolist())
+    crops, masks = [], []
+    for k, f in enumerate(read_frames(video, start=a / info["fps"], count=n) if a > 0 else read_frames(video), start=a):
+        if k >= b:
+            break
+        if k in ks:
+            c = f[y0:y1]
+            g = cv2.cvtColor(c, cv2.COLOR_RGB2GRAY)
+            th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((15, 15), np.uint8))
+            crops.append(c)
+            masks.append((g > 185) & (th > 35))
+    if len(masks) < 3:
+        return []
+    ink = np.mean(masks, axis=0) >= 0.6
+    ink = cv2.morphologyEx(ink.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)).astype(bool)
+    if ink.sum() < 60:
+        return []
+    # the line: ink columns joined across word gaps
+    rows = np.nonzero(ink.sum(axis=1) >= 2)[0]
+    cols = np.nonzero(ink.any(axis=0))[0]
+    lx0, lx1, ly0, ly1 = int(cols.min()), int(cols.max()) + 1, int(rows.min()), int(rows.max()) + 1
+    if lx1 - lx0 < 2 * (ly1 - ly0):
+        return []
+    def _ct(c):
+        g = cv2.cvtColor(c[ly0:ly1, lx0:lx1], cv2.COLOR_RGB2GRAY).astype(np.float32)
+        return float(np.percentile(g, 99) - np.median(g))
+    best = max(crops, key=_ct)
+    m = 6
+    gray = cv2.cvtColor(best[max(0, ly0 - m):ly1 + m, max(0, lx0 - m):lx1 + m], cv2.COLOR_RGB2GRAY)
+    t, c = _read_line(gray, True)
+    parts = t.split()
+    if not parts or c < 60 or sum(ch.isalnum() for ch in t) < 2:
+        return []
+    tot = sum(len(p_) for p_ in parts) + 0.6 * (len(parts) - 1)
+    x, items = float(lx0), []
+    for i, p_ in enumerate(parts):
+        w_ = (lx1 - lx0) * len(p_) / tot
+        items.append({"colour": "white", "start": int(a), "end": int(b), "shot_end": int(b),
+                      "box": [int(x), y0 + ly0, int(x + w_), y0 + ly1], "line_box": [lx0, y0 + ly0, lx1, y0 + ly1],
+                      "word_in_line": i, "track": "static", "text": p_, "conf": round(c, 1),
+                      "rgb": [int(v) for v in np.median(best[ly0:ly1, lx0:lx1][ink[ly0:ly1, lx0:lx1]], axis=0)],
+                      "label": "phrase caption"})
+        x += w_ + (lx1 - lx0) * 0.6 / tot
+    return items

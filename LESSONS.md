@@ -211,3 +211,31 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   sample far darker/blurrier) are penalised; with no talking head (< 0.3) each A-roll slot takes the steadiest
   face window and the report warns. Camera moves in the original (>= 0.25 of the frame at >= 0.12/s) are made
   with a crop-pan unless the user's window already moves that way.
+
+## 26. Something crossing the lens is not a cut
+- **Broke:** Ddtts 5.9 / 6.1 s: a runner's legs filled the frame for a moment; the hidden-cut test (a run of big
+  changes with unrelated colour before/after) made two cuts, splitting one shot into three slots (one 2 frames long).
+- **Rule:** `cuts.motion_cuts`: if a part of the moving picture never jumps through the run (steady share
+  >= 0.22; occlusions 0.28-0.31, real hidden cuts 0.00-0.14), the shot carries on behind the occluder. No second
+  cut within 8 frames after a cut (its own blur).
+- **Guard:** sabotage test 11; regress `cuts` + structure recall/precision on every target.
+
+## 27. Text that stays for a while, then changes
+- **Broke:** Ddtts captions stay over 2-7 shots, DZ0du's phrase captions change every ~1 s independently of the cuts:
+  the pop-on reader and the reel-long static pass found 2-3 garbled words.
+- **Rule:** `statictext.caption_spans` (shots that share a still line, compared by ink) and `caption_segments` (the
+  caption band's mask changes) give spans; each is read on its clearest frame (whole-line OCR keeps the spaces);
+  polarity comes from the still ink; glyphs are captured as the per-pixel min over the span (no font needed).
+  A words file with one line per on-screen caption line fills them line by line.
+- **Guard:** regress OCR transcript F1 (Ddtts 0.903).
+
+## 28. A plain card is a card; a band that stays is a layer
+- **Broke:** DZ0du's three black title cards were grouped as a talking-head "A-roll"; DZ-In 3.47 s (a band of the
+  next shot under the old one) was called a person cut-out, and 9.67 s (the next shot taking the right half while
+  the old one plays on) was missed.
+- **Rule:** a slot of one flat colour is a card slot (solid colour, never user footage, never grouped);
+  a matte that is the same box in >= 60 % of its frames is an inset (the odd frames are fitting noise);
+  `insets.splits`: a partial impulse that fills its box and stays to the end of the shot is a split-screen layer.
+- **Guard:** regress structure recall (DZ-In 290 found); `layer_types`. Known limit: the independent structure
+  measure still calls DZ-In 3.47 s a cut-out because the old shot above the band keeps moving (frames 109-115
+  show the band intact: `reviews` / CLOUD_LOG).
