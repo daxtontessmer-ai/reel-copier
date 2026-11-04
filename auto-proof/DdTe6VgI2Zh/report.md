@@ -1,7 +1,7 @@
 # Auto render: DdTe6VgI2Zh Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (27.89 MB, made in 390.5 s, no one touched it)
+Reel: `reel.mp4` (27.86 MB, made in 315.4 s, no one touched it)
 
 ## What went where
 
@@ -22,7 +22,7 @@ Reel: `reel.mp4` (27.89 MB, made in 390.5 s, no one touched it)
 - all_layers_filled: PASS
 - no_original_footage: PASS
 - no_original_words: PASS
-- hud_drawn: FAIL
+- hud_drawn: PASS
 - frames_ok: PASS
 - cutouts_trace_person: PASS
 - no_invented_mattes: PASS

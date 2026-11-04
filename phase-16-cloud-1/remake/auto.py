@@ -357,7 +357,12 @@ def plan(tpl, media):
             c = crop_for(m, 0, 0, slot_aspect)
             if c:
                 s["fill"]["crop"] = c
-            out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}")
+            mo = (tpl.get("motion") or [])[s["start"]:s["end"]]
+            if mo and not s.get("zoom") and np.mean([x.get("diff", 0) for x in mo]) > 1.0:
+                # the original shot is not frozen (a handheld hold): a photo gets a slow 4 % push-in, not a stop
+                s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.04}]
+            out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}"
+                       + (", slow push-in (the original shot moves a little)" if s.get("zoom") else ""))
             continue
         b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",

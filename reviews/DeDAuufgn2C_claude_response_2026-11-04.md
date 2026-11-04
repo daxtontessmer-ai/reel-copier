@@ -11,7 +11,7 @@ All changes are in `remake/auto.py` / `media.py` and apply to every template.
 | 8.65–8.8 obstruction | HIGH | **Fixed** | New `disruptions()` penalty: a sample far darker / blurrier than the rest of its window (the lens covered) or one moving far more than the rest (a camera swing) costs the window 0.12 per sample, so windows with an accident in them lose to clean ones. |
 | 10.4–10.6 sudden camera swing | MED | **Fixed** | Same penalty (swing = one sample's motion > 3× the window's median + 0.03). |
 | 0–2.33 / 11.13–13.37 steadier shots | MED | **Fixed** | Calm slots (rank 0.00 / 0.14) now get the calmest windows in the folder (motion-rank match). |
-| 4.37–5.47 subtle movement on the still | LOW | **Open** | The slot is a photo slot; a slow push on photos is not added this round. |
+| 4.37–5.47 subtle movement on the still | LOW | **Fixed (next render)** | A photo in a slot whose original shot moves (mean picture change > 1.0 per frame) gets a slow 4 % push-in instead of a frozen frame. |
 | Shot variety (repeated car interiors) | MED | **Partly** | The same moment of a clip can no longer be used twice (an overlap > 50 % costs an extra 0.6), but Daxton's video clips are all in a car, so interiors remain; the outdoor photos are used where the template has a still. |
 | `no_original_words` while "with/bro/before/us" stay | — | **Rebuttal** | The check means "nothing on screen is the original's text unless the user typed it". Those words come from Daxton's own words file (`words_DeDAuufgn2C.txt`: "Sendmaxxing with bro before life catches us:"), so they are the user's words that happen to be the same English words. LESSONS 11 records this rule. |
 

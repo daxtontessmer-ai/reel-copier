@@ -21,20 +21,20 @@
  "contact": "../auto-proof/DdTe6VgI2Zh/contact.jpg",
  "compare": "../auto-proof/DdTe6VgI2Zh/compare.mp4",
  "reel": "../auto-proof/DdTe6VgI2Zh/reel.mp4",
- "size_mb": 27.89,
- "seconds": 390.5,
+ "size_mb": 27.86,
+ "seconds": 315.4,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
   "no_original_footage": true,
   "no_original_words": true,
-  "hud_drawn": false,
+  "hud_drawn": true,
   "frames_ok": true,
   "cutouts_trace_person": true,
   "no_invented_mattes": true,
   "layers_as_template": true,
   "under_45mb": true,
-  "pass": false,
+  "pass": true,
   "in_all_videos": true
  }
 }
