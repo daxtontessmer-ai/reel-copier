@@ -572,6 +572,21 @@ def refine(layers, mid, sx, sy):
         o["motion"] = "static" if len(o["keys"]) == 1 else f"moves ({len(o['keys'])} keyframes)"
 
 
+def _into_plate(crop, size):
+    """A smaller box's crop placed so that the render's cover-fit of the plate into that box gives the crop back:
+    scaled to the plate's height (or width), centred, the rest black (cut away by the cover crop)."""
+    pw, ph = size
+    h, w = crop.shape[:2]
+    sc = ph / h if w / h <= pw / ph else pw / w
+    nw, nh = max(2, int(round(w * sc))), max(2, int(round(h * sc)))
+    r = cv2.resize(crop, (nw, nh), interpolation=cv2.INTER_LINEAR)
+    out = np.zeros((ph, pw, 3), np.uint8)
+    x0, y0 = (pw - nw) // 2, (ph - nh) // 2
+    out[max(0, y0):max(0, y0) + min(nh, ph), max(0, x0):max(0, x0) + min(nw, pw)] = \
+        r[max(0, -y0):max(0, -y0) + min(nh, ph), max(0, -x0):max(0, -x0) + min(nw, pw)]
+    return out
+
+
 def make_originals(tpl, workdir):
     """Each overlay's own pixels cut out of the reference, over all its appearances in order: a box-sized
     clip (pretimed), plus a thumbnail."""
@@ -591,9 +606,18 @@ def make_originals(tpl, workdir):
             crop = np.ascontiguousarray(f[y:y + h2, x:x + w2])
             if crop.shape[:2] != (h2, w2):
                 continue
+            if o["id"] in writers and writers[o["id"]].size != (w2, h2):
+                crop = _into_plate(crop, writers[o["id"]].size)
             if o["id"] not in writers:
                 p = os.path.join(d, f"layer{o['id']:02d}.mp4")
-                writers[o["id"]] = Writer(p, w2, h2, tpl["fps_num"], tpl["fps_den"], crf=8)
+                # a layer that changes size (a split screen going full frame): the plate has its largest box
+                # and each frame's crop is scaled into it (the render scales it back into that frame's box)
+                big = max(o.get("keys") or [{"w": w2, "h": h2}], key=lambda q: q["w"] * q["h"])
+                pw, ph = int(big["w"]) - int(big["w"]) % 2, int(big["h"]) - int(big["h"]) % 2
+                writers[o["id"]] = Writer(p, pw, ph, tpl["fps_num"], tpl["fps_den"], crf=8)
+                writers[o["id"]].size = (pw, ph)
+                if (pw, ph) != (w2, h2):
+                    crop = _into_plate(crop, (pw, ph))
                 o["original_fill"] = {"path": os.path.relpath(p, workdir), "in": 0, "original": True,
                                       "pretimed": True}
                 tp = os.path.join(d, f"layer{o['id']:02d}.jpg")

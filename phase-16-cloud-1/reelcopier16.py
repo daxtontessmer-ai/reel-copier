@@ -156,6 +156,7 @@ def main(argv=None):
     ca.add_argument("--words")
     cr_ = sub.add_parser("carousel-regress"); cr_.add_argument("template")
     td = sub.add_parser("tidy"); td.add_argument("workdir")
+    rt = sub.add_parser("retext"); rt.add_argument("workdir")
     ug = sub.add_parser("upgrade"); ug.add_argument("workdir")
     pk = sub.add_parser("package"); pk.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
@@ -241,14 +242,48 @@ def main(argv=None):
                 log.append(f"slot {s_['index']}: camera move {pc['travel']:.2f} of the frame")
         if not any(o.get("inset") for o in t.get("overlays", [])):
             insets.apply(t, ref, log)
-        if not any(o.get("split") for o in t.get("overlays", [])):
-            insets.splits(t, ref, log)
+        # split screens are re-measured (their end can change: a layer that goes full frame before the cut);
+        # a fill the user gave a split layer is kept
+        old_sp = {o["frame0"]: o for o in t.get("overlays", []) if o.get("split")}
+        t["overlays"] = [o for o in t.get("overlays", []) if not o.get("split")]
+        for o in insets.splits(t, ref, log):
+            prev = old_sp.get(o["frame0"])
+            if prev:
+                o["id"] = prev["id"]
+                for k_ in ("fill", "original_fill", "label_user"):
+                    if prev.get(k_) is not None:
+                        o[k_] = prev[k_]
         cards.make(t, ref, args.workdir, log)
         for it in t.get("text", []):
             it.pop("role", None)
         print(textroles.classify(t))
         tpm.save(t, args.workdir)
         print("\n".join(log))
+        return 0
+    if args.cmd == "retext":
+        # re-run the static / phrase / card text passes of `copy` on an existing template (the rest is kept)
+        from remake import template as tpm, glyphs, outline, textroles, auto
+        t = tpm.load(args.workdir)
+        ref = t["reference"] if os.path.isabs(t["reference"]) else os.path.join(args.workdir, t["reference"])
+        if not os.path.isfile(ref):
+            ref = os.path.join(REPO, "targets", t["id"] + ".mp4")
+        keep = [it for it in t.get("text", []) if it.get("track") != "static"]
+        for it in keep:
+            it.setdefault("_t", it.get("text"))
+            it["text"] = it.get("original_text") or it["text"]
+        t["text"] = keep
+        tpm.add_static_text(t, ref)
+        new = [it for it in t["text"] if it.get("track") == "static"]
+        glyphs.capture(dict(t, text=new), ref, args.workdir, prefix="t")
+        outline.measure(dict(t, text=new), ref, args.workdir)
+        for it in keep:
+            it["text"] = it.pop("_t", it["text"])
+        for it in new:
+            it.pop("role", None)
+        textroles.classify(t)
+        auto.strip_original_words(t)
+        tpm.save(t, args.workdir)
+        print(len(new), "static / phrase / card words;", sum(1 for it in new if it.get("animation")), "typed on")
         return 0
     if args.cmd == "tidy":
         # re-run the post-analysis steps of `copy` on an existing template (text cleaning, HUD dedupe)

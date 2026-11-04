@@ -1059,6 +1059,15 @@
      "h": 1078,
      "opacity": 1.0,
      "hold": true
+    },
+    {
+     "frame": 315,
+     "x": 0,
+     "y": 0,
+     "w": 1916,
+     "h": 1078,
+     "opacity": 1.0,
+     "hold": true
     }
    ],
    "radius": 0.0,
@@ -1076,7 +1085,8 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 1: split screen (video) over slot 9, 1078x1078, 9.67-11.50 s"
+   "label": "Layer 1: split screen (video) over slot 9, 1078x1078, 9.67-11.50 s, full frame from 10.50 s",
+   "full_from": 315
   }
  ],
  "text_rejected": [],

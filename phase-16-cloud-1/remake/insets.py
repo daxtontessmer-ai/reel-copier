@@ -252,6 +252,13 @@ def splits(tpl, video, log=None):
                  "appear": [[k, s["end"]]], "motion": "static",
                  "label": f"Layer {next_id}: split screen (video) over slot {s['id']}, {w}x{h}, "
                           f"{k / fps:.2f}-{s['end'] / fps:.2f} s"}
+            full = _split_full(small, d, imp, inside, k, s["end"], cut_frames)
+            if full is not None:
+                # the layer then takes the whole frame until the cut (DZ-In 10.6 s: the right panel's picture
+                # goes full width, the left panel is gone)
+                o["keys"].append({"frame": full, "x": 0, "y": 0, "w": W, "h": H, "opacity": 1.0, "hold": True})
+                o["full_from"] = full
+                o["label"] += f", full frame from {full / fps:.2f} s"
             tpl.setdefault("overlays", []).append(o)
             out.append(o)
             if log is not None:
@@ -259,3 +266,22 @@ def splits(tpl, video, log=None):
             next_id += 1
             break
     return out
+
+
+def _split_full(small, d, imp, inside, k, end, cut_frames):
+    """The frame where a split screen's layer takes the whole frame before the cut: a second partial impulse
+    after it whose changed blocks lie outside the layer (>= 70 % of them), after which the outside no longer
+    matches the old shot it showed. None if the split stays until the cut."""
+    n = len(small)
+    bh, bw = d.shape[1], d.shape[2]
+    ins_b = cv2.resize(inside.astype(np.uint8), (bw, bh), interpolation=cv2.INTER_NEAREST).astype(bool)
+    for j in range(k + 6, end - 3):
+        if imp[j] < 0.15 or any(abs(j - c) <= 3 for c in cut_frames):
+            continue
+        m = d[j] > 18
+        if m.sum() < 0.1 * m.size or (m & ~ins_b).sum() < 0.7 * m.sum():
+            continue
+        a, later = small[j - 1].astype(np.int16), small[min(n - 1, j + 6)].astype(np.int16)
+        if np.abs(later - a).mean(axis=2)[~inside].mean() > 30:
+            return int(j)
+    return None
