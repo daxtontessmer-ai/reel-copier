@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (17.44 MB, made in 246.1 s, no one touched it)
+Reel: `reel.mp4` (17.09 MB, made in 212.8 s, no one touched it)
 
 ## What went where
 
@@ -18,12 +18,12 @@ Reel: `reel.mp4` (17.44 MB, made in 246.1 s, no one touched it)
 - slot 10 (video, needs 0.83 s): C0132.mp4 5.25-6.08 s (score 0.77), motion rank 0.50 in the original
 - slot 11 (video, needs 0.67 s): C0133.mp4 11.50-12.17 s (score 1.17), a person at the start for the cut-out, motion rank 0.11 in the original
 - slot 12 (video, needs 0.75 s): C0131.mp4 2.75-3.50 s (score 0.83), motion rank 0.56 in the original
-- slot 13 (photo, 0.38 s): DAX09630.jpg, slow push-in (the original shot moves a little)
+- slot 13 (photo, 0.38 s): DAX09630.jpg
 - slot 14 (video, needs 1.00 s): C0129.mp4 17.75-18.75 s (score 1.07), a person at the start for the cut-out, motion rank 0.00 in the original
-- slot 15 (photo, 0.50 s): DAX09042.jpg, slow push-in (the original shot moves a little)
+- slot 15 (photo, 0.50 s): DAX09042.jpg
 - slot 16 (video, needs 0.50 s): C0128.mp4 3.75-4.25 s (score 1.10), a person at the start for the cut-out, motion rank 0.89 in the original
 - slot 17 (video, needs 0.54 s): C0130.mp4 10.50-11.04 s (score 1.26), a person at the start for the cut-out, motion rank 0.67 in the original
-- slot 18 (photo, 0.46 s): DAX09309.jpg, slow push-in (the original shot moves a little)
+- slot 18 (photo, 0.46 s): DAX09309.jpg
 - slot 19 (video, needs 1.58 s): C0129.mp4 0.25-1.83 s (score 0.56), motion rank 0.61 in the original
 - cut-out transitions: #4 your subject cut out, #6 your subject cut out, #7 your subject cut out, #10 your subject cut out, #13 no person in your shot -> hard cut (no invented shape), #15 your subject cut out, #16 no person in your shot -> hard cut (no invented shape)
 

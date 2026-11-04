@@ -15,7 +15,7 @@
   "layer 8 (card: 13 text lines, photo DAX09571.jpg)",
   "layer 10 (video box 870x1470, 12.70 s): C0130.mp4 7.00 s",
   "layer 11 (video box 876x1512, 9.73 s): C0128.mp4 4.75 s",
-  "words: 64 text items from words_De_AqYOTedK.txt (8 words left over)"
+  "words: 65 text items from words_De_AqYOTedK.txt (8 words left over)"
  ],
  "cover": {
   "path": "../auto-proof/De_AqYOTedK/cover.jpg",
@@ -24,13 +24,14 @@
  "contact": "../auto-proof/De_AqYOTedK/contact.jpg",
  "compare": "../auto-proof/De_AqYOTedK/compare.mp4",
  "reel": "../auto-proof/De_AqYOTedK/reel.mp4",
- "size_mb": 34.88,
- "seconds": 279.9,
+ "size_mb": 34.87,
+ "seconds": 279.8,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
   "no_original_footage": true,
   "no_original_words": true,
+  "text_drawn": true,
   "frames_ok": true,
   "cutouts_trace_person": true,
   "no_invented_mattes": true,

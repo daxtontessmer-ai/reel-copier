@@ -1,7 +1,7 @@
 # Auto render: DfBga-4xuEQ Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (30.04 MB, made in 311.5 s, no one touched it)
+Reel: `reel.mp4` (29.97 MB, made in 241.2 s, no one touched it)
 
 ## What went where
 
@@ -31,6 +31,7 @@ Reel: `reel.mp4` (30.04 MB, made in 311.5 s, no one touched it)
 - all_layers_filled: PASS
 - no_original_footage: PASS
 - no_original_words: PASS
+- text_drawn: PASS
 - frames_ok: PASS
 - cutouts_trace_person: PASS
 - no_invented_mattes: PASS

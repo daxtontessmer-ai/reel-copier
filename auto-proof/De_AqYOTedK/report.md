@@ -1,7 +1,7 @@
 # Auto render: De_AqYOTedK Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (34.88 MB, made in 279.9 s, no one touched it)
+Reel: `reel.mp4` (34.87 MB, made in 279.8 s, no one touched it)
 
 ## What went where
 
@@ -17,7 +17,7 @@ Reel: `reel.mp4` (34.88 MB, made in 279.9 s, no one touched it)
 - layer 8 (card: 13 text lines, photo DAX09571.jpg)
 - layer 10 (video box 870x1470, 12.70 s): C0130.mp4 7.00 s
 - layer 11 (video box 876x1512, 9.73 s): C0128.mp4 4.75 s
-- words: 64 text items from words_De_AqYOTedK.txt (8 words left over)
+- words: 65 text items from words_De_AqYOTedK.txt (8 words left over)
 
 ## Checks
 
@@ -25,6 +25,7 @@ Reel: `reel.mp4` (34.88 MB, made in 279.9 s, no one touched it)
 - all_layers_filled: PASS
 - no_original_footage: PASS
 - no_original_words: PASS
+- text_drawn: PASS
 - frames_ok: PASS
 - cutouts_trace_person: PASS
 - no_invented_mattes: PASS
