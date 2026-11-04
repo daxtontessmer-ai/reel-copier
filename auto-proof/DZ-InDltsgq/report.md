@@ -1,11 +1,12 @@
 # Auto render: DZ-InDltsgq Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (10.14 MB, made in 204.0 s, no one touched it)
+Reel: `reel.mp4` (10.36 MB, made in 163.7 s, no one touched it)
 
 ## What went where
 
 - audio: the template's own copy of the original song
+- grade: the reel's muted colour (Lab spread 2.9/6.8) applied to every clip
 - slot 1 (video, needs 1.83 s): C0133.mp4 8.00-9.83 s (score 0.86), motion rank 0.40 in the original
 - slot 2 (video, needs 0.40 s): C0128.mp4 3.00-3.40 s (score 0.78), motion rank 1.00 in the original
 - slot 3 (video, needs 0.53 s): C0131.mp4 3.75-4.28 s (score 0.88), motion rank 0.80 in the original

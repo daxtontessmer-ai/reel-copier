@@ -143,13 +143,13 @@
   "sha": "83dabad670d1ae543d02269076eed2f725ed9e41feb896de7679b64b1e0b1956",
   "source": "auto-proof/carousel_DdVZdOfkQZX/slides/16.jpg"
  },
- "NEWEST - REMAKE - DZ-InDltsgq - auto, user_clips.mp4": {
-  "added": "2026-11-04 08:47",
+ "NEWEST - REMAKE - DZ-InDltsgq - auto, user_clips (2026-11-04 0920).mp4": {
+  "added": "2026-11-04 09:20",
   "desc": "remake of DZ-InDltsgq with user_clips",
   "kind": "REMAKE",
   "label": "auto, user_clips",
   "reel": "DZ-InDltsgq",
-  "sha": "f9fd35f53960c4890527c1da6cc69135761323e6753fc23e2dee6b454bd54da1",
+  "sha": "b9d6c86a7c55ec45b2fabbd03dabab044bdd3cf033ef33db6673e8659aad42a2",
   "source": "auto-proof/DZ-InDltsgq/reel.mp4"
  },
  "NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips.mp4": {
@@ -206,13 +206,13 @@
   "sha": "c565991f9a5fa001ef76a2d48ed1ab0f6c483b40f15a05e4aba0ac0cde210b99",
   "source": "auto-proof/DfBga-4xuEQ/reel.mp4"
  },
- "NEWEST - SIDE BY SIDE - DZ-InDltsgq - auto, user_clips.mp4": {
-  "added": "2026-11-04 08:47",
+ "NEWEST - SIDE BY SIDE - DZ-InDltsgq - auto, user_clips (2026-11-04 0920).mp4": {
+  "added": "2026-11-04 09:20",
   "desc": "original | remake, DZ-InDltsgq",
   "kind": "SIDE BY SIDE",
   "label": "auto, user_clips",
   "reel": "DZ-InDltsgq",
-  "sha": "e692c1ff7a030fd264a9cd9939cbaa46e087b523ea134fab4996b2553d5200c4",
+  "sha": "15fe7f6a841eaa2ce749f1557d6416bfee27d8b0c38d99cae777087cc34ade84",
   "source": "auto-proof/DZ-InDltsgq/compare.mp4"
  },
  "NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips.mp4": {
@@ -340,6 +340,15 @@
   "reel": "DfBga-4xuEQ",
   "sha": "b0be825648fa048c164bbe613e48e2bd7d0cac13da99f61602489b68c7657c8a",
   "source": "targets/DfBga-4xuEQ.mp4"
+ },
+ "REMAKE - DZ-InDltsgq - auto, user_clips.mp4": {
+  "added": "2026-11-04 08:47",
+  "desc": "remake of DZ-InDltsgq with user_clips",
+  "kind": "REMAKE",
+  "label": "auto, user_clips",
+  "reel": "DZ-InDltsgq",
+  "sha": "f9fd35f53960c4890527c1da6cc69135761323e6753fc23e2dee6b454bd54da1",
+  "source": "auto-proof/DZ-InDltsgq/reel.mp4"
  },
  "REMAKE - DboTvwWBLWT - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4": {
   "added": "2026-11-04 01:14",
@@ -547,6 +556,15 @@
   "reel": "DfBga-4xuEQ",
   "sha": "c6365e5684e50ebf8be2c300f60f683abef8d9fb4db5294a5ea7f960b31ab5ef",
   "source": "phase-16-cloud-1/renders/ownclips_DfBga-4xuEQ.mp4"
+ },
+ "SIDE BY SIDE - DZ-InDltsgq - auto, user_clips.mp4": {
+  "added": "2026-11-04 08:47",
+  "desc": "original | remake, DZ-InDltsgq",
+  "kind": "SIDE BY SIDE",
+  "label": "auto, user_clips",
+  "reel": "DZ-InDltsgq",
+  "sha": "e692c1ff7a030fd264a9cd9939cbaa46e087b523ea134fab4996b2553d5200c4",
+  "source": "auto-proof/DZ-InDltsgq/compare.mp4"
  },
  "SIDE BY SIDE - DboTvwWBLWT - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4": {
   "added": "2026-11-04 01:14",
