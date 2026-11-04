@@ -37,7 +37,14 @@ def cover(video, out_jpg):
 
 
 def side_by_side(ref, video, out, h=960):
-    """original | remake, each `h` tall, the remake's audio."""
+    """original | remake, each `h` tall, the remake's audio. Written to a side file, then renamed."""
+    final, out = out, out[:-4] + ".part.mp4"
+    _sbs(ref, video, out, h)
+    os.replace(out, final)
+    return final
+
+
+def _sbs(ref, video, out, h):
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", ref, "-i", video, "-filter_complex",
                     f"[0:v]scale=-2:{h},setsar=1,fps=30[a];[1:v]scale=-2:{h},setsar=1,fps=30[b];[a][b]hstack=2[v]",
                     "-map", "[v]", "-map", "1:a?", "-c:v", "libx264", "-crf", "28", "-preset", "medium",

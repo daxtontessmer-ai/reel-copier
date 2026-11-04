@@ -111,12 +111,12 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     out = os.path.join(out_dir, "reel.mp4")
     exp = tpl.setdefault("export", {})
     exp["crf"] = crf or exp.get("crf_auto") or 20
-    rd.render(tpl, out, base=template_dir, progress=progress)
+    _render_atomic(tpl, out, template_dir, progress)
     mb = os.path.getsize(out) / 1e6
     while mb > MAX_MB and exp["crf"] < 34:
         exp["crf"] += 3
         log(f"{mb:.1f} MB > {MAX_MB} MB: rendering again at crf {exp['crf']}")
-        rd.render(tpl, out, base=template_dir, progress=progress)
+        _render_atomic(tpl, out, template_dir, progress)
         mb = os.path.getsize(out) / 1e6
     mattes = {t["id"]: t.get("_user_matte_mode") for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
     if mattes:
@@ -165,6 +165,13 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     with open(os.path.join(out_dir, "report.md"), "w") as f:
         f.write(report_md(report))
     return report
+
+
+def _render_atomic(tpl, out, base, progress=None):
+    """Render to a side file and rename when complete: an interrupted run never leaves a stub reel.mp4."""
+    part = out[:-4] + ".part.mp4"
+    rd.render(tpl, part, base=base, progress=progress)
+    os.replace(part, out)
 
 
 def check(tpl, wd, out):

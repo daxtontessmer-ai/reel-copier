@@ -123,3 +123,16 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   `autorun` and the carousel export publish automatically.
 - **Guard:** `in_all_videos` in every auto report (fails if the finished render / side-by-side has no
   identical copy there); `allvideos.check()` over all targets and proofs.
+
+## 17. A short shot of its own is not a matte
+- **Broke:** DZ-In frames 56-66 are their own shot between two cuts; colours partly resembled both
+  neighbours, so the analysis made a 12-frame "cut-out" from the shot before into the shot after (render SSIM
+  0.72 there, and the remake lost the cut at 56).
+- **Rule:** every pixel of a matte frame must be explained by the old shot or the new one: mean
+  min(|F-A|, |F-B|) <= 22 (real mattes measure 2-19, the short shot 25-28); reveals need >= 3 frames
+  (1-2 frame "reveals" were motion-blur coincidences).
+- **Guard:** regress `cuts` (ffmpeg scene cuts render vs original caught the missing 56) and structure.
+
+## 18. Atomic outputs
+- **Broke:** a worker restart mid-render left a 0.1 s `reel.mp4` next to an older report.
+- **Rule:** renders and side-by-sides are written to `*.part.mp4` and renamed when complete.

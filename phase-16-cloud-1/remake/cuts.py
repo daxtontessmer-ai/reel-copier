@@ -143,7 +143,7 @@ def detect(small, fps, text_events=()):
                 chain_end = nxt
                 j = event.index(nxt)
         if chain_end is not None and not _outside_is_a(small, k, chain_end):
-            chain_end = None                 # the rest of the frame is not the old shot: a cut + an effect
+            chain_end = None                 # not a matte: a cut (a tinted cut, or a short shot of its own)
             if is_cut.get(k) or imp[k] >= 0.3:
                 cuts.append(k)
             i += 1
@@ -187,17 +187,27 @@ def _outside_is_a(small, k, c):
     """In a matte transition, the part of the frame that is not yet the next shot is still the old one."""
     A = _blur(small[k - 1].astype(np.float32))
     B = _blur(small[min(len(small) - 1, c)].astype(np.float32))
-    bad = 0
+    bad = third = 0
     for t in range(k, c):
         F = _blur(small[t].astype(np.float32))
         da, db = np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)
         m = db + 6 < da
         if (~m).sum() >= 20 and da[~m].mean() > 30:
             bad += 1
-    return bad <= 0.3 * (c - k)
+        # every pixel of a matte frame is the old shot or the new one; a third shot in between leaves a big
+        # residual (real mattes 2-19, a short shot of its own 25+)
+        if float(np.minimum(da, db).mean()) > 22:
+            third += 1
+    return bad <= 0.3 * (c - k) and third <= 0.5 * (c - k)
 
 
 def _is_reveal(small, k, c):
+    if c - k < 3:
+        return False                      # 1-2 frames: motion blur coincidences, not a reveal (real ones run 4+)
+    return _is_reveal_(small, k, c)
+
+
+def _is_reveal_(small, k, c):
     A = _blur(small[k - 1].astype(np.float32))
     B = _blur(small[min(len(small) - 1, c)].astype(np.float32))
     areas = []
@@ -206,6 +216,8 @@ def _is_reveal(small, k, c):
         da, db = np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)
         m = db + 6 < da
         if m.mean() < 0.03 or m.mean() > 0.95:
+            return False
+        if float(np.minimum(da, db).mean()) > 22:      # a third picture, not A and B
             return False
         # inside the matte the frame is clearly B (B keeps playing, so not exactly its first frame), outside
         # it is still A

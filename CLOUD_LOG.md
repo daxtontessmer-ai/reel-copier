@@ -199,3 +199,33 @@ carries small bits of inset/hair; speed ramps cannot be checked against the orig
 | DboTvwWBLWT | PASS 9/9 | 0.975 / p5 0.873 | PASS | PASS + panes PASS | n/a | PASS |
 | De_AqYOTedK | PASS 7/7 | 0.991 / p5 0.988 | PASS | PASS | 0.947 (0.864) | PASS |
 | DfBga-4xuEQ | PASS 15/15 | 0.986 / p5 0.961 | PASS | PASS | 0.934 (0.876) | PASS |
+
+### Run 9: ChatGPT round 1 + "fix generally" (no hand edits; every template re-copied from scratch)
+- Pipeline fixes (each in LESSONS.md with its guard): cuts hidden in fast camera moves; short reveals before
+  a cut, validated by content (inside = next shot, outside = old shot, and outside differs between the two);
+  multi-pane quads; dissolve vs matte by global-alpha fit; A-roll groups need colour AND structure; whips in
+  any direction; in-shot zoom keyframes; cuts under a static layer (phone UI); graphic-layer labels -> text
+  items (read from the reel frame); HUD only with heart bars.
+- Permanent checks (`remake/structure.py`, run by regress.py on every target): cut-event recall/precision
+  (ffmpeg scene + window + reveal-step references), per transition type / layers per frame / mask IoU /
+  "real in the original", template and render. `tests/test_sabotage.py`: 9/9 bad inputs fail.
+- Response: `reviews/DboTWBLWT_claude_response_2026-11-03.md` (items 1-5, 7 fixed; 6 rebutted with frame
+  evidence: frames 375-380 are a subject cut-out, global-blend residual 26-28 vs matte 3-5).
+
+### Run 10: Daxton feedback 2 (cut-outs trace the person, pane formatting)
+- People traced by a local segmentation model (Google DeepLab-v3 `.tflite`, run by OpenCV DNN, no new package);
+  no ovals ever (no person -> hard cut). Panes fitted as real 4-corner parallelograms.
+- New checks: `cutouts_trace_person` (matte vs person IoU >= 0.6; oval sabotage 0.00), pane corner error
+  (template 0.004, render 0.009 of width; rotated-rectangle sabotage 0.021 FAIL).
+
+### Status (regress.py, from-scratch templates, original clips + words)
+| reel | cuts | SSIM mean / p5 | audio | structure (recall/precision, transitions) | OCR robust (strict) | overall |
+|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS | 0.968 / 0.856 | PASS | 1.0 / 1.0, 10/10 (panes corners 0.004) | n/a | PASS (own-clips PASS) |
+| De_AqYOTedK | PASS | 0.991 / 0.988 | PASS | 1.0 / 1.0 | 0.962 | PASS |
+| DfBga-4xuEQ | PASS | 0.986 / 0.961 | PASS | 1.0 / 1.0 | 0.926 | PASS |
+| DdTe6VgI2Zh | PASS 7/7 | 0.991 / 0.988 | PASS | 1.0 / 1.0 (after HUD spans) | n/a | PASS |
+| carousel_DdVZdOfkQZX | layout 16/16 | 0.91-0.98 per slide | - | labels 16/16 | - | PASS |
+
+Also: `ALL VIDEOS/` (Daxton's ORGANIZE_OUTPUTS rule) with every original / remake / side-by-side, backfilled
+from history; published automatically; `in_all_videos` check.
