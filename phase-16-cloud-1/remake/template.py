@@ -95,6 +95,20 @@ def classify_transition(t, spec, workdir):
         return "panels"
     if all("rect" in f or "polys" in f for f in fr):
         return "inset"                     # one box or band (straight or slightly tilted): a PiP-style reveal
+    # mostly one steady box with a few frames the fitter could not square (the band's content matched the old
+    # shot there: DZ-In 3.47 s, a split screen with the next shot in the bottom 39 %): a box, not a silhouette
+    rects = [f["rect"] for f in fr if "rect" in f]
+    if len(rects) >= 0.6 * len(fr):
+        med = np.median(np.array(rects), axis=0)
+        def _iou(a, b):
+            ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+            return ix / max(1e-9, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix)
+        if all(_iou(r, med) > 0.85 for r in rects):
+            for f in fr:
+                if "raster" in f:
+                    f.pop("raster")
+                    f["rect"] = [round(float(v), 4) for v in med]
+            return "inset"
     import cv2
     areas, solid = [], []
     for f in fr:
@@ -372,6 +386,17 @@ def add_static_text(tpl, video):
     replace pop-on items they overlap; the stand-in font is the installed one that draws them most alike."""
     from . import statictext
     st = statictext.detect(video, tpl)
+    # captions that stay over a few shots and then change (one per span of shots)
+    for a, b in statictext.caption_spans(video, tpl):
+        if any(it["start"] <= a and b <= it["end"] for it in st):
+            continue
+        got = statictext.detect(video, tpl, samples=30, frange=(a, b), contrast=40)
+        if not got:                     # the words changed inside the span: read it shot by shot
+            for s_ in tpl["slots"]:
+                if a <= s_["start"] and s_["end"] <= b and s_["end"] - s_["start"] >= 6:
+                    got += statictext.detect(video, tpl, samples=20, frange=(s_["start"], s_["end"]), contrast=40)
+        st += got
+    st = statictext.merge_runs(st)
     if not st:
         return
     def ov(a, b):

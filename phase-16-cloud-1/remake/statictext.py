@@ -86,24 +86,44 @@ def _read_word(gray, white):
     return best
 
 
-def detect(video, tpl=None, samples=60, min_on=0.6):
+def _read_line(gray, white):
+    """OCR a whole line, keeping the spaces between words."""
+    from .text import _rapid_rec
+    best = ("", 0.0)
+    for inv in (False, True):
+        im = 255 - gray if inv else gray
+        sc = 48 / max(1, im.shape[0])
+        im = cv2.resize(im, (max(1, int(im.shape[1] * sc)), 48), interpolation=cv2.INTER_AREA)
+        pad = int(np.median(np.concatenate([im[0], im[-1]])))
+        im = cv2.copyMakeBorder(im, 20, 20, 24, 24, cv2.BORDER_CONSTANT, value=pad)
+        t, c = _rapid_rec(im)
+        if c > best[1] and t.strip():
+            best = (" ".join(t.split()), c)
+    return best
+
+
+def detect(video, tpl=None, samples=60, min_on=0.6, frange=None, contrast=70):
+    """frange=(a, b): look only at frames a..b (a caption that stays over several shots, then changes)."""
     info = probe(video)
     W, H = info["w"], info["h"]
     n = (tpl or {}).get("n_frames") or info.get("nb_frames") or int(info["duration"] * info["fps"])
-    step = max(1, n // samples)
+    fa, fb = frange or (0, n)
+    step = max(1, (fb - fa) // samples)
     idx, small, full = [], [], []
     for i, f in enumerate(read_frames(video)):
-        if i % step == 0:
+        if i >= fb:
+            break
+        if i >= fa and (i - fa) % step == 0:
             idx.append(i)
             small.append(cv2.cvtColor(cv2.resize(f, (W // S, H // S), interpolation=cv2.INTER_AREA),
                                       cv2.COLOR_RGB2GRAY))
-            if len(full) < 9 and i % (step * max(1, samples // 9)) == 0:
+            if len(full) < 9 and (i - fa) % (step * max(1, samples // 9)) == 0 or frange and len(full) < 16:
                 full.append(f)
     g = np.stack(small).astype(np.int16)
     spread = np.percentile(g, 95, axis=0) - np.percentile(g, 5, axis=0)
     med = np.median(g, axis=0).astype(np.uint8)
     bg = cv2.medianBlur(med, 31).astype(np.int16)
-    ink = (spread < 25) & (np.abs(med.astype(np.int16) - bg) > 70)
+    ink = (spread < 25) & (np.abs(med.astype(np.int16) - bg) > contrast)
     # light-on-dark or dark-on-light only where the surroundings are plain (bars, a card), or the ink is
     # bright white / near black (a caption over footage)
     ink &= (med > 190) | (med < 50)
@@ -114,6 +134,13 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
         m = 6
         oy, ox = max(0, Y0 - m), max(0, X0 - m)
         crop = medf[oy:Y1 + m, ox:X1 + m]
+        if frange:
+            # over changing footage (a caption over a moving shirt) the median smears the background: read the
+            # sampled frame where the line stands out most
+            def _contrast(fr):
+                gg = cv2.cvtColor(fr[oy:Y1 + m, ox:X1 + m], cv2.COLOR_RGB2GRAY).astype(np.float32)
+                return float(np.percentile(gg, 99) - np.median(gg))
+            crop = max(full, key=_contrast)[oy:Y1 + m, ox:X1 + m]
         gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
         bgv = float(np.median(gray))
         hi, lo = float(np.percentile(gray, 99)), float(np.percentile(gray, 1))
@@ -122,7 +149,14 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
         lm = (gray > (inkv + bgv) / 2) if white else (gray < (inkv + bgv) / 2)
         # only static pixels (the crop can reach into the footage next to the caption)
         stat = cv2.resize((spread < 25).astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST)
-        lm &= cv2.erode(stat, np.ones((5, 5), np.uint8))[oy:oy + lm.shape[0], ox:ox + lm.shape[1]] > 0
+        if not frange:
+            lm &= cv2.erode(stat, np.ones((5, 5), np.uint8))[oy:oy + lm.shape[0], ox:ox + lm.shape[1]] > 0
+        else:
+            # one shot / a few shots: the line's own still pixels, not eroded (a handheld 1-px jitter would
+            # erase thin strokes), and only near the ink the line was found from
+            near = cv2.dilate(cv2.resize(ink.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST),
+                              np.ones((9, 9), np.uint8))
+            lm &= near[oy:oy + lm.shape[0], ox:ox + lm.shape[1]] > 0
         if not lm.any():
             continue
         # frames where the line is on: its ink pixels keep their median value
@@ -134,8 +168,8 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
         if np.mean(on) < min_on:
             continue
         ks = [k for k, o in zip(idx, on) if o]
-        start = 0 if ks[0] <= step else ks[0]
-        end = n if ks[-1] >= idx[-1] else min(n, ks[-1] + step)
+        start = fa if ks[0] <= fa + step else ks[0]
+        end = fb if ks[-1] >= idx[-1] else min(fb, ks[-1] + step)
         rgb = [int(v) for v in np.median(crop[lm], axis=0)]
         rows = np.nonzero(lm.any(axis=1))[0]
         cols = np.nonzero(lm.any(axis=0))[0]
@@ -147,6 +181,20 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
             t, c = _read_word(gray[wy0:wy1, max(0, a - 4):b + 4], white)
             if t:
                 words.append((t, c, [ox + a, oy + int(r.min()), ox + b, oy + int(r.max()) + 1]))
+        words = [w_ for w_ in words if w_[1] >= 30]          # a speck read as one letter at conf 8
+        if words and max(len(w_[0]) for w_ in words) >= 8:
+            # small type: word gaps too narrow to split on; read the whole line and keep its spaces
+            t, c = _read_line(gray[max(0, int(rows.min()) - 4):int(rows.max()) + 5], white)
+            parts = t.split()
+            if len(parts) > len(words) and c >= np.mean([w_[1] for w_ in words]) - 10:
+                bx = [min(w_[2][0] for w_ in words), min(w_[2][1] for w_ in words),
+                      max(w_[2][2] for w_ in words), max(w_[2][3] for w_ in words)]
+                tot = sum(len(p_) for p_ in parts) + 0.6 * (len(parts) - 1)
+                x, words = bx[0], []
+                for p_ in parts:
+                    w_ = (bx[2] - bx[0]) * len(p_) / tot
+                    words.append((p_, c, [int(x), bx[1], int(x + w_), bx[3]]))
+                    x += w_ + (bx[2] - bx[0]) * 0.6 / tot
         if not words or np.mean([c for _, c, _ in words]) < 60 or \
                 sum(ch.isalnum() for t, _, _ in words for ch in t) < 2:
             continue
@@ -187,3 +235,85 @@ def best_font(items, video_frame, candidates=None):
         if sc and np.mean(sc) > bs:
             best, bs = fnt, float(np.mean(sc))
     return best, bs
+
+
+def caption_spans(video, tpl, per_slot=8):
+    """Spans of consecutive shots that share one static caption (Ddtts: "bro, i need a girlfriend" over two
+    shots, "same bro" over two, "what we really need:" over seven): per shot, the lines of bright/dark ink that
+    do not move while the footage does; consecutive shots whose lines sit in the same place form a span.
+    Returns [(start_frame, end_frame)]: spans of shots, and single moving shots with a still line."""
+    info = probe(video)
+    W, H = info["w"], info["h"]
+    want = {}
+    for s_ in tpl["slots"]:
+        if s_["end"] - s_["start"] < 6:
+            continue
+        for k in np.linspace(s_["start"] + 1, s_["end"] - 2, per_slot).astype(int):
+            want[int(k)] = s_["index"]
+    by = {}
+    for i, f in enumerate(read_frames(video, w=W // S, h=H // S)):
+        if i in want:
+            by.setdefault(want[i], []).append(cv2.cvtColor(f, cv2.COLOR_RGB2GRAY))
+    lines = {}
+    for si, fs in by.items():
+        g = np.stack(fs).astype(np.int16)
+        spread = g.max(axis=0) - g.min(axis=0)
+        med = np.median(g, axis=0).astype(np.uint8)
+        bg = cv2.medianBlur(med, 31).astype(np.int16)
+        ink = (spread < 30) & (np.abs(med.astype(np.int16) - bg) > 60) & ((med > 190) | (med < 50))
+        moving = float((spread > 30).mean())
+        lines[si] = [(L, ink[L[1]:L[3], L[0]:L[2]]) for L in _lines(ink)] if moving > 0.3 else None
+
+    def same(la, lb):
+        # one caption line: rows overlap by half and the columns overlap (its readable part varies by shot)
+        for x, mx in la:
+            for y, my in lb:
+                ov_y = min(x[3], y[3]) - max(x[1], y[1])
+                if ov_y >= 0.5 * min(x[3] - x[1], y[3] - y[1]) and min(x[2], y[2]) > max(x[0], y[0]):
+                    # ... and the same words: the inks agree where both were read
+                    X0, Y0, X1, Y1 = max(x[0], y[0]), max(x[1], y[1]), min(x[2], y[2]), min(x[3], y[3])
+                    a_ = cv2.dilate(mx[Y0 - x[1]:Y1 - x[1], X0 - x[0]:X1 - x[0]].astype(np.uint8), np.ones((3, 3)))
+                    b_ = my[Y0 - y[1]:Y1 - y[1], X0 - y[0]:X1 - y[0]]
+                    if b_.sum() == 0 or (a_.astype(bool) & b_).sum() / b_.sum() >= 0.6:
+                        return True
+        return False
+    slots = sorted([s_ for s_ in tpl["slots"]], key=lambda s_: s_["index"])
+    spans, cur, cur_lines = [], None, None
+    for s_ in slots:
+        L = lines.get(s_["index"])
+        if L is None:                                   # a still / unread shot: carried by the span around it
+            if cur:
+                cur[1] = s_["end"]
+            continue
+        if cur and same(cur_lines, L):
+            cur[1] = s_["end"]
+            cur_lines = L
+            cur[2] += 1
+        else:
+            if cur and cur[2] >= 2:
+                spans.append((cur[0], cur[1]))
+            cur, cur_lines = ([s_["start"], s_["end"], 1], L) if L else (None, None)
+    if cur and cur[2] >= 2:
+        spans.append((cur[0], cur[1]))
+    # a moving shot with a still line of its own (a caption for one shot) is a span by itself
+    for s_ in slots:
+        L = lines.get(s_["index"])
+        if L and not any(a <= s_["start"] and s_["end"] <= b for a, b in spans):
+            spans.append((s_["start"], s_["end"]))
+    spans.sort()
+    return spans
+
+
+def merge_runs(items):
+    """The same words read in consecutive spans (one caption over two shots read shot by shot) -> one item."""
+    out = []
+    for it in sorted(items, key=lambda q: (q["start"], q["box"][0])):
+        for o in out:
+            if o["text"].lower() == it["text"].lower() and abs(o["end"] - it["start"]) <= 2 and \
+                    min(o["box"][2], it["box"][2]) > max(o["box"][0], it["box"][0]) and \
+                    min(o["box"][3], it["box"][3]) > max(o["box"][1], it["box"][1]):
+                o["end"] = o["shot_end"] = max(o["end"], it["end"])
+                break
+        else:
+            out.append(dict(it))
+    return out

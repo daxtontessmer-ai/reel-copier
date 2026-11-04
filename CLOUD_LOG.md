@@ -229,3 +229,30 @@ carries small bits of inset/hair; speed ramps cannot be checked against the orig
 
 Also: `ALL VIDEOS/` (Daxton's ORGANIZE_OUTPUTS rule) with every original / remake / side-by-side, backfilled
 from history; published automatically; `in_all_videos` check.
+
+## Cloud session 4 (branch cloud-2, cloud-1 merged twice)
+
+### Run 11: root cause under the person features, ender pearls as events (ChatGPT DdTe6 round 1, 4/10)
+- The person model was run by OpenCV's TFLite importer, which outputs garbage for it; now LiteRT (`ai-edge-litert`),
+  `persons.self_test()` + sabotage test (OpenCV path FAILS). `setup_env.sh` also refuses OpenCV 5 (pulled in by
+  rapidocr; segfaults on the model). LESSONS 21.
+- Pearls: sprite reader + velocity tracker; held (relative to the holder's person box) -> released -> free flight;
+  landings in frame fractions; teleport arrival = duotone recolour of the people (4/4 arrivals found: 8.23, 14.93,
+  19.85, 28.10 s); titles in a bold pixel font sized from the measured line; tags + bars moved in frame together;
+  camera moves inside a shot reproduced as a crop-pan (DdTe6 13-14.4 s: 1.42 frame widths). LESSONS 22.
+- Planner roles: landing shots get an empty view, arrival shots a sharp face at the start, no moment used twice.
+
+### Run 12: ChatGPT round 2 (De_Aq own clips 4/10, DeDAu 7.5/10)
+- `textroles.py` (main / label / footage text / specks), `insets.py` (embedded posts over a continuing A-roll,
+  drawn app chrome via `social.py`), `cards.py` (stat cards, chart, profile card rebuilt from their own drawing,
+  user's words and photo), `layer_types` check on every auto render, no fake talking head (< 0.3 -> warning +
+  steadiest face windows). LESSONS 23-24.
+- Clip picking: slot motion rank vs window motion rank, sideways speed for fast lateral shots, swing / covered-lens
+  penalty. LESSONS 25.
+- Responses: `reviews/DdTe6VgI2Zh_claude_response_2026-11-04.md`, `reviews/De_AqYOTedK_claude_response_2026-11-04.md`,
+  `reviews/DeDAuufgn2C_claude_response_2026-11-04.md`.
+- Carousel: postable stills (sharp, steady, someone in them), photos for full-bleed slides, one label style,
+  `post/` export (numbered 1080x1440 JPEGs under 8 MB + caption.txt) with a `ready_to_post` check.
+- New targets: occluder crossing the lens is not a hidden cut (Ddtts 5.9/6.1 s; steady share 0.28-0.31 vs real
+  hidden cuts 0.00-0.14), a split-screen band with a few unfittable frames is an inset not a cut-out (DZ-In 3.47 s),
+  static captions found per span of shots (Ddtts: three captions over 2/2/7 shots).
