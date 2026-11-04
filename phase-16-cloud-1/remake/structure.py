@@ -132,6 +132,11 @@ def _measure(fr, k, a, b):
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     comps = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= 0.01 * m.size]
     clean = np.isin(lab, comps)
+    # a layer is a piece of real size: next to a big window, slivers under 15 % of it are the old shot's moving
+    # edges that happen to look more like the next frame (DZ-In 3.47 s: the man above the band moves)
+    if comps:
+        big = max(st[i, cv2.CC_STAT_AREA] for i in comps)
+        comps = [i for i in comps if st[i, cv2.CC_STAT_AREA] >= 0.15 * big]
     # dissolve: one global alpha explains the frame better than any binary mask
     D = B - A
     wv = np.abs(D).mean(axis=2) > 20
@@ -152,9 +157,12 @@ def _measure(fr, k, a, b):
             tilted |= min(ang, 90 - ang) > 3
     boxy = False
     if len(comps) == 1:
-        ys, xs = np.nonzero(clean)
+        one = lab == comps[0]
+        ys, xs = np.nonzero(one)
         bb = (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
-        boxy = clean.sum() / max(1, bb) > 0.85
+        boxy = one.sum() / max(1, bb) > 0.85
+        if not boxy:
+            boxy = _band(clean, db)
     from .cuts import fit_quad
     qs = []
     for i in comps:
@@ -163,6 +171,42 @@ def _measure(fr, k, a, b):
     qs.sort(key=lambda q: q[:, 0].mean())
     return {"mask": clean, "layers": len(comps), "quads": quads, "quad_pts": qs, "dissolve": dis, "alpha": alpha, "tilted": tilted, "boxy": boxy,
             "area": float(clean.mean())}
+
+
+def _band(m, db, cover=0.5, inside=0.65):
+    """A band / half-screen strip of the next shot whose own moving subjects punch holes in it (DZ-In 3.47 s:
+    runners in the band) next to an old shot that keeps moving (the man above it, whose moving edges look less
+    unlike the next frame than the frame before did). Rows (or columns) where the mask covers >= half the
+    frame form one run >= 10 % of the frame, the mask fills >= 65 % of that strip, and outside the strip almost
+    nothing really MATCHES the next shot (|F - B| within 4x the strip's own median + 6): a subject stepping out of
+    a band (DboT 246: legs below the sunset band match B) is a cut-out, not a band."""
+    for ax in (1, 0):
+        cov = m.mean(axis=ax)
+        on = np.nonzero(cov >= cover)[0]
+        if len(on) < 0.1 * len(cov):
+            continue
+        runs, a = [], on[0]
+        for p_, q_ in zip(on[:-1], on[1:]):
+            if q_ - p_ > 3:
+                runs.append((a, p_))
+                a = q_
+        runs.append((a, on[-1]))
+        a, b = max(runs, key=lambda r: r[1] - r[0])
+        if b - a + 1 < 0.1 * len(cov):
+            continue
+        ins = np.zeros_like(m)
+        if ax == 1:
+            ins[a:b + 1] = True
+        else:
+            ins[:, a:b + 1] = True
+        strip = m & ins
+        if strip.sum() < inside * ins.sum() or strip.sum() < 0.5 * m.sum():
+            continue
+        out = m & ~ins
+        thr = 4 * float(np.median(db[strip])) + 6
+        if (out & (db < thr)).sum() < 0.01 * m.sum():       # DZ-In <= 0.005; DboT cut-outs >= 0.014
+            return True
+    return False
 
 
 def measured_type(ms):

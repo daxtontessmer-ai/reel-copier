@@ -217,6 +217,33 @@ expect("DdttsZCqYA5 template cuts: no hidden cuts (runners passing the lens)", _
 expect("DboT hidden cut 154 still found", 154 in _hidden("DboTvwWBLWT"))
 expect("De_Aq hidden cut 439 (under the phone UI) still found", 439 in _hidden("De_AqYOTedK"))
 
+# 13. a band inset beside an old shot that keeps moving (DZ-In 3.47 s) measures as an inset; a subject stepping
+# out of a band (DboT 246) stays a cut-out; without the band test DZ-In falls back to "cut-out"
+from remake import structure as stc  # noqa: E402
+from remake.frames import probe as _probe  # noqa: E402
+
+
+def _mtype(v, tid_):
+    t = json.load(open(os.path.join(HERE, "templates", v, "template.json")))
+    vid = os.path.join(REPO, "targets", v + ".mp4")
+    inf = _probe(vid)
+    w_ = 480
+    h_ = int(round(w_ * inf["h"] / inf["w"] / 2)) * 2
+    T = [x for x in t["transitions"] if x["id"] == tid_][0]
+    fr_ = stc._frames(vid, set(range(T["start"] - 1, T["end"] + 2)), w_, h_)
+    ms = [stc._measure(fr_, k, T["start"] - 1, T["end"]) for k in range(T["start"], T["end"])]
+    return stc.measured_type(ms), [m["layers"] for m in ms]
+
+
+mt_dz, lay_dz = _mtype("DZ-InDltsgq", 4)
+expect(f"DZ-In 3.47 s band measures as an inset, one layer ({mt_dz}, {lay_dz})", mt_dz == "inset" and set(lay_dz) == {1})
+expect(f"DboT 246 subject out of the band stays a cut-out ({_mtype('DboTvwWBLWT', 7)[0]})",
+       _mtype("DboTvwWBLWT", 7)[0] == "cutout")
+_bd = stc._band
+stc._band = lambda m, db, **k: False
+expect(f"band test off: DZ-In falls back to cut-out ({_mtype('DZ-InDltsgq', 4)[0]})", _mtype("DZ-InDltsgq", 4)[0] == "cutout")
+stc._band = _bd
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)
