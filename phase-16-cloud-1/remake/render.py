@@ -103,6 +103,29 @@ class Source:
         return self.cur if self.cur is not None else placeholder(self.W, self.H, "")
 
 
+class Boxed:
+    """A slot that plays inside the template's canvas box (letterbox bars, a video on a black card): the fill
+    covers the box and the rest of the frame is the canvas colour. The original reel's own footage (plates,
+    cut from the full finished frame) is cropped to the box first, so the regression stays pixel-exact."""
+
+    def __init__(self, fill, W, H, fps, base, label, speed, canvas):
+        bx = canvas["box"]
+        self.x0, self.y0 = int(round(bx[0] * W)), int(round(bx[1] * H))
+        self.x1, self.y1 = int(round(bx[2] * W)), int(round(bx[3] * H))
+        if fill and _is_original_fill(fill) and not fill.get("crop"):
+            fill = dict(fill, crop=list(bx))
+        self.src = Source(fill, self.x1 - self.x0, self.y1 - self.y0, fps, base, label, speed)
+        self.bg = np.zeros((H, W, 3), np.uint8)
+        self.bg[:] = canvas.get("rgb", [0, 0, 0])
+        self.alpha = None
+        self.fill = self.src.fill
+
+    def get(self, i):
+        f = self.bg.copy()
+        f[self.y0:self.y1, self.x0:self.x1] = self.src.get(i)
+        return f
+
+
 def _matte(t, f, W, H, base):
     fr = next(x for x in t["frames"] if x["frame"] == f)
     if "rect" in fr:
@@ -295,8 +318,13 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
     W, H, n = spec["w"], spec["h"], spec["n_frames"]
     fps = spec["fps_num"] / spec["fps_den"]
     slots = spec["slots"]
-    src = {s["index"]: Source(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
-                              s.get("speed")) for s in slots}
+    canvas = spec.get("canvas") if (spec.get("canvas") or {}).get("box") else None
+    if canvas:
+        src = {s["index"]: Boxed(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
+                                 s.get("speed"), canvas) for s in slots}
+    else:
+        src = {s["index"]: Source(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
+                                  s.get("speed")) for s in slots}
     slot_at = [None] * n
     for s in slots:
         for f in range(s["start"], min(n, s["end"])):

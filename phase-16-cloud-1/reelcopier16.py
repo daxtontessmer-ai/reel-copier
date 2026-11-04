@@ -56,6 +56,11 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     tid = os.path.splitext(os.path.basename(video))[0]
     wd = os.path.join(templates, tid)
     tpl = tp.build(video, wd, name=name, do_text=do_text)
+    from remake import canvas
+    cv = canvas.detect(video)                           # footage in a box on plain bars / a card
+    if cv:
+        tpl["canvas"] = cv
+        tpl["overlays"] = [o for o in tpl.get("overlays", []) if not canvas.is_canvas(o, cv, tpl["w"], tpl["h"])]
     pl.make(tpl, wd, key="original_fill")
     from remake import overlays as ov
     from remake import glyphs
