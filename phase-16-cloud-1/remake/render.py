@@ -243,6 +243,27 @@ def _shift_blur(img, dx_px, blur_px):
     return out
 
 
+def _pan(frame, pan, tt):
+    """The template's camera move on the user's clip: a window PAN_MARGIN smaller than the frame slides along
+    the measured path."""
+    from .template import PAN_MARGIN
+    keys = pan["keys"]
+    x, y = keys[-1]["x"], keys[-1]["y"]
+    if tt <= keys[0]["t"]:
+        x, y = keys[0]["x"], keys[0]["y"]
+    for a, b in zip(keys[:-1], keys[1:]):
+        if a["t"] <= tt <= b["t"]:
+            u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
+            x, y = a["x"] + u * (b["x"] - a["x"]), a["y"] + u * (b["y"] - a["y"])
+            break
+    H, W = frame.shape[:2]
+    w, h = int(round(W / PAN_MARGIN)), int(round(H / PAN_MARGIN))
+    x0 = int(round((W - w) / 2 * (1 + x)))
+    y0 = int(round((H - h) / 2 * (1 + y)))
+    x0, y0 = min(max(0, x0), W - w), min(max(0, y0), H - h)
+    return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
+
+
 def _zoom(frame, keys, tt):
     """Crop-zoom by the template's magnification at time tt (a push-in / pull-back on the user's clip)."""
     m = keys[0]["mag"]
@@ -429,6 +450,9 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                                                             (t - s["start"]) / fps)
                 else:
                     frame = _zoom(frame, s["zoom"], (t - s["start"]) / fps)
+            if s.get("pan") and not s.get("pan_off") and not _is_original_fill(s.get("fill")) \
+                    and not isinstance(src[s["index"]], Boxed):
+                frame = _pan(frame, s["pan"], (t - s["start"]) / fps)
         if s.get("grade", {}).get("match_original") and s.get("look"):
             frame = match_look(frame, s["look"])
         for e in fx.get(t, []):
@@ -490,6 +514,12 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             if ov_src[key].alpha is not None:
                 am = am * ov_src[key].alpha
             _blend_into(frame, img, x, y, am)
+            if o.get("kind") == "card" and not _is_original_fill(o.get("fill")):
+                from . import cards                  # the user's words and photo on the rebuilt card
+                cards.draw(frame, (x, y, w, h), o, base)
+            if o.get("chrome") and not _is_original_fill(o.get("fill")):
+                from . import social                 # the embedded post's app frame, drawn (not copied)
+                social.draw_chrome(frame, (x, y, w, h), o["chrome"])
         if spec.get("effects"):
             from . import game
             game.draw(frame, t, spec["effects"], game_state, fps, base_is_original=_is_original_fill(s.get("fill")))

@@ -28,6 +28,7 @@ from . import textrender as tr
 REUSE_SAME_CLIP_BACK_TO_BACK = 0.25
 REUSE_OVERLAP = 0.6
 REUSE_PER_USE = 0.04
+TALKING_MIN = 0.3            # below this no clip is a talking head (ChatGPT round 2: 0.107 was used)
 
 
 def _window(m, t0, dur):
@@ -94,9 +95,33 @@ class Planner:
         self.photo_uses = {}
         self.last_clip = None
         self.log = []
+        mv = sorted(x["motion"] for m in self.videos for x in m["samples"][1:])
+        self.motion_sorted = np.array(mv or [0.0])
+
+    def motion_level(self, w):
+        """Where a window's motion sits among all the user's footage: 0 = stillest, 1 = busiest."""
+        if not w:
+            return 0.5
+        v = float(np.mean([x["motion"] for x in w]))
+        return float(np.searchsorted(self.motion_sorted, v) / max(1, len(self.motion_sorted)))
+
+    @staticmethod
+    def disruptions(w):
+        """Moments a viewer reads as accidents: a camera swing (one sample moving far more than the rest of
+        the window) or the lens covered (a sample much darker / blurrier than its neighbours)."""
+        if len(w) < 3:
+            return 0.0
+        mo = np.array([x["motion"] for x in w])
+        sh = np.array([x["sharp"] for x in w])
+        br = np.array([x["bright"] for x in w])
+        med_m, med_s, med_b = np.median(mo), np.median(sh), np.median(br)
+        swing = float(np.sum(mo > 3 * med_m + 0.03))
+        covered = float(np.sum((sh < med_s - 1.2) | (np.abs(br - med_b) > 45)))
+        return swing + covered
 
     # -- videos -------------------------------------------------------------------------------------------
-    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0):
+    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
+                    no_people=False, lateral=0.0):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -110,13 +135,33 @@ class Planner:
                 if prefer_person:
                     # a cut-out reveals this shot's person: a face must be there at the very start
                     head = _window(m, t0, min(d, 0.5))
-                    share = np.mean([bool(x["face"]) for x in head]) if head else 0
+                    share = np.mean([bool(x["face"]) or x.get("people", 0) > 0 for x in head]) if head else 0
                     sc += 0.4 * share - (0.3 if share < 0.5 else 0)
+                    # ... and seen clearly (a blurred whip of a person is no one to cut out or recolour)
+                    med_sh = m.setdefault("_med_sharp", float(np.median([x["sharp"] for x in m["samples"]])))
+                    if head and np.mean([x["sharp"] for x in head]) < med_sh - 0.8:
+                        sc -= 0.35
                 if people:
                     # nametags need people seen whole (heads in frame): as many as the original shows
                     w_ = _window(m, t0, d)
                     seen = np.mean([min(people, x.get("people", 0)) / people for x in w_]) if w_ else 0
                     sc += 0.6 * seen
+                if level is not None or no_people:
+                    w_ = _window(m, t0, d)
+                if level is not None:
+                    # the original shot's motion (rank among its shots) vs this window's (rank among the user's
+                    # footage): a fast pass-by wants a busy window, a still wide shot a calm one
+                    sc -= 0.45 * abs(self.motion_level(w_) - level)
+                sc -= 0.12 * self.disruptions(_window(m, t0, d))
+                if lateral >= 0.15:
+                    # the original's shot moves sideways fast (a car passing): a window that moves sideways too
+                    w2 = _window(m, t0, d)
+                    lat = float(np.mean([abs(x.get("pan", [0, 0])[0]) for x in w2])) * md.SAMPLE_FPS if w2 else 0
+                    sc += 0.35 * min(1.0, lat / lateral) - 0.15
+                if no_people:
+                    # the empty landing shot of a teleport: scenery, nobody in it (the people arrive next)
+                    sc -= 0.5 * (np.mean([min(1, x.get("people", 0)) for x in w_]) if w_ else 0)
+                    sc -= 0.3 * face_share(m, t0, d)
                 if m["path"] == self.last_clip:
                     sc -= REUSE_SAME_CLIP_BACK_TO_BACK
                 for a, b in self.used.get(m["path"], []):
@@ -155,6 +200,50 @@ def _hud_slots(tpl):
     return out
 
 
+def _motion_levels(tpl):
+    """Each slot's motion in the original as a rank among the reel's slots (0 = stillest, 1 = busiest), from
+    the template's per-frame picture change."""
+    mo = tpl.get("motion") or []
+    if not mo:
+        return {}
+    lv = {}
+    for s in tpl["slots"]:
+        m = mo[s["start"]:s["end"]]
+        if m:
+            lv[s["index"]] = float(np.mean([x.get("diff", 0) for x in m]))
+    order = sorted(lv, key=lv.get)
+    return {k: (i / max(1, len(order) - 1)) for i, k in enumerate(order)}
+
+
+def _lateral(tpl):
+    """Each slot's sideways speed in the original (frame widths per second, mean |dx|)."""
+    mo = tpl.get("motion") or []
+    fps = tpl.get("fps") or 30
+    return {s["index"]: float(np.mean([abs(x.get("dx", 0)) for x in mo[s["start"]:s["end"]]])) * fps
+            for s in tpl["slots"] if mo[s["start"]:s["end"]]}
+
+
+def _game_roles(tpl):
+    """Teleport roles: {slot: 'land'} for the shots where thrown pearls come down on an empty spot, and
+    {slot: 'arrive'} for the shot after it, where the people appear (the arrival effect needs them)."""
+    eff = tpl.get("effects") or {}
+    roles = {}
+    slot_of = {}
+    for s in tpl["slots"]:
+        for k in (s["start"],):
+            slot_of[k] = s["index"]
+    for pr in eff.get("pearls", []):
+        if pr.get("role") == "land" and not any(s["index"] == pr["slot"] and any(
+                nt["start"] < s["end"] and s["start"] < nt["end"] for nt in eff.get("people", []))
+                for s in tpl["slots"]):
+            roles[pr["slot"]] = "land"
+    for a in eff.get("hurt", []):
+        for s in tpl["slots"]:
+            if s["start"] <= a["start"] < s["end"]:
+                roles.setdefault(s["index"], "arrive")
+    return roles
+
+
 def _cutout_targets(tpl):
     """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
     out = {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
@@ -175,6 +264,10 @@ def plan(tpl, media):
         slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
     cut_to = _cutout_targets(tpl)
     hud = _hud_slots(tpl)
+    roles = _game_roles(tpl)
+    levels = _motion_levels(tpl)
+    lateral = _lateral(tpl)
+    cut_to |= {k for k, v in roles.items() if v == "arrive"}
     out = []
     if not P.videos and not P.photos:
         raise RuntimeError("no clips or photos found")
@@ -187,6 +280,29 @@ def plan(tpl, media):
         if not cands:
             continue
         m = cands[0]
+        if m["talking"] < TALKING_MIN:
+            # nobody talks to the camera in these clips: no clip is passed off as the presenter. Each A-roll
+            # slot gets the steadiest window with a face in it (any clip), and the report says what is missing.
+            for s in mem:
+                d = s.get("needs_seconds", s["duration"])
+                best = None
+                for mv in P.videos:
+                    L = _usable(mv)
+                    dd = min(d, L)
+                    for t0 in np.arange(0, max(0.0, L - dd) + 1e-6, 0.25):
+                        w_ = _window(mv, t0, dd)
+                        sc = window_score(mv, t0, dd) + 0.5 * face_share(mv, t0, dd) - 0.5 * P.motion_level(w_) \
+                            - 0.12 * P.disruptions(w_) - (0.5 * (1 - dd / d) if dd < d else 0)
+                        for a, b in P.used.get(mv["path"], []):
+                            sc -= REUSE_OVERLAP * _overlap(t0, t0 + dd, a, b)
+                        if best is None or sc > best[0]:
+                            best = (sc, mv, float(t0))
+                _set(s, best[1], round(best[2], 3), d, slot_aspect, P)
+            out.append(f"{g['name']} ({len(mem)} slots): WARNING no clip looks like a talking head (best "
+                       f"{_name(m['path'])}, score {m['talking']} < {TALKING_MIN}); each slot uses the steadiest "
+                       f"window with a face. Add a clip of you talking to the camera for this template.")
+            P.last_clip = None
+            continue
         span0 = mem[0]["t0"]
         need = max(s["t0"] - span0 + s.get("needs_seconds", s["duration"]) for s in mem)
         L = _usable(m)
@@ -235,6 +351,8 @@ def plan(tpl, media):
             out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}")
             continue
         b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
+                          level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",
+                          lateral=lateral.get(s["index"], 0.0),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect)
@@ -243,11 +361,30 @@ def plan(tpl, media):
             continue
         sc, m, t0 = b
         _set(s, m, round(t0, 3), need, slot_aspect, P)
+        if s.get("pan"):
+            # the original's camera move is made by a crop-pan, unless the user's own window already moves so
+            w_ = _window(m, t0, need)
+            own = [sum(x.get("pan", [0, 0])[i] for x in w_) for i in (0, 1)]
+            want = (s["pan"]["dx"], s["pan"]["dy"])
+            same = sum(o * np.sign(v) for o, v in zip(own, want) if abs(v) >= 0.25)
+            s["pan_off"] = bool(same >= 0.5 * s["pan"]["travel"])
         out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): {_name(m['path'])} "
                    f"{t0:.2f}-{t0 + need:.2f} s (score {sc:.2f})"
-                   + (", a person at the start for the cut-out" if s["index"] in cut_to else ""))
+                   + (", a person at the start for the cut-out" if s["index"] in cut_to and roles.get(s["index"]) != "arrive" else "")
+                   + (", people at the start for the teleport arrival" if roles.get(s["index"]) == "arrive" else "")
+                   + (", an empty spot for the pearls to land" if roles.get(s["index"]) == "land" else "")
+                   + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else ""))
     # 3. footage layers (graphics stay)
     for o in tpl.get("overlays", []):
+        if o.get("kind") == "card":
+            # a card is rebuilt from its own drawing; only its photo region (an avatar) takes the user's photo
+            o["fill"] = {"path": o["card"]["base"], "in": 0.0, "auto": True, "card": True}
+            if o["card"].get("photos") and P.photos:
+                m = P.best_photo(1.0)
+                o["card_photo"] = {"path": m["path"]}
+            out.append(f"layer {o['id']} (card: {len(o['card'].get('lines', []))} text lines"
+                       + (f", photo {_name(o['card_photo']['path'])}" if o.get("card_photo") else "") + ")")
+            continue
         if o.get("kind") == "graphic" or o.get("fill"):
             continue
         k = o["keys"][0]
@@ -298,7 +435,7 @@ def read_words(path):
     words, items = [], {}
     for line in raw.splitlines():
         mm = re.match(r"^\s*#(\d+)\s*=\s*(.*)$", line)
-        em = re.match(r"^\s*@(name|title|chat)(\d+)\s*=\s*(.*)$", line)
+        em = re.match(r"^\s*@(name|title|chat|label|ui|card|post)(\d+)\s*=\s*(.*)$", line)
         if em:                     # game HUD words: @name1 = Daxton, @title2 = Lake Tahoe | 1,897 m, @chat1 = ...
             items[f"{em.group(1)}{int(em.group(2))}"] = em.group(3).strip().replace(" | ", "\n")
         elif mm:
@@ -351,12 +488,20 @@ def apply_words(tpl, words, items=None, base=None):
     strip_original_words(tpl)
     W = tpl["w"]
     apply_hud_words(tpl, items)
+    items_s = {k: v for k, v in items.items() if isinstance(k, str)}
     items = {k: v for k, v in items.items() if isinstance(k, int)}
+    from .textroles import role_of
     order = reading_order(tpl.get("text", []))
     wi = 0
+    nrole = {}
     for n, i in enumerate(order):
         it = tpl["text"][i]
-        if (n + 1) in items:
+        role = role_of(it)
+        if role in ("label", "ui"):
+            # labels and footage text take only their own words (@label1, @ui1), never caption words
+            nrole[role] = nrole.get(role, 0) + 1
+            it["text"] = items_s.get(f"{role}{nrole[role]}", "")
+        elif (n + 1) in items:
             it["text"] = items[n + 1]
         elif wi < len(words):
             it["text"] = words[wi]
@@ -382,6 +527,16 @@ def apply_hud_words(tpl, items):
         tw["text"] = items.get(f"title{i + 1}", "")
     for i, ch in enumerate(eff.get("chat", [])):
         ch["text"] = items.get(f"chat{i + 1}", "")
+    for i, o in enumerate([o for o in tpl.get("overlays", []) if o.get("kind") == "card"]):
+        v = items.get(f"card{i + 1}", "")
+        o["card_text"] = [p.strip() for p in v.split("\n")] if v else []
+    # embedded posts' app chrome: @post1 = handle | likes | comments | reposts | shares
+    posts = [o for o in tpl.get("overlays", []) if o.get("chrome")]
+    for i, o in enumerate(posts):
+        v = items.get(f"post{i + 1}") or items.get("post1") or ""
+        parts = [p.strip() for p in v.split("\n")] if v else []
+        o["chrome"]["handle"] = parts[0] if parts else ""
+        o["chrome"]["counts"] = parts[1:5]
 
 
 def _vbox(text, size, font):

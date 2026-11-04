@@ -114,6 +114,71 @@ expect("reading order: Loremaxxing, with, bro, before", auto.reading_order(row) 
 oldo = sorted(range(4), key=lambda i: (row[i]["start"], row[i]["box"][1], row[i]["box"][0]))
 expect("the old top-pixel sort scrambles it", oldo != [2, 0, 1, 3])
 
+# 6. person model runtime
+ok_l, d_l = persons.self_test()
+expect(f"person model (LiteRT) finds the three hikers {d_l['person share per hiker column']}", ok_l)
+_lt = persons._litert
+persons._litert = lambda: None
+ok_c, d_c = persons.self_test()
+persons._litert = _lt
+expect(f"OpenCV-DNN run of the model FAILS the same test {d_c['person share per hiker column']}", not ok_c)
+
+# 7. pearl sprites
+from remake import game  # noqa: E402
+DD = os.path.join(REPO, "targets", "DdTe6VgI2Zh.mp4")
+fr = next(read_frames(DD, start=1180 / 60, count=1, w=540, h=960))
+
+
+def _old_pearls(f):
+    a = f.astype(np.int16)
+    r, g_, b = a[..., 0], a[..., 1], a[..., 2]
+    m = (r < 45) & (g_ > 75) & (np.abs(g_ - b) < 55) & (g_ > r + 60)
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    n, lab, st_, cen = cv2.connectedComponentsWithStats(m)
+    return [i for i in range(1, n) if st_[i, 4] >= 6]
+
+
+expect(f"pearl reader sees the 3 landing pearls at 1180 ({len(game._pearls(fr))})", len(game._pearls(fr)) == 3)
+expect(f"the old blob reader FAILS it ({len(_old_pearls(fr))} pieces)", len(_old_pearls(fr)) != 3)
+
+# 8. text roles
+from remake import auto, textroles  # noqa: E402
+DE = os.path.join(HERE, "templates", "De_AqYOTedK", "template.json")
+t8 = json.load(open(DE))
+words = ("one two three four five six seven eight nine ten " * 10).split()
+
+
+def _ui_got_caption(t):
+    auto.apply_words(t, list(words), {})
+    return any(it.get("text") in words and (it.get("original_text") or "").endswith("views") for it in t["text"])
+
+
+expect("footage text (11.7M views) gets no caption word", not _ui_got_caption(json.loads(json.dumps(t8))))
+t8b = json.loads(json.dumps(t8))
+for it in t8b["text"]:
+    it.pop("role", None)
+    it["track"] = "caption" if it.get("track") is None else it["track"]
+expect("without roles it FAILS (a caption word lands on the view count)", _ui_got_caption(t8b))
+
+# 9. layer types
+from remake import cards  # noqa: E402
+card = [o for o in t8["overlays"] if o.get("kind") == "card"][0]
+base = cv2.imread(os.path.join(HERE, "templates", "De_AqYOTedK", card["card"]["base"]))
+photo = cv2.imread(os.path.join(REPO, "user_clips", "DAX09042.jpg"))
+photo = cv2.resize(photo, (base.shape[1], base.shape[0]))
+expect(f"a rebuilt card passes the card test ({cards.flat_share(base):.2f})", cards.is_card(base))
+expect(f"a photo in the card's place FAILS it ({cards.flat_share(photo):.2f})", not cards.is_card(photo))
+
+# 10. arrival duotone on a person
+eff = {"hurt": [{"start": 0, "end": 5, "strength": [1.0] * 5, "rgb": [130, 23, 77],
+                 "duotone": {"dark": [16, 30, 81], "light": [200, 30, 110]}}]}
+pf = next(read_frames(DD, start=700 / 60, count=1, w=540, h=960)).copy()
+plain = pf.copy()
+game.draw(pf, 0, eff, {}, 60)
+expect(f"arrival recolour drawn on the people ({game._duotone_px(pf).mean():.3f} of the frame)",
+       game._duotone_px(pf).mean() > 0.03)
+expect(f"no recolour FAILS it ({game._duotone_px(plain).mean():.3f})", game._duotone_px(plain).mean() <= 0.03)
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

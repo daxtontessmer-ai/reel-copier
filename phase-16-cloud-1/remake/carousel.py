@@ -281,19 +281,33 @@ def analyze(folder, out_dir, name=None):
 
 # ----------------------------------------------------------------------------------------------------- fill
 def _stills(media, k_per_video=4):
-    """Best moments of each video, >= 3 s apart -> (path, t, sample) candidates."""
+    """Best moments of each video, >= 3 s apart -> (path, t, sample) candidates. A still is a photo someone
+    would post: sharper and steadier than the clip's middle (no motion blur), bright enough, and showing
+    someone or something (a face / a person, or a calm wide view), not a hand close-up mid-move."""
     out = []
     for m in media:
         if m["kind"] != "video":
             continue
-        s = sorted([x for x in m["samples"] if x.get("still", x["score"]) >= 0.5],
-                   key=lambda x: -x.get("still", x["score"]))
+        sm = m["samples"]
+        if not sm:
+            continue
+        med_sh = float(np.median([x["sharp"] for x in sm]))
+        med_mo = float(np.median([x["motion"] for x in sm]))
+
+        def post(x):
+            v = x.get("still", x["score"])
+            v += 0.15 if x.get("face") else 0
+            v += 0.1 if x.get("people", 0) >= 1 else 0
+            v -= 0.25 if x["sharp"] < med_sh else 0
+            v -= 0.2 if x["motion"] > med_mo * 1.5 + 0.01 else 0
+            return v
+        s = sorted([x for x in sm if post(x) >= 0.5], key=lambda x: -post(x))
         took = []
         for x in s:
             if all(abs(x["t"] - t) >= 3 for t in took):
                 took.append(x["t"])
                 out.append({"kind": "still", "path": m["path"], "t": x["t"], "w": m["w"], "h": m["h"],
-                            "samples": [x], "quality": x["score"] * 0.9})
+                            "samples": [x], "quality": post(x) * 0.85})
             if len(took) >= k_per_video:
                 break
     return out
@@ -317,8 +331,9 @@ def fill(tpl, media):
                 fit = 1 - min(1.0, abs(np.log(sa / asp)) / 1.5)
                 # full-bleed slides favour photos with a person in them (the hero shots)
                 face = 0.15 if m["samples"][0].get("face") and len(s["boxes"]) == 1 else 0
-                return m["quality"] + 0.3 * fit + face - 0.6 * uses.get((m["path"], m.get("t")), 0) \
-                    - 0.2 * uses.get(m["path"], 0)
+                hero = 0.2 if len(s["boxes"]) == 1 and m["kind"] == "photo" else 0   # full-bleed: a real photo
+                return m["quality"] + 0.3 * fit + face + hero - 0.6 * uses.get((m["path"], m.get("t")), 0) \
+                    - 0.3 * uses.get(m["path"], 0)
             m = max(pool, key=key)
             uses[(m["path"], m.get("t"))] = uses.get((m["path"], m.get("t")), 0) + 1
             uses[m["path"]] = uses.get(m["path"], 0) + 1
@@ -432,6 +447,31 @@ def export(tpl, base, out_dir, original=False):
     return paths
 
 
+def ready_to_post(tpl, paths, out_dir, max_mb=8.0):
+    """The post itself: `post/01.jpg ...` in posting order (sRGB baseline JPEG, 1080x1440 = 3:4, no metadata,
+    each under 8 MB, Instagram's limit for a photo), `caption.txt` with the slide labels as a starting caption,
+    and a check that all of that holds."""
+    import shutil
+    if os.path.isdir(out_dir):
+        shutil.rmtree(out_dir)
+    os.makedirs(out_dir)
+    out, ok = [], True
+    for i, p in enumerate(paths):
+        im = Image.open(p).convert("RGB")
+        q = os.path.join(out_dir, f"{i + 1:02d}.jpg")
+        im.save(q, quality=95, optimize=True, subsampling=0)
+        good = im.size == (SW, SH) and os.path.getsize(q) < max_mb * 1e6
+        ok &= good
+        out.append({"file": os.path.basename(q), "mb": round(os.path.getsize(q) / 1e6, 2), "ok": good})
+    labels = [s["label"]["text"] for s in tpl["slides"] if s.get("label") and s["label"].get("text")]
+    with open(os.path.join(out_dir, "caption.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(labels) + "\n")
+    with open(os.path.join(out_dir, "README.txt"), "w", encoding="utf-8") as f:
+        f.write(f"{len(out)} slides, post them in this order (01 first). 1080x1440 (3:4) JPEGs.\n"
+                "caption.txt: the slide labels, as a starting caption.\n")
+    return {"dir": os.path.basename(out_dir), "slides": out, "ok": bool(ok and len(out) == len(tpl["slides"]))}
+
+
 def contact(tpl, base, paths, out_jpg, tw=180):
     th = int(tw * SH / SW)
     n = len(paths)
@@ -504,6 +544,7 @@ def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
     else:
         dec.append("labels: none given, slides have no text (add a words.txt)")
     paths = export(tpl, tpl_dir, os.path.join(out_dir, "slides"))
+    post = ready_to_post(tpl, paths, os.path.join(out_dir, "post"))
     sheet = contact(tpl, tpl_dir, paths, os.path.join(out_dir, "contact.jpg"))
     rep = {"template": tpl["name"], "slides": [os.path.relpath(p, out_dir) for p in paths], "contact": "contact.jpg",
            "decisions": dec,
@@ -511,7 +552,9 @@ def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
                       # every drawn label is the user's (typed or from their words file), never left over
                       "no_original_words": all(not s.get("label") or not s["label"].get("text") or s["label"].get("user")
                                                for s in tpl["slides"]),
-                      "3x4": all(Image.open(p).size == (SW, SH) for p in paths)}}
+                      "3x4": all(Image.open(p).size == (SW, SH) for p in paths),
+                      "ready_to_post": post["ok"]}}
+    rep["post"] = post
     from . import allvideos
     allvideos.publish_slides(tpl["id"].replace("carousel_", ""), paths, "auto")
     ix = allvideos._load()

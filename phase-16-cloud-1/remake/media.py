@@ -25,7 +25,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 3
+VERSION = 4   # 4: person counts from the fixed person model (LiteRT), pan per sample
 
 
 _CASCADES = {}
@@ -83,8 +83,12 @@ def _frame_stats(rgb, prev_gray=None):
     if fc:
         x, y, fw, fh, fr = fc[0]
         face = [round(fw * fh / (w * h), 4), round((x + fw / 2) / w, 3), round((y + fh / 2) / h, 3), int(fr)]
-    motion, cx = 0.0, 0.5
+    motion, cx, pan = 0.0, 0.5, [0.0, 0.0]
     if prev_gray is not None:
+        # the camera's own move between samples (phase correlation of the whole frame), in frame widths
+        (px_, py_), resp = cv2.phaseCorrelate(prev_gray.astype(np.float32), g.astype(np.float32))
+        if resp > 0.05:
+            pan = [round(float(px_) / w, 4), round(float(py_) / w, 4)]
         d = cv2.absdiff(g, prev_gray).astype(np.float32)
         motion = float(d.mean() / 255)
         col = d.mean(axis=0)
@@ -93,7 +97,7 @@ def _frame_stats(rgb, prev_gray=None):
     if face:
         cx = face[1]
     return g, {"bright": round(bright, 1), "sharp": round(sharp, 3), "motion": round(motion, 4),
-               "face": face, "cx": round(cx, 3)}
+               "face": face, "cx": round(cx, 3), "pan": pan}
 
 
 def _people(f):

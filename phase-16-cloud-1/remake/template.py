@@ -140,6 +140,37 @@ def zoom_curve(mo, s, e, fps):
     return keys
 
 
+PAN_MARGIN = 1.18          # crop-pan window: the clip is magnified this much so the window can travel
+
+
+def pan_curve(mo, s, e, fps):
+    """A camera move inside a shot (e.g. the camera following thrown pearls into the sky): the global shift
+    integrated over the slot. Kept when the picture travels >= 0.25 of the frame in one direction for >= 0.5 s
+    (whips are separate). Returns keyframes [{t, x, y}]: the crop window's centre offset as a fraction of the
+    travel room (-1..1), so on the user's clip the same move is made by sliding a slightly magnified window."""
+    dx = np.array([m.get("dx", 0.0) for m in mo[s + 1:e]], np.float64)
+    dy = np.array([m.get("dy", 0.0) for m in mo[s + 1:e]], np.float64)
+    if len(dx) < max(8, int(0.5 * fps)):
+        return None
+    cx, cy = np.concatenate([[0.0], np.cumsum(dx)]), np.concatenate([[0.0], np.cumsum(dy)])
+    tot = max(abs(cx[-1]), abs(cy[-1]))
+    if tot < 0.25 or tot / (len(dx) / fps) < 0.12:     # a slow handheld drift is not a camera move
+        return None
+    # content moving left = camera turning right: the window slides right, scaled into the travel room
+    sc = 1.0 / max(tot, 1e-6)
+    step = max(1, int(round(fps / 6)))
+    keys = [{"t": round(i / fps, 3), "x": round(float(np.clip(-cx[i] * sc, -1, 1)), 3),
+             "y": round(float(np.clip(-cy[i] * sc, -1, 1)), 3)} for i in range(0, len(cx), step)]
+    # centre the travel: start at one side, end at the other
+    for axis in ("x", "y"):
+        v = np.array([k[axis] for k in keys])
+        if np.ptp(v) > 0:
+            mid = (v.max() + v.min()) / 2
+            for k in keys:
+                k[axis] = round(float((k[axis] - mid) / max(1e-6, np.ptp(v) / 2)), 3) if np.ptp(v) > 0.2 else 0.0
+    return {"keys": keys, "travel": round(float(tot), 3), "dx": round(float(cx[-1]), 3), "dy": round(float(cy[-1]), 3)}
+
+
 def whips(mo, cuts, n, min_speed=0.045, axis="dx"):
     """A whip pan: >= 3 consecutive frames of fast global motion (> 4.5% of the width per frame) in one
     direction, with or around a cut. Returns [{start, end, cut, direction, shifts[]}]."""
@@ -288,6 +319,11 @@ def build(video, workdir, name=None, do_text=True):
         if z:
             s["zoom"] = z
             s["label"] = s.get("label", "")
+        pc = pan_curve(mo, za, zb, fps) if zb - za >= 8 else None
+        if pc:
+            for kk in pc["keys"]:
+                kk["t"] = round(kk["t"] + (za - a) / fps, 3)
+            s["pan"] = pc
         # source length a clip needs at this speed curve
         s["needs_seconds"] = round(_src_seconds(keys, s["duration"]), 2)
         s["thumb"] = f"thumbs/slot{s['id']:02d}.jpg"

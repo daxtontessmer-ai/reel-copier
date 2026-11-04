@@ -159,3 +159,55 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 - **Also:** older RapidOCR ignores `use_det/use_cls` and runs its detector + 180-degree classifier on a word
   crop ("us:" read as ":sn", words dropped): `text._rapid_rec` calls the recognizer directly.
 - **Guard:** regress OCR on DeDAu (transcript F1 1.0); auto report `no_original_words`.
+
+## 21. Check the model, not just the code that uses it
+- **Broke:** the person model (DeepLab-v3 .tflite) was run by OpenCV's DNN importer, which silently computes garbage
+  for it (vertical streaks, no person shapes). Every cut-out matte, HUD anchor and "people in this clip" count
+  since cloud session 2 sat on that noise; the checks compared the matte with the same broken model, so they passed.
+  Separately, `rapidocr` pulled in OpenCV 5, which segfaults on the model.
+- **Rule:** the model runs on Google's LiteRT interpreter (`ai-edge-litert`); OpenCV-DNN is a fallback only.
+  `setup_env.sh` refuses an env whose cv2 is not 4.x or whose person model does not run on LiteRT.
+- **Guard:** `persons.self_test()` (three hikers found in DdTe6 frame 700, nothing in the sky), in
+  `tests/test_sabotage.py`; the OpenCV-DNN run of the same model FAILS it.
+
+## 22. An effect is an event, not a blob track
+- **Broke:** DdTe6's ender pearls were stored as teal blob tracks offset from a nametag, so on the user's clips they
+  floated over upholstery, one grew to fill the screen (scaled by a close-up's tag width), and the three landing
+  pearls were missed (a pearl read as 3-6 separate pieces). ChatGPT round 1: 4/10.
+- **Rule:** pearls are read as sprites (teal with a dark rim and bright core, convex hull, split at distance peaks),
+  linked with a velocity tracker, and stored as events: *held* (relative to the holder's person box, the person
+  found in the original frame), *released* (free flight from the user's release point along the original's path,
+  original sizes), *landing* (frame fractions, in the empty shot after the cut). The teleport *arrival* is a
+  duotone recolour of the people (dark -> blue, light -> magenta), fitted from the original's pixels.
+  The planner gives landing shots an empty view and arrival shots sharp people at the start.
+- **Guard:** sabotage tests 7 (three landing pearls at 1180; the old reader fails) and 10 (duotone on a person);
+  `game.check_render` (bars over people, pearls drawn, titles) in every auto report.
+
+## 23. Words go where they belong
+- **Broke:** De_Aq's words file filled every text item in screen order, so an embedded post's "11.7M views" became a
+  caption word frozen for 12 s, OCR specks ("ha", "4a") became huge words, and the arrow labels got caption words.
+- **Rule:** `textroles.classify`: main words (captions / build-up / static title) take the words file; labels take
+  `@label<n>`; text inside an embedded post or on screen >= 1 s while captions change is footage text (`@ui<n>`);
+  duplicates and specks are rejected.
+- **Guard:** sabotage test 8 (with roles stripped a caption word lands on the view count).
+
+## 24. A layer's TYPE is part of the edit
+- **Broke:** stat cards, a bar chart and a profile card were "photo" boxes, so the user's photos replaced them; two
+  embedded posts over a talking head were made full-frame B-roll, so the presenter vanished. `layers_as_template`
+  compared the template with itself (always PASS).
+- **Rule:** `insets.py`: a steady box over a slot whose margin looks like the A-roll -> the slot joins the A-roll and
+  the box becomes a footage layer with drawn app chrome (`social.py`). `cards.py`: a static layer that is mostly one
+  flat colour is a card, rebuilt from its own drawing with words and photos painted out; the user's words
+  (`@card<n>`) and photo are drawn on it.
+- **Guard:** auto report `layer_types` (cards render flat, posts keep the A-roll under them and show chrome);
+  sabotage test 9 (a photo in a card's place fails).
+
+## 25. Pick footage for what the shot does, and never for an accident in it
+- **Broke:** DeDAu 3.37-4.37 s (a car passing fast) got a still close-up; the picker scored quality only and took
+  windows with the lens covered (8.65 s) or a camera swing (10.4 s). De_Aq's A-roll went to a clip with
+  talking-head score 0.107.
+- **Rule:** each slot's motion rank in the original (picture change per frame, ranked among its shots) is matched to
+  the window's rank among the user's footage; windows with a swing (one sample >> the rest) or a covered lens (a
+  sample far darker/blurrier) are penalised; with no talking head (< 0.3) each A-roll slot takes the steadiest
+  face window and the report warns. Camera moves in the original (>= 0.25 of the frame at >= 0.12/s) are made
+  with a crop-pan unless the user's window already moves that way.

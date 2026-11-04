@@ -35,6 +35,7 @@ from remake import template as tp  # noqa: E402
 from remake import verify as vf  # noqa: E402
 
 TEMPLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _file(workdir):
@@ -61,10 +62,13 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     if cv:
         tpl["canvas"] = cv
         tpl["overlays"] = [o for o in tpl.get("overlays", []) if not canvas.is_canvas(o, cv, tpl["w"], tpl["h"])]
+    from remake import insets, cards
+    insets.apply(tpl, video)                            # embedded posts over a continuing A-roll
     pl.make(tpl, wd, key="original_fill")
     from remake import overlays as ov
     from remake import glyphs
     ov.make_originals(tpl, wd)
+    cards.make(tpl, video, wd)                          # stat cards / charts / profile cards: rebuilt, not photos
     ov.split_graphic_text(tpl, wd, video=video)          # labels inside graphic layers -> editable text
     glyphs.capture(tpl, video, wd)          # each word's own glyphs (font "original")
     from remake import outline, resplit, auto, package, game
@@ -77,6 +81,8 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
         glyphs.capture(dict(tpl, text=new), video, wd, prefix="s")
     outline.measure(tpl, video, wd)                     # caption outlines (white words with a dark rim)
     resplit.normalize_line(tpl)                         # caption boxes on one line / size
+    from remake import textroles
+    textroles.classify(tpl)                             # main words / labels / footage text / specks
     auto.strip_original_words(tpl)                      # ship without the original's words (hints only)
     tp.save(tpl, wd)
     package.make(wd)                                    # self-contained: audio, fonts, graphics
@@ -149,6 +155,7 @@ def main(argv=None):
     ca.add_argument("--words")
     cr_ = sub.add_parser("carousel-regress"); cr_.add_argument("template")
     td = sub.add_parser("tidy"); td.add_argument("workdir")
+    ug = sub.add_parser("upgrade"); ug.add_argument("workdir")
     pk = sub.add_parser("package"); pk.add_argument("workdir")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
@@ -217,6 +224,29 @@ def main(argv=None):
             print(r)
         print("carousel regression", "PASS" if res["pass"] else "FAIL")
         return 0 if res["pass"] else 1
+    if args.cmd == "upgrade":
+        # the cloud-4 analysis steps on an existing template (a full `copy` reproduces the same): camera pans,
+        # embedded posts over the A-roll, rebuilt cards, text roles
+        from remake import template as tpm, insets, cards, textroles
+        t = tpm.load(args.workdir)
+        ref = t["reference"] if os.path.isabs(t["reference"]) else os.path.join(args.workdir, t["reference"])
+        if not os.path.isfile(ref):
+            ref = os.path.join(REPO, "targets", t["id"] + ".mp4")
+        log = []
+        for s_ in t["slots"]:
+            pc = tpm.pan_curve(t.get("motion") or [], s_["start"], s_["end"], t["fps"]) if t.get("motion") else None
+            if pc:
+                s_["pan"] = pc
+                log.append(f"slot {s_['index']}: camera move {pc['travel']:.2f} of the frame")
+        if not any(o.get("inset") for o in t.get("overlays", [])):
+            insets.apply(t, ref, log)
+        cards.make(t, ref, args.workdir, log)
+        for it in t.get("text", []):
+            it.pop("role", None)
+        print(textroles.classify(t))
+        tpm.save(t, args.workdir)
+        print("\n".join(log))
+        return 0
     if args.cmd == "tidy":
         # re-run the post-analysis steps of `copy` on an existing template (text cleaning, HUD dedupe)
         from remake import template as tpm, game

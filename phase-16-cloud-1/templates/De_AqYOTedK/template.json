@@ -96,7 +96,8 @@
      4.6,
      11.55
     ]
-   }
+   },
+   "inset_over_aroll": 10
   },
   {
    "index": 2,
@@ -141,7 +142,8 @@
      4.56,
      7.97
     ]
-   }
+   },
+   "inset_over_aroll": 10
   },
   {
    "index": 3,
@@ -374,7 +376,8 @@
      5.58,
      8.49
     ]
-   }
+   },
+   "inset_over_aroll": 11
   },
   {
    "index": 5,
@@ -419,7 +422,8 @@
      3.27,
      7.43
     ]
-   }
+   },
+   "inset_over_aroll": 11
   },
   {
    "index": 6,
@@ -605,7 +609,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -663,7 +668,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -721,7 +727,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -764,7 +771,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -821,7 +829,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -878,7 +887,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -921,7 +931,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -965,7 +976,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1008,7 +1020,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1051,7 +1064,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "ui"
   },
   {
    "colour": "white",
@@ -1086,7 +1100,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "ui"
   },
   {
    "colour": "outlined",
@@ -1129,7 +1144,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1186,7 +1202,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1228,7 +1245,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "ui"
   },
   {
    "colour": "black",
@@ -1278,7 +1296,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1320,42 +1339,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 583,
-   "end": 589,
-   "shot_end": 649,
-   "box_small": [
-    31,
-    924,
-    48,
-    960
-   ],
-   "_area": 432,
-   "box": [
-    61,
-    1827,
-    117,
-    1920
-   ],
-   "text": "",
-   "conf": 72.1,
-   "glyph_iou": 0.771,
-   "rgb": [
-    43,
-    28,
-    26
-   ],
-   "font": "InterDisplay-Black",
-   "original_text": "4a",
-   "original_style": {
-    "font": "InterDisplay-Black",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
+   },
+   "role": "ui"
   },
   {
    "colour": "outlined",
@@ -1412,7 +1397,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1455,7 +1441,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1498,7 +1485,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1540,7 +1528,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1583,7 +1572,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1640,7 +1630,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1682,7 +1673,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1739,7 +1731,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1781,7 +1774,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1838,7 +1832,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1881,7 +1876,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -1938,42 +1934,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 997,
-   "end": 1062,
-   "shot_end": 1308,
-   "box_small": [
-    334,
-    585,
-    390,
-    626
-   ],
-   "_area": 2296,
-   "box": [
-    644,
-    1146,
-    804,
-    1276
-   ],
-   "text": "",
-   "conf": 57.9,
-   "glyph_iou": 0.674,
-   "rgb": [
-    38,
-    36,
-    49
-   ],
-   "font": "InterDisplay-Black",
-   "original_text": "ha",
-   "original_style": {
-    "font": "InterDisplay-Black",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "text": "",
@@ -2017,7 +1979,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "label"
   },
   {
    "text": "",
@@ -2061,7 +2024,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "label"
   },
   {
    "colour": "outlined",
@@ -2118,92 +2082,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 1024,
-   "end": 1035,
-   "shot_end": 1308,
-   "box_small": [
-    17,
-    924,
-    65,
-    960
-   ],
-   "_area": 1728,
-   "box": [
-    36,
-    1837,
-    151,
-    1920
-   ],
-   "text": "",
-   "conf": 80.4,
-   "glyph_iou": 0.504,
-   "rgb": [
-    41,
-    22,
-    19
-   ],
-   "font": "InterDisplay-Black",
-   "original_text": "va",
-   "original_style": {
-    "font": "InterDisplay-Black",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 1028,
-   "end": 1041,
-   "shot_end": 1308,
-   "box_small": [
-    489,
-    746,
-    540,
-    826
-   ],
-   "_area": 4080,
-   "box": [
-    945,
-    1444,
-    1080,
-    1683
-   ],
-   "text": "",
-   "conf": 61.4,
-   "glyph_iou": 0.8,
-   "rgb": [
-    20,
-    18,
-    32
-   ],
-   "font": "original",
-   "glyph": "glyphs/w0033.png",
-   "glyph_text": "4a",
-   "glyph_box": [
-    948,
-    1443,
-    1080,
-    1683
-   ],
-   "glyph_at": [
-    945,
-    1444,
-    1080,
-    1683
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "original_text": "4a",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2246,7 +2126,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2303,42 +2184,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 1103,
-   "end": 1117,
-   "shot_end": 1308,
-   "box_small": [
-    50,
-    646,
-    79,
-    670
-   ],
-   "_area": 696,
-   "box": [
-    94,
-    1292,
-    166,
-    1344
-   ],
-   "text": "",
-   "conf": 72.2,
-   "glyph_iou": 0.67,
-   "rgb": [
-    38,
-    37,
-    51
-   ],
-   "font": "InterDisplay-Black",
-   "original_text": "od",
-   "original_style": {
-    "font": "InterDisplay-Black",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2395,7 +2242,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2437,7 +2285,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2480,7 +2329,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2537,7 +2387,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2594,7 +2445,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2637,7 +2489,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2679,57 +2532,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 1184,
-   "end": 1191,
-   "shot_end": 1308,
-   "box_small": [
-    25,
-    928,
-    74,
-    960
-   ],
-   "_area": 1408,
-   "box": [
-    47,
-    1837,
-    167,
-    1920
-   ],
-   "text": "",
-   "conf": 59.5,
-   "glyph_iou": 0.742,
-   "rgb": [
-    37,
-    19,
-    21
-   ],
-   "font": "original",
-   "glyph": "glyphs/w0044.png",
-   "glyph_text": "ad",
-   "glyph_box": [
-    48,
-    1836,
-    170,
-    1920
-   ],
-   "glyph_at": [
-    47,
-    1837,
-    167,
-    1920
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "original_text": "ad",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2786,7 +2590,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2828,7 +2633,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2871,7 +2677,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2928,7 +2735,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -2985,7 +2793,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3028,7 +2837,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3085,57 +2895,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
-  },
-  {
-   "colour": "black",
-   "start": 1238,
-   "end": 1242,
-   "shot_end": 1308,
-   "box_small": [
-    23,
-    944,
-    47,
-    960
-   ],
-   "_area": 384,
-   "box": [
-    44,
-    1879,
-    103,
-    1920
-   ],
-   "text": "",
-   "conf": 76.4,
-   "glyph_iou": 0.763,
-   "rgb": [
-    40,
-    18,
-    16
-   ],
-   "font": "original",
-   "glyph": "glyphs/w0052.png",
-   "glyph_text": "ad",
-   "glyph_box": [
-    46,
-    1882,
-    106,
-    1920
-   ],
-   "glyph_at": [
-    44,
-    1879,
-    103,
-    1920
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "original_text": "ad",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3178,7 +2939,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3221,7 +2983,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3264,7 +3027,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3307,7 +3071,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3350,7 +3115,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3393,7 +3159,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3435,7 +3202,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3477,7 +3245,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3519,7 +3288,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3562,7 +3332,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3604,7 +3375,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   },
   {
    "colour": "outlined",
@@ -3646,7 +3418,8 @@
     "size": null,
     "tracking": null,
     "lock_box": null
-   }
+   },
+   "role": "main"
   }
  ],
  "audio": {
@@ -3816,7 +3589,11 @@
    "name": "A-roll",
    "slots": [
     0,
+    1,
+    2,
     3,
+    4,
+    5,
     6,
     7,
     8
@@ -3940,7 +3717,7 @@
   {
    "id": 3,
    "role": "overlay",
-   "kind": "photo",
+   "kind": "card",
    "frame0": 843,
    "frame1": 977,
    "t0": 28.1,
@@ -3972,19 +3749,59 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 3: photo, overlay top-center, 520x248, 28.10-32.57 s",
+   "label": "Layer 3: card, overlay top-center, 520x248, 28.10-32.57 s, 2 text lines",
    "original_fill": {
     "path": "overlay_plates/layer03.mp4",
     "in": 0,
     "original": true,
     "pretimed": true
    },
-   "thumb": "overlay_plates/layer03.jpg"
+   "thumb": "overlay_plates/layer03.jpg",
+   "card": {
+    "bg": [
+     33,
+     37,
+     43
+    ],
+    "lines": [
+     {
+      "box": [
+       0.1288,
+       0.2702,
+       0.3019,
+       0.371
+      ],
+      "rgb": [
+       150,
+       153,
+       163
+      ],
+      "h": 0.1008
+     },
+     {
+      "box": [
+       0.1308,
+       0.5524,
+       0.4808,
+       0.75
+      ],
+      "rgb": [
+       241,
+       243,
+       247
+      ],
+      "h": 0.1976
+     }
+    ],
+    "photos": [],
+    "flat_share": 0.727,
+    "base": "cards/card03.png"
+   }
   },
   {
    "id": 4,
    "role": "overlay",
-   "kind": "photo",
+   "kind": "card",
    "frame0": 843,
    "frame1": 977,
    "t0": 28.1,
@@ -4016,14 +3833,54 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 4: photo, overlay top-center, 520x244, 28.10-32.57 s",
+   "label": "Layer 4: card, overlay top-center, 520x244, 28.10-32.57 s, 2 text lines",
    "original_fill": {
     "path": "overlay_plates/layer04.mp4",
     "in": 0,
     "original": true,
     "pretimed": true
    },
-   "thumb": "overlay_plates/layer04.jpg"
+   "thumb": "overlay_plates/layer04.jpg",
+   "card": {
+    "bg": [
+     33,
+     37,
+     42
+    ],
+    "lines": [
+     {
+      "box": [
+       0.1346,
+       0.2705,
+       0.3058,
+       0.3689
+      ],
+      "rgb": [
+       147,
+       150,
+       159
+      ],
+      "h": 0.0984
+     },
+     {
+      "box": [
+       0.1365,
+       0.5533,
+       0.6538,
+       0.75
+      ],
+      "rgb": [
+       240,
+       242,
+       245
+      ],
+      "h": 0.1967
+     }
+    ],
+    "photos": [],
+    "flat_share": 0.702,
+    "base": "cards/card04.png"
+   }
   },
   {
    "id": 5,
@@ -4116,7 +3973,7 @@
   {
    "id": 7,
    "role": "overlay",
-   "kind": "photo",
+   "kind": "card",
    "frame0": 1142,
    "frame1": 1308,
    "t0": 38.067,
@@ -4148,19 +4005,199 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 7: photo, overlay top-center, 812x360, 38.07-43.60 s",
+   "label": "Layer 7: card, overlay top-center, 812x360, 38.07-43.60 s, 12 text lines",
    "original_fill": {
     "path": "overlay_plates/layer07.mp4",
     "in": 0,
     "original": true,
     "pretimed": true
    },
-   "thumb": "overlay_plates/layer07.jpg"
+   "thumb": "overlay_plates/layer07.jpg",
+   "card": {
+    "bg": [
+     251,
+     251,
+     251
+    ],
+    "lines": [
+     {
+      "box": [
+       0.1478,
+       0.175,
+       0.3584,
+       0.2389
+      ],
+      "rgb": [
+       15,
+       15,
+       15
+      ],
+      "h": 0.0639
+     },
+     {
+      "box": [
+       0.6059,
+       0.175,
+       0.9483,
+       0.2528
+      ],
+      "rgb": [
+       16,
+       16,
+       16
+      ],
+      "h": 0.0778
+     },
+     {
+      "box": [
+       0.0345,
+       0.3778,
+       0.0948,
+       0.4194
+      ],
+      "rgb": [
+       61,
+       61,
+       61
+      ],
+      "h": 0.0417
+     },
+     {
+      "box": [
+       0.4002,
+       0.3778,
+       0.4828,
+       0.4222
+      ],
+      "rgb": [
+       63,
+       63,
+       62
+      ],
+      "h": 0.0444
+     },
+     {
+      "box": [
+       0.5345,
+       0.3778,
+       0.5961,
+       0.4194
+      ],
+      "rgb": [
+       74,
+       74,
+       72
+      ],
+      "h": 0.0417
+     },
+     {
+      "box": [
+       0.6638,
+       0.3833,
+       0.7229,
+       0.4278
+      ],
+      "rgb": [
+       61,
+       61,
+       61
+      ],
+      "h": 0.0444
+     },
+     {
+      "box": [
+       0.0394,
+       0.6111,
+       0.0948,
+       0.6528
+      ],
+      "rgb": [
+       94,
+       94,
+       94
+      ],
+      "h": 0.0417
+     },
+     {
+      "box": [
+       0.4039,
+       0.6111,
+       0.4618,
+       0.6556
+      ],
+      "rgb": [
+       59,
+       58,
+       59
+      ],
+      "h": 0.0444
+     },
+     {
+      "box": [
+       0.5406,
+       0.6111,
+       0.5961,
+       0.6528
+      ],
+      "rgb": [
+       76,
+       76,
+       76
+      ],
+      "h": 0.0417
+     },
+     {
+      "box": [
+       0.6786,
+       0.6111,
+       0.7167,
+       0.65
+      ],
+      "rgb": [
+       68,
+       68,
+       68
+      ],
+      "h": 0.0389
+     },
+     {
+      "box": [
+       0.1527,
+       0.8028,
+       0.3559,
+       0.8583
+      ],
+      "rgb": [
+       30,
+       30,
+       30
+      ],
+      "h": 0.0556
+     },
+     {
+      "box": [
+       0.6761,
+       0.8028,
+       0.8793,
+       0.8583
+      ],
+      "rgb": [
+       27,
+       27,
+       27
+      ],
+      "h": 0.0556
+     }
+    ],
+    "photos": [],
+    "flat_share": 0.86,
+    "base": "cards/card07.png"
+   }
   },
   {
    "id": 8,
    "role": "overlay",
-   "kind": "photo",
+   "kind": "card",
    "frame0": 1347,
    "frame1": 1404,
    "t0": 44.9,
@@ -4192,14 +4229,218 @@
     ]
    ],
    "motion": "static",
-   "label": "Layer 8: photo, overlay top-center, 788x472, 44.90-46.80 s",
+   "label": "Layer 8: card, overlay top-center, 788x472, 44.90-46.80 s, 13 text lines, 1 photo",
    "original_fill": {
     "path": "overlay_plates/layer08.mp4",
     "in": 0,
     "original": true,
     "pretimed": true
    },
-   "thumb": "overlay_plates/layer08.jpg"
+   "thumb": "overlay_plates/layer08.jpg",
+   "card": {
+    "bg": [
+     8,
+     12,
+     18
+    ],
+    "lines": [
+     {
+      "box": [
+       0.3414,
+       0.0911,
+       0.7069,
+       0.1525
+      ],
+      "rgb": [
+       216,
+       220,
+       226
+      ],
+      "h": 0.0614
+     },
+     {
+      "box": [
+       0.3414,
+       0.2267,
+       0.3934,
+       0.2818
+      ],
+      "rgb": [
+       225,
+       229,
+       235
+      ],
+      "h": 0.0551
+     },
+     {
+      "box": [
+       0.552,
+       0.2246,
+       0.6548,
+       0.2818
+      ],
+      "rgb": [
+       224,
+       228,
+       233
+      ],
+      "h": 0.0572
+     },
+     {
+      "box": [
+       0.8249,
+       0.2267,
+       0.8744,
+       0.2818
+      ],
+      "rgb": [
+       221,
+       225,
+       230
+      ],
+      "h": 0.0551
+     },
+     {
+      "box": [
+       0.3414,
+       0.3157,
+       0.4353,
+       0.3708
+      ],
+      "rgb": [
+       177,
+       181,
+       187
+      ],
+      "h": 0.0551
+     },
+     {
+      "box": [
+       0.5508,
+       0.3093,
+       0.7081,
+       0.3602
+      ],
+      "rgb": [
+       179,
+       182,
+       189
+      ],
+      "h": 0.0508
+     },
+     {
+      "box": [
+       0.8223,
+       0.3093,
+       0.9797,
+       0.3708
+      ],
+      "rgb": [
+       181,
+       184,
+       189
+      ],
+      "h": 0.0614
+     },
+     {
+      "box": [
+       0.0787,
+       0.3856,
+       0.2437,
+       0.4428
+      ],
+      "rgb": [
+       50,
+       98,
+       170
+      ],
+      "h": 0.0572
+     },
+     {
+      "box": [
+       0.0444,
+       0.5085,
+       0.6929,
+       0.5678
+      ],
+      "rgb": [
+       112,
+       127,
+       172
+      ],
+      "h": 0.0593
+     },
+     {
+      "box": [
+       0.0444,
+       0.5932,
+       0.297,
+       0.6441
+      ],
+      "rgb": [
+       186,
+       190,
+       196
+      ],
+      "h": 0.0508
+     },
+     {
+      "box": [
+       0.0444,
+       0.6864,
+       0.7043,
+       0.7648
+      ],
+      "rgb": [
+       212,
+       216,
+       222
+      ],
+      "h": 0.0784
+     },
+     {
+      "box": [
+       0.165,
+       0.8559,
+       0.3807,
+       0.9195
+      ],
+      "rgb": [
+       218,
+       223,
+       229
+      ],
+      "h": 0.0636
+     },
+     {
+      "box": [
+       0.6548,
+       0.8602,
+       0.816,
+       0.9195
+      ],
+      "rgb": [
+       213,
+       217,
+       223
+      ],
+      "h": 0.0593
+     }
+    ],
+    "photos": [
+     {
+      "box": [
+       0.0355,
+       0.0,
+       0.2487,
+       0.3856
+      ],
+      "circle": true
+     }
+    ],
+    "flat_share": 0.687,
+    "base": "cards/card08.png"
+   }
   },
   {
    "id": 9,
@@ -4248,6 +4489,115 @@
    "thumb": "overlay_plates/graphic09.png",
    "alpha_px": 6853,
    "label": "Layer 9: graphic (transparent PNG), top-center, 815x272, 34.13-38.07 s"
+  },
+  {
+   "id": 10,
+   "role": "overlay",
+   "kind": "video",
+   "inset": true,
+   "frame0": 81,
+   "frame1": 462,
+   "t0": 2.7,
+   "t1": 15.4,
+   "keys": [
+    {
+     "frame": 81,
+     "x": 108,
+     "y": 228,
+     "w": 870,
+     "h": 1470,
+     "opacity": 1.0,
+     "hold": true
+    }
+   ],
+   "radius": 0.0,
+   "border": 0,
+   "border_rgb": [
+    255,
+    255,
+    255
+   ],
+   "fill": null,
+   "appear": [
+    [
+     81,
+     462
+    ]
+   ],
+   "motion": "static",
+   "cuts_inside": [
+    439
+   ],
+   "label": "Layer 10: embedded post (video) over the A-roll, 870x1470, 2.70-15.40 s, with app chrome",
+   "chrome": {
+    "kind": "reel",
+    "icon_x": 0.915,
+    "marks_y": [
+     0.625,
+     0.647,
+     0.68,
+     0.738,
+     0.792,
+     0.853,
+     0.895
+    ],
+    "handle_row": true,
+    "back_and_plus": true
+   }
+  },
+  {
+   "id": 11,
+   "role": "overlay",
+   "kind": "video",
+   "inset": true,
+   "frame0": 482,
+   "frame1": 774,
+   "t0": 16.067,
+   "t1": 25.8,
+   "keys": [
+    {
+     "frame": 482,
+     "x": 102,
+     "y": 204,
+     "w": 876,
+     "h": 1512,
+     "opacity": 1.0,
+     "hold": true
+    }
+   ],
+   "radius": 0.0,
+   "border": 0,
+   "border_rgb": [
+    255,
+    255,
+    255
+   ],
+   "fill": null,
+   "appear": [
+    [
+     482,
+     774
+    ]
+   ],
+   "motion": "static",
+   "cuts_inside": [
+    649
+   ],
+   "label": "Layer 11: embedded post (video) over the A-roll, 876x1512, 16.07-25.80 s, with app chrome",
+   "chrome": {
+    "kind": "reel",
+    "icon_x": 0.915,
+    "marks_y": [
+     0.526,
+     0.569,
+     0.739,
+     0.84,
+     0.882,
+     0.991
+    ],
+    "handle_row": true,
+    "back_and_plus": true
+   }
   }
  ],
  "text_rejected": [
@@ -6888,6 +7238,310 @@
    "glyph_iou": 0.359,
    "font": "InterDisplay-SemiBold",
    "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "black",
+   "start": 583,
+   "end": 589,
+   "shot_end": 649,
+   "box_small": [
+    31,
+    924,
+    48,
+    960
+   ],
+   "_area": 432,
+   "box": [
+    61,
+    1827,
+    117,
+    1920
+   ],
+   "text": "",
+   "conf": 72.1,
+   "glyph_iou": 0.771,
+   "rgb": [
+    43,
+    28,
+    26
+   ],
+   "font": "InterDisplay-Black",
+   "original_text": "4a",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
+  },
+  {
+   "colour": "black",
+   "start": 997,
+   "end": 1062,
+   "shot_end": 1308,
+   "box_small": [
+    334,
+    585,
+    390,
+    626
+   ],
+   "_area": 2296,
+   "box": [
+    644,
+    1146,
+    804,
+    1276
+   ],
+   "text": "",
+   "conf": 57.9,
+   "glyph_iou": 0.674,
+   "rgb": [
+    38,
+    36,
+    49
+   ],
+   "font": "InterDisplay-Black",
+   "original_text": "ha",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
+  },
+  {
+   "colour": "black",
+   "start": 1024,
+   "end": 1035,
+   "shot_end": 1308,
+   "box_small": [
+    17,
+    924,
+    65,
+    960
+   ],
+   "_area": 1728,
+   "box": [
+    36,
+    1837,
+    151,
+    1920
+   ],
+   "text": "",
+   "conf": 80.4,
+   "glyph_iou": 0.504,
+   "rgb": [
+    41,
+    22,
+    19
+   ],
+   "font": "InterDisplay-Black",
+   "original_text": "va",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
+  },
+  {
+   "colour": "black",
+   "start": 1028,
+   "end": 1041,
+   "shot_end": 1308,
+   "box_small": [
+    489,
+    746,
+    540,
+    826
+   ],
+   "_area": 4080,
+   "box": [
+    945,
+    1444,
+    1080,
+    1683
+   ],
+   "text": "",
+   "conf": 61.4,
+   "glyph_iou": 0.8,
+   "rgb": [
+    20,
+    18,
+    32
+   ],
+   "font": "original",
+   "glyph": "glyphs/w0033.png",
+   "glyph_text": "4a",
+   "glyph_box": [
+    948,
+    1443,
+    1080,
+    1683
+   ],
+   "glyph_at": [
+    945,
+    1444,
+    1080,
+    1683
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "4a",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
+  },
+  {
+   "colour": "black",
+   "start": 1103,
+   "end": 1117,
+   "shot_end": 1308,
+   "box_small": [
+    50,
+    646,
+    79,
+    670
+   ],
+   "_area": 696,
+   "box": [
+    94,
+    1292,
+    166,
+    1344
+   ],
+   "text": "",
+   "conf": 72.2,
+   "glyph_iou": 0.67,
+   "rgb": [
+    38,
+    37,
+    51
+   ],
+   "font": "InterDisplay-Black",
+   "original_text": "od",
+   "original_style": {
+    "font": "InterDisplay-Black",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
+  },
+  {
+   "colour": "black",
+   "start": 1184,
+   "end": 1191,
+   "shot_end": 1308,
+   "box_small": [
+    25,
+    928,
+    74,
+    960
+   ],
+   "_area": 1408,
+   "box": [
+    47,
+    1837,
+    167,
+    1920
+   ],
+   "text": "",
+   "conf": 59.5,
+   "glyph_iou": 0.742,
+   "rgb": [
+    37,
+    19,
+    21
+   ],
+   "font": "original",
+   "glyph": "glyphs/w0044.png",
+   "glyph_text": "ad",
+   "glyph_box": [
+    48,
+    1836,
+    170,
+    1920
+   ],
+   "glyph_at": [
+    47,
+    1837,
+    167,
+    1920
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "ad",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
+  },
+  {
+   "colour": "black",
+   "start": 1238,
+   "end": 1242,
+   "shot_end": 1308,
+   "box_small": [
+    23,
+    944,
+    47,
+    960
+   ],
+   "_area": 384,
+   "box": [
+    44,
+    1879,
+    103,
+    1920
+   ],
+   "text": "",
+   "conf": 76.4,
+   "glyph_iou": 0.763,
+   "rgb": [
+    40,
+    18,
+    16
+   ],
+   "font": "original",
+   "glyph": "glyphs/w0052.png",
+   "glyph_text": "ad",
+   "glyph_box": [
+    46,
+    1882,
+    106,
+    1920
+   ],
+   "glyph_at": [
+    44,
+    1879,
+    103,
+    1920
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "original_text": "ad",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   },
+   "rejected_because": "a speck, not a word",
+   "role": "noise"
   }
  ],
  "grade": {

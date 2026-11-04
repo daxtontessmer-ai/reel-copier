@@ -15,6 +15,8 @@
 """
 import json
 import os
+
+import numpy as np
 import time
 
 from . import auto
@@ -88,6 +90,9 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
             it["auto_contrast"] = True
     elif wpath:
         ws, items = auto.read_words(wpath)
+        from . import textroles
+        if any("role" not in it for it in tpl.get("text", [])):
+            textroles.classify(tpl)             # templates made before text roles existed
         used, unused = auto.apply_words(tpl, ws, items, base=template_dir)
         report["decisions"].append(f"words: {used + len(items)} text items from {os.path.basename(wpath)}"
                                    + (f" ({unused} words left over)" if unused else ""))
@@ -210,6 +215,9 @@ def check(tpl, wd, out):
     # layer count per frame of every pane / box transition is the template's (the render draws all of them)
     res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
                                     for f, n in zip(t["frames"], t.get("layers") or [len(f.get("polys", [1])) for f in t["frames"]]))
+    lt = layer_types(tpl, out)
+    if lt["layers"]:
+        res["layer_types"] = lt["pass"]          # ChatGPT round 2: geometry alone let photos stand in for cards
     res["under_45mb"] = os.path.getsize(out) < MAX_MB * 1e6
     from .verify import pane_report
     panes = pane_report(tpl, out)
@@ -217,6 +225,47 @@ def check(tpl, wd, out):
         res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
     res["pass"] = all(res.values())
     return res
+
+
+def layer_types(tpl, video):
+    """Each layer renders as its TYPE, not just in its box: a card looks like a card (mostly one flat colour, its
+    words drawn), an embedded post keeps the A-roll around it (its slots are A-roll slots) and shows its app
+    chrome (white marks in its right-hand icon column), a photo/video layer is filled."""
+    from . import cards
+    from .frames import read_frames
+    from .render import _box_at
+    want = {}
+    for o in tpl.get("overlays", []):
+        if o.get("hidden"):
+            continue
+        a, b = (o.get("appear") or [[o.get("frame0", 0), o.get("frame1", 0)]])[0]
+        want.setdefault((a + b) // 2, []).append(o)
+    rows = []
+    group = {i for g in tpl.get("groups", []) for i in g["slots"]}
+    for k, f in enumerate(read_frames(video)):
+        for o in want.get(k, []):
+            x, y, w, h, _ = _box_at(o, k, tpl["w"], tpl["h"])
+            crop = f[y:y + h, x:x + w]
+            r = {"id": o["id"], "kind": o.get("kind")}
+            if o.get("kind") == "card":
+                r["flat_share"] = round(cards.flat_share(crop), 3)
+                r["ok"] = r["flat_share"] >= cards.FLAT_SHARE
+            elif o.get("inset"):
+                under = [s["index"] for s in tpl["slots"] if s["start"] < o["frame1"] and o["frame0"] < s["end"]]
+                r["aroll_under"] = all(i in group for i in under)
+                ok = r["aroll_under"] and bool(o.get("fill"))
+                if o.get("chrome"):
+                    col = crop[int(0.5 * h):int(0.9 * h), int(0.86 * w):int(0.97 * w)].astype(np.int16)
+                    white = (col.min(axis=2) > 225).mean()
+                    r["chrome_marks"] = round(float(white), 4)
+                    ok = ok and white > 0.004
+                r["ok"] = ok
+            else:
+                r["ok"] = bool(o.get("fill"))
+            rows.append(r)
+        if want and k > max(want):
+            break
+    return {"layers": rows, "pass": all(r["ok"] for r in rows)}
 
 
 def report_md(r):

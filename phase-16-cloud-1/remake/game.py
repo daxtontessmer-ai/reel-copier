@@ -538,11 +538,20 @@ def _titles(px, masks, shot, fps):
         runs = np.split(rows, np.nonzero(np.diff(rows) > 4)[0] + 1) if len(rows) else []
         hmax = max((len(r_) for r_ in runs), default=1)
         lines = max(1, sum(1 for r_ in runs if len(r_) >= 0.5 * hmax))
+        big = [r_ for r_ in runs if len(r_) >= 0.5 * hmax]
+        cap = float(np.median([len(r_) for r_ in big])) if big else float(hmax)   # glyph height of a line
         res.append({"type": "typewriter", "start": c["start"], "end": c["end"], "typed_end": typed_end,
                     "slot": c["slot"], "steps": steps, "lines": lines,
                     "box": [round(xs.min() / AW, 4), round(ys.min() / AH, 4), round(xs.max() / AW, 4), round(ys.max() / AH, 4)],
-                    "line_h": round((ys.max() - ys.min()) / max(1, lines) / AH, 4), "cursor": True,
+                    "line_h": round((ys.max() - ys.min()) / max(1, lines) / AH, 4), "cap": round(cap / AH, 4),
+                    "cursor": True,
                     "text": "", "t0": round(c["start"] / fps, 3), "t1": round(c["end"] / fps, 3)})
+    # one title style per reel: a line height far from the others is a misread (a cursor run, a tag)
+    if res:
+        med = float(np.median([r["cap"] for r in res]))
+        for r in res:
+            if not 0.75 * med <= r["cap"] <= 1.33 * med:
+                r["cap"] = round(med, 4)
     return res
 
 
@@ -716,15 +725,16 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
             nh = nt.get("hearts_total", 10)
             hs = bw / nh
             filled = p.get("hearts", p.get("filled", nh))
-            hx = cx - bw / 2
-            for j in range(nh):
-                _blit(frame, heart(max(5, int(hs * 0.95)), j < filled), hx + j * hs, cy - hs / 2)
             name = (nt.get("names") or [""] * len(nt["people"]))[i] or f"player{i + 1}"
             px = max(16, int(round(hs * 1.6 / 16)) * 16)
             txt = pixel_text(name, px)
             tw, th = txt.shape[1], txt.shape[0]
-            # keep tag and bar inside the frame (a close-up's head can touch the top)
+            # keep tag AND bar inside the frame (a close-up's head can touch the top): move the whole group
             cy = max(cy, hs * 0.8 + th + px * 0.6)
+            anchors[i] = (cx, cy, bw)
+            hx = cx - bw / 2
+            for j in range(nh):
+                _blit(frame, heart(max(5, int(hs * 0.95)), j < filled), hx + j * hs, cy - hs / 2)
             ty = cy - hs * 0.8 - th - px * 0.25
             _box(frame, cx - tw / 2 - px * 0.25, ty - px * 0.12, cx + tw / 2 + px * 0.25, ty + th + px * 0.05,
                  (40, 40, 40), 0.62)
@@ -741,8 +751,13 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
         shown = int(np.ceil(total * min(1.0, (t - tw["start"] + 1) / dur)))
         # line pitch = the measured box over its lines; the font's cap is ~10 of its 16-px cell and the
         # original's caps are ~0.68 of the pitch
-        pitch = (tw["box"][3] - tw["box"][1]) * H / (max(1, tw.get("lines", 1)) - 0.32)
-        px = float(np.clip(pitch * 0.68 / 10 * 16, 16, 0.12 * H))
+        if tw.get("cap"):
+            # measured ink height of one line (ascenders to descenders ~ 13 of the font's 16-px cell)
+            px = tw["cap"] * H * 16 / 13
+        else:
+            px = (tw["box"][3] - tw["box"][1]) * H / (max(1, tw.get("lines", 1)) - 0.25) / 0.95
+        px = float(np.clip(px, 16, 0.12 * H))
+        pitch = px * 0.95
         y = tw["box"][1] * H - px * 0.15
         cx = (tw["box"][0] + tw["box"][2]) / 2 * W
         left = shown
