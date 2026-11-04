@@ -1,4 +1,8 @@
-"""Local web UI for edit templates (127.0.0.1 only, stdlib http.server).
+"""Local web UI for edit templates (stdlib http.server).
+
+Binds 127.0.0.1 on a normal machine. Inside GitHub Codespaces (`CODESPACES=true`, or
+`RC_HOST`) it binds 0.0.0.0 so the forwarded port can reach it. A `?download=1` on a
+file URL sends the file as an attachment, which is what a phone needs to save a render.
 
 Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
 """
@@ -179,11 +183,30 @@ def make_handler(troot):
             self.end_headers()
             self.wfile.write(body)
 
-        def _file(self, path):
+        def _file(self, path, download=False):
             if not os.path.isfile(path):
                 return self._send(404, {"error": "not found"})
             size = os.path.getsize(path)
             ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            if download:
+                # Phones ignore <a download> on a video URL and play it. An attachment
+                # with a generic type is what iOS and Android actually save.
+                name = os.path.basename(path)
+                if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+                    name = _safe_name(name)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+                self.send_header("Content-Length", str(size))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                with open(path, "rb") as f:
+                    while True:
+                        chunk = f.read(1 << 20)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                return
             rng = self.headers.get("Range")
             start, end = 0, size - 1
             if rng and rng.startswith("bytes="):
@@ -258,7 +281,8 @@ def make_handler(troot):
                     f = os.path.join(d, m.group(2))
                     if not _within(d, f):
                         return self._send(403, {"error": "outside the template"})
-                    return self._file(f)
+                    q = parse_qs(u.query)
+                    return self._file(f, download=q.get("download", ["0"])[0] in ("1", "true"))
                 return self._send(404, {"error": "not found"})
             except FileNotFoundError as e:
                 return self._send(404, {"error": f"no template {e}"})
@@ -379,8 +403,12 @@ def make_handler(troot):
     return H
 
 
-def serve(port, troot):
+def serve(port, troot, host=None):
     os.makedirs(troot, exist_ok=True)
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(troot))
-    print(f"edit templates: http://127.0.0.1:{port}/  ({troot})", flush=True)
+    if not host:
+        host = os.environ.get("RC_HOST") or (
+            "0.0.0.0" if os.environ.get("CODESPACES") == "true" else "127.0.0.1")
+    srv = ThreadingHTTPServer((host, port), make_handler(troot))
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    print(f"edit templates: http://{shown}:{port}/  ({troot})", flush=True)
     srv.serve_forever()

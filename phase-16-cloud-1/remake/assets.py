@@ -11,11 +11,39 @@ import subprocess
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+def locate(path):
+    """A path baked in on another computer, resolved to a file in this checkout.
+
+    Templates store absolute paths from the machine that built them (`/workspace/...`,
+    `/Users/...`, `/home/...`). When that file is not here, the same `targets/` tail
+    (or the path relative to the repo) is used. A path that exists is left as it is,
+    so a render on the original machine still reads the original file.
+    """
+    if not path or os.path.isfile(path):
+        return path
+    norm = path.replace("\\", "/")
+    cands = []
+    marker = "/targets/"
+    if marker in norm:
+        cands.append(os.path.join(REPO, "targets", norm.split(marker, 1)[1]))
+    for root in ("/workspace/rc-loop/", "/workspace/", "/home/user/reel-copier/"):
+        if norm.startswith(root):
+            cands.append(os.path.join(REPO, norm[len(root):]))
+    if norm.startswith(("/workspace/", "/Users/", "/home/")):
+        cands.append(os.path.join(REPO, "targets", os.path.basename(norm)))
+    root = os.path.realpath(REPO)
+    for cand in cands:
+        cand = os.path.realpath(cand)
+        if (cand == root or cand.startswith(root + os.sep)) and os.path.isfile(cand):
+            return cand
+    return path
+
+
 def reference(tpl):
-    ref = tpl.get("reference") or ""
-    if os.path.isfile(ref):
+    ref = locate(tpl.get("reference") or "")
+    if ref and os.path.isfile(ref):
         return ref
-    for name in (os.path.basename(ref), f"{tpl.get('id', '')}.mp4"):
+    for name in (os.path.basename(tpl.get("reference") or ""), f"{tpl.get('id', '')}.mp4"):
         p = os.path.join(REPO, "targets", name)
         if name and os.path.isfile(p):
             return p
@@ -37,8 +65,13 @@ def ensure(tpl, wd, plates=True):
         tpl["reference"] = ref
         done.append("reference")
     au = tpl.setdefault("audio", {})
-    if au.get("source") and not os.path.isfile(au["source"]):
+    src = locate(au.get("source") or "")
+    if src and os.path.isfile(src) and src != au.get("source"):
+        au["source"] = src
+        done.append("audio source")
+    elif au.get("source") and not os.path.isfile(au["source"]):
         au["source"] = ref
+        done.append("audio source")
     apath = os.path.join(wd, au.get("original") or "audio/original.m4a")
     if not os.path.isfile(apath):
         os.makedirs(os.path.dirname(apath), exist_ok=True)
