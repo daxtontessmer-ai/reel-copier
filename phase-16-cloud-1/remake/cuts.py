@@ -253,6 +253,20 @@ def motion_cuts(small, cuts, busy=()):
     n = len(small)
     out = []
     cs = set(cuts) | set(busy)
+
+    def layer_at(k):
+        """Blocks static for +-40 frames (across other shots): a layer (phone UI, frame), not the scene."""
+        w = d[max(0, k - 40):min(n, k + 41)]
+        return (w < 4).sum(axis=0) >= 0.9 * len(w)
+    def same_scene(c):
+        """Frames before vs after the would-be cut c (up to the neighbouring cuts): the best match of the scene
+        outside any layer. Someone passing the lens: 0.32-0.36; real cuts: <= 0.22."""
+        lo = max([x for x in cs if x < c - 1] or [0])
+        hi = min([x for x in cs if x > c + 1] or [n])
+        A = list(range(max(lo, c - 25), c - 1, 2))
+        B = list(range(c + 2, min(hi, c + 27), 2))
+        live = ~layer_at(c)
+        return bool(A and B) and max(_continues(small[x], small[y], live) for x in A for y in B) >= 0.27
     k = 1
     while k < n - 1:
         win = d[max(0, k - 8):min(n, k + 9)]
@@ -276,11 +290,33 @@ def motion_cuts(small, cuts, busy=()):
                 coarse = np.abs(_coarse(a) - _coarse(b)).mean() / max(0.3, live.mean())
                 if hj >= 0.4 and coarse > 22:
                     dm = [d[f][live].mean() for f in range(k, j + 1)]
-                    out.append(int(k + np.argmax(dm)))
+                    c = int(k + np.argmax(dm))
+                    if not same_scene(c):
+                        out.append(c)
             k = j + 1
         else:
             k += 1
     return out
+
+
+def _continues(a, b, live=None):
+    """Share of the picture that is the same scene before and after (cells that match within a small shift).
+    Someone passing close to the lens fills the frame and swings the colours (DdttsZCqYA5 327/354/367), but
+    the sky / horizon / ground around them carries on (0.3-0.4); after a real cut almost nothing matches
+    (<= 0.15). `live`: block mask of the moving picture (a static layer, e.g. a phone UI, always "matches")."""
+    import cv2
+    A = cv2.cvtColor(np.ascontiguousarray(a), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    B = cv2.cvtColor(np.ascontiguousarray(b), cv2.COLOR_RGB2GRAY).astype(np.float32)
+    lv = np.ones((20, 12), bool) if live is None else \
+        cv2.resize(live.astype(np.uint8), (12, 20), interpolation=cv2.INTER_NEAREST) > 0
+    if not lv.any():
+        return 0.0
+    best = 0.0
+    for dx in range(-6, 7, 3):
+        for dy in range(-6, 7, 3):
+            c = cv2.resize(np.abs(A - np.roll(np.roll(B, dy, 0), dx, 1)), (12, 20), interpolation=cv2.INTER_AREA)
+            best = max(best, float((c[lv] < 10).mean()))
+    return best
 
 
 def _coarse(x):

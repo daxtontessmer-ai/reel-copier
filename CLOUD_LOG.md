@@ -229,3 +229,24 @@ carries small bits of inset/hair; speed ramps cannot be checked against the orig
 
 Also: `ALL VIDEOS/` (Daxton's ORGANIZE_OUTPUTS rule) with every original / remake / side-by-side, backfilled
 from history; published automatically; `in_all_videos` check.
+
+## Cloud session 4 (branch cloud-1, run 11): merged cloud-2; new target DeDAuufgn2C
+- Merged origin/cloud-2 (ALL VIDEOS, feedback 2, carousel, ender pearls) into cloud-1; restored cloud-1's
+  own-clips `--song` beat check that the merge dropped.
+- DeDAuufgn2C (square video on a black card, static 2-line serif caption): copied from scratch, 8 slots (cuts
+  56/81/105/131/191/229/267 = hand-measured), canvas box y 0.219-0.781, no groups, 0 overlays, 7 caption words
+  (Caladea stand-in + captured glyphs). Fixes in the pipeline (LESSONS 19-20): canvas first, grouping / scene
+  cuts / structure / zoom inside the box; static-text pass; RapidOCR recognizer-only; row reading order.
+- Regression (all six templates, original clips): every one PASS. DeDAu: cuts 7/7, SSIM 0.964 / p5 0.944,
+  OCR transcript F1 1.0, audio 0 ms, structure 1.0/1.0. Others unchanged (DboT 0.968, De_Aq 0.987 OCR 0.941,
+  DfBga 0.986 OCR 0.978, DdTe6 0.991). Own-clips DeDAu PASS (now canvas-aware: bars must stay plain), DboT PASS.
+  Sabotage 15/15 (new: whole-frame cut check / grouping on DeDAu fail, old reading order scrambles).
+- Auto-proof `auto-proof/DeDAuufgn2C/` (user_clips, sample caption), all self-checks PASS, in ALL VIDEOS.
+- DdttsZCqYA5 (60 fps, talking shots + held white captions): copied from scratch, 11 slots (cuts 117/205/264/
+  325/385/446/504/563/622/680 = hand-measured), 0 overlays, 11 caption words (InterDisplay-SemiBold stand-in,
+  all glyphs captured). Regression: cuts 10/10, SSIM 0.989 / p5 0.985, audio 0 ms, structure 1.0/1.0,
+  **OCR transcript F1 0.889 FAIL** (needs 0.90; the original's own reading flickers on this small text, the
+  remake draws the original's pixels). Own-clips PASS. Auto-proof `auto-proof/DdttsZCqYA5/` all checks PASS.
+  Pipeline fixes: LESSONS 21-22. Sabotage 19/19.
+- Not done yet: DZ0du4_x9jX, DZ-InDltsgq (no template on either branch). Note: auto report "made in N s" is
+  wrong when the render reuses cached work (3827 s shown for a 70 s run).

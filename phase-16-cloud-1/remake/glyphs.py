@@ -29,6 +29,71 @@ def _cmask(crop, colour, k):
     return (crop.min(axis=2) > lo) & (th > 15)
 
 
+def capture_static(tpl, video, workdir, prefix="w", samples=10):
+    """Held captions (track "static": on through whole shots): the per-pixel minimum (white text; maximum for
+    black) over frames across the word's time. A moving background drops out, the caption stays: no
+    background bits baked into the glyph (DdttsZCqYA5 "same bro" over a white shirt). The pixels are the
+    caption whatever OCR read, so no font-coverage check. Returns the indices captured."""
+    items = tpl.get("text") or []
+    idx = [i for i, it in enumerate(items) if it.get("track") == "static" and it["end"] > it["start"]]
+    if not idx:
+        return set()
+    W, H = tpl["w"], tpl["h"]
+    want = {}
+    for i in idx:
+        it = items[i]
+        for k in np.unique(np.linspace(it["start"], it["end"] - 1, samples).astype(int)):
+            want.setdefault(int(k), []).append(i)
+    acc = {}
+    last = max(want)
+    for k, f in enumerate(read_frames(video)):
+        for i in want.get(k, []):
+            x0, y0, x1, y1 = items[i]["box"]
+            m = max(4, (y1 - y0) // 6)
+            r = (max(0, x0 - m), max(0, y0 - m), min(W, x1 + m), min(H, y1 + m))
+            g = cv2.cvtColor(np.ascontiguousarray(f[r[1]:r[3], r[0]:r[2]]), cv2.COLOR_RGB2GRAY)
+            light = items[i].get("colour") != "black"
+            prev = acc.get(i, (r, None))[1]
+            v = g if prev is None else (np.minimum(prev, g) if light else np.maximum(prev, g))
+            acc[i] = (r, v)
+        if k >= last:
+            break
+    gdir = os.path.join(workdir, "glyphs")
+    os.makedirs(gdir, exist_ok=True)
+    from . import textrender as tr
+    done = set()
+    for i, ((cx0, cy0, cx1, cy1), g) in acc.items():
+        it = items[i]
+        light = it.get("colour") != "black"
+        x = g if light else 255 - g
+        th = cv2.morphologyEx(x, cv2.MORPH_TOPHAT, np.ones((15, 15), np.uint8))
+        bgp = x[th < 15]
+        bg = float(np.median(bgp)) if bgp.size else 0.0
+        m = (x > (255 + bg) / 2) & (th > 20)
+        x0, y0, x1, y1 = it["box"]
+        inbox = np.zeros(m.shape, bool)
+        inbox[max(0, y0 - cy0 - 2):y1 - cy0 + 2, max(0, x0 - cx0 - 2):x1 - cx0 + 2] = True
+        m &= inbox
+        if m.sum() < 20:
+            continue
+        ys, xs = np.nonzero(m)
+        gx0, gy0, gx1, gy1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        # soft alpha from the brightness ramp (anti-aliased edges), not a hard mask
+        a = np.clip((x[gy0:gy1, gx0:gx1].astype(np.float32) - bg) / max(1.0, 255 - bg), 0, 1)
+        a *= cv2.dilate(m[gy0:gy1, gx0:gx1].astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        p = os.path.join(gdir, f"{prefix}{i:04d}.png")
+        Image.fromarray((a * 255).astype(np.uint8), "L").save(p)
+        it["glyph"] = os.path.relpath(p, workdir)
+        it["glyph_text"] = it["text"]
+        it["glyph_box"] = [int(gx0 + cx0), int(gy0 + cy0), int(gx1 + cx0), int(gy1 + cy0)]
+        it["glyph_at"] = list(it["box"])
+        it["font_fallback"] = it.get("font_fallback") or (
+            it.get("font") if it.get("font") not in (None, "original") else tr.DEFAULT_FONT)
+        it["font"] = "original"
+        done.add(i)
+    return done
+
+
 def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
     """Add `glyph` (PNG path), `glyph_text` and `glyph_box` to text items; set font "original"."""
     items = tpl.get("text") or []
@@ -36,7 +101,8 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
         return tpl
     n = tpl["n_frames"]
     W, H = tpl["w"], tpl["h"]
-    order = sorted(range(len(items)), key=lambda i: items[i]["start"])
+    done = capture_static(tpl, video, workdir, prefix)
+    order = sorted((i for i in range(len(items)) if i not in done), key=lambda i: items[i]["start"])
     plan = {}
     for pos, i in enumerate(order):
         it = items[i]
@@ -54,6 +120,8 @@ def capture(tpl, video, workdir, min_cover=0.6, prefix="w"):
                         ctx.append((o["start"] + o["end"]) // 2)
         ctx = [k for k in ctx if 0 <= k < n and not (s <= k < e)]
         plan[i] = (mid, ctx)
+    if not plan:
+        return tpl
     want = {}
     for i, (mid, ctx) in plan.items():
         for k in [mid] + ctx:

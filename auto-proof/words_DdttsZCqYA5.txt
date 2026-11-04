@@ -1,0 +1,4 @@
+// SAMPLE words for the proof render (stand-in for what Daxton would type). One word per text item, in on-screen order.
+bro, we need a trip
+same bro
+what we actually need:

@@ -27,7 +27,7 @@ def _lines(ink, min_h=5, max_h=70):
     for c in comps:
         x, y, w, h = c[:4]
         k[y:y + h, x:x + w] = 1
-    k = cv2.dilate(k, np.ones((max(1, int(hs * 0.25)), max(3, int(hs * 1.2))), np.uint8))
+    k = cv2.dilate(k, np.ones((3, max(3, int(hs * 1.2))), np.uint8))     # along the row only: lines stay apart
     n2, _, st2, _ = cv2.connectedComponentsWithStats(k, 8)
     out = []
     for i in range(1, n2):
@@ -69,12 +69,14 @@ def _word_spans(mask):
     return spans
 
 
-def _read_word(gray, white):
+def _read_word(gray, white, mask=None):
     """OCR one word crop (both polarities; RapidOCR may run its own detector and drop parts): best read."""
     from .text import _rapid_rec
     best = ("", 0.0)
-    for inv in (False, True):
-        im = 255 - gray if inv else gray
+    imgs = [gray, 255 - gray]
+    if mask is not None and mask.any():           # the clean ink alone, dark on white
+        imgs.append(np.where(mask, 0, 255).astype(np.uint8))
+    for im in imgs:
         sc = 48 / max(1, im.shape[0])
         im = cv2.resize(im, (max(1, int(im.shape[1] * sc)), 48), interpolation=cv2.INTER_AREA)
         pad = int(np.median(np.concatenate([im[0], im[-1]])))
@@ -86,43 +88,153 @@ def _read_word(gray, white):
     return best
 
 
-def detect(video, tpl=None, samples=60, min_on=0.6):
+def detect(video, tpl=None, samples=60, min_on=0.6, min_span=24):
+    """Static text over the whole reel, then per shot span (a caption that stays on through one section,
+    DdttsZCqYA5 "bro, i need a girlfriend" / "same bro" / "what we really need:"); the same line in adjacent
+    spans is merged into one item."""
     info = probe(video)
     W, H = info["w"], info["h"]
     n = (tpl or {}).get("n_frames") or info.get("nb_frames") or int(info["duration"] * info["fps"])
-    step = max(1, n // samples)
-    idx, small, full = [], [], []
+    spans = [(0, n)]
+    if tpl and len(tpl.get("slots") or []) > 1:
+        spans += [(sl["start"], sl["end"]) for sl in tpl["slots"] if sl["end"] - sl["start"] >= min_span]
+    step = max(1, min(n // samples, min(b - a for a, b in spans) // 12))
+    fps = info.get("fps") or 30
+    idx, small, full = [], [], {}
     for i, f in enumerate(read_frames(video)):
         if i % step == 0:
             idx.append(i)
             small.append(cv2.cvtColor(cv2.resize(f, (W // S, H // S), interpolation=cv2.INTER_AREA),
                                       cv2.COLOR_RGB2GRAY))
-            if len(full) < 9 and i % (step * max(1, samples // 9)) == 0:
-                full.append(f)
+            full[i] = f
+    items = []
+    for si, (a, b) in enumerate(spans):
+        sel = [j for j, k in enumerate(idx) if a <= k < b]
+        if len(sel) < 6:
+            continue
+        sub = sel[::max(1, len(sel) // 60)]
+        fsel = [idx[j] for j in sel[::max(1, len(sel) // 5)]][:5]
+        found = _scan([idx[j] for j in sub], [small[j] for j in sub], [full[k] for k in fsel], W, H, step,
+                      a, b, min_on if si == 0 else 0.9)
+        for it in found:
+            it["label"] = "static text (on screen the whole time)" if si == 0 else "caption held through the shot"
+        items += found
+    # merge the same word (text, box) in adjacent / overlapping windows; otherwise a word that overlaps one
+    # already kept at the same time is a fragment of it (earlier windows first: the whole-reel scan wins)
+    keep = []
+    for it in items:
+        gap = lambda o: max(it["start"] - o["end"], o["start"] - it["end"])  # noqa: E731
+        # the same word: alike text in the same place, back within ~1 s (a window that missed it), or any
+        # text in exactly the same box straight after (a misread: "bra?" for "bro\"")
+        same = [o for o in keep if (_alike(o["text"], it["text"]) and _iou(o["box"], it["box"]) > 0.6
+                                    and gap(o) <= max(step, fps))
+                or (_iou(o["box"], it["box"]) > 0.8 and gap(o) <= step)]
+        if same:
+            o = same[0]
+            o["start"], o["end"] = min(o["start"], it["start"]), max(o["end"], it["end"])
+            if it["conf"] > o["conf"]:                 # the clearer read of the same word wins
+                o.update({k: it[k] for k in ("text", "conf", "box")})
+            o["shot_end"] = o["end"]
+            continue
+        if any(_cover(o["box"], it["box"]) > 0.3 and it["start"] < o["end"] and o["start"] < it["end"]
+               for o in keep):
+            continue
+        keep.append(it)
+    _extend(keep, idx, small, n)
+    # captions switch with the edit: an on / off frame within one sample step of a cut is that cut
+    cuts = sorted({sl["start"] for sl in (tpl or {}).get("slots", [])[1:]})
+    for it in keep:
+        for key in ("start", "end"):
+            near = [c for c in cuts if abs(c - it[key]) <= 2 * step]
+            if near:
+                it[key] = min(near, key=lambda c: abs(c - it[key]))
+        it["shot_end"] = it["end"]
+    return sorted(keep, key=lambda x: (x["start"], x["box"][1], x["box"][0]))
+
+
+def _extend(items, idx, small, n):
+    """Frame-accurate on / off: walk each word forward and back from its window while its own strokes (the
+    pixels that are ink in the frames where it was found) are still ink-bright (dark) in the next sample. A
+    word over a moving white shirt is not "static" in that shot, but its strokes are still there
+    (DdttsZCqYA5 "bro\"" through 264-325)."""
+    for it in items:
+        x0, y0, x1, y1 = [v // S for v in it["box"]]
+        sel = [j for j, k in enumerate(idx) if it["start"] <= k < it["end"]]
+        if not sel or x1 <= x0 or y1 <= y0:
+            continue
+        stack = np.stack([small[j][y0:y1, x0:x1] for j in sel]).astype(np.int16)
+        med = np.median(stack, axis=0)
+        light = it["colour"] != "black"
+        strokes = (med > 190) if light else (med < 50)
+        if strokes.sum() < 6:
+            continue
+
+        def on(j):
+            v = small[j][y0:y1, x0:x1][strokes]
+            return ((v > 180) if light else (v < 60)).mean() >= 0.85
+
+        j = sel[-1] + 1
+        while j < len(idx) and on(j):
+            j += 1
+        it["end"] = int(n if j >= len(idx) else idx[j])
+        it["shot_end"] = it["end"]
+        j = sel[0] - 1
+        while j >= 0 and on(j):
+            j -= 1
+        it["start"] = int(0 if j < 0 else idx[j + 1])
+
+
+def _alike(a, b):
+    """The same word read twice ("need" / "need:")."""
+    import difflib
+    return a == b or difflib.SequenceMatcher(None, a.lower(), b.lower()).ratio() >= 0.75
+
+
+def _cover(a, b):
+    """Overlap as a share of the smaller box."""
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    return ix / max(1, min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])))
+
+
+def _iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix
+    return ix / u if u else 0.0
+
+
+def _scan(idx, small, full, W, H, step, lo, hi, min_on):
+    """Static text lines in one window of sampled frames (idx: frame numbers, small: half-size grey frames,
+    full: a few full-size frames) -> word items on for [lo, hi) where their ink holds."""
     g = np.stack(small).astype(np.int16)
     spread = np.percentile(g, 95, axis=0) - np.percentile(g, 5, axis=0)
     med = np.median(g, axis=0).astype(np.uint8)
-    bg = cv2.medianBlur(med, 31).astype(np.int16)
-    ink = (spread < 25) & (np.abs(med.astype(np.int16) - bg) > 70)
-    # light-on-dark or dark-on-light only where the surroundings are plain (bars, a card), or the ink is
-    # bright white / near black (a caption over footage)
-    ink &= (med > 190) | (med < 50)
+    # thin strokes brighter (darker) than their surroundings: a top-hat (black-hat) at about a stroke's scale,
+    # not a difference from a smooth background (white text on a bright, busy shot, DdttsZCqYA5 "same bro")
+    k = np.ones((15, 15), np.uint8)
+    th = cv2.morphologyEx(med, cv2.MORPH_TOPHAT, k).astype(np.int16)
+    bh = cv2.morphologyEx(med, cv2.MORPH_BLACKHAT, k).astype(np.int16)
+    inks = [(spread < 25) & (med > 190) & (th > 35), (spread < 25) & (med < 50) & (bh > 35)]   # light / dark text
     medf = np.median(np.stack(full), axis=0).astype(np.uint8)
     items = []
-    for x0, y0, x1, y1 in _lines(ink):
+    for light, ink, (x0, y0, x1, y1) in [(li == 0, m, ln) for li, m in enumerate(inks) for ln in _lines(m)]:
         X0, Y0, X1, Y1 = x0 * S, y0 * S, min(W, x1 * S), min(H, y1 * S)
         m = 6
         oy, ox = max(0, Y0 - m), max(0, X0 - m)
         crop = medf[oy:Y1 + m, ox:X1 + m]
         gray = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
         bgv = float(np.median(gray))
-        hi, lo = float(np.percentile(gray, 99)), float(np.percentile(gray, 1))
-        white = hi - bgv > bgv - lo
-        inkv = hi if white else lo
+        p99, p01 = float(np.percentile(gray, 99)), float(np.percentile(gray, 1))
+        white = light                          # from the ink mask that found the line, not the crop's median
+        inkv = p99 if white else p01
+        bgv = float(np.median(gray[~cv2.dilate(cv2.resize(ink.astype(np.uint8), (W, H))[oy:oy + gray.shape[0],
+                                                                                     ox:ox + gray.shape[1]],
+                                               np.ones((9, 9), np.uint8)).astype(bool)]) if gray.size else bgv)
         lm = (gray > (inkv + bgv) / 2) if white else (gray < (inkv + bgv) / 2)
         # only static pixels (the crop can reach into the footage next to the caption)
-        stat = cv2.resize((spread < 25).astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST)
-        lm &= cv2.erode(stat, np.ones((5, 5), np.uint8))[oy:oy + lm.shape[0], ox:ox + lm.shape[1]] > 0
+        # (keep pixels next to the static ink: thin strokes on footage would vanish under an erosion)
+        near = cv2.dilate(cv2.resize(ink.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST),
+                          np.ones((5, 5), np.uint8))
+        lm &= near[oy:oy + lm.shape[0], ox:ox + lm.shape[1]] > 0
         if not lm.any():
             continue
         # frames where the line is on: its ink pixels keep their median value
@@ -134,8 +246,8 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
         if np.mean(on) < min_on:
             continue
         ks = [k for k, o in zip(idx, on) if o]
-        start = 0 if ks[0] <= step else ks[0]
-        end = n if ks[-1] >= idx[-1] else min(n, ks[-1] + step)
+        start = lo if ks[0] <= idx[0] + step else ks[0]
+        end = hi if ks[-1] >= idx[-1] else min(hi, ks[-1] + step)
         rgb = [int(v) for v in np.median(crop[lm], axis=0)]
         rows = np.nonzero(lm.any(axis=1))[0]
         cols = np.nonzero(lm.any(axis=0))[0]
@@ -144,7 +256,7 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
         for a, b in _word_spans(lm):
             r = np.nonzero(lm[:, a:b].any(axis=1))[0]
             wy0, wy1 = max(0, int(r.min()) - 4), int(r.max()) + 5
-            t, c = _read_word(gray[wy0:wy1, max(0, a - 4):b + 4], white)
+            t, c = _read_word(gray[wy0:wy1, max(0, a - 4):b + 4], white, lm[wy0:wy1, max(0, a - 4):b + 4])
             if t:
                 words.append((t, c, [ox + a, oy + int(r.min()), ox + b, oy + int(r.max()) + 1]))
         if not words or np.mean([c for _, c, _ in words]) < 60 or \
@@ -158,11 +270,23 @@ def detect(video, tpl=None, samples=60, min_on=0.6):
     return items
 
 
+def _ink(crop, light):
+    """The word's strokes in a full-size grey crop: brighter (darker) than the local background by half the
+    way to white (black), and thin (top-hat): on a bright shot a fixed 128 would count the background."""
+    k = np.ones((15, 15), np.uint8)
+    if not light:
+        crop = 255 - crop
+    th = cv2.morphologyEx(crop, cv2.MORPH_TOPHAT, k)
+    bgp = crop[th < 15]
+    bg = float(np.median(bgp)) if bgp.size else 0.0
+    return (crop > (255 + bg) / 2) & (th > 20)
+
+
 def best_font(items, video_frame, candidates=None):
     """The installed font whose drawing of each word matches the captured ink best (serif vs sans): IoU of
     the word drawn at its box size against the binarised ink, averaged over the words."""
     from . import textrender as tr
-    cands = candidates or ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular",
+    cands = candidates or ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
                            "InterDisplay-SemiBold", "InterDisplay-Black", "LiberationSans-Regular", "DejaVuSans"]
     gray = cv2.cvtColor(video_frame, cv2.COLOR_RGB2GRAY)
     best, bs = None, -1
@@ -177,7 +301,7 @@ def best_font(items, video_frame, candidates=None):
             if x1 - x0 < 4 or y1 - y0 < 4:
                 continue
             crop = gray[y0:y1, x0:x1]
-            ink = crop > 128 if it["colour"] == "white" else crop < 128
+            ink = _ink(crop, it["colour"] != "black")
             try:
                 size, track = tr.fit(it["text"], x1 - x0, y1 - y0, fnt)
                 d = np.asarray(tr.draw_ink(it["text"], size, track, fnt).resize((x1 - x0, y1 - y0))) > 127

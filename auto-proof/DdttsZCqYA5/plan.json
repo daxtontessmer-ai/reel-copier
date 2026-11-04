@@ -1,0 +1,329 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 1.95,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
+    "in": 15.75,
+    "auto": true,
+    "crop": [
+     0.6086,
+     0.0,
+     0.925,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 1.95,
+   "t1": 3.417,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
+    "in": 10.0,
+    "auto": true,
+    "crop": [
+     0.413,
+     0.0,
+     0.7294,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 3.417,
+   "t1": 4.4,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
+    "in": 14.25,
+    "auto": true,
+    "crop": [
+     0.089,
+     0.0,
+     0.4054,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 4.4,
+   "t1": 5.417,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
+    "in": 0.25,
+    "auto": true,
+    "crop": [
+     0.0634,
+     0.0,
+     0.3798,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 5.417,
+   "t1": 6.417,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
+    "in": 2.5,
+    "auto": true,
+    "crop": [
+     0.3334,
+     0.0,
+     0.6498,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 6.417,
+   "t1": 7.433,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
+    "in": 19.0,
+    "auto": true,
+    "crop": [
+     0.3826,
+     0.0,
+     0.699,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 7.433,
+   "t1": 8.4,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
+    "in": 8.0,
+    "auto": true,
+    "crop": [
+     0.2902,
+     0.0,
+     0.6066,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "kind": "photo",
+   "t0": 8.4,
+   "t1": 9.383,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/DAX09268.jpg",
+    "in": 0.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 9,
+   "kind": "video",
+   "t0": 9.383,
+   "t1": 10.367,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
+    "in": 11.75,
+    "auto": true,
+    "crop": [
+     0.2934,
+     0.0,
+     0.6098,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "kind": "video",
+   "t0": 10.367,
+   "t1": 11.333,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
+    "in": 15.5,
+    "auto": true,
+    "crop": [
+     0.4246,
+     0.0,
+     0.741,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "kind": "video",
+   "t0": 11.333,
+   "t1": 12.733,
+   "fill": {
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
+    "in": 4.0,
+    "auto": true,
+    "crop": [
+     0.3778,
+     0.0,
+     0.6942,
+     1.0
+    ]
+   }
+  }
+ ],
+ "overlays": [],
+ "text": [
+  {
+   "text": "bro,",
+   "start": 0,
+   "end": 117,
+   "box": [
+    328,
+    1182,
+    415,
+    1229
+   ],
+   "hidden": false
+  },
+  {
+   "text": "trip",
+   "start": 0,
+   "end": 117,
+   "box": [
+    673,
+    1181,
+    752,
+    1230
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 0,
+   "end": 117,
+   "box": [
+    430,
+    1193,
+    495,
+    1220
+   ],
+   "hidden": false
+  },
+  {
+   "text": "need",
+   "start": 0,
+   "end": 117,
+   "box": [
+    510,
+    1183,
+    619,
+    1220
+   ],
+   "hidden": false
+  },
+  {
+   "text": "a",
+   "start": 0,
+   "end": 117,
+   "box": [
+    634,
+    1192,
+    658,
+    1220
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bro",
+   "start": 117,
+   "end": 325,
+   "box": [
+    570,
+    1178,
+    648,
+    1218
+   ],
+   "hidden": false
+  },
+  {
+   "text": "same",
+   "start": 117,
+   "end": 325,
+   "box": [
+    432,
+    1190,
+    556,
+    1218
+   ],
+   "hidden": false
+  },
+  {
+   "text": "need:",
+   "start": 325,
+   "end": 764,
+   "box": [
+    684,
+    594,
+    812,
+    634
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what",
+   "start": 325,
+   "end": 764,
+   "box": [
+    268,
+    594,
+    386,
+    634
+   ],
+   "hidden": false
+  },
+  {
+   "text": "actually",
+   "start": 325,
+   "end": 764,
+   "box": [
+    491,
+    595,
+    669,
+    642
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 325,
+   "end": 764,
+   "box": [
+    401,
+    604,
+    476,
+    633
+   ],
+   "hidden": false
+  }
+ ],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/workspace/rc-loop/targets/DdttsZCqYA5.mp4"
+ },
+ "transitions": []
+}

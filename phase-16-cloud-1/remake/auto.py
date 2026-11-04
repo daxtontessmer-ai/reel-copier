@@ -420,6 +420,12 @@ def _relayout(tpl, W, base=None):
         gap = float(np.clip(np.median(gaps), 0.15 * np.median(hs), 0.6 * np.median(hs))) if gaps else 0.0
         centred = abs((ox0 + ox1) / 2 - W / 2) < 0.06 * W
         lay = []
+        for it in r:                        # every word's fit first (the row median needs them all)
+            if "orig_fit" not in it:
+                o_ = "".join(c for c in (it.get("original_text") or it["text"]) if not tr.is_emoji(c)).strip() or "x"
+                b_ = it["original_box"]
+                sz_, tk_ = tr.fit(o_, b_[2] - b_[0], b_[3] - b_[1], _font_for(it))
+                it["orig_fit"] = [sz_, tk_]
         for it in r:
             orig = "".join(c for c in (it.get("original_text") or it["text"]) if not tr.is_emoji(c)).strip() or "x"
             ob = it["original_box"]
@@ -428,6 +434,12 @@ def _relayout(tpl, W, base=None):
                 size, track = tr.fit(orig, ob[2] - ob[0], ob[3] - ob[1], font)
                 it["orig_fit"] = [size, track]
             size, track = it["orig_fit"]
+            if len(r) >= 3:
+                # one row shares one size: a fit thrown off by a misread (DdttsZCqYA5 "we" read "wel", an
+                # ascender that is not there) takes the row's median
+                med = float(np.median([i["orig_fit"][0] for i in r]))
+                if abs(size - med) > 0.15 * med:
+                    size = med
             track = max(-0.05, min(0.1, track))
             ink = tr.draw_ink(it["text"], size, track, font)
             top_o, bot_o = _vbox(orig, size, font)

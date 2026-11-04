@@ -535,13 +535,12 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0000.png",
    "glyph_text": "with",
    "glyph_box": [
     600,
     292,
     704,
-    332
+    331
    ],
    "glyph_at": [
     600,
@@ -549,7 +548,8 @@
     704,
     331
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0000.png"
   },
   {
    "colour": "white",
@@ -587,13 +587,12 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0001.png",
    "glyph_text": "bro",
    "glyph_box": [
     721,
     292,
-    799,
-    332
+    798,
+    331
    ],
    "glyph_at": [
     721,
@@ -601,7 +600,8 @@
     798,
     331
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0001.png"
   },
   {
    "colour": "white",
@@ -639,7 +639,6 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0002.png",
    "glyph_text": "Loremaxxing",
    "glyph_box": [
     281,
@@ -653,7 +652,8 @@
     583,
     344
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0002.png"
   },
   {
    "colour": "white",
@@ -691,13 +691,12 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0003.png",
    "glyph_text": "before",
    "glyph_box": [
     237,
     358,
     381,
-    399
+    398
    ],
    "glyph_at": [
     237,
@@ -705,7 +704,8 @@
     381,
     398
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0003.png"
   },
   {
    "colour": "white",
@@ -743,12 +743,11 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0004.png",
    "glyph_text": "nerfes",
    "glyph_box": [
     624,
     358,
-    760,
+    759,
     399
    ],
    "glyph_at": [
@@ -757,7 +756,8 @@
     759,
     399
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0004.png"
   },
   {
    "colour": "white",
@@ -795,10 +795,9 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0005.png",
    "glyph_text": "marriage",
    "glyph_box": [
-    401,
+    402,
     361,
     603,
     411
@@ -809,7 +808,8 @@
     603,
     411
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0005.png"
   },
   {
    "colour": "white",
@@ -847,7 +847,6 @@
     "tracking": null,
     "lock_box": null
    },
-   "glyph": "glyphs/w0006.png",
    "glyph_text": "us:",
    "glyph_box": [
     780,
@@ -861,7 +860,8 @@
     839,
     399
    ],
-   "font_fallback": "Caladea-Regular"
+   "font_fallback": "Caladea-Regular",
+   "glyph": "glyphs/w0006.png"
   }
  ],
  "audio": {

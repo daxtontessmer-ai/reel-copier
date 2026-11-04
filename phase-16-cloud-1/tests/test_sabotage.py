@@ -10,6 +10,9 @@
 5. dissolve vs matte:      a synthetic 50 % blend is classified `dissolve`, a synthetic subject paste is not.
 6. canvas box (DeDAu):     the cut check without the box calls the real cut at 229 extra; grouping without
                            the box makes a false A-roll of unrelated shots; both pass with the box.
+8. hidden cuts:            someone passing the lens (DdttsZCqYA5) is not a cut hidden in motion; with the
+                           same-scene test disabled the false cuts come back; real ones (DboT 154, De_Aq 439
+                           under a phone UI) are still found.
 7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -113,6 +116,21 @@ row = [{"start": 0, "box": [600, 292, 704, 331]}, {"start": 0, "box": [721, 292,
 expect("reading order: Loremaxxing, with, bro, before", auto.reading_order(row) == [2, 0, 1, 3])
 oldo = sorted(range(4), key=lambda i: (row[i]["start"], row[i]["box"][1], row[i]["box"][0]))
 expect("the old top-pixel sort scrambles it", oldo != [2, 0, 1, 3])
+
+# 8. hidden cuts vs a passer-by
+def _hidden(v):
+    t = json.load(open(os.path.join(HERE, "templates", v, "template.json")))
+    sm = load_all(os.path.join(REPO, "targets", v + ".mp4"), an.SMALL_W, int(round(an.SMALL_W * t["h"] / t["w"] / 2)) * 2)
+    cs = [x["start"] for x in t["slots"][1:] if x["start"] not in set(t.get("hidden_cuts", []))]
+    busy = [f for T in t.get("transitions", []) for f in range(T["start"], T["end"] + 1)]
+    return cuts.motion_cuts(sm, cs, busy)
+expect("DdttsZCqYA5: no hidden cuts (runners passing the lens)", _hidden("DdttsZCqYA5") == [])
+_keep = cuts._continues
+cuts._continues = lambda a, b, live=None: 0.0
+expect("same-scene test disabled: the false hidden cuts come back", _hidden("DdttsZCqYA5") != [])
+cuts._continues = _keep
+expect("DboT hidden cut 154 still found", 154 in _hidden("DboTvwWBLWT"))
+expect("De_Aq hidden cut 439 (under the phone UI) still found", 439 in _hidden("De_AqYOTedK"))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
