@@ -1,7 +1,7 @@
 # Auto render: DdTe6VgI2Zh Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (27.86 MB, made in 315.4 s, no one touched it)
+Reel: `reel.mp4` (27.96 MB, made in 389.2 s, no one touched it)
 
 ## What went where
 

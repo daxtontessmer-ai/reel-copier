@@ -41,3 +41,9 @@ arrives); the scenery cannot match.
 **Checks** (report.md): every check PASS, including `hud_drawn` (was FAIL). New permanent guards: sabotage
 tests 6 (person model), 7 (pearl sprites), 10 (arrival duotone); `game.check_render` runs on every auto render
 of a HUD template.
+
+## Addendum (cloud session 5, 2026-11-04): the open MED item
+
+| ChatGPT item | Sev | Status | What changed |
+|---|---|---|---|
+| 28.1–end dropped-item sprites | MED | **Fixed** | New `game.drops`. After the death (the chat line "_grm_n fell from a high place" starts at frame 1693), saturated pixels that were not saturated just before it form blobs below the HUD. They are linked into tracks, and a track that lasts ≥ 1 s, ends at rest, and is bright and not brown or dark (lichen and skin drift with the handheld camera: 20 such tracks rejected) is an item. 4 items found: sword (purple), apple (red), two blue items, each with its burst, fall and resting place. They are drawn as generated pixel-art icons by colour family, with a soft shadow and a bob (not the original's pixels). Re-rendered `auto-proof/DdTe6VgI2Zh/`: frames 28.5 / 29.5 / 31.5 s show them where the original's lie; `hud_drawn` now includes a `drops` check (the icon's palette at its tracked place). |

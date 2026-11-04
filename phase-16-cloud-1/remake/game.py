@@ -262,6 +262,7 @@ def analyze(video, tpl):
            "titles": _titles(title_px, title_masks, shot, fps), "chat": _chat(chat, fps)}
     eff["teleports"] = _teleports(eff["pearls"], tpl, fps)
     eff["hurt"] = _arrivals(video, tpl, fps)
+    eff["drops"] = drops(video, tpl, eff["chat"])
     return eff
 
 
@@ -742,6 +743,7 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
                  (40, 40, 40), 0.62)
             _blit(frame, txt, cx - tw / 2, ty)
     _draw_pearls(frame, t, eff, state)
+    _draw_drops(frame, t, eff)
     for tw in eff.get("titles", []):
         if not (tw["start"] <= t < tw["end"]) or tw.get("hidden"):
             continue
@@ -879,7 +881,12 @@ def check_render(tpl, video):
         if tw.get("text"):
             for k in range(tw["typed_end"], tw["end"], 6):
                 want_title[k] = True
-    need = set(want_bars) | set(want_pearls) | set(want_title)
+    want_drops = {}
+    for d in eff.get("drops", []):
+        for k in range(d["start"], d["end"], 12):
+            want_drops.setdefault(k, []).append(d)
+    drops_ok = []
+    need = set(want_bars) | set(want_pearls) | set(want_title) | set(want_drops)
     bars_ok, pearls_ok, title_ok, heads_ok = [], [], [], []
     last_ppl = {}
     for k, f in enumerate(read_frames(video, w=AW, h=AH)):
@@ -903,9 +910,189 @@ def check_render(tpl, video):
             pearls_ok.append(len(_pearls(f)) >= 1)
         if k in want_title:
             title_ok.append(int(_title_mask(f).sum()) > 40)
-    r = {"bars_over_people": round(float(np.mean(bars_ok)), 3) if bars_ok else None,
+        for d in want_drops.get(k, []):
+            drops_ok.append(_drop_seen(f, d, k))
+    r = {"drops": round(float(np.mean(drops_ok)), 3) if drops_ok else None,
+         "bars_over_people": round(float(np.mean(bars_ok)), 3) if bars_ok else None,
          "people_with_bars": round(float(np.mean(heads_ok)), 3) if heads_ok else None,
          "pearls": round(float(np.mean(pearls_ok)), 3) if pearls_ok else None,
          "titles": round(float(np.mean(title_ok)), 3) if title_ok else None}
     r["pass"] = all(v is None or v >= 0.8 for v in r.values())
     return r
+
+
+# ---- dropped items (DdTe6 28.1 s-end: after "_grm_n fell from a high place" the player's items burst out, fall
+# and lie bobbing on the rocks, each over a small dark shadow) ----
+
+ITEM_ART = {
+    # generated pixel-art stand-ins, one per colour family of the measured item (never the original's pixels)
+    "red": (["..kk..", ".kRRk.", "kRWRRk", "kRRRRk", "kRRRrk", ".krrk.", "..kk.."],
+            {"k": (60, 10, 20), "R": (225, 70, 90), "r": (170, 40, 60), "W": (255, 200, 210)}),          # apple
+    "blue": (["kkkkkk", "kBBBBk", "kBWBBk", "kB..Bk", "kB..Bk", "kk..kk"],
+             {"k": (20, 30, 70), "B": (90, 140, 230), "W": (200, 225, 255)}),                            # helmet
+    "purple": (["....kk", "...kPk", "..kPk.", "kkPk..", ".kk...", "k.k..."],
+               {"k": (40, 20, 60), "P": (170, 100, 230)}),                                              # sword
+    "green": (["..kk..", ".kGGk.", "kGLGGk", "kGGGGk", ".kGGk.", "..kk.."],
+              {"k": (10, 50, 20), "G": (60, 200, 80), "L": (180, 255, 170)}),                            # gem
+    "brown": (["kkkkk.", "kTTTk.", "kTTTkk", "kTTTTk", ".kkkkk"],
+              {"k": (40, 25, 15), "T": (140, 95, 60)}),                                                 # boot
+}
+
+
+def _family(rgb):
+    h, s, _ = cv2.cvtColor(np.uint8([[rgb]]), cv2.COLOR_RGB2HSV)[0, 0]
+    h = int(h) * 2
+    if s < 90:
+        return "brown"
+    if h < 20 or h >= 330:
+        return "red"
+    if h < 70:
+        return "brown"
+    if h < 170:
+        return "green"
+    if h < 260:
+        return "blue"
+    return "purple"
+
+
+@functools.lru_cache(64)
+def item_sprite(fam, size):
+    art, cols = ITEM_ART.get(fam, ITEM_ART["brown"])
+    return _pix(art, cols, size / len(art))
+
+
+def _satm(f):
+    hsv = cv2.cvtColor(f, cv2.COLOR_RGB2HSV)
+    return (hsv[..., 1] > 100) & (hsv[..., 2] > 60)
+
+
+def drops(video, tpl, chat, people=None, step=2, min_s=1.0):
+    """Items that burst out at a death (the chat line's start) and come to rest. Saturated pixels that were not
+    saturated just before the death (lichen and clothes already were) form blobs below the HUD band; blobs are
+    linked frame to frame (nearest, <= 6 % of the width); a track that lasts >= `min_s` and ends at rest (its last
+    40 % within 1.5 % of the frame) is an item. Returns [{"type": "drop", "start", "end", "family", "size",
+    "frames": [{"frame", "x", "y"}]}] (x, y: the item's centre as a share of the frame)."""
+    if not chat:
+        return []
+    fps = tpl["fps_num"] / tpl["fps_den"]
+    n = tpl["n_frames"]
+    ev = chat[0]["start"]
+    a = max(0, ev - int(0.4 * fps))
+    ref = None
+    seen = {}
+    for k, f in enumerate(read_frames(video, w=AW, h=AH, start=a / fps), start=a):
+        if k >= n:
+            break
+        if k == a + 2:
+            ref = cv2.dilate(_satm(f).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+        if ref is None or k < ev - 3 or (k - ev) % step:
+            continue
+        m = (_satm(f) & ~ref).astype(np.uint8)
+        m[:int(0.42 * AH)] = 0                       # the HUD and title band
+        m[int(0.80 * AH):] = 0                       # the chat bar
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        nc, lab, st, cen = cv2.connectedComponentsWithStats(m)
+        seen[k] = [(float(cen[i][0]), float(cen[i][1]), int(st[i, 4]),
+                    [int(v) for v in np.median(f[lab == i], axis=0)]) for i in range(1, nc) if 12 <= st[i, 4] <= 900]
+    tracks = []
+    for k in sorted(seen):
+        free = list(seen[k])
+        for tr_ in tracks:
+            if k - tr_[-1][0] > 4 * step or not free:
+                continue
+            _, x, y, _, _ = tr_[-1]
+            j = min(range(len(free)), key=lambda i: (free[i][0] - x) ** 2 + (free[i][1] - y) ** 2)
+            if np.hypot(free[j][0] - x, free[j][1] - y) <= 0.06 * AW:
+                tr_.append((k,) + free.pop(j))
+        tracks += [[(k,) + c] for c in free]
+    out = []
+    for tr_ in tracks:
+        if (tr_[-1][0] - tr_[0][0]) < min_s * fps or len(tr_) < 6:
+            continue
+        tail = tr_[int(0.6 * len(tr_)):]
+        if np.std([p[1] for p in tail]) > 0.015 * AW or np.std([p[2] for p in tail]) > 0.015 * AH:
+            continue
+        rgb = np.median([p[4] for p in tr_], axis=0).astype(int).tolist()
+        # game art is bright and colourful; rock lichen, skin and leather that drift with the handheld camera
+        # are brown or dark (DdTe6: 20 such tracks, 4 items)
+        if _family(rgb) == "brown" or max(rgb) < 110:
+            continue
+        size = float(np.sqrt(np.median([p[3] for p in tr_]))) * 4.0 / AW       # the blob is the saturated core only
+        out.append({"type": "drop", "start": int(tr_[0][0]), "end": int(min(n, tr_[-1][0] + 4 * step)),
+                    "family": _family(rgb), "rgb": rgb, "size": round(size, 4),
+                    "frames": [{"frame": int(p[0]), "x": round(p[1] / AW, 4), "y": round(p[2] / AH, 4)} for p in tr_]})
+    # one item lost for a while (its blob flickers under the threshold): a later track of the same family that
+    # starts where it lay joins it; a resting item stays until the end of its shot
+    out.sort(key=lambda d: d["start"])
+    joined = []
+    for d in out:
+        prev = next((o for o in joined if o["family"] == d["family"] and o["end"] <= d["start"] + 4 and
+                     abs(o["frames"][-1]["x"] - d["frames"][0]["x"]) < 0.03 and
+                     abs(o["frames"][-1]["y"] - d["frames"][0]["y"]) < 0.03), None)
+        if prev:
+            prev["frames"] += d["frames"]
+            prev["end"] = d["end"]
+        else:
+            joined.append(d)
+    shot_end = {k: s_["end"] for s_ in tpl["slots"] for k in range(s_["start"], s_["end"])}
+    for d in joined:
+        d["end"] = max(d["end"], shot_end.get(d["frames"][-1]["frame"], d["end"]))
+    out = joined
+    if out:                                  # game item icons are all drawn at one size: the items' median
+        med = round(float(np.median([d["size"] for d in out])), 4)
+        for d in out:
+            d["size"] = med
+    # one item seen as two blobs (a sword's blade and hilt): keep the longer of two tracks that stay together
+    keep = []
+    for d in sorted(out, key=lambda d: -(d["end"] - d["start"])):
+        if any(abs(d["frames"][-1]["x"] - o["frames"][-1]["x"]) < 0.03 and
+               abs(d["frames"][-1]["y"] - o["frames"][-1]["y"]) < 0.02 for o in keep):
+            continue
+        keep.append(d)
+    return sorted(keep, key=lambda d: d["start"])
+
+
+def _draw_drops(frame, t, eff):
+    H, W = frame.shape[:2]
+    for d in eff.get("drops", []):
+        if not (d["start"] <= t < d["end"]):
+            continue
+        fr = d["frames"]
+        i = max(0, np.searchsorted([p["frame"] for p in fr], t, side="right") - 1)
+        p, q = fr[i], fr[min(i + 1, len(fr) - 1)]
+        u = 0.0 if q["frame"] == p["frame"] else (t - p["frame"]) / (q["frame"] - p["frame"])
+        x = (p["x"] + u * (q["x"] - p["x"])) * W
+        y = (p["y"] + u * (q["y"] - p["y"])) * H
+        size = max(8, int(d["size"] * W))
+        spr = item_sprite(d["family"], size)
+        bob = 0.08 * size * np.sin(2 * np.pi * (t - d["start"]) / 60.0)           # items bob on the ground
+        sw = int(size * 0.9)
+        sh_ = max(2, size // 4)
+        ys = int(y + size * 0.55)
+        yy, xx = np.ogrid[-sh_:sh_ + 1, -sw // 2:sw // 2 + 1]
+        ell = ((xx / max(1, sw / 2)) ** 2 + (yy / sh_) ** 2) <= 1
+        x0, y0 = int(x) - sw // 2, ys - sh_
+        x1, y1 = x0 + ell.shape[1], y0 + ell.shape[0]
+        if 0 <= x0 and 0 <= y0 and x1 <= W and y1 <= H:
+            reg = frame[y0:y1, x0:x1].astype(np.float32)
+            reg[ell] *= 0.55                            # the item's soft dark shadow on the ground
+            frame[y0:y1, x0:x1] = reg.astype(np.uint8)
+        _blit(frame, spr, x - spr.shape[1] / 2, y - spr.shape[0] / 2 + bob)
+
+
+def _drop_seen(f, d, k):
+    """The item's colours are at its place (an analysis-size frame): pixels of the sprite's own palette near the
+    tracked position."""
+    fr = d["frames"]
+    i = max(0, np.searchsorted([p["frame"] for p in fr], k, side="right") - 1)
+    x, y = fr[i]["x"] * AW, fr[i]["y"] * AH
+    r = max(6, int(d["size"] * AW))
+    reg = f[max(0, int(y - r)):int(y + r), max(0, int(x - r)):int(x + r)].astype(np.int16)
+    if reg.size == 0:
+        return False
+    _, cols = ITEM_ART.get(d["family"], ITEM_ART["brown"])
+    hit = np.zeros(reg.shape[:2], bool)
+    for key, c in cols.items():
+        if key != "k":                  # the dark outline colour is everywhere in a dark shot
+            hit |= np.abs(reg - np.array(c, np.int16)).max(axis=2) < 30
+    return int(hit.sum()) >= 6
