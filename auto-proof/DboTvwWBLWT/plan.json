@@ -234,7 +234,7 @@
   {
    "id": 7,
    "type": "cutout",
-   "matte": "segment"
+   "matte": "none"
   },
   {
    "id": 8,

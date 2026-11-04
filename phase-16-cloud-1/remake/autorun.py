@@ -172,6 +172,18 @@ def check(tpl, wd, out):
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
     # never invent a matte: every cut-out is the user's subject or degrades to a cut, nothing else
+    # each cut-out traces the person in the user's frame: the matte used vs the person model on that frame
+    ious = []
+    for t in tpl.get("transitions", []):
+        if t.get("type") == "cutout" and t.get("_matte_sample") is not None:
+            from . import persons
+            fb, mt = t["_matte_sample"]
+            pm = persons.person_mask(fb)
+            if pm is not None:
+                a, b = mt > 0.5, pm > 0.5
+                ious.append(float((a & b).sum() / max(1, (a | b).sum())))
+            t.pop("_matte_sample", None)
+    res["cutouts_trace_person"] = all(v >= 0.6 for v in ious)
     res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "none")
                                     for t in tpl.get("transitions", []) if t.get("type") == "cutout")
     # layer count per frame of every pane / box transition is the template's (the render draws all of them)

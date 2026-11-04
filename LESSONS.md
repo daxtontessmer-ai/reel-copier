@@ -100,3 +100,18 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   the impulse and motion tests ran on the whole frame and missed it.
 - **Rule:** cut and hidden-cut tests run on the blocks that move (static blocks over ±8 frames are left out).
 - **Guard:** `structure.cut_check` recall (window events) — De_Aq missed 436 before the fix.
+
+## 14. Fit what the window is, not a convenient shape
+- **Broke:** the three panes were fitted as rotated rectangles; the original's are parallelograms (sides
+  slanted ~10°, tops level), so the remake's panes tilted their tops and grew taller (Daxton, feedback 2).
+- **Rule:** `cuts.fit_quad`: a window is its convex hull reduced to 4 corners.
+- **Guard:** pane corner error ≤ 2 % of the width (template and render vs original); sabotage with rotated
+  rectangles → 0.021 FAIL.
+
+## 15. A cut-out is the person, traced
+- **Broke:** when GrabCut failed, its seed (a head-and-shoulders shape) was used as the matte: an oval.
+- **Rule:** people are traced by a local person-segmentation model (DeepLab-v3 via OpenCV DNN,
+  `remake/persons.py`); a component counts only if it is sizable and confidently a person; a seed or a
+  default shape is never a matte. No person → a hard cut.
+- **Guard:** `cutouts_trace_person` (matte vs person mask IoU ≥ 0.6); sabotage: oval → 0.00 FAIL; own-clips:
+  synthetic clips have no person, so cut-outs must show nothing of B.

@@ -23,7 +23,7 @@
   "slot 17 (video, needs 0.54 s): C0133.mp4 18.75-19.29 s (score 0.88), a person at the start for the cut-out",
   "slot 18 (photo, 0.46 s): DAX09309.jpg",
   "slot 19 (video, needs 1.58 s): C0129.mp4 18.25-19.83 s (score 0.75)",
-  "cut-out transitions: #4 your subject cut out, #6 your subject cut out, #7 your subject cut out, #10 your subject cut out, #13 your subject cut out, #15 your subject cut out, #16 your subject cut out"
+  "cut-out transitions: #4 your subject cut out, #6 your subject cut out, #7 no person in your shot -> hard cut (no invented shape), #10 your subject cut out, #13 your subject cut out, #15 your subject cut out, #16 your subject cut out"
  ],
  "cover": {
   "path": "../auto-proof/DboTvwWBLWT/cover.jpg",
@@ -32,14 +32,15 @@
  "contact": "../auto-proof/DboTvwWBLWT/contact.jpg",
  "compare": "../auto-proof/DboTvwWBLWT/compare.mp4",
  "reel": "../auto-proof/DboTvwWBLWT/reel.mp4",
- "size_mb": 17.02,
- "seconds": 198.5,
+ "size_mb": 17.23,
+ "seconds": 132.5,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
   "no_original_footage": true,
   "no_original_words": true,
   "frames_ok": true,
+  "cutouts_trace_person": true,
   "no_invented_mattes": true,
   "layers_as_template": true,
   "under_45mb": true,

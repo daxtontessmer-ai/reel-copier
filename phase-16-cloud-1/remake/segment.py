@@ -68,7 +68,24 @@ def _grabcut(img, mask=None, rect=None, fg_boxes=(), iters=4):
 
 
 def subject(frame, prev=None):
-    """Binary subject mask (SW wide) of an RGB frame, or None. `prev` = the previous frame's mask."""
+    """Binary subject mask (SW wide) of an RGB frame, or None. `prev` = the previous frame's mask.
+    The person is traced by the local person-segmentation model (`persons.py`, DeepLab-v3 in OpenCV DNN);
+    no shape is ever made up: without a person this returns None."""
+    from . import persons
+    H0, W0 = frame.shape[:2]
+    if persons.available():
+        sh0 = int(round(SW * H0 / W0))
+        small = cv2.resize(frame, (SW * 2, sh0 * 2), interpolation=cv2.INTER_AREA)
+        pm = persons.person_mask(small, None)
+        if pm is None:
+            return None
+        a = float((pm > 0.5).mean())
+        return pm.astype(np.float32) if 0.01 <= a <= 0.9 else None     # soft, 540 px wide
+    return _subject_classic(frame, prev)
+
+
+def _subject_classic(frame, prev=None):
+    """Without the model: face -> GrabCut (only a GrabCut result, never its seed shape)."""
     H, W = frame.shape[:2]
     sh = int(round(SW * H / W))
     img = cv2.resize(frame, (SW, sh), interpolation=cv2.INTER_AREA)
@@ -95,8 +112,7 @@ def subject(frame, prev=None):
             pts = np.array([[x - int(0.9 * fw), sh], [x + fw + int(0.9 * fw), sh],
                             [x + fw + int(0.5 * fw), y + int(1.3 * fh)], [x - int(0.5 * fw), y + int(1.3 * fh)]])
             cv2.fillPoly(seed, [pts.astype(np.int32)], 1)
-            g2 = _grabcut(img, mask=seed, iters=3)
-            m = g2 if g2 is not None else seed
+            m = _grabcut(img, mask=seed, iters=3)          # the seed itself is never used as the matte
     else:
         from .media import _cascade
         ub = _cascade("haarcascade_upperbody.xml").detectMultiScale(cv2.equalizeHist(g), 1.08, 3,
@@ -129,6 +145,7 @@ class UserMatte:
         self.area = base_area
         self.mode = None
         self.centre = (0.5, 0.55)
+        self.sample = None
 
     def get(self, fb):
         """The subject's matte, or None when the user's shot has no person to cut out: the transition then
@@ -143,5 +160,8 @@ class UserMatte:
             m = self.prev                     # lost for a frame: keep the last shape
         self.prev = m
         self.mode = "segment"
-        big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
-        return cv2.GaussianBlur(big, (0, 0), 1.5)
+        big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_CUBIC)
+        out = np.clip(cv2.GaussianBlur(big, (0, 0), 1.0), 0, 1)
+        if self.sample is None:                          # kept for the render check (matte vs person)
+            self.sample = (cv2.resize(fb, (240, int(240 * self.H / self.W))), cv2.resize(out, (240, int(240 * self.H / self.W))))
+        return out

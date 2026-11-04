@@ -344,6 +344,30 @@ def _iou(a, b):
     return float((a & b).sum() / max(1, (a | b).sum()))
 
 
+def fit_quad(pts):
+    """The 4-corner outline of a window (a parallelogram or any convex quad, not forced to a rectangle):
+    the convex hull simplified until 4 vertices remain; the min-area rectangle if that fails. Corners in
+    order (clockwise from the top-left)."""
+    import cv2
+    hull = cv2.convexHull(pts.reshape(-1, 1, 2).astype(np.float32))
+    peri = cv2.arcLength(hull, True)
+    quad = None
+    for eps in np.linspace(0.005, 0.08, 30):
+        ap = cv2.approxPolyDP(hull, eps * peri, True)
+        if len(ap) == 4:
+            quad = ap.reshape(4, 2)
+            break
+        if len(ap) < 4:
+            break
+    if quad is None:
+        quad = cv2.boxPoints(cv2.minAreaRect(pts.astype(np.float32)))
+    c = quad.mean(axis=0)
+    ang = np.arctan2(quad[:, 1] - c[1], quad[:, 0] - c[0])
+    quad = quad[np.argsort(ang)]                       # around the centre
+    start = int(np.argmin(quad[:, 0] + quad[:, 1]))    # top-left first
+    return np.roll(quad, -start, axis=0)
+
+
 def fit_shape(m, prefer_polys=False):
     """Describe a matte as {"rect": [x0,y0,x1,y1]} (fractions), {"polys": [[[x,y]x4], ...]} (fractions;
     rotated panels) or None (keep the raster). The matte is cleaned first; returns (shape, cleaned)."""
@@ -377,7 +401,7 @@ def fit_shape(m, prefer_polys=False):
                                               or prefer_polys):
         polys, canvas = [], np.zeros((h, w), np.uint8)
         for i in big:
-            box = cv2.boxPoints(cv2.minAreaRect(np.column_stack(np.nonzero(lab0 == i)[::-1]).astype(np.float32)))
+            box = fit_quad(np.column_stack(np.nonzero(lab0 == i)[::-1]))
             polys.append(box)
             cv2.fillPoly(canvas, [box.astype(np.int32)], 1)
         if _iou(canvas > 0, b) >= (0.7 if prefer_polys else 0.8):

@@ -148,7 +148,13 @@ def _measure(fr, k, a, b):
         ys, xs = np.nonzero(clean)
         bb = (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
         boxy = clean.sum() / max(1, bb) > 0.85
-    return {"mask": clean, "layers": len(comps), "quads": quads, "dissolve": dis, "alpha": alpha, "tilted": tilted, "boxy": boxy,
+    from .cuts import fit_quad
+    qs = []
+    for i in comps:
+        pts = np.column_stack(np.nonzero(lab == i)[::-1])
+        qs.append(fit_quad(pts).astype(np.float32))
+    qs.sort(key=lambda q: q[:, 0].mean())
+    return {"mask": clean, "layers": len(comps), "quads": quads, "quad_pts": qs, "dissolve": dis, "alpha": alpha, "tilted": tilted, "boxy": boxy,
             "area": float(clean.mean())}
 
 
@@ -160,6 +166,23 @@ def measured_type(ms):
     if sum(m["boxy"] for m in ms) >= 0.7 * len(ms):
         return "inset"
     return "cutout"
+
+
+def quad_error(qa, qb, w):
+    """Mean corner distance between two lists of panes (corners in px), as a fraction of the frame width;
+    None if the pane counts differ."""
+    if len(qa) != len(qb) or not qa:
+        return None
+    errs = []
+    for a, b in zip(sorted(qa, key=lambda q: q[:, 0].mean()), sorted(qb, key=lambda q: q[:, 0].mean())):
+        d = np.sqrt(((a[:, None, :] - b[None, :, :]) ** 2).sum(axis=2))
+        errs.append(float(d.min(axis=1).mean()))
+    return float(np.mean(errs)) / w
+
+
+def _template_quads(T, f, w, h):
+    fr = next(x for x in T["frames"] if x["frame"] == f)
+    return [np.array(p, np.float32) * [w, h] for p in fr.get("polys", [])]
 
 
 def _template_mask(T, f, w, h, base):
@@ -201,13 +224,20 @@ def transition_check(tpl, video, base, render=None):
         type_ok = mt == tt or {mt, tt} <= {"cutout", "wipe"} or \
             ({mt, tt} <= {"inset", "cutout", "wipe"} and geo >= 0.85)
         need = 0.5 if tt in ("cutout", "wipe") else 0.7     # a moving subject's silhouette is measured loosely
+        qerr = None
+        if tt == "panels":
+            # pane geometry: every pane's corners, template vs the original (size, tilt, position, spacing)
+            es = [quad_error(_template_quads(T, k, w, h), m["quad_pts"], w) for k, m in zip(range(T["start"], T["end"]), ms)]
+            qerr = round(max(e if e is not None else 1.0 for e in es), 4) if es else None
         r = {"id": T.get("id"), "frames": [T["start"], T["end"]], "template_type": tt, "measured_type": mt,
+             "pane_corner_error": qerr,
              "type_ok": type_ok, "layers_template": [len(x["polys"]) if "polys" in x else 1 for x in T["frames"]],
              "layers_measured": [m["layers"] for m in ms],
              "layers_ok": all(lay_ok) if lay_ok else True,
              "iou": [round(x, 3) for x in ious], "iou_mean": round(float(np.mean(ious)), 3) if ious else None,
              "real_in_original": real}
-        r["pass"] = type_ok and r["layers_ok"] and real and (not ious or r["iou_mean"] >= need)
+        r["pass"] = type_ok and r["layers_ok"] and real and (not ious or r["iou_mean"] >= need) and \
+            (qerr is None or qerr <= 0.02)
         if rf is not None:
             rm = [_measure(rf, k, a, b) for k in range(T["start"], T["end"])]
             ri = [float((x["mask"] & m["mask"]).sum() / max(1, (x["mask"] | m["mask"]).sum())) for x, m in zip(rm, ms)]
@@ -218,7 +248,11 @@ def transition_check(tpl, video, base, render=None):
             rtype_ok = rt == mt or {rt, mt} <= {"cutout", "wipe"} or ({rt, mt} <= {"inset", "cutout", "wipe"} and rgeo >= 0.85)
             # window counts must match for panes/boxes; a silhouette's pieces are not a count
             rlay = mt in ("cutout", "wipe", "dissolve") or [x["layers"] for x in rm] == [m["layers"] for m in ms]
-            r["render_pass"] = rtype_ok and rlay and (r["render_iou_mean"] is None or r["render_iou_mean"] >= need)
+            if tt == "panels":
+                es = [quad_error(x["quad_pts"], m["quad_pts"], w) for x, m in zip(rm, ms)]
+                r["render_pane_corner_error"] = round(max(e if e is not None else 1.0 for e in es), 4)
+            r["render_pass"] = rtype_ok and rlay and (r["render_iou_mean"] is None or r["render_iou_mean"] >= need) \
+                and r.get("render_pane_corner_error", 0) <= 0.02
             r["pass"] = r["pass"] and r["render_pass"]
         rows.append(r)
     return {"transitions": rows, "pass": all(r["pass"] for r in rows)}
@@ -237,6 +271,8 @@ def summary(res):
     for r in res["transitions"]["transitions"]:
         L.append(f"  #{r['id']} {r['frames']}: {r['template_type']} vs original {r['measured_type']}, layers "
                  f"{r['layers_template']} vs {r['layers_measured']}, IoU {r['iou_mean']}"
+                 + (f", pane corners off {r['pane_corner_error']:.3f} of width" if r.get("pane_corner_error") is not None else "")
+                 + (f" (render {r['render_pane_corner_error']:.3f})" if r.get("render_pane_corner_error") is not None else "")
                  + (f", render {r.get('render_type')} IoU {r.get('render_iou_mean')} layers {r.get('render_layers')}"
                     if "render_type" in r else "") + f" -> {'PASS' if r['pass'] else 'FAIL'}")
     return "\n".join(L)

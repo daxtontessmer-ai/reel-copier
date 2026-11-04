@@ -14,6 +14,11 @@ python3 reelcopier16.py pip <workdir> --path inset.mp4 --corner bottom-right --s
         --border 6 --radius 0.08 --start 2 --end 9                         # add a picture-in-picture overlay
 ```
 
+Model file (cloud-2): `models/deeplab_v3.tflite` (Google's DeepLab-v3 MobileNet-v2 person segmentation, published
+for MediaPipe, Apache-2.0, 2.7 MB, sha256 ff36e24d40547fe9e645e2f4e8745d1876d6e38b332d39a82f0bf0f5d1d561b3),
+read by OpenCV's DNN module: no extra Python package, nothing downloaded at run time. Used to trace people for
+cut-out transitions and the game HUD. `tests/test_sabotage.py` proves each permanent check fails on bad input.
+
 Unlike phases 1–15 this phase is **not stdlib-only**: it needs `numpy`, `scipy`, `Pillow`,
 `opencv-python-headless` (inpainting) and the `tesseract` binary (OCR), plus ffmpeg ≥ 5.1.
 

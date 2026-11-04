@@ -142,6 +142,8 @@ def _user_matte(T, f, fb, W, H, base, B, cache):
     m = cache[key].get(fb)
     if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
         T["_user_matte_mode"] = cache[key].mode
+    if cache[key].sample is not None and "_matte_sample" not in T:
+        T["_matte_sample"] = cache[key].sample
     return m
 
 

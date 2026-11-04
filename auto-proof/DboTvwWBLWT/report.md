@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (17.02 MB, made in 198.5 s, no one touched it)
+Reel: `reel.mp4` (17.23 MB, made in 132.5 s, no one touched it)
 
 ## What went where
 
@@ -25,7 +25,7 @@ Reel: `reel.mp4` (17.02 MB, made in 198.5 s, no one touched it)
 - slot 17 (video, needs 0.54 s): C0133.mp4 18.75-19.29 s (score 0.88), a person at the start for the cut-out
 - slot 18 (photo, 0.46 s): DAX09309.jpg
 - slot 19 (video, needs 1.58 s): C0129.mp4 18.25-19.83 s (score 0.75)
-- cut-out transitions: #4 your subject cut out, #6 your subject cut out, #7 your subject cut out, #10 your subject cut out, #13 your subject cut out, #15 your subject cut out, #16 your subject cut out
+- cut-out transitions: #4 your subject cut out, #6 your subject cut out, #7 no person in your shot -> hard cut (no invented shape), #10 your subject cut out, #13 your subject cut out, #15 your subject cut out, #16 your subject cut out
 
 ## Checks
 
@@ -34,6 +34,7 @@ Reel: `reel.mp4` (17.02 MB, made in 198.5 s, no one touched it)
 - no_original_footage: PASS
 - no_original_words: PASS
 - frames_ok: PASS
+- cutouts_trace_person: PASS
 - no_invented_mattes: PASS
 - layers_as_template: PASS
 - under_45mb: PASS
