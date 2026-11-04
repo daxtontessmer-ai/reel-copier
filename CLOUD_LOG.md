@@ -231,3 +231,7 @@ carousel_DdVZdOfkQZX (photo carousel template), DZ-InDltsgq (letterbox, match cu
 
 Open gaps: speed ramps cannot be checked against the original footage; beat onsets are ±1–2 frames on real
 music; UI drop-in not re-checked with Playwright this run.
+New-target progress (run 8 end): `remake/canvas.py` finds DeDAuufgn2C's square video box (y 0.219–0.781 on
+black); `copy` on it now takes 10 min (the overlay union check was quadratic). Not done yet: bogus PiP layers from
+the bars, the static caption is not detected, the canvas render is unverified. Nothing yet for DdttsZCqYA5,
+DZ0du4_x9jX, DZ-InDltsgq, the carousel, or the DdTe6VgI2Zh ender pearls.
