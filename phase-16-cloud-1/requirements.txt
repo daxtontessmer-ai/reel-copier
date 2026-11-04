@@ -4,3 +4,4 @@ scipy>=1.11
 pillow>=10
 opencv-python-headless>=4.10,<5   # OpenCV 5 dropped CascadeClassifier (face finding for the auto clip picker)
 rapidocr-onnxruntime>=1.2         # OCR verify when tesseract is not installed
+ai-edge-litert>=1.2               # runs the person model (.tflite); OpenCV's DNN import of it gives wrong masks

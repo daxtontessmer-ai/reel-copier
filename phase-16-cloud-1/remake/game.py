@@ -83,8 +83,10 @@ def heart(size, full=True):
 
 
 @functools.lru_cache(256)
-def pixel_text(text, px, rgb=(255, 255, 255)):
-    """Text in the bitmap font, `px` tall per 16-px glyph cell, hard pixel edges (no smoothing)."""
+def pixel_text(text, px, rgb=(255, 255, 255), bold=False):
+    """Text in the bitmap font, `px` tall per 16-px glyph cell, hard pixel edges (no smoothing). `bold`
+    thickens strokes to 2 of 16 cell pixels (the blocky game-title look: stroke ~1/7 of the cap height, as
+    measured on DdTe6's titles, where the plain 1-px font read as thin, ChatGPT round 1)."""
     from . import textrender as tr
     try:
         f = ImageFont.truetype(tr.font_path(PIXEL_FONT), 16)
@@ -95,8 +97,14 @@ def pixel_text(text, px, rgb=(255, 255, 255)):
     d = ImageDraw.Draw(im)
     d.fontmode = "1"
     d.text((1, 0), text, font=f, fill=255)
-    s = max(1, int(round(px / 16)))
-    a = np.asarray(im.resize((im.width * s, im.height * s), Image.NEAREST), np.float32) / 255
+    if bold:
+        g = np.asarray(im, np.uint8)
+        g = np.maximum(g, np.pad(g, ((0, 0), (1, 0)))[:, :-1])
+        im = Image.fromarray(np.maximum(g, np.pad(g, ((1, 0), (0, 0)))[:-1]))
+        s = max(1.0, px / 16)
+    else:
+        s = max(1, int(round(px / 16)))
+    a = np.asarray(im.resize((int(round(im.width * s)), int(round(im.height * s))), Image.NEAREST), np.float32) / 255
     out = np.zeros(a.shape + (4,), np.float32)
     out[..., :3] = rgb
     out[..., 3] = a
@@ -148,12 +156,56 @@ def _hearts(f):
 
 
 def _pearls(f):
+    """Pixel-art pearls in an RGB frame -> [(cx, cy, size)] in pixels of f. A pearl is a teal sprite with a
+    dark rim/core and bright highlights (a flat teal area - sky, a jacket - has no such mix). The sprite's
+    pieces are joined, holes filled by its convex hull, and touching sprites split at distance-transform peaks
+    (or, for a long overlapping cluster, by area: k sprites of the first sprite's radius)."""
     a = f.astype(np.int16)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    m = (r < 45) & (g > 75) & (np.abs(g - b) < 55) & (g > r + 60)
-    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
-    n, lab, st, cen = cv2.connectedComponentsWithStats(m)
-    return [(float(cen[i][0]), float(cen[i][1]), float(np.sqrt(st[i, 4]) * 1.25)) for i in range(1, n) if st[i, 4] >= 6]
+    raw = (r < 60) & (g > 60) & (np.abs(g - b) < 60) & (g > r + 45)
+    core = (r < 40) & (g >= 12) & (g > r + 10) & (b > r + 6) & (g < 110)
+    core &= cv2.dilate(raw.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    m = cv2.morphologyEx((raw | core).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    H, W = m.shape
+    out = []
+    for i in range(1, n):
+        x, y, w, h, A = st[i]
+        if A < 25 or min(w, h) > 0.25 * W:
+            continue
+        sl = lab[y:y + h, x:x + w] == i
+        rw = raw[y:y + h, x:x + w] & sl
+        gg = g[y:y + h, x:x + w][rw]
+        if rw.sum() < 0.25 * A or (gg < 115).mean() < 0.08 or (gg > 140).mean() < 0.08:
+            continue
+        solid = np.pad(sl.astype(np.uint8), 1)
+        cs, _ = cv2.findContours(solid.copy(), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.fillPoly(solid, [cv2.convexHull(np.vstack(cs))], 1)
+        solid = solid[1:-1, 1:-1]
+        e = [int(y <= 0), int(y + h >= H), int(x <= 0), int(x + w >= W)]   # cut by the frame edge
+        P = 64
+        big = np.pad(cv2.copyMakeBorder(solid, P * e[0], P * e[1], P * e[2], P * e[3], cv2.BORDER_REPLICATE), 1)
+        dt = cv2.distanceTransform(big, cv2.DIST_L2, 5)[1:-1, 1:-1]
+        dt = dt[P * e[0]:P * e[0] + h, P * e[2]:P * e[2] + w].copy()
+        first, found = None, []
+        for _ in range(6):
+            yy, xx = np.unravel_index(int(np.argmax(dt)), dt.shape)
+            rad = float(dt[yy, xx])
+            if first is None:
+                first = rad
+            if rad < max(4, 0.55 * first):
+                break
+            found.append((x + xx + 0.5, y + yy + 0.5, 2.0 * rad))
+            cv2.circle(dt, (int(xx), int(yy)), int(1.7 * rad), 0, -1)
+        k = int(round(solid.sum() / (np.pi * first * first * 1.05))) if first else 0
+        if len(found) < k <= 6 and not any(e) and first >= 0.4 * min(w, h):
+            pts = np.column_stack(np.nonzero(solid)[::-1]).astype(np.float32)
+            _, _, cen = cv2.kmeans(pts, k, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5), 3,
+                                   cv2.KMEANS_PP_CENTERS)
+            found = [(x + cx + 0.5, y + cy + 0.5, 2.0 * first) for cx, cy in cen]
+        out += found
+    return out
 
 
 def _title_mask(f):
@@ -174,10 +226,14 @@ def analyze(video, tpl):
         for k in range(s["start"], s["end"]):
             shot[k] = s["index"]
     bars, pearls, title_px, title_masks, chat = {}, {}, {}, {}, {}
+    boxes = {}
     hist = {}
     for k, f in enumerate(read_frames(video, w=AW, h=AH)):
         bars[k] = _hearts(f)
         pearls[k] = _pearls(f)
+        if pearls[k] and bars[k]:
+            # who holds / throws: the people in the original frame (every 2nd frame; they move slowly)
+            boxes[k] = person_boxes(f) if k % 2 == 0 or (k - 1) not in boxes else boxes[k - 1]
         tm = _title_mask(f)
         title_px[k] = int(tm.sum())
         if title_px[k] > 40:
@@ -202,43 +258,80 @@ def analyze(video, tpl):
                 ok = inbar < 0.8 * above and st[r0:r1, : int(0.12 * AW)].sum() > 0
             if ok:
                 chat[k] = (int(rows.min()) + int(0.78 * AH) - 3, int(rows.max()) + int(0.78 * AH) + 3)
-    eff = {"people": _people_spans(bars, shot, fps), "pearls": _tracks(pearls, bars, shot, fps),
+    eff = {"people": _people_spans(bars, shot, fps), "pearls": _tracks(pearls, boxes, shot, fps),
            "titles": _titles(title_px, title_masks, shot, fps), "chat": _chat(chat, fps)}
     eff["teleports"] = _teleports(eff["pearls"], tpl, fps)
-    eff["hurt"] = _hurt(video, tpl, fps)
+    eff["hurt"] = _arrivals(video, tpl, fps)
     return eff
 
 
-def _hurt(video, tpl, fps):
-    """The red "hurt" flash on the people right after a cut (the teleport arrival): frames within 40 frames
-    of a cut where >= 3 % of the picture is much redder than a few frames after the flash."""
+def _duotone_px(f):
+    """Pixels recoloured by the teleport-arrival effect: a two-colour map (dark -> deep blue, light ->
+    magenta), so green is far below red or blue."""
+    a = f.astype(np.int16)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (g < np.maximum(r, b) - 45) & (g < 95) & (np.abs(r - b) < 170)
+
+
+def _arrivals(video, tpl, fps):
+    """The teleport arrival: right after a cut the people are drawn as a flat two-colour map (dark parts deep
+    blue, light parts magenta) for a few frames. Found as frames within 45 frames of a cut where >= 1.5 % of
+    the picture is duotone-coloured, more than 40 frames later; the two colours are fitted from those pixels
+    (darkest / lightest quarter)."""
     cuts = [s["start"] for s in tpl["slots"][1:]]
     want = set()
     for c in cuts:
-        want |= set(range(c, c + 50))
-    red = {}
+        want |= set(range(c, c + 60))
+    share, px = {}, {}
     for k, f in enumerate(read_frames(video, w=AW // 2, h=AH // 2)):
         if k in want:
-            f = f.astype(np.float32)
-            red[k] = np.clip(f[..., 0] - (f[..., 1] + f[..., 2]) / 2, 0, None)
+            m = _duotone_px(f)
+            share[k] = float(m.mean())
+            if share[k] > 0.01:
+                px[k] = f[m].astype(np.float32)
     out = []
     for c in cuts:
-        ks = [k for k in range(c, c + 40) if k in red]
+        ks = [k for k in range(c, c + 45) if k in share]
         if len(ks) < 15:
             continue
-        refk = [k for k in range(c + 40, c + 50) if k in red]
-        ref = red[refk[-1]] if refk else red[ks[-1]]
-        cov = [float(((red[k] - ref) > 40).mean()) for k in ks]
-        on = [k for k, v in zip(ks, cov) if v >= 0.03]
-        if len(on) >= 3:
-            a, b = min(on), max(on) + 1
-            if any(o["start"] < b and a < o["end"] for o in out):     # the same flash seen from two cuts
-                continue
-            mx = max(cov)
-            out.append({"type": "hurt", "start": a, "end": b, "rgb": [255, 30, 30],
-                        "strength": [round(min(1.0, v / mx), 3) for k, v in zip(ks, cov) if a <= k < b],
-                        "t0": round(a / fps, 3), "t1": round(b / fps, 3)})
+        base = np.median([share[k] for k in range(c + 45, c + 60) if k in share] or [0])
+        cov = [share[k] - base for k in ks]
+        on = [k for k, v in zip(ks, cov) if v >= 0.015]
+        if len(on) < 2:
+            continue
+        a, b = min(on), max(on) + 1
+        if any(o["start"] < b and a < o["end"] for o in out):
+            continue
+        p = np.concatenate([px[k] for k in on if k in px])
+        L = p.mean(axis=1)
+        dark = np.median(p[L <= np.percentile(L, 25)], axis=0)
+        light = np.median(p[L >= np.percentile(L, 75)], axis=0)
+        mx = max(cov)
+        out.append({"type": "arrival", "start": a, "end": b, "rgb": [int(v) for v in light],
+                    "duotone": {"dark": [int(v) for v in dark], "light": [int(v) for v in light]},
+                    "strength": [round(float(min(1.0, max(0.3, (share.get(k, 0) - base) / mx))), 3)
+                                 for k in range(a, b)],
+                    "t0": round(a / fps, 3), "t1": round(b / fps, 3)})
     return out
+
+
+def person_boxes(f, min_area=0.01, min_conf=0.62):
+    """People in an RGB frame -> [(x0, y0, x1, y1)] fractions, left to right: components of the person model
+    (`persons.py`) that are big and confident enough."""
+    from . import persons
+    H, W = f.shape[:2]
+    sw = 360
+    sh = int(sw * H / W)
+    p = persons.person_prob(cv2.resize(f, (sw, sh), interpolation=cv2.INTER_AREA))
+    m = (p > 0.5).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    out = []
+    for i in range(1, n):
+        x, y, w, h, A = st[i]
+        if A < min_area * m.size or float(p[lab == i].mean()) < min_conf:
+            continue
+        out.append((x / sw, y / sh, (x + w) / sw, (y + h) / sh))
+    return sorted(out, key=lambda b_: b_[0] + b_[2])
 
 
 def _people_spans(bars, shot, fps):
@@ -275,64 +368,138 @@ def _people_spans(bars, shot, fps):
     return res
 
 
-def _tracks(pearls, bars, shot, fps, max_jump=45):
+def _link(pearls, shot):
+    """Pearl detections -> tracks inside each shot: nearest match to the predicted place (last place + last
+    velocity) within ~1.2 sprite sizes, a track survives 3 missed frames."""
     tracks, live = [], []
     for k in sorted(pearls):
         pts = list(pearls[k])
+        cand = []
+        for ti, t in enumerate(live):
+            (k1, x1, y1, s1) = t["pts"][-1]
+            vx, vy = 0.0, 0.0
+            if len(t["pts"]) >= 2:
+                k0, x0, y0, _ = t["pts"][-2]
+                vx, vy = (x1 - x0) / max(1, k1 - k0), (y1 - y0) / max(1, k1 - k0)
+            px, py = x1 + vx * (k - k1), y1 + vy * (k - k1)
+            for j, p in enumerate(pts):
+                d = np.hypot(p[0] - px, p[1] - py)
+                if d < max(14.0, 1.2 * max(s1, p[2])) and shot.get(k) == t["slot"]:
+                    cand.append((d, ti, j))
+        used_t, used_p = set(), set()
+        for d, ti, j in sorted(cand):
+            if ti in used_t or j in used_p:
+                continue
+            live[ti]["pts"].append((k, *pts[j]))
+            used_t.add(ti)
+            used_p.add(j)
         nxt = []
-        for t in live:
-            if not pts:
-                break
-            x, y, _ = t["pts"][-1][1:]
-            d = [np.hypot(p[0] - x, p[1] - y) for p in pts]
-            j = int(np.argmin(d))
-            if d[j] < max_jump and shot.get(k) == t["slot"]:
-                t["pts"].append((k, *pts.pop(j)))
+        for ti, t in enumerate(live):
+            if ti in used_t or (k - t["pts"][-1][0] <= 3 and shot.get(k) == t["slot"]):
                 nxt.append(t)
-        for t in live:
-            if t not in nxt and k - t["pts"][-1][0] <= 2 and shot.get(k) == t["slot"]:
-                nxt.append(t)
-            elif t not in nxt:
+            else:
                 tracks.append(t)
-        for p in pts:
-            nxt.append({"slot": shot.get(k), "pts": [(k, *p)]})
+        for j, p in enumerate(pts):
+            if j not in used_p:
+                nxt.append({"slot": shot.get(k), "pts": [(k, *p)]})
         live = nxt
-    tracks += live
+    return tracks + live
+
+
+def _holder(x, y, bxs):
+    """Index (in x order) of the person whose box (widened for an outstretched arm) holds point x, y."""
+    best = None
+    for i, (x0, y0, x1, y1) in enumerate(bxs):
+        w, h = x1 - x0, y1 - y0
+        if x0 - 0.3 * w <= x <= x1 + 0.3 * w and y0 - 0.12 * h <= y <= y1:
+            d = abs(x - (x0 + x1) / 2) / max(1e-3, w)
+            if best is None or d < best[0]:
+                best = (d, i)
+    return None if best is None else best[1]
+
+
+def _tracks(pearls, boxes, shot, fps):
+    """Pearl tracks as throw events. In a shot with people a pearl is first *held*: stored relative to its
+    holder's box (u, v), the person found in the original frame; from the release frame on it flies free:
+    stored as an offset from the release point (frame fractions), so on the user's clip it leaves the user's
+    person's hand and then follows the original path and size. Without people (the landing after a teleport)
+    tracks are frame fractions. Sizes are the original's own (fractions of the width), never scaled by a
+    tag width (a close-up once made a pearl fill the screen)."""
     out = []
-    for t in tracks:
-        if len(t["pts"]) < 4 or np.median([p[3] for p in t["pts"]]) < 7:     # specks of a trail, glints
+    for t in _link(pearls, shot):
+        pts = t["pts"]
+        if len(pts) < 4 or np.median([p[3] for p in pts]) < 0.025 * AW:
+            continue                                      # specks of the trail behind a thrown pearl, glints
+        frames = [{"frame": k, "x": round(x / AW, 4), "y": round(y / AH, 4), "size": round(sz / AW, 4)}
+                  for k, x, y, sz in pts]
+        tr = {"type": "pearl", "slot": t["slot"], "start": pts[0][0], "end": pts[-1][0] + 1, "frames": frames,
+              "role": "fly"}
+        hold = []
+        for fr in frames:
+            bx = boxes.get(fr["frame"])
+            if bx:
+                hold.append((fr["frame"], _holder(fr["x"], fr["y"], bx), len(bx)))
+        held = [h for h in hold if h[1] is not None]
+        if held and len(held) >= 3:
+            ids = [h[1] for h in held]
+            who = max(set(ids), key=ids.count)
+            n_ppl = int(np.median([h[2] for h in held]))
+            last_in = max(h[0] for h in held if h[1] == who)
+            tr.update(holder=who, n_people=n_ppl, release=last_in + 1)
+            for fr in frames:
+                bx = boxes.get(fr["frame"])
+                if fr["frame"] <= last_in and bx and who < len(bx):
+                    x0, y0, x1, y1 = bx[who]
+                    fr["u"] = round((fr["x"] - x0) / max(1e-3, x1 - x0), 4)
+                    fr["v"] = round((fr["y"] - y0) / max(1e-3, y1 - y0), 4)
+                    fr["box_h"] = round(y1 - y0, 4)
+            rel = [f for f in frames if f["frame"] <= last_in]
+            r0 = rel[-1]
+            for fr in frames:
+                if fr["frame"] > last_in:
+                    fr["ox"], fr["oy"] = round(fr["x"] - r0["x"], 4), round(fr["y"] - r0["y"], 4)
+            fl = [f for f in frames if f["frame"] > last_in]
+            tr["role"] = "throw" if fl and (fl[-1]["y"] < 0.15 or fl[-1]["y"] < r0["y"] - 0.12) else "held"
+        out.append(tr)
+    # a pearl seen only in flight in a people shot (the hand-off broke the track: a thrown pearl moves fast and
+    # shrinks) continues the held pearl that was released just before, near where it starts
+    held = [q for q in out if "holder" in q]
+    for tr in out:
+        if "holder" in tr or not any(f["frame"] in boxes for f in tr["frames"]):
             continue
-        frames = []
-        for k, x, y, r in t["pts"]:
-            b = bars.get(k) or []
-            fr = {"frame": k, "size": round(2 * r / AW, 4)}
-            if b:
-                near = min(b, key=lambda q: abs((q["x0"] + q["x1"]) / 2 - x / AW))
-                bw = max(1e-3, near["x1"] - near["x0"])
-                fr["person"] = sorted(b, key=lambda q: q["x0"]).index(near)
-                fr["dx"] = round((x / AW - (near["x0"] + near["x1"]) / 2) / bw, 4)
-                fr["dy"] = round((y / AH - near["y"]) * AH / AW / bw, 4)
-                fr["rel"] = round(2 * r / AW / bw, 4)
-            fr["x"], fr["y"] = round(x / AW, 4), round(y / AH, 4)
-            frames.append(fr)
-        out.append({"type": "pearl", "slot": t["slot"], "start": frames[0]["frame"], "end": frames[-1]["frame"] + 1,
-                    "frames": frames})
-    return out
+        f0 = tr["frames"][0]
+        best = None
+        for q in held:
+            last = [f for f in q["frames"] if "u" in f][-1]
+            gap = f0["frame"] - last["frame"]
+            d = np.hypot(f0["x"] - last["x"], (f0["y"] - last["y"]) * AH / AW)
+            if q["slot"] == tr["slot"] and -10 <= gap <= 12 and d < 0.2 and (best is None or d < best[0]):
+                best = (d, q, last)
+        if best:
+            _, q, last = best
+            tr.update(after=[q["start"], q["frames"][0]["x"]], holder=q["holder"], n_people=q["n_people"],
+                      role="throw" if tr["frames"][-1]["y"] < last["y"] - 0.05 else "held")
+            for fr in tr["frames"]:
+                fr["ox"], fr["oy"] = round(fr["x"] - last["x"], 4), round(fr["y"] - last["y"], 4)
+            q["role"] = "throw" if tr["role"] == "throw" else q["role"]
+    # a pearl that comes in from the top / sides of a shot without people and comes down: a landing
+    for tr in out:
+        if tr["role"] == "fly" and tr["frames"][-1]["y"] > tr["frames"][0]["y"] + 0.05:
+            tr["role"] = "land"
+    return sorted(out, key=lambda q: q["start"])
 
 
 def _teleports(pearls, tpl, fps):
-    """A pearl that leaves the frame (top/side) within 30 frames of a cut, and pearls that land in the next
-    shot: the throw + teleport effect."""
+    """Throw -> cut -> landing -> cut -> arrival: the pearls thrown before a cut and those that land in the
+    shot after it."""
     out = []
     cuts = [s["start"] for s in tpl["slots"][1:]]
     for c in cuts:
-        before = [p for p in pearls if c - 90 <= p["end"] <= c + 1]
-        after = [p for p in pearls if c <= p["start"] <= c + 30]
-        leaving = [p for p in before if p["frames"][-1]["y"] < 0.25 or p["frames"][-1]["x"] < 0.05
-                   or p["frames"][-1]["x"] > 0.95 or p["frames"][-1]["size"] > 0.12]
-        if after and (leaving or before):
-            out.append({"type": "teleport", "cut": c, "throw": [p["start"] for p in (leaving or before)],
-                        "land": [p["start"] for p in after], "t": round(c / fps, 3)})
+        before = [p for p in pearls if c - 120 <= p["end"] <= c + 1 and p["role"] in ("throw", "held", "fly")]
+        after = [p for p in pearls if c <= p["start"] <= c + 30 and p["role"] in ("land", "fly")]
+        if after and before:
+            out.append({"type": "teleport", "cut": c, "throw": sorted({p["start"] for p in before}),
+                        "land": sorted({p["start"] for p in after}), "t": round(c / fps, 3)})
     return out
 
 
@@ -366,7 +533,11 @@ def _titles(px, masks, shot, fps):
         m = np.unpackbits(masks[km])[:AW * AH].reshape(AH, AW).astype(bool)
         ys, xs = np.nonzero(m)
         rows = np.nonzero(m.sum(axis=1) > 0)[0]
-        lines = 1 + int(np.sum(np.diff(rows) > 4)) if len(rows) else 1
+        # text lines = runs of inked rows; a run much shorter than the tallest (a cursor stub, descender
+        # specks, accents) is not a line of its own
+        runs = np.split(rows, np.nonzero(np.diff(rows) > 4)[0] + 1) if len(rows) else []
+        hmax = max((len(r_) for r_ in runs), default=1)
+        lines = max(1, sum(1 for r_ in runs if len(r_) >= 0.5 * hmax))
         res.append({"type": "typewriter", "start": c["start"], "end": c["end"], "typed_end": typed_end,
                     "slot": c["slot"], "steps": steps, "lines": lines,
                     "box": [round(xs.min() / AW, 4), round(ys.min() / AH, 4), round(xs.max() / AW, 4), round(ys.max() / AH, 4)],
@@ -426,9 +597,10 @@ class People:
             band = xs[ys < top + hh]                        # the head: the top of the silhouette
             cx = float(np.median(band)) / sw
             hw = max(0.04, (np.percentile(band, 90) - np.percentile(band, 10) + 1) / sw)
-            dets.append((cx, top / sh, hw, st[i, cv2.CC_STAT_AREA]))
-        dets = sorted(dets, key=lambda d: -d[3])[:want]
-        return [d[:3] for d in sorted(dets)]
+            x, y, w, h = st[i, :4]
+            dets.append((cx, top / sh, hw, x / sw, y / sh, (x + w) / sw, (y + h) / sh, st[i, cv2.CC_STAT_AREA]))
+        dets = sorted(dets, key=lambda d: -d[-1])[:want]
+        return [d[:-1] for d in sorted(dets)]
 
     def update(self, frame, want):
         if self.tracks is None or len(self.tracks) != want:
@@ -466,10 +638,62 @@ def _anchor(person_tpl, track, W, H):
     """Heart-bar centre (x, y px) and bar width (px) for a person: from the user's face if tracked (the bar
     floats ~0.9 face widths above the face's top), else the template's own place."""
     if track is not None:
-        cx, top, fw = track
+        cx, top, fw = track[:3]
         bw = max(0.14, min(0.4, 2.4 * fw)) * W
         return cx * W, top * H - 0.35 * fw * W, bw
     return person_tpl["x"] * W, person_tpl["y"] * H, person_tpl["w"] * W
+
+
+def _user_people(frame, t, n, state, slot=None):
+    """The user's people at frame t (one tracker per pearl shot), as boxes (x0, y0, x1, y1) fractions, x order."""
+    key = ("pearl_people", t)
+    if key not in state:
+        ppl = state.setdefault(("pearl_people_tracker", slot), People())
+        trk = ppl.update(frame, max(1, n))
+        state[key] = sorted([tuple(q[3:7]) for q in trk if q is not None], key=lambda b: b[0] + b[2])
+        state.pop(("pearl_people", t - 2), None)
+    return state[key]
+
+
+def _draw_pearls(frame, t, eff, state):
+    H, W = frame.shape[:2]
+    for pr in eff.get("pearls", []):
+        if not (pr["start"] <= t < pr["end"]) or pr.get("hidden"):
+            continue
+        fr = {f["frame"]: f for f in pr["frames"]}
+        f = fr.get(t) or fr[min(fr, key=lambda k: abs(k - t))]
+        x, y, size = f["x"] * W, f["y"] * H, f["size"] * W
+        st = state.setdefault(("pearl", pr["start"], pr["frames"][0]["x"]), {"trail": []})
+        if "after" in pr and "release" not in st:
+            par = state.get(("pearl", pr["after"][0], pr["after"][1]))
+            if par and "release" in par:
+                st["release"] = par["release"]
+        if "holder" in pr:
+            ppl = _user_people(frame, t, pr.get("n_people", 1), state, pr["slot"])
+            if "u" in f and ppl:
+                n = max(1, pr.get("n_people", 1))
+                j = int(round(pr["holder"] * (len(ppl) - 1) / max(1, n - 1))) if len(ppl) > 1 else 0
+                x0, y0, x1, y1 = ppl[min(j, len(ppl) - 1)]
+                ux = x0 + f["u"] * (x1 - x0)
+                uy = y0 + f["v"] * (y1 - y0)
+                sc = float(np.clip((y1 - y0) / max(1e-3, f.get("box_h", y1 - y0)), 0.75, 1.35))
+                x, y = np.clip(ux, 0.03, 0.97) * W, np.clip(uy, 0.03, 0.97) * H
+                size *= sc
+                st["release"] = (x - f["x"] * W, y - f["y"] * H, sc, t)
+            elif "ox" in f and "release" in st:
+                # free flight: the original's path from the user's release point; the size eases back
+                dx, dy, sc, tr_ = st["release"]
+                k = min(1.0, (t - tr_) / 15)
+                x, y = x + dx, y + dy
+                size *= sc * (1 - k) + k
+        size = float(np.clip(size, 0.012 * W, 0.2 * W))
+        for i, (qx, qy) in enumerate(st["trail"][-6::2][::-1][:3]):
+            if np.hypot(qx - x, qy - y) > size * 0.8:
+                s_ = max(3, int(size * 0.18))
+                _box(frame, qx - s_ / 2, qy - s_ / 2, qx + s_ / 2, qy + s_ / 2, PEARL_COL["d"], 0.9 - 0.25 * i)
+        st["trail"] = (st["trail"] + [(x, y)])[-8:]
+        spr = pearl(int(size))
+        _blit(frame, spr, x - spr.shape[1] / 2, y - spr.shape[0] / 2)
 
 
 def draw(frame, t, eff, state, fps, base_is_original=False):
@@ -487,6 +711,7 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
             if i >= len(trk) or trk[i] is None:
                 continue                            # nobody there in the user's shot: no floating tag
             cx, cy, bw = _anchor(p, trk[i], W, H)
+            cx = float(np.clip(cx, 0.01 * W + bw / 2, 0.99 * W - bw / 2))     # the whole bar stays in frame
             anchors[i] = (cx, cy, bw)
             nh = nt.get("hearts_total", 10)
             hs = bw / nh
@@ -504,29 +729,7 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
             _box(frame, cx - tw / 2 - px * 0.25, ty - px * 0.12, cx + tw / 2 + px * 0.25, ty + th + px * 0.05,
                  (40, 40, 40), 0.62)
             _blit(frame, txt, cx - tw / 2, ty)
-    for pr in eff.get("pearls", []):
-        if not (pr["start"] <= t < pr["end"]) or pr.get("hidden"):
-            continue
-        fr = {f["frame"]: f for f in pr["frames"]}
-        f = fr.get(t) or fr[min(fr, key=lambda k: abs(k - t))]
-        if "person" in f and f["person"] in anchors:
-            cx, cy, bw = anchors[f["person"]]
-            x, y, size = cx + f["dx"] * bw, cy + f["dy"] * bw, max(8, f["rel"] * bw)
-        else:
-            x, y, size = f["x"] * W, f["y"] * H, max(8, f["size"] * W)
-        # a short trail of specks behind a fast pearl
-        prev = [fr[k] for k in (t - 2, t - 4, t - 6) if k in fr]
-        for i, q in enumerate(prev):
-            if "person" in q and q["person"] in anchors:
-                qx, qy = anchors[q["person"]][0] + q["dx"] * anchors[q["person"]][2], \
-                    anchors[q["person"]][1] + q["dy"] * anchors[q["person"]][2]
-            else:
-                qx, qy = q["x"] * W, q["y"] * H
-            if np.hypot(qx - x, qy - y) > size * 0.8:
-                s = max(3, int(size * 0.18))
-                _box(frame, qx - s / 2, qy - s / 2, qx + s / 2, qy + s / 2, PEARL_COL["d"], 0.9 - 0.25 * i)
-        spr = pearl(int(size))
-        _blit(frame, spr, x - spr.shape[1] / 2, y - spr.shape[0] / 2)
+    _draw_pearls(frame, t, eff, state)
     for tw in eff.get("titles", []):
         if not (tw["start"] <= t < tw["end"]) or tw.get("hidden"):
             continue
@@ -536,24 +739,31 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
         total = sum(len(x) for x in lines)
         dur = max(1, tw["typed_end"] - tw["start"])
         shown = int(np.ceil(total * min(1.0, (t - tw["start"] + 1) / dur)))
-        px = max(16, int(round(tw["line_h"] * H * 0.95 / 16)) * 16)
-        y = tw["box"][1] * H
+        # line pitch = the measured box over its lines; the font's cap is ~10 of its 16-px cell and the
+        # original's caps are ~0.68 of the pitch
+        pitch = (tw["box"][3] - tw["box"][1]) * H / (max(1, tw.get("lines", 1)) - 0.32)
+        px = float(np.clip(pitch * 0.68 / 10 * 16, 16, 0.12 * H))
+        y = tw["box"][1] * H - px * 0.15
         cx = (tw["box"][0] + tw["box"][2]) / 2 * W
         left = shown
         for li, line in enumerate(lines):
             part = line[:max(0, left)]
             left -= len(line)
-            full = pixel_text(line or " ", px)
-            spr = pixel_text(part or " ", px)
-            x0 = cx - full.shape[1] / 2
+            full = pixel_text(line or " ", px, bold=True)
+            spr = pixel_text(part or " ", px, bold=True)
+            x0 = float(np.clip(cx - full.shape[1] / 2, 0.02 * W, max(0.02 * W, 0.98 * W - full.shape[1])))
             if part:
+                sh = spr.copy()
+                sh[..., :3] = 0
+                sh[..., 3] *= 0.35                     # a faint drop shadow keeps it readable on bright sky
+                _blit(frame, sh, x0 + px / 16 * 1.5, y + px / 16 * 1.5)
                 _blit(frame, spr, x0, y)
             typing = 0 < left + len(line) <= len(line) or (li == len(lines) - 1 and left >= 0)
             if tw.get("cursor") and typing and (t // max(1, int(fps / 4))) % 2 == 0 or (typing and shown < total):
                 cxp = x0 + (spr.shape[1] if part else 0)
-                _box(frame, cxp + 2, y + px * 0.1, cxp + px * 0.45, y + px * 1.05, (255, 255, 255), 0.95)
+                _box(frame, cxp + 2, y + px * 0.1, cxp + px * 0.45, y + px * 1.0, (255, 255, 255), 0.95)
                 break
-            y += px * 1.05
+            y += pitch
     for hu in eff.get("hurt", []):
         if not (hu["start"] <= t < hu["end"]) or hu.get("hidden"):
             continue
@@ -565,9 +775,24 @@ def draw(frame, t, eff, state, fps, base_is_original=False):
             m = persons.person_mask(cv2.resize(frame, (sw, int(sw * H / W)), interpolation=cv2.INTER_AREA))
             state[key] = m
         m = state.get(key)
-        if m is not None:
-            big = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
-            a = (np.clip(cv2.GaussianBlur(big, (0, 0), max(3, W / 200)), 0, 1) * 0.5 * st)[..., None]
+        if m is None:
+            continue
+        big = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+        big = np.clip(cv2.GaussianBlur(big, (0, 0), max(1.5, W / 600)), 0, 1)
+        duo = hu.get("duotone")
+        if duo:
+            # the arrival look: the person as a flat two-colour map, dark -> deep blue, light -> magenta
+            y = frame.astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
+            inside = y[big > 0.5]
+            if inside.size < 50:
+                continue
+            lo, hi = np.percentile(inside, 5), np.percentile(inside, 95)
+            u = np.clip((y - lo) / max(1.0, hi - lo), 0, 1)[..., None]
+            col = np.array(duo["dark"], np.float32) * (1 - u) + np.array(duo["light"], np.float32) * u
+            a = (big * 0.95 * st)[..., None]
+            frame[:] = np.clip(frame * (1 - a) + col * a, 0, 255).astype(np.uint8)
+        else:
+            a = (big * 0.5 * st)[..., None]
             frame[:] = np.clip(frame * (1 - a) + np.array(hu["rgb"], np.float32) * a, 0, 255).astype(np.uint8)
     for ch in eff.get("chat", []):
         if not (ch["start"] <= t < ch["end"]) or not ch.get("text") or ch.get("hidden"):
@@ -647,8 +872,8 @@ def check_render(tpl, video):
             ppl = People()._detect(f, want_bars[k])
             bars = _hearts(f)
             for b in bars:
-                bars_ok.append(any(abs((b["x0"] + b["x1"]) / 2 - px) < 0.15 for px, _, _ in ppl))
-            for px, ty, hw in ppl:
+                bars_ok.append(any(abs((b["x0"] + b["x1"]) / 2 - q[0]) < 0.15 for q in ppl))
+            for px, ty, hw, *_ in ppl:
                 if hw >= 0.06:                       # clearly visible people only
                     heads_ok.append(any(abs((b["x0"] + b["x1"]) / 2 - px) < 0.15 for b in bars))
         if k in want_pearls:
