@@ -431,6 +431,8 @@ def add_static_text(tpl, video):
         if not got:                    # moving / bright footage behind it: read the band itself
             got = statictext.read_segment(video, tpl, a, b, statictext.caption_segments.band)
         st += got
+    st += [it for it in statictext.card_text(video, tpl)
+           if not any(o["start"] < it["end"] and it["start"] < o["end"] for o in st)]
     st = statictext.merge_runs(st)
     if not st:
         return

@@ -256,3 +256,34 @@ from history; published automatically; `in_all_videos` check.
 - New targets: occluder crossing the lens is not a hidden cut (Ddtts 5.9/6.1 s; steady share 0.28-0.31 vs real
   hidden cuts 0.00-0.14), a split-screen band with a few unfittable frames is an inset not a cut-out (DZ-In 3.47 s),
   static captions found per span of shots (Ddtts: three captions over 2/2/7 shots).
+
+### Run 13: new targets, every template from the one command
+- DdttsZCqYA5 (11 shots, 3 static captions over 2/2/7 shots), DZ-InDltsgq (band inset at 3.47 s, split screen at
+  9.67 s, muted grade carried to user clips), DZ0du4_x9jX (24 shots, 3 plain black title cards with their own
+  text, phrase captions on their own beat). Carousel `post/` export.
+- Every template rendered with Daxton's `user_clips` by `reelcopier16.py auto` (auto-proof/<id>/reel.mp4 +
+  compare.mp4, all under 45 MB): all self-checks PASS for DboT, De_Aq, DfBga, DdTe6, DeDAu, Ddtts, DZ-In, DZ0du;
+  carousel PASS (incl. ready_to_post).
+- `tests/test_sabotage.py`: 27/27 bad inputs fail as they should.
+
+### Status (regress.py: original clips + words; auto = own-clips render self-checks)
+| reel | cuts | SSIM mean / p5 | audio | OCR transcript F1 | structure | overall | auto (user_clips) |
+|---|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS | 0.968 / 0.856 | PASS | n/a | PASS | PASS | PASS |
+| De_AqYOTedK | PASS | 0.992 / 0.989 | PASS | 0.964 | PASS | PASS | PASS (layer_types) |
+| DfBga-4xuEQ | PASS | 0.986 / 0.961 | PASS | 0.986 | PASS | PASS | PASS |
+| DdTe6VgI2Zh | PASS | 0.991 / 0.988 | PASS | n/a | PASS | PASS | PASS (hud_drawn) |
+| DeDAuufgn2C | PASS | 0.964 / 0.944 | PASS | 1.000 | PASS | PASS | PASS |
+| DdttsZCqYA5 | PASS | 0.989 / 0.985 | PASS | 0.903 | PASS | PASS | PASS |
+| DZ-InDltsgq | PASS | 0.992 / 0.992 | PASS | n/a | FAIL #4 type (see below) | PASS* | PASS |
+| DZ0du4_x9jX | PASS | 0.990 / 0.986 | PASS | **0.831 FAIL** | PASS (precision 0.91) | FAIL | PASS |
+| carousel_DdVZdOfkQZX | layout 16/16 | - | - | - | - | PASS | PASS |
+
+Open gaps (worst first):
+1. DZ0du OCR 0.83 < 0.90: phrase captions over white water / bright rock are still missed in ~1/4 of segments
+   (the ink is not still enough over 60 % of the segment); the yellow typewriter is drawn whole, not typed.
+2. DZ-In 3.47 s: the independent structure measure calls the band a cut-out (layers 2-3) because the old shot above
+   the band keeps moving; frames 106-115 show one intact band (IoU template 0.85, render 0.87). Two attempts to
+   make the measure follow a moving old shot broke DboT's cut-out measurements and were reverted.
+3. DdTe6: dropped-item sprites at the end (MED) not generated; nothing in the user's clips throws or arrives on
+   a summit, so scenery cannot match.

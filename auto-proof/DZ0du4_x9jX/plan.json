@@ -583,6 +583,30 @@
    "hidden": false
   },
   {
+   "text": "real danger",
+   "start": 181,
+   "end": 202,
+   "box": [
+    416,
+    941,
+    664,
+    986
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 181,
+   "end": 202,
+   "box": [
+    573,
+    941,
+    717,
+    986
+   ],
+   "hidden": true
+  },
+  {
    "text": "when you don't plan",
    "start": 202,
    "end": 238,
@@ -701,6 +725,78 @@
     980
    ],
    "hidden": false
+  },
+  {
+   "text": "to make worries out of nothing.",
+   "start": 331,
+   "end": 371,
+   "box": [
+    188,
+    941,
+    892,
+    986
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    264,
+    941,
+    403,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    417,
+    941,
+    533,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    546,
+    941,
+    616,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    630,
+    941,
+    676,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    690,
+    941,
+    875,
+    986
+   ],
+   "hidden": true
   },
   {
    "text": "stressing out about",

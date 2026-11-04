@@ -440,3 +440,56 @@ def read_segment(video, tpl, a, b, band):
                       "label": "phrase caption"})
         x += w_ + (lx1 - lx0) * 0.6 / tot
     return items
+
+
+def card_text(video, tpl):
+    """Words on plain title cards (DZ0du: yellow typewriter lines on black): on a card anything that differs from
+    the card's colour is ink, whatever its colour. Read on the card's last frame (a typed line is complete
+    there); one line per ink row group. Returns text items (track "static", the ink's own colour)."""
+    cards = [s_ for s_ in tpl["slots"] if s_.get("kind") == "card"]
+    if not cards:
+        return []
+    info = probe(video)
+    want = {s_["end"] - 2: s_ for s_ in cards}
+    items = []
+    for k, f in enumerate(read_frames(video)):
+        s_ = want.get(k)
+        if s_ is None:
+            if k > max(want):
+                break
+            continue
+        bg = np.array(s_["card"]["rgb"], np.float32)
+        ink = np.abs(f.astype(np.float32) - bg).max(axis=2) > 60
+        ink = cv2.morphologyEx(ink.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        small_ink = cv2.resize(ink, (ink.shape[1] // S, ink.shape[0] // S), interpolation=cv2.INTER_NEAREST)
+        for x0, y0, x1, y1 in _lines(small_ink.astype(bool)):
+            X0, Y0, X1, Y1 = x0 * S, y0 * S, x1 * S, y1 * S
+            m = 6
+            crop = f[max(0, Y0 - m):Y1 + m, max(0, X0 - m):X1 + m]
+            gray = np.ascontiguousarray(np.abs(crop.astype(np.float32) - bg).max(axis=2).clip(0, 255).astype(np.uint8))
+            t, c = _read_line(gray, True)
+            parts = t.split()
+            if not parts or c < 60:
+                continue
+            li = ink[Y0:Y1, X0:X1].astype(bool)
+            px = f[Y0:Y1, X0:X1][li].astype(np.float32)
+            if len(px):
+                strong = px[px.max(axis=1) >= np.percentile(px.max(axis=1), 70)]     # glyph cores, not edges
+                rgb = [int(v) for v in np.median(strong, axis=0)]
+            else:
+                rgb = [255, 255, 255]
+            rows = np.nonzero(li.any(axis=1))[0]
+            cols = np.nonzero(li.any(axis=0))[0]
+            lx0, lx1 = X0 + int(cols.min()), X0 + int(cols.max()) + 1
+            ly0, ly1 = Y0 + int(rows.min()), Y0 + int(rows.max()) + 1
+            tot = sum(len(p_) for p_ in parts) + 0.6 * (len(parts) - 1)
+            x = float(lx0)
+            for i, p_ in enumerate(parts):
+                w_ = (lx1 - lx0) * len(p_) / tot
+                items.append({"colour": "white", "start": int(s_["start"]), "end": int(s_["end"]),
+                              "shot_end": int(s_["end"]), "box": [int(x), ly0, int(x + w_), ly1],
+                              "line_box": [lx0, ly0, lx1, ly1], "word_in_line": i, "track": "static",
+                              "text": p_, "conf": round(c, 1), "rgb": rgb, "label": "title card text",
+                              "card_slot": s_["index"]})
+                x += w_ + (lx1 - lx0) * 0.6 / tot
+    return items

@@ -1,7 +1,7 @@
 # Auto render: DZ0du4_x9jX Template
 
 Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (22.69 MB, made in 165.1 s, no one touched it)
+Reel: `reel.mp4` (22.93 MB, made in 103.8 s, no one touched it)
 
 ## What went where
 
@@ -30,7 +30,7 @@ Reel: `reel.mp4` (22.69 MB, made in 165.1 s, no one touched it)
 - slot 22 (video, needs 1.93 s): C0131.mp4 6.50-8.43 s (score 0.59), motion rank 0.30 in the original
 - slot 23 (video, needs 2.83 s): C0129.mp4 16.75-19.58 s (score 0.65), motion rank 0.13 in the original
 - slot 24 (plain card, 1.57 s): the card's own colour
-- words: 84 text items from words_DZ0du4_x9jX.txt
+- words: 92 text items from words_DZ0du4_x9jX.txt
 
 ## Checks
 

@@ -28,7 +28,7 @@
   "slot 22 (video, needs 1.93 s): C0131.mp4 6.50-8.43 s (score 0.59), motion rank 0.30 in the original",
   "slot 23 (video, needs 2.83 s): C0129.mp4 16.75-19.58 s (score 0.65), motion rank 0.13 in the original",
   "slot 24 (plain card, 1.57 s): the card's own colour",
-  "words: 84 text items from words_DZ0du4_x9jX.txt"
+  "words: 92 text items from words_DZ0du4_x9jX.txt"
  ],
  "cover": {
   "path": "../auto-proof/DZ0du4_x9jX/cover.jpg",
@@ -37,8 +37,8 @@
  "contact": "../auto-proof/DZ0du4_x9jX/contact.jpg",
  "compare": "../auto-proof/DZ0du4_x9jX/compare.mp4",
  "reel": "../auto-proof/DZ0du4_x9jX/reel.mp4",
- "size_mb": 22.69,
- "seconds": 165.1,
+ "size_mb": 22.93,
+ "seconds": 103.8,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
