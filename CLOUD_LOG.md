@@ -308,3 +308,49 @@ Open gaps (worst first):
   Pipeline fixes: LESSONS 21-22. Sabotage 19/19.
 - Not done yet: DZ0du4_x9jX, DZ-InDltsgq (no template on either branch). Note: auto report "made in N s" is
   wrong when the render reuses cached work (3827 s shown for a 70 s run).
+
+## Cloud session 5 (branch cloud-2; origin/cloud-1 merged)
+
+### Run 14: merge, DZ0du captions, DZ-In structure + split end, DdTe6 dropped items
+- Merged origin/cloud-1 (its own DdttsZCqYA5 build) into cloud-2: cloud-2's caption pipeline and shipped templates
+  kept, cloud-1's same-scene hidden-cut test, held-caption glyph capture, row-shared size, mask OCR and top-hat
+  font ink added; LESSONS 29-30. The two passer-by guards now back each other up (sabotage 11-12 check each one alone).
+- OCR reader: tesseract is now installed in this container, but it reads only 40 words of DZ0du's original
+  (RapidOCR: 122). Every OCR number below is `OCR_READER=rapidocr`, the reader earlier sessions used.
+- DZ0du (ChatGPT round 1, 4/10): a text-detector pass on the caption band (47 caption rows, was 24), one item per
+  caption line, typed / zooming card lines, end card read on its brightest frame (the reel fades to black), font
+  picked over 8 captions, `text_drawn` render check. **OCR transcript F1 0.831 -> 0.928.** LESSONS 31-33, 36.
+- DZ-In (ChatGPT round 1, 6/10): the split screen goes full frame at 10.50 s (was kept to 11.50 s); structure
+  measure: the 3.47 s band is an inset (slivers of the moving old shot are not layers; a band unless pixels
+  outside it really match the next shot, so DboT 246 stays a cut-out). **Structure FAIL -> PASS.** LESSONS 34-35.
+- DdTe6: dropped items after the death found (4 tracks) and drawn as pixel-art icons; `hud_drawn` checks them. LESSONS 37.
+- Photo slots: the push-in rule measured the shot without its cut frame (DZ0du's night bridge got its drift).
+- Sabotage 38/38 (new: 13 band inset vs cut-out, 14 typed vs zooming card).
+- Every auto-proof re-rendered with `user_clips` (reel.mp4 + compare.mp4 < 45 MB, ALL VIDEOS updated): all
+  self-checks PASS for DboT, De_Aq, DfBga, DdTe6, DeDAu, Ddtts, DZ-In, DZ0du.
+- Review responses: `reviews/DZ0du4_x9jX_claude_response_2026-11-04.md`, `reviews/DZ-InDltsgq_claude_response_2026-11-04.md`,
+  addendum in `reviews/DdTe6VgI2Zh_claude_response_2026-11-04.md`; footage evidence `reviews/evidence/user_clips_contact_2026-11-04.jpg`.
+
+### Status (regress.py, original clips + words, OCR_READER=rapidocr; auto = own-clips render self-checks)
+| reel | cuts | SSIM mean / p5 | audio | OCR transcript F1 | structure | overall | auto (user_clips) |
+|---|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS | 0.968 / 0.856 | PASS | n/a | PASS 1.0/1.0 | PASS | PASS |
+| De_AqYOTedK | PASS | 0.992 / 0.989 | PASS | 0.945 | PASS | PASS | PASS (layer_types, text_drawn) |
+| DfBga-4xuEQ | PASS | 0.986 / 0.961 | PASS | 0.986 | PASS | PASS | PASS (text_drawn) |
+| DdTe6VgI2Zh | PASS | 0.991 / 0.988 | PASS | n/a | PASS | PASS | PASS (hud_drawn incl. drops) |
+| DeDAuufgn2C | PASS | 0.964 / 0.943 | PASS | 1.000 | PASS | PASS | PASS (text_drawn) |
+| DdttsZCqYA5 | PASS | 0.989 / 0.985 | PASS | 0.903 | PASS | PASS | PASS (text_drawn) |
+| DZ-InDltsgq | PASS 10/10 | 0.992 / 0.992 | PASS | n/a | **PASS** (#4 inset vs inset, IoU 0.845, render 0.87) | **PASS** | PASS |
+| DZ0du4_x9jX | PASS 16/16 | 0.990 / 0.986 | PASS | **0.928** (P 0.956, R 0.902) | PASS (precision 0.913) | **PASS** | PASS (text_drawn) |
+| carousel_DdVZdOfkQZX | layout 16/16 | - | - | - | - | PASS | PASS (not re-run: no code it uses changed) |
+
+Open gaps (worst first):
+1. Footage, not code: all six video clips in `user_clips` are car interiors (scratch tickets), so every review's
+   "needs action / outdoor motion" item can only be answered with evidence (`reviews/evidence/`). A folder
+   with such clips gets them picked by the motion-matched picker.
+2. Ddtts OCR 0.903 sits just over the bar; its shipped template still uses the font picked from one frame
+   (InterDisplay-Black). `best_font_spread` picks SemiBold, but the template was not re-read (`retext`) because
+   regress passes; worth doing with a check on its held-caption glyphs.
+3. DdTe6 dropped items: 4 of the ~6 found (brown / leather items are rejected with the lichen by design).
+4. DZ0du structure precision 0.913 (extra events 713, 926: a caption change read as a cut event); passes the 0.9 bar.
+5. Waiting on ChatGPT round 2 for the re-rendered DZ0du, DZ-In and DdTe6 proofs.
