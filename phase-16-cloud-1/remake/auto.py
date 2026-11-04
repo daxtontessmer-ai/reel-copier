@@ -367,6 +367,11 @@ def plan(tpl, media):
     for s in tpl["slots"]:
         if s.get("fill"):
             continue
+        if s.get("kind") == "card":
+            # a plain title card stays a plain card (its words come from the words file)
+            s["fill"] = {"path": s["card"]["path"], "in": 0.0, "auto": True, "card": True}
+            out.append(f"slot {s['id']} (plain card, {s['duration']:.2f} s): the card's own colour")
+            continue
         need = s.get("needs_seconds", s["duration"])
         if s.get("kind") == "photo" and P.photos:
             m = P.best_photo(slot_aspect)

@@ -352,8 +352,12 @@ def build(video, workdir, name=None, do_text=True):
     cv = cvs.detect(video)
     if cv:
         tpl["canvas"] = cv
+    plain_cards(tpl, workdir, small)
     tpl["groups"] = []
     for gi, g in enumerate(ov.base_groups(small, tpl["slots"], canvas=tpl.get("canvas"))):
+        g = [i for i in g if tpl["slots"][i].get("kind") != "card"]
+        if len(g) < 3:
+            continue
         name = "A-roll" if gi == 0 else f"A-roll {gi + 1}"
         tpl["groups"].append({"name": name, "slots": [tpl["slots"][i]["index"] for i in g]})
         for i in g:
@@ -381,6 +385,29 @@ def build(video, workdir, name=None, do_text=True):
     return tpl
 
 
+def plain_cards(tpl, workdir, small=None):
+    """A shot that is one flat colour (DZ0du's black title cards, Lab lightness spread < 12 and no colour spread)
+    is a CARD: drawn as that colour (`cards/slotNN.png`), never filled with the user's footage and never part
+    of an A-roll (three black cards had been grouped as a "talking head")."""
+    os.makedirs(os.path.join(workdir, "cards"), exist_ok=True)
+    for s in tpl["slots"]:
+        lk = s.get("look")
+        if small is not None and s["end"] > s["start"]:
+            fr = small[s["start"]:s["end"]]
+            labs = cv2.cvtColor(np.ascontiguousarray(np.median(fr, axis=0).astype(np.uint8)), cv2.COLOR_RGB2LAB)
+            px = labs.reshape(-1, 3).astype(np.float32)
+            lk = {"mean": px.mean(axis=0).tolist(), "std": px.std(axis=0).tolist()}
+        if not lk or lk["std"][0] >= 12 or lk["std"][1] >= 2 or lk["std"][2] >= 3:
+            continue
+        lab = np.uint8([[[min(255, max(0, round(v))) for v in lk["mean"]]]])
+        rgb = [int(v) for v in cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)[0, 0]]
+        rel = os.path.join("cards", f"slot{s['id']:02d}.png")
+        Image.new("RGB", (16, 16), tuple(rgb)).save(os.path.join(workdir, rel))
+        s["kind"] = "card"
+        s["card"] = {"rgb": rgb, "path": rel}
+        s["label"] = s.get("label", "") + f", plain card rgb{tuple(rgb)}"
+
+
 def add_static_text(tpl, video):
     """Text on screen the whole time (a caption on the bars, a title): the pop-on detector misses it. Its words
     replace pop-on items they overlap; the stand-in font is the installed one that draws them most alike."""
@@ -396,6 +423,11 @@ def add_static_text(tpl, video):
                 if a <= s_["start"] and s_["end"] <= b and s_["end"] - s_["start"] >= 6:
                     got += statictext.detect(video, tpl, samples=20, frange=(s_["start"], s_["end"]), contrast=40)
         st += got
+    # phrase captions that change on their own beat (not with the cuts)
+    for a, b in statictext.caption_segments(video, tpl):
+        if any(it["start"] <= a + 2 and b - 2 <= it["end"] for it in st):
+            continue
+        st += statictext.detect(video, tpl, samples=min(20, b - a), frange=(a, b), contrast=40)
     st = statictext.merge_runs(st)
     if not st:
         return

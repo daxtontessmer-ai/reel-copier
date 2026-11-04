@@ -325,3 +325,63 @@ def merge_runs(items):
         else:
             out.append(dict(it))
     return out
+
+
+def caption_segments(video, tpl, step=2, min_len=8):
+    """Phrase captions that change on their own beat, not with the cuts (DZ0du: a short phrase every ~1 s over
+    shots of 2-5 s): in the band where white text pops on most (`captions.find_band`), the text mask of every
+    2nd frame; a new segment starts where the mask changes (overlap < 40 %) or goes blank. Returns
+    [(start_frame, end_frame)] of segments >= min_len frames with text in them."""
+    info = probe(video)
+    W, H = info["w"], info["h"]
+    full = {}
+    prof = None
+    for k, f in enumerate(read_frames(video, w=W // S, h=H // S)):
+        if k % step:
+            continue
+        g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
+        th = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((9, 9), np.uint8))
+        m = (g > 190) & (th > 40)
+        full[k] = np.packbits(m, axis=1)
+        prof = m.sum(axis=1).astype(np.float64) if prof is None else prof + m.sum(axis=1)
+    if prof is None or prof.max() <= 0:
+        return []
+    # the caption band: the rows where small bright marks show up most (a line of text), at most 12 % tall
+    sm = np.convolve(prof, np.ones(7) / 7, "same")
+    p_ = int(np.argmax(sm))
+    y0 = y1 = p_
+    while y0 > 0 and sm[y0 - 1] > 0.25 * sm[p_]:
+        y0 -= 1
+    while y1 < len(sm) - 1 and sm[y1 + 1] > 0.25 * sm[p_]:
+        y1 += 1
+    if y1 - y0 + 1 > 0.12 * len(sm):
+        return []
+    pad = max(2, (y1 - y0) // 3)
+    y0, y1 = max(0, y0 - pad), min(len(sm), y1 + pad + 1)
+    masks = {k: np.unpackbits(v, axis=1)[:, :W // S].astype(bool)[y0:y1] for k, v in full.items()}
+    cuts = {s_["start"] for s_ in tpl["slots"]}
+    segs, cur, last = [], None, None
+    for k in sorted(masks):
+        m = masks[k]
+        on = m.sum() >= 30
+        if cur is not None:
+            a = cv2.dilate(last.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+            same = on and (a & m).sum() >= 0.4 * max(1, m.sum()) and (a & m).sum() >= 0.4 * max(1, last.sum())
+            if not same:
+                segs.append((cur, k))
+                cur = None
+        if on and cur is None:
+            cur = k
+        if on:
+            last = m
+    if cur is not None:
+        segs.append((cur, max(masks) + 1))
+    # a cut may also change the caption between two samples: split there too
+    out = []
+    for a, b in segs:
+        cs = sorted(c for c in cuts if a < c < b)
+        pts = [a] + cs + [b]
+        for p, q in zip(pts[:-1], pts[1:]):
+            if q - p >= min_len:
+                out.append((p, q))
+    return out
