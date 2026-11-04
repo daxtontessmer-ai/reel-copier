@@ -388,7 +388,7 @@ def caption_segments(video, tpl, step=2, min_len=8):
     return out
 
 
-def read_segment(video, tpl, a, b, band):
+def read_segment(video, tpl, a, b, band, persist=0.6):
     """One phrase caption in band rows (full-res y0, y1) over frames a..b: its ink = small bright marks present in
     >= 60 % of the segment's frames; read as a whole line on the frame where it stands out most; words get
     boxes in proportion to their letters across the ink's extent. Returns text items (track "static")."""
@@ -409,7 +409,7 @@ def read_segment(video, tpl, a, b, band):
             masks.append((g > 185) & (th > 35))
     if len(masks) < 3:
         return []
-    ink = np.mean(masks, axis=0) >= 0.6
+    ink = np.mean(masks, axis=0) >= persist
     ink = cv2.morphologyEx(ink.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)).astype(bool)
     if ink.sum() < 60:
         return []
