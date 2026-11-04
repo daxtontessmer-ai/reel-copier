@@ -80,9 +80,11 @@ def make_handler(troot):
         os.makedirs(os.path.join(d, "renders"), exist_ok=True)
         name = time.strftime("render_%Y%m%d_%H%M%S.mp4")
         out = os.path.join(d, "renders", name)
-        rd.render(tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p, 3)))
+        snap = {}
+        rd.render(tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p, 3)), info=snap)
         with LOCK:
             tpl = tp.load(d)
+            tpl["beat_snap_last"] = snap.get("beat_snap")
             tpl["last_render"] = "renders/" + name
             tpl["last_render_all_original"] = all((s.get("fill") or {}).get("original") for s in tpl["slots"])
             tp.save(tpl, d)

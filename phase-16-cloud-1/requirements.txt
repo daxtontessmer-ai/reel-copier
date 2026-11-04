@@ -1,0 +1,6 @@
+# python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   (or: ./setup_env.sh)
+numpy>=1.26
+scipy>=1.11
+pillow>=10
+opencv-python-headless>=4.10,<5   # OpenCV 5 dropped CascadeClassifier (face finding for the auto clip picker)
+rapidocr-onnxruntime>=1.2         # OCR verify when tesseract is not installed

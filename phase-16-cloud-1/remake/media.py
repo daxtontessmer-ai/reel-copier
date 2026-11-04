@@ -31,9 +31,28 @@ VERSION = 3
 _CASCADES = {}
 
 
+HAAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "haar")   # shipped copies (OpenCV 5 has none)
+
+
 def _cascade(name):
+    """OpenCV's Haar face cascade, or None when this cv2 has no CascadeClassifier (OpenCV 5 without contrib):
+    then clips are still scored on brightness/sharpness/motion, just without faces. `requirements.txt` pins
+    OpenCV 4 so faces are found."""
     if name not in _CASCADES:
-        _CASCADES[name] = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, name))
+        c = None
+        if hasattr(cv2, "CascadeClassifier"):
+            for d in (getattr(getattr(cv2, "data", None), "haarcascades", ""), HAAR):
+                p = os.path.join(d, name)
+                if os.path.isfile(p):
+                    c = cv2.CascadeClassifier(p)
+                    if not c.empty():
+                        break
+                    c = None
+        if c is None:
+            import sys
+            print(f"note: no face detector in this OpenCV ({cv2.__version__}); install requirements.txt for faces",
+                  file=sys.stderr)
+        _CASCADES[name] = c
     return _CASCADES[name]
 
 
@@ -42,12 +61,14 @@ def faces(gray):
     g = cv2.equalizeHist(gray)
     h, w = g.shape
     mn = max(16, int(0.06 * min(w, h)))
-    out = [(*map(int, r), True) for r in _cascade("haarcascade_frontalface_default.xml").detectMultiScale(
-        g, 1.12, 6, minSize=(mn, mn))]
+    front, prof = _cascade("haarcascade_frontalface_default.xml"), _cascade("haarcascade_profileface.xml")
+    if front is None or prof is None:
+        return []
+    out = [(*map(int, r), True) for r in front.detectMultiScale(g, 1.12, 6, minSize=(mn, mn))]
     if not out:
         for flip in (False, True):
             gg = cv2.flip(g, 1) if flip else g
-            for x, y, fw, fh in _cascade("haarcascade_profileface.xml").detectMultiScale(gg, 1.12, 6, minSize=(mn, mn)):
+            for x, y, fw, fh in prof.detectMultiScale(gg, 1.12, 6, minSize=(mn, mn)):
                 out.append((int(w - x - fw) if flip else int(x), int(y), int(fw), int(fh), False))
     return sorted(out, key=lambda r: -r[2] * r[3])
 

@@ -120,12 +120,41 @@ def _frame_words(frame):
     return words
 
 
+_RAPID = None
+
+
+def reader():
+    """"tesseract" if it is installed, else "rapidocr" (rapidocr-onnxruntime); OCR_READER overrides."""
+    import shutil
+    return os.environ.get("OCR_READER") or ("tesseract" if shutil.which("tesseract") else "rapidocr")
+
+
+def _frame_words_rapid(frame, min_score=0.6):
+    """Words on a frame read by RapidOCR (text detection + recognition on the whole frame, no masks)."""
+    global _RAPID
+    if _RAPID is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _RAPID = RapidOCR()
+    res, _ = _RAPID(np.ascontiguousarray(frame[..., ::-1]))      # BGR, as OpenCV would give it
+    words = []
+    for _box, txt, score in res or []:
+        if float(score) < min_score:
+            continue
+        for wd in txt.split():
+            wd = re.sub(r"[^a-z0-9']", "", wd.lower())
+            if len(wd) >= 2:
+                words.append(wd)
+    return words
+
+
 def ocr_track(path, step):
     idx, frames = [], []
     for k, f in enumerate(read_frames(path)):
         if k % step == 0:
             idx.append(k)
             frames.append(f)
+    if reader() == "rapidocr":          # onnxruntime uses every core on its own
+        return dict(zip(idx, [_frame_words_rapid(f) for f in frames]))
     with ProcessPoolExecutor(os.cpu_count() or 2) as ex:
         words = list(ex.map(_frame_words, frames, chunksize=4))
     return dict(zip(idx, words))
@@ -163,7 +192,7 @@ def transcript(words_by_frame, min_runs=2):
     seq = []
     last = {}
     for k in sorted(words_by_frame):
-        cur = set(w for w in words_by_frame[k] if plausible(w))
+        cur = list(dict.fromkeys(w for w in words_by_frame[k] if plausible(w)))     # reading order
         for w in cur:
             if w in last and last[w][1] == prev_k:
                 last[w][1] = k
@@ -178,7 +207,8 @@ def transcript(words_by_frame, min_runs=2):
 def transcript_f1(ref_words, test_words, tol_frames=12):
     """Match the two transcripts in order (difflib on equal words, apostrophes ignored: "dont" = "don't"),
     a match also needing its first sighting within `tol_frames`; then a fuzzy pass pairs the words left
-    over that differ by one OCR letter slip (_close), nearest in time."""
+    over that differ by one OCR letter slip (_close), nearest in time; then words split differently
+    (one side's word inside the other side's nearby text, spaces removed) count on their own side."""
     import difflib
     norm = lambda w: w.replace("'", "")  # noqa: E731
     a = [(norm(w), k) for w, k in transcript(ref_words)]
@@ -200,9 +230,14 @@ def transcript_f1(ref_words, test_words, tol_frames=12):
             j = min(c, key=lambda j: abs(b[j][1] - k))
             used_a.add(i)
             used_b.add(j)
-    tp = len(used_a)
-    p = tp / len(b) if b else 1.0
-    r = tp / len(a) if a else 1.0
+    # word splitting differs between reads ("notyouraverage" / "not your average"): a word left over on one
+    # side still counts if it is inside the other side's text near that time with the spaces taken out
+    def near_text(seq, k):
+        return "".join(x for x, kk in seq if abs(kk - k) <= tol_frames)
+    ma = len(used_a) + sum(1 for i, (w, k) in enumerate(a) if i not in used_a and len(w) >= 3 and w in near_text(b, k))
+    mb = len(used_b) + sum(1 for j, (w, k) in enumerate(b) if j not in used_b and len(w) >= 3 and w in near_text(a, k))
+    p = mb / len(b) if b else 1.0
+    r = ma / len(a) if a else 1.0
     return (2 * p * r / (p + r) if p + r else 0.0), p, r, len(a), len(b)
 
 
@@ -343,7 +378,7 @@ def verify(ref, test, ocr_step=6, ocr=True, soft_cuts=()):
         res["ocr"] = {"f1": round(f1, 4), "precision": round(p, 4), "recall": round(r, 4), "ref_words": n,
                       "transcript_f1": round(tf1, 4), "transcript_f1_strict": round(tf1_strict, 4), "transcript_precision": round(tp_, 4),
                       "transcript_recall": round(tr_, 4), "ref_transcript": na, "test_transcript": nb,
-                      "step": ocr_step, "mismatched_frames": bad[:25], "n_mismatched": len(bad),
+                      "step": ocr_step, "reader": reader(), "mismatched_frames": bad[:25], "n_mismatched": len(bad),
                       "pass": tf1 >= PASS["ocr_f1"]}
     lag, corr = audio_offset(ref, test)
     res["audio"] = {"lag_ms": round(lag, 3), "corr": round(corr, 4),
@@ -401,6 +436,81 @@ def layer_report(tpl, test, base="."):
                    "render": [g["start"], g["end"]] if g else None, "matte_iou": ious, "pass": ok})
     rows["transitions"] = tr
     rows["overlays"] = ov.compare(tpl, test, base) if hasattr(ov, "compare") else []
+    rows["panes"] = pane_report(tpl, test)
     rows["pass"] = rows["slot_boundaries"]["pass"] and all(t["pass"] for t in tr) and \
-        all(o.get("pass", True) for o in rows["overlays"])
+        all(o.get("pass", True) for o in rows["overlays"]) and all(p["pass"] for p in rows["panes"])
     return rows
+
+
+def count_panes(m):
+    """Separate panels in a matte (0 = none, 1 = one shape, n = n panes with gaps between them)."""
+    from . import cuts as cm
+    sp = cm._split_panes(m)
+    if sp is not None:
+        return len(sp[0]["polys"])
+    return int((m > 0.5).mean() >= 0.005)
+
+
+def _edge_step(g, p0, p1, inward, d=3, k=40):
+    """Median |inside - outside| across the segment p0-p1 (pixels) vs |inside - further inside|: > 1 = an edge."""
+    H, W = g.shape
+    t = np.linspace(0.1, 0.9, k)[:, None]
+    pts = p0 + (p1 - p0) * t
+    def at(q):
+        x = np.clip(np.round(q[:, 0]).astype(int), 0, W - 1)
+        y = np.clip(np.round(q[:, 1]).astype(int), 0, H - 1)
+        return g[y, x]
+    inn, out, deep = at(pts + inward * d), at(pts - inward * d), at(pts + inward * 3 * d)
+    ok = (pts[:, 0] > d) & (pts[:, 0] < W - d) & (pts[:, 1] > d) & (pts[:, 1] < H - d)
+    if ok.sum() < k // 3:
+        return None                               # edge on the frame border: nothing to see
+    step = np.median(np.abs(inn - out)[ok])
+    base = np.median(np.abs(inn - deep)[ok])
+    return float(step / (base + 4.0))
+
+
+def visible_panes(g, polys):
+    """How many of the template's panes show in a frame: a pane counts when its two long sides (the
+    tilted ones) show a picture edge (inside differs from just outside more than inside from deeper inside)."""
+    H, W = g.shape
+    n = 0
+    for poly in polys:
+        q = np.array(poly, np.float64) * [W, H]
+        c = q.mean(axis=0)
+        sides = sorted(range(4), key=lambda i: -np.linalg.norm(q[(i + 1) % 4] - q[i]))[:2]
+        r = []
+        for i in sides:
+            p0, p1 = q[i], q[(i + 1) % 4]
+            m = (p0 + p1) / 2
+            v = c - m
+            r.append(_edge_step(g, p0, p1, v / (np.linalg.norm(v) + 1e-9)))
+        r = [x for x in r if x is not None]
+        if r and min(r) >= 1.3:
+            n += 1
+    return n
+
+
+def pane_report(tpl, test):
+    """Panels transitions (several tilted panes of the next clip over the previous one, e.g. DboT 12.35-12.85
+    s): per frame, how many of the template's panes show in the render (an edge along each pane's tilted
+    sides). Works on any footage, so it checks the user's renders too."""
+    import cv2
+    from .frames import read_frames
+    panels = [t for t in tpl.get("transitions", []) if any("polys" in f for f in t["frames"])]
+    if not panels:
+        return []
+    want_f = {fr["frame"]: fr["polys"] for t in panels for fr in t["frames"] if "polys" in fr}
+    seen = {}
+    for i, fr in enumerate(read_frames(test, 960, int(round(960 * tpl["h"] / tpl["w"] / 2)) * 2)):
+        if i in want_f:
+            g = cv2.GaussianBlur(cv2.cvtColor(np.ascontiguousarray(fr), cv2.COLOR_RGB2GRAY), (3, 3), 0)
+            seen[i] = visible_panes(g.astype(np.float32), want_f[i])
+    out = []
+    for t in panels:
+        fs = [fr["frame"] for fr in t["frames"] if "polys" in fr]
+        want = [len(want_f[f]) for f in fs]
+        got = [seen.get(f, 0) for f in fs]
+        out.append({"id": t.get("id"), "frames": [t["start"], t["end"]], "template_panes": want,
+                    "render_panes": got, "max_panes": max(want),
+                    "pass": max(got) == max(want) and sum(a == b for a, b in zip(want, got)) >= 0.75 * len(want)})
+    return out

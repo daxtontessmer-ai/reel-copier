@@ -59,6 +59,25 @@ def _dilate(mask, rx, ry):
     return ndi.binary_dilation(mask, structure=np.ones((2 * ry + 1, 2 * rx + 1), bool))
 
 
+_REC = None
+
+
+def _rapid_rec(img):
+    """RapidOCR recognition only (the crop is already one word/line): (text, confidence 0-100)."""
+    global _REC
+    if _REC is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _REC = RapidOCR()
+    res, _ = _REC(cv2.cvtColor(img, cv2.COLOR_GRAY2BGR), use_det=False, use_cls=False, use_rec=True)
+    if not res:
+        return "", 0.0
+    # rows are [text, score] (recognition only) or [box, text, score] (this version may still detect)
+    rows = sorted(res, key=lambda r: r[0][0][0] if len(r) == 3 else 0)
+    txt = " ".join(str(r[-2]).strip() for r in rows)
+    score = float(np.mean([float(r[-1]) for r in rows]))
+    return txt.strip(), 100.0 * score
+
+
 def ocr_crop(binary, psm=7, height=60):
     """tesseract on a black-on-white binary image scaled to `height` px; returns (text, mean confidence)."""
     if binary.shape[1] > 14 * max(1, binary.shape[0]) or binary.shape[0] > 6 * max(1, binary.shape[1]):
@@ -67,6 +86,9 @@ def ocr_crop(binary, psm=7, height=60):
     sc = height / max(1, img.shape[0])
     img = cv2.resize(img, (max(1, int(img.shape[1] * sc)), height), interpolation=cv2.INTER_AREA)
     img = cv2.copyMakeBorder(img, 30, 30, 30, 30, cv2.BORDER_CONSTANT, value=255)
+    from .verify import reader
+    if reader() == "rapidocr":
+        return _rapid_rec(img)
     with tempfile.TemporaryDirectory() as td:
         p = os.path.join(td, "c.png")
         cv2.imwrite(p, img)

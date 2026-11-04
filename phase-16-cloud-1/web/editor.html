@@ -199,7 +199,12 @@ function drawAudio(){
   const z=dropZone(a.swap?`your song: ${a.swap.split("/").pop().replace(/^\d+_/,"")} (drop to replace)`:"drop your own song here (replaces the original)",!!a.swap,f=>upload("kind=audio",f),"audio/*,video/*");
   z.style.marginTop="8px"; s.appendChild(z);
   if(a.swap){const r=document.createElement("div"); r.className="row"; r.style.marginTop="6px";
-    r.innerHTML=`<audio controls src="/files/${cur}/${a.swap}" preload="none"></audio><button>Remove my song</button>`; $("button",r).onclick=()=>act("clear","kind=audio"); s.appendChild(r)}
+    r.innerHTML=`<audio controls src="/files/${cur}/${a.swap}" preload="none"></audio><button>Remove my song</button>
+     <label title="cuts that sat on a beat of the original song move to the nearest beat of yours (at most 4 frames); transitions move with them"><input type="checkbox" id="snapBeats" ${a.snap_beats?"checked":""}> snap cuts to my song's beats</label>`;
+    $("button",r).onclick=()=>act("clear","kind=audio"); s.appendChild(r);
+    $("#snapBeats").onchange=e=>{a.snap_beats=e.target.checked; save()};
+    if(T.beat_snap_last){const m=T.beat_snap_last.filter(x=>x.new!==x.frame);
+      r.insertAdjacentHTML("beforeend",`<div class="mute">last render: ${m.length} cut(s) moved to the beat${m.length?": "+m.map(x=>`${x.frame}&rarr;${x.new}`).join(", "):""}</div>`)}}
   $("#useOrig").onchange=e=>{a.use_original=e.target.checked; save()};
   $('[data-on="offset"]',s).onchange=e=>{a.offset=parseFloat(e.target.value)||0; save()};
 }

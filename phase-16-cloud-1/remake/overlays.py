@@ -120,14 +120,24 @@ def rects_in(frame):
     boxes = [b for b in split if b[2] - b[0] >= 0.1 * w]
     # a box cut by a full-width (or full-height) edge line into two boxes that are both found is their
     # union (stacked cards): drop it
-    def found(b):
-        return any(max(abs(b[i] - o[i]) for i in range(4)) <= 6 for o in boxes)
+    barr = np.array(boxes, np.int32).reshape(-1, 4)
+    H_ = np.array(hs, np.int32).reshape(-1, 3)
+    V_ = np.array(vs, np.int32).reshape(-1, 3)
     keep = []
     for b in boxes:
         x0, yt, x1, yb = b
-        union = any(yt + 4 < y < yb - 4 and a <= x0 + 4 and bb >= x1 - 4 and
-                    found((x0, yt, x1, y)) for y, a, bb in hs) or \
-            any(x0 + 4 < x < x1 - 4 and a <= yt + 4 and bb >= yb - 4 and found((x0, yt, x, yb)) for x, a, bb in vs)
+        d = np.abs(barr - np.array(b, np.int32))
+        union = False
+        # top part (x0, yt, x1, y) found for a full-width line y inside the box
+        top = barr[(d[:, 0] <= 6) & (d[:, 1] <= 6) & (d[:, 2] <= 6), 3]
+        if len(top) and len(H_):
+            ln = H_[(H_[:, 0] > yt + 4) & (H_[:, 0] < yb - 4) & (H_[:, 1] <= x0 + 4) & (H_[:, 2] >= x1 - 4), 0]
+            union = bool(len(ln)) and bool((np.abs(ln[:, None] - top[None, :]) <= 6).any())
+        if not union:
+            left = barr[(d[:, 0] <= 6) & (d[:, 1] <= 6) & (d[:, 3] <= 6), 2]
+            if len(left) and len(V_):
+                ln = V_[(V_[:, 0] > x0 + 4) & (V_[:, 0] < x1 - 4) & (V_[:, 1] <= yt + 4) & (V_[:, 2] >= yb - 4), 0]
+                union = bool(len(ln)) and bool((np.abs(ln[:, None] - left[None, :]) <= 6).any())
         if not union:
             keep.append(b)
     return _nms(keep)

@@ -170,6 +170,9 @@ def plan(tpl, media):
     P = Planner(tpl, media)
     W, H = tpl["w"], tpl["h"]
     slot_aspect = W / H
+    cb = (tpl.get("canvas") or {}).get("box")            # slots play inside a box (letterbox / video on a card)
+    if cb:
+        slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
     cut_to = _cutout_targets(tpl)
     hud = _hud_slots(tpl)
     out = []

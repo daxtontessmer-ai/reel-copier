@@ -71,7 +71,7 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         tpl["audio"]["use_original"] = False
         report["decisions"].append(f"audio: {os.path.basename(song)} (the original song is not used)")
         if snap:
-            from . import beats
+            from . import beatgrid as beats
             moved = beats.snap_template(tpl, song)
             report["beats"] = moved
             report["decisions"].append(f"cuts snapped to the song's beats: {moved['summary']}")
@@ -211,6 +211,10 @@ def check(tpl, wd, out):
     res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
                                     for f, n in zip(t["frames"], t.get("layers") or [len(f.get("polys", [1])) for f in t["frames"]]))
     res["under_45mb"] = os.path.getsize(out) < MAX_MB * 1e6
+    from .verify import pane_report
+    panes = pane_report(tpl, out)
+    if panes:
+        res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
     res["pass"] = all(res.values())
     return res
 
