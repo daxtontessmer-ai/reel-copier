@@ -62,6 +62,13 @@ def detect(tpl, video):
     for s in cand:
         ks = [k for k, v in want.items() if v == s["index"] and k in frames]
         boxes = []
+        # cheap gate first: the frame's outer ring must look like the A-roll (the box search is slow)
+        ring0 = _ring((int(0.06 * SW), int(0.06 * SH), int(0.94 * SW), int(0.94 * SH)), pad=0)
+        sims0 = [max(cv2.compareHist(_hist(frames[k], ring0), _hist(a, ring0), cv2.HISTCMP_CORREL) for a in a_frames)
+                 for k in ks[::2]] if a_frames else [0]
+        if float(np.median(sims0)) < 0.4:
+            seen[s["index"]] = ([], ks)
+            continue
         for k in ks:
             for b in ov.rects_in(frames[k]):
                 x0, y0, x1, y1 = [int(v) for v in b[:4]]
