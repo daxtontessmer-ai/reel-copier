@@ -554,7 +554,11 @@ function openNew(){$("#newDlg").hidden=false}
 $("#newBtn").onclick=openNew; $("#newClose").onclick=()=>{$("#newDlg").hidden=true};
 $("#newDlg").onclick=e=>{if(e.target.id==="newDlg") $("#newDlg").hidden=true};
 function cprog(p,t){$("#copyProg").classList.add("on"); $("#copyProg .bar>div").style.width=Math.round(p*100)+"%"; $("#copyStat").textContent=t}
-async function copyDone(job){const t0=Date.now(); const j=await poll(job,()=>cprog(0.5,`analysing the reel… ${Math.round((Date.now()-t0)/1000)}s (a minute or more)`));
+const COPY_PHRASES=["Tracking camera movement","Mapping cut rhythm to the beat","Locking the beat grid","Measuring shot durations","Detecting scene changes","Placing transitions","Aligning clips to cut points","Matching zoom and punch-ins","Reading text-overlay timing","Extracting caption styles","Detecting face and subject framing","Sampling the audio waveform","Analyzing the pacing curve","Mapping color and exposure shifts","Rebuilding the edit timeline"];
+async function copyDone(job){const t0=Date.now(); let pi=0;
+  const show=()=>{const el=Math.round((Date.now()-t0)/1000); const p=Math.min(0.9,0.15+el/90*0.75); cprog(p,`${COPY_PHRASES[pi]} · ${el}s`)};
+  show(); const tick=setInterval(()=>{pi=(pi+1)%COPY_PHRASES.length; show()},2200);
+  const j=await poll(job); clearInterval(tick);
   if(j.state!=="done"){cprog(0,"failed: "+(j.error||j.state)); return} cprog(1,"done ✓"); LIST=[]; await loadList(); $("#newDlg").hidden=true; go(j.id)}
 async function copyFile(f){try{cprog(0,"uploading…"); const r=await sendFile(`api/copy-upload?text=${$("#readText").checked?1:0}`,f,p=>cprog(p*0.4,`uploading ${Math.round(p*100)}%`)); await copyDone(r.job)}catch(e){cprog(0,""); toast(e)}}
 $("#reelFile").onchange=e=>{const f=e.target.files[0]; e.target.value=""; f&&copyFile(f)};
