@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""UI-variant launcher: serves this folder's index.html on top of the unchanged
-Layer 13 backend (phase-14-layer13-textanim). No analysis code lives here."""
+"""UI-variant launcher: serves this folder's index.html + shared.js on top of the Layer 13 backend.
+No analysis code lives here.
+
+Backend, first found: $RC_BACKEND, then phase-15-refine-1 (cached/parallel analysis, 1080x1920 output,
+your clips full frame, captions fitted to the safe area), then phase-14-layer13-textanim. Each is
+looked for next to this worktree's root and next to the main checkout (../reel-copier/)."""
 import os, sys, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
-PORT = int(open(os.path.join(HERE, "PORT")).read().strip())
+with open(os.path.join(HERE, "PORT")) as _f:
+    PORT = int(_f.read().strip())
+PHASES = ("phase-15-refine-1", "phase-14-layer13-textanim")
+
 
 def find_backend():
-    cands = [os.environ.get("RC_BACKEND", ""),
-             os.path.join(HERE, "..", "phase-14-layer13-textanim"),
-             os.path.join(HERE, "..", "..", "phase-14-layer13-textanim")]
+    roots = [os.path.join(HERE, ".."), os.path.join(HERE, "..", ".."),
+             os.path.join(HERE, "..", "..", "reel-copier")]
+    cands = [os.environ.get("RC_BACKEND", "")] + [os.path.join(r, p) for p in PHASES for r in roots]
     for c in cands:
         if c and os.path.isfile(os.path.join(c, "reelcopier13.py")):
             return os.path.abspath(c)
-    sys.exit("Can't find phase-14-layer13-textanim; set RC_BACKEND=/path/to/it")
+    sys.exit("Can't find phase-15-refine-1 or phase-14-layer13-textanim; set RC_BACKEND=/path/to/it")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -23,7 +31,13 @@ def main():
     os.chdir(be)
     import reelcopier13 as l13
     import reelcopier1b as rc
+    if os.path.isfile(os.path.join(be, "reelcopier15.py")):
+        from layers import fastbuild, fullframe      # phase 15: analysis cache + full-frame render rules
+        fastbuild.install()
+        fullframe.install()
     l13.install_server_hooks()
+    if os.path.isfile(os.path.join(be, "reelcopier15.py")):
+        fullframe.install_server_hooks()               # original song on, synthetic sfx off, by default
     base = rc.Handler
 
     class Handler(base):
@@ -35,6 +49,8 @@ def main():
             if p == "/shared.js" and self._local_only():
                 with open(os.path.join(HERE, "shared.js"), "rb") as f:
                     return self._send(200, f.read(), "text/javascript; charset=utf-8")
+            if p == "/api/backend" and self._local_only():
+                return self._send(200, {"backend": os.path.basename(be)})
             return base.do_GET(self)
 
     rc.Handler = Handler
@@ -44,6 +60,7 @@ def main():
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
+
 
 if __name__ == "__main__":
     main()

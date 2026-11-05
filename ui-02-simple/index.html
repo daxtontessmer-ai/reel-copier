@@ -11,7 +11,7 @@ button{margin-top:24px;width:100%;padding:18px;font-size:22px;border:0;border-ra
 </style></head><body>
 <div id="drop"><div class="big">⬇︎</div>Drop a Reel<input type="file" id="f" accept="video/*" hidden></div>
 <div id="wait"><span class="spin">◐</span> Reading…</div>
-<div id="res"><h1 id="title">Recipe</h1><div id="rows"></div><button id="exp">Export</button><button id="again">New reel</button></div>
+<div id="res"><h1 id="title">Recipe</h1><div id="rows"></div><div id="rcr"></div><button id="exp">Export</button><button id="again">New reel</button></div>
 <script src="/shared.js"></script><script>
 const $=id=>document.getElementById(id);let T;
 const SHOW=["timing","beats","hook","onscreen_text","transitions","zoom","color","textanim"];
@@ -24,5 +24,5 @@ async function run(r){show("wait");try{T=await RC.analyse(r.src,r.name);
  catch(x){alert(x.message);show("drop")}}
 function show(w){d.style.display=w=="drop"?"flex":"none";$("wait").style.display=w=="wait"?"block":"none";$("res").style.display=w=="res"?"block":"none"}
 $("exp").onclick=()=>RC.download("reel-recipe.json",RC.recipe(T));$("again").onclick=()=>show("drop");
-const a=RC.autoRef();if(a)run(a);
+RC.renderPanel($("rcr"),{title:"Make my version"});const a=RC.autoRef();if(a)run(a);
 </script></body></html>

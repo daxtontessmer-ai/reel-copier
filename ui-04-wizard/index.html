@@ -17,7 +17,7 @@ dl{display:grid;grid-template-columns:170px 1fr;gap:6px 12px}dt{font-weight:bold
 <div class="step"><h2>Step 2 · How is it cut?</h2><video id="v" controls muted></video><div id="s2"></div></div>
 <div class="step"><h2>Step 3 · What's on screen and what do you hear?</h2><div id="s3"></div></div>
 <div class="step"><h2>Step 4 · How does it look and move?</h2><div id="s4"></div></div>
-<div class="step"><h2>Step 5 · Take the recipe with you</h2><dl id="s5"></dl><button class="p" id="exp">Download recipe</button> <button id="expf">Full template JSON</button></div>
+<div class="step"><h2>Step 5 · Take the recipe with you</h2><dl id="s5"></dl><button class="p" id="exp">Download recipe</button> <button id="expf">Full template JSON</button><div id="rcr"></div></div>
 <div class="nav"><button id="back">← Back</button><button class="p" id="next">Analyse →</button></div>
 </div>
 <script src="/shared.js"></script><script>
@@ -33,7 +33,7 @@ function fill(){$("v").src=T.reference_url;const c=T.timing.clips,avg=T.timing.d
  $("s4").innerHTML=["media_type","zoom","layout","transitions","color"].map(box).join("");
  $("s5").innerHTML=RC.LAYERS.map(([k,n])=>`<dt>${n}</dt><dd>${RC.summary(T,k)}</dd>`).join("");}
 $("next").onclick=()=>step==0?analyse():go(step+1);$("back").onclick=()=>go(step-1);
-$("exp").onclick=()=>RC.download("reel-recipe.json",RC.recipe(T));$("expf").onclick=()=>RC.download("template.json",T);
+RC.renderPanel($("rcr"),{title:"Or render your own version now (1080×1920)"});$("exp").onclick=()=>RC.download("reel-recipe.json",RC.recipe(T));$("expf").onclick=()=>RC.download("template.json",T);
 $("f").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("st").textContent="Uploading…";ref=await RC.upload(f);$("st").textContent="Uploaded "+f.name+". Press Analyse."};
 (async()=>{const rs=await RC.reels();$("pick").innerHTML=rs.map(r=>`<option value='${JSON.stringify(r)}'>${r.name}</option>`).join("");ref=rs[0];
  $("pick").onchange=()=>ref=JSON.parse($("pick").value);go(0);const a=RC.autoRef();if(a){ref=a;analyse()}})();

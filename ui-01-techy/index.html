@@ -20,7 +20,7 @@ pre{white-space:pre-wrap;word-break:break-all;color:#9fd;font-size:11px;margin:0
 <main>
 <div id="tl"><div class="h">multi-track timeline (frame-accurate)</div><div id="tracks"></div><div id="ph"></div></div>
 <div class="pane"><video id="v" controls muted></video><div id="tc">00:00:00</div><div class="h">shots / cuts</div><table id="cuts"></table></div>
-<div class="pane"><div class="h">layer panels</div><div id="layers"></div></div>
+<div class="pane"><div class="h">render</div><div id="rcr"></div><div class="h">layer panels</div><div id="layers"></div></div>
 <div class="pane"><div class="h">raw template JSON <select id="jsec"></select></div><pre id="json"></pre></div>
 </main>
 <script src="/shared.js"></script><script>
@@ -45,5 +45,5 @@ function render(){const D=T.timing.duration,fps=T.timing.fps;$("v").src=T.refere
 $("jsec").onchange=showJ;function showJ(){$("json").textContent=JSON.stringify(T[$("jsec").value],null,1).slice(0,40000)}
 $("v").ontimeupdate=()=>{if(!T)return;$("tc").textContent=RC.tc($("v").currentTime,T.timing.fps)+"  f"+Math.round($("v").currentTime*T.timing.fps);
  const lane=document.querySelector(".lane");if(lane){const r=lane.getBoundingClientRect(),p=$("tl").getBoundingClientRect();$("ph").style.left=(r.left-p.left+r.width*$("v").currentTime/T.timing.duration)+"px"}};
-$("exp").onclick=()=>T&&RC.download("template.json",T);init();
+$("exp").onclick=()=>T&&RC.download("template.json",T);RC.renderPanel($("rcr"),{title:"RENDER // 1080x1920"});init();
 </script></body></html>
