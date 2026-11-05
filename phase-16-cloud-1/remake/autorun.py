@@ -79,7 +79,7 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
             report["decisions"].append(f"cuts snapped to the song's beats: {moved['summary']}")
     else:
         report["decisions"].append("audio: the template's own copy of the original song")
-    report["decisions"] += auto.plan(tpl, media)
+    report["decisions"] += auto.plan(tpl, media, base=template_dir)
     wpath = words or find_words(clips_dir)
     user_edited = keep_fills and any(it.get("user_text") and it.get("text") for it in tpl.get("text", []))
     if user_edited and not (words_text and words_text.strip()):
@@ -191,6 +191,7 @@ def check(tpl, wd, out):
                                          tpl["slots"] + [o for o in tpl.get("overlays", []) if o.get("kind") != "graphic"])
     res["no_original_words"] = not any(
         it.get("text") and not it.get("hidden") and not it.get("user_text") for it in tpl.get("text", []))
+    res["captions_filled"] = captions_filled(tpl)["pass"]
     if tpl.get("effects"):
         from . import game
         g = game.check_render(tpl, out)

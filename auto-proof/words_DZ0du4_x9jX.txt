@@ -1,4 +1,5 @@
-// SAMPLE words for the proof render (stand-ins for what Daxton would type). One caption line per line, in order.
+// SAMPLE words for the proof render (stand-ins for what Daxton would type). One caption line per line, in order
+// (one line per on-screen caption row: 47 rows; the last one types out on the black end card).
 i'm starting to get it
 why road trips are actually
 really good

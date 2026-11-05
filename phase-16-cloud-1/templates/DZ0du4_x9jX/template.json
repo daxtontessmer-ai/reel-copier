@@ -1,6 +1,6 @@
 {
  "version": 1,
- "reference": "/home/user/reel-copier/targets/DZ0du4_x9jX.mp4",
+ "reference": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4",
  "w": 1080,
  "h": 1920,
  "fps_num": 30,
@@ -123,12 +123,12 @@
    },
    "look": {
     "mean": [
-     105.4,
+     105.33,
      128.55,
      133.11
     ],
     "std": [
-     55.72,
+     55.68,
      4.96,
      9.82
     ]
@@ -168,12 +168,12 @@
    "label": "Slot 2: video, full frame, 1080x1920, 1.90-2.87 s",
    "look": {
     "mean": [
-     130.92,
-     127.25,
-     131.16
+     130.53,
+     127.24,
+     131.18
     ],
     "std": [
-     61.21,
+     60.98,
      5.72,
      7.53
     ]
@@ -213,12 +213,12 @@
    "label": "Slot 3: video, full frame, 1080x1920, 2.87-3.23 s",
    "look": {
     "mean": [
-     114.18,
+     114.12,
      123.51,
      136.41
     ],
     "std": [
-     71.82,
+     71.81,
      6.54,
      12.1
     ]
@@ -587,7 +587,7 @@
    "label": "Slot 8: video, full frame, 1080x1920, 6.73-7.93 s, ramp-up",
    "look": {
     "mean": [
-     104.2,
+     104.18,
      126.75,
      131.44
     ],
@@ -632,12 +632,12 @@
    "label": "Slot 9: video, full frame, 1080x1920, 7.93-8.07 s",
    "look": {
     "mean": [
-     105.7,
-     124.37,
+     105.48,
+     124.35,
      125.03
     ],
     "std": [
-     39.82,
+     38.92,
      6.01,
      11.67
     ]
@@ -691,14 +691,14 @@
    },
    "look": {
     "mean": [
-     62.89,
-     123.87,
-     136.72
+     62.71,
+     123.86,
+     136.73
     ],
     "std": [
-     51.04,
+     50.76,
      7.2,
-     8.96
+     8.95
     ]
    }
   },
@@ -736,12 +736,12 @@
    "label": "Slot 11: video, full frame, 1080x1920, 8.47-9.77 s",
    "look": {
     "mean": [
-     127.15,
+     127.13,
      129.77,
      129.94
     ],
     "std": [
-     57.72,
+     57.71,
      2.52,
      6.84
     ]
@@ -801,7 +801,7 @@
    "label": "Slot 12: video, full frame, 1080x1920, 9.77-11.03 s, ramp-down",
    "look": {
     "mean": [
-     109.69,
+     109.68,
      126.79,
      143.13
     ],
@@ -899,14 +899,14 @@
    "label": "Slot 14: photo, full frame, 1080x1920, 12.37-14.77 s",
    "look": {
     "mean": [
-     35.27,
+     34.75,
      129.52,
      125.59
     ],
     "std": [
-     39.29,
-     2.89,
-     11.24
+     37.85,
+     2.9,
+     11.25
     ]
    }
   },
@@ -1218,12 +1218,12 @@
    },
    "look": {
     "mean": [
-     104.43,
+     104.4,
      127.52,
      137.93
     ],
     "std": [
-     59.78,
+     59.75,
      8.19,
      9.71
     ]
@@ -1313,14 +1313,14 @@
    },
    "look": {
     "mean": [
-     124.5,
-     119.28,
-     143.74
+     124.39,
+     119.27,
+     143.78
     ],
     "std": [
-     55.06,
-     16.94,
-     30.8
+     54.94,
+     16.95,
+     30.81
     ]
    }
   },
@@ -1469,12 +1469,12 @@
    "label": "Slot 18: video, full frame, 1080x1920, 23.77-27.13 s",
    "look": {
     "mean": [
-     58.57,
+     58.55,
      130.12,
      131.6
     ],
     "std": [
-     45.4,
+     45.37,
      2.98,
      5.07
     ]
@@ -1636,12 +1636,12 @@
    "label": "Slot 19: video, full frame, 1080x1920, 27.13-30.87 s",
    "look": {
     "mean": [
-     120.61,
-     114.87,
-     151.24
+     120.52,
+     114.86,
+     151.25
     ],
     "std": [
-     58.7,
+     58.66,
      12.18,
      19.55
     ]
@@ -1681,12 +1681,12 @@
    "label": "Slot 20: video, full frame, 1080x1920, 30.87-31.53 s",
    "look": {
     "mean": [
-     115.89,
-     120.79,
+     115.84,
+     120.78,
      141.75
     ],
     "std": [
-     71.3,
+     71.25,
      9.93,
      14.39
     ]
@@ -1726,12 +1726,12 @@
    "label": "Slot 21: video, full frame, 1080x1920, 31.53-32.57 s",
    "look": {
     "mean": [
-     104.33,
+     104.06,
      120.05,
      145.18
     ],
     "std": [
-     73.05,
+     72.9,
      8.68,
      19.7
     ]
@@ -1771,14 +1771,14 @@
    "label": "Slot 22: video, full frame, 1080x1920, 32.57-34.50 s",
    "look": {
     "mean": [
-     139.58,
+     139.2,
      129.87,
      128.24
     ],
     "std": [
-     52.0,
+     51.85,
      4.31,
-     6.0
+     6.01
     ]
    }
   },
@@ -1816,13 +1816,13 @@
    "label": "Slot 23: video, full frame, 1080x1920, 34.50-37.33 s",
    "look": {
     "mean": [
-     140.35,
-     126.65,
-     134.37
+     140.15,
+     126.66,
+     134.38
     ],
     "std": [
-     46.53,
-     8.41,
+     46.31,
+     8.42,
      10.86
     ]
    }
@@ -1926,14 +1926,14 @@
    },
    "look": {
     "mean": [
-     0.38,
+     0.36,
      128.04,
      127.13
     ],
     "std": [
-     7.21,
+     6.98,
      0.42,
-     2.13
+     2.12
     ]
    }
   }
@@ -1993,6 +1993,61 @@
    "font_fallback": "InterDisplay-SemiBold",
    "role": "main",
    "original_text": "I'm starting to understand",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 0,
+   "end": 28,
+   "shot_end": 28,
+   "box": [
+    591,
+    937,
+    816,
+    988
+   ],
+   "line_box": [
+    259,
+    937,
+    816,
+    988
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.7,
+   "rgb": [
+    250,
+    248,
+    250
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0003.png",
+   "glyph_text": "understand",
+   "glyph_box": [
+    589,
+    942,
+    806,
+    973
+   ],
+   "glyph_at": [
+    591,
+    937,
+    816,
+    988
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "understand",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2165,6 +2220,116 @@
    "font_fallback": "InterDisplay-SemiBold",
    "role": "main",
    "original_text": "to do something",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 78,
+   "end": 97,
+   "shot_end": 97,
+   "box": [
+    425,
+    923,
+    475,
+    990
+   ],
+   "line_box": [
+    359,
+    923,
+    720,
+    990
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.5,
+   "rgb": [
+    236,
+    237,
+    228
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0010.png",
+   "glyph_text": "do",
+   "glyph_box": [
+    427,
+    943,
+    477,
+    973
+   ],
+   "glyph_at": [
+    425,
+    923,
+    475,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "do",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 78,
+   "end": 97,
+   "shot_end": 97,
+   "box": [
+    491,
+    923,
+    720,
+    990
+   ],
+   "line_box": [
+    359,
+    923,
+    720,
+    990
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.5,
+   "rgb": [
+    236,
+    237,
+    228
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0011.png",
+   "glyph_text": "something",
+   "glyph_box": [
+    494,
+    942,
+    708,
+    980
+   ],
+   "glyph_at": [
+    491,
+    923,
+    720,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "something",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2362,6 +2527,7 @@
     986
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 88.1,
@@ -2505,6 +2671,7 @@
     986
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 88.1,
@@ -2794,6 +2961,61 @@
    "font_fallback": "InterDisplay-SemiBold",
    "role": "main",
    "original_text": "real fear",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 245,
+   "end": 270,
+   "shot_end": 270,
+   "box": [
+    548,
+    943,
+    635,
+    982
+   ],
+   "line_box": [
+    449,
+    943,
+    635,
+    982
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.3,
+   "rgb": [
+    251,
+    250,
+    248
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0027.png",
+   "glyph_text": "fear",
+   "glyph_box": [
+    546,
+    942,
+    625,
+    973
+   ],
+   "glyph_at": [
+    548,
+    943,
+    635,
+    982
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "fear",
    "original_style": {
     "font": "original",
     "size": null,
@@ -3372,6 +3594,7 @@
     986
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 90.0,
@@ -3591,6 +3814,7 @@
     986
    ],
    "word_in_line": 3,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 90.0,
@@ -3810,6 +4034,7 @@
     986
    ],
    "word_in_line": 4,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 90.0,
@@ -4029,6 +4254,7 @@
     986
    ],
    "word_in_line": 5,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 90.0,
@@ -4425,7 +4651,7 @@
    "line_item": true,
    "track": "static",
    "text": "",
-   "conf": 91.6,
+   "conf": 94.7,
    "rgb": [
     255,
     255,
@@ -4454,6 +4680,171 @@
    "font_fallback": "InterDisplay-SemiBold",
    "role": "main",
    "original_text": "'the travel experience'",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 468,
+   "end": 494,
+   "shot_end": 494,
+   "box": [
+    302,
+    929,
+    386,
+    991
+   ],
+   "line_box": [
+    302,
+    929,
+    770,
+    991
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.2,
+   "rgb": [
+    255,
+    249,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0054.png",
+   "glyph_text": "\"the",
+   "glyph_box": [
+    302,
+    943,
+    385,
+    973
+   ],
+   "glyph_at": [
+    302,
+    929,
+    386,
+    991
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "\"the",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 468,
+   "end": 494,
+   "shot_end": 494,
+   "box": [
+    398,
+    929,
+    525,
+    991
+   ],
+   "line_box": [
+    302,
+    929,
+    770,
+    991
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.2,
+   "rgb": [
+    255,
+    249,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0055.png",
+   "glyph_text": "travel",
+   "glyph_box": [
+    400,
+    942,
+    527,
+    981
+   ],
+   "glyph_at": [
+    398,
+    929,
+    525,
+    991
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "travel",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 468,
+   "end": 494,
+   "shot_end": 494,
+   "box": [
+    538,
+    929,
+    770,
+    991
+   ],
+   "line_box": [
+    302,
+    929,
+    770,
+    991
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.2,
+   "rgb": [
+    255,
+    249,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0056.png",
+   "glyph_text": "experience'",
+   "glyph_box": [
+    536,
+    935,
+    769,
+    987
+   ],
+   "glyph_at": [
+    538,
+    929,
+    770,
+    991
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "experience'",
    "original_style": {
     "font": "original",
     "size": null,
@@ -4627,7 +5018,7 @@
    "role": "main",
    "original_text": "with security?",
    "original_style": {
-    "font": "original",
+    "font": "InterDisplay-Black",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4885,7 +5276,7 @@
    "line_item": true,
    "track": "static",
    "text": "",
-   "conf": 81.9,
+   "conf": 93.7,
    "rgb": [
     255,
     255,
@@ -5227,7 +5618,7 @@
    "line_item": true,
    "track": "static",
    "text": "",
-   "conf": 91.8,
+   "conf": 80.1,
    "rgb": [
     255,
     255,
@@ -6441,7 +6832,8 @@
     861,
     980
    ],
-   "word_in_line": 4,
+   "word_in_line": 3,
+   "row": 0,
    "track": "static",
    "text": "",
    "conf": 90.6,
@@ -6605,7 +6997,7 @@
   "swap": null,
   "offset": 0.0,
   "gain_db": 0.0,
-  "source": "/home/user/reel-copier/targets/DZ0du4_x9jX.mp4"
+  "source": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4"
  },
  "pip": [],
  "template_version": 1,
@@ -7127,35 +7519,6 @@
  "overlays": [],
  "text_rejected": [
   {
-   "colour": "white",
-   "start": 159,
-   "end": 181,
-   "shot_end": 181,
-   "box_small": [
-    220,
-    472,
-    320,
-    490
-   ],
-   "_area": 1800,
-   "box": [
-    440,
-    942,
-    641,
-    980
-   ],
-   "text": "especially",
-   "conf": 84.4,
-   "glyph_iou": 0.455,
-   "rgb": [
-    241,
-    249,
-    235
-   ],
-   "font": "InterDisplay-Black",
-   "rejected_because": "low OCR confidence"
-  },
-  {
    "colour": "black",
    "start": 254,
    "end": 258,
@@ -7175,7 +7538,7 @@
    ],
    "text": "rei vear",
    "conf": 65.6,
-   "glyph_iou": 0.509,
+   "glyph_iou": 0.505,
    "rgb": [
     31,
     29,
@@ -7202,9 +7565,9 @@
     906,
     878
    ],
-   "text": "7.",
-   "conf": 62.4,
-   "glyph_iou": 0.511,
+   "text": "3.",
+   "conf": 52.3,
+   "glyph_iou": 0.518,
    "rgb": [
     226,
     245,
@@ -7233,7 +7596,7 @@
    ],
    "text": "bro",
    "conf": 74.8,
-   "glyph_iou": 0.453,
+   "glyph_iou": 0.496,
    "rgb": [
     253,
     247,
@@ -7262,7 +7625,7 @@
    ],
    "text": "bro",
    "conf": 74.8,
-   "glyph_iou": 0.453,
+   "glyph_iou": 0.496,
    "rgb": [
     253,
     247,
@@ -7299,7 +7662,7 @@
    ],
    "text": "003",
    "conf": 44.9,
-   "glyph_iou": 0.463,
+   "glyph_iou": 0.497,
    "rgb": [
     32,
     23,
@@ -7328,12 +7691,123 @@
    ],
    "text": "003",
    "conf": 47.4,
-   "glyph_iou": 0.492,
+   "glyph_iou": 0.467,
    "rgb": [
     32,
     23,
     20
    ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 943,
+   "end": 946,
+   "shot_end": 946,
+   "box_small": [
+    255,
+    473,
+    286,
+    487
+   ],
+   "_area": 434,
+   "box": [
+    508,
+    944,
+    573,
+    973
+   ],
+   "text": "nct",
+   "conf": 71.0,
+   "glyph_iou": 0.462,
+   "rgb": [
+    240,
+    246,
+    235
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 953,
+   "end": 967,
+   "shot_end": 977,
+   "box_small": [
+    237,
+    473,
+    301,
+    487
+   ],
+   "_area": 896,
+   "box": [
+    474,
+    944,
+    608,
+    973
+   ],
+   "text": "mattet",
+   "conf": 81.0,
+   "glyph_iou": 0.453,
+   "rgb": [
+    239,
+    243,
+    241
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 1057,
+   "end": 1065,
+   "shot_end": 1120,
+   "box_small": [
+    189,
+    472,
+    316,
+    487
+   ],
+   "_area": 1905,
+   "box": [
+    377,
+    943,
+    631,
+    973
+   ],
+   "text": "and real can",
+   "conf": 83.4,
+   "glyph_iou": 0.462,
+   "rgb": [
+    243,
+    248,
+    245
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
    "font": "InterDisplay-Black",
    "rejected_because": "low OCR confidence"
   }

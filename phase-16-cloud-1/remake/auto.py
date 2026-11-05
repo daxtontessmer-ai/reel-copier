@@ -279,7 +279,28 @@ def _cutout_targets(tpl):
     return out
 
 
-def plan(tpl, media):
+DRIFT_PX = 1.5      # net picture shift over a "still" slot: DZ0du's night bridge 4.2 px; real stills <= 0.75 px
+
+
+def slot_drift(tpl, s, base):
+    """Net shift (px) of the original shot between its 3rd and 3rd-last frame, from the template's plate (a slow
+    handheld drift that per-frame motion rounds to nothing: ChatGPT DZ0du round 1, slot 14). 0 if no plate."""
+    if s.get("drift_px") is not None:
+        return float(s["drift_px"])
+    p = (s.get("original_fill") or {}).get("path")
+    if not base or not p or not os.path.exists(os.path.join(base, p)):
+        return 0.0
+    import cv2
+    from .frames import read_frames
+    fr = [cv2.cvtColor(f, cv2.COLOR_RGB2GRAY).astype(np.float32) for f in read_frames(os.path.join(base, p), w=270, h=480)]
+    if len(fr) < 8:
+        return 0.0
+    (dx, dy), _ = cv2.phaseCorrelate(fr[2], fr[-3])
+    s["drift_px"] = round(float(np.hypot(dx, dy)) * tpl["w"] / 270, 2)
+    return s["drift_px"]
+
+
+def plan(tpl, media, base=None):
     """Fill tpl's slots and footage overlays in place. Returns a list of human-readable decisions."""
     P = Planner(tpl, media)
     W, H = tpl["w"], tpl["h"]
@@ -645,6 +666,8 @@ def _fill_by_lines(tpl, lines):
                 it["original_text"] = " ".join(txt[q].get("original_text") or "" for q in r).strip() or it.get("original_text")
                 it.pop("orig_fit", None)
                 it["text"] = line
+                if (it.get("animation") or {}).get("type") == "type":
+                    it["last_typed"] = True          # the whole line types from this item
             else:
                 it["text"] = ""
             it["user_text"] = bool(it["text"])
