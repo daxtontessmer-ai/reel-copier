@@ -244,6 +244,30 @@ stc._band = lambda m, db, **k: False
 expect(f"band test off: DZ-In falls back to cut-out ({_mtype('DZ-InDltsgq', 4)[0]})", _mtype("DZ-InDltsgq", 4)[0] == "cutout")
 stc._band = _bd
 
+# 14. band captions: overlapping OCR pieces lose the doubled letters on the fragment's side; a shorter caption
+# after a longer one is a new caption (only growing text is typing); old symmetric prefix rule merges them
+from remake import statictext as stx  # noqa: E402
+expect("pieces: 'like when I t' + 'travel to airports'",
+       stx._join_pieces("like when I t", "travel to airports", True) == "like when I travel to airports")
+expect("pieces: 'experiences' + 's you have'", stx._join_pieces("experiences", "s you have", True) == "experiences you have")
+expect("pieces: no overlap -> plain join", stx._join_pieces("your mind", "starts", False) == "your mind starts")
+expect("typing grows: 'to make mou' -> 'to make mountains' is one caption",
+       stx._same_caption("to make mou", "to make mountains"))
+expect("'what if we miss the flight?' -> 'what if.' is a new caption",
+       not stx._same_caption("what if we miss the flight?", "what if."))
+
+# 15. captions_filled: a words file that runs out leaves caption runs empty -> FAIL (ChatGPT DZ0du round 1)
+import copy as _copy  # noqa: E402
+from remake import autorun as _ar, auto as _au  # noqa: E402
+_tz = json.load(open(os.path.join(HERE, "templates", "DZ0du4_x9jX", "template.json")))
+_rows_n = len({(it["start"], it.get("row", 0)) for it in _tz["text"] if it.get("original_text")})
+_full, _half = _copy.deepcopy(_tz), _copy.deepcopy(_tz)
+_au.apply_words(_full, [], {"_lines": [f"line {i}" for i in range(_rows_n)]})
+_au.apply_words(_half, [], {"_lines": [f"line {i}" for i in range(_rows_n // 2)]})
+_cf, _ch = _ar.captions_filled(_full), _ar.captions_filled(_half)
+expect(f"captions_filled: one line per caption row PASS ({_cf['share']})", _cf["pass"])
+expect(f"captions_filled: half the lines FAIL ({_ch['share']})", not _ch["pass"])
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

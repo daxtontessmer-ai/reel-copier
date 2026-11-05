@@ -408,6 +408,31 @@ def plain_cards(tpl, workdir, small=None):
         s["label"] = s.get("label", "") + f", plain card rgb{tuple(rgb)}"
 
 
+def _merge_band_captions(st, bt):
+    """Band-OCR captions into the held-caption items: a band line that the span readers already have (same time,
+    same row, alike words) keeps theirs; a different read of the same place and time is replaced by the band's."""
+    from .statictext import _norm
+    lines = {}
+    for it in bt:
+        lines.setdefault((it["line_box"][1], it.get("row", 0), it["line_box"][0], it["end"]), []).append(it)
+    out = list(st)
+    for ln in lines.values():
+        ln.sort(key=lambda q: q["word_in_line"])
+        a, b = min(q["start"] for q in ln), max(q["end"] for q in ln)
+        ly0, ly1 = ln[0]["line_box"][1], ln[0]["line_box"][3]
+        hit = [o for o in out if o["start"] < b and a < o["end"] and
+               min(o["box"][3], ly1) - max(o["box"][1], ly0) > 0.4 * (ly1 - ly0)]
+        text = " ".join(q["text"] for q in ln)
+        # the ink readers' words are kept only when they read the very same letters (theirs are often glued or
+        # garbled over footage: "dosomething", "istarts.")
+        def words_(t):
+            return [_norm(w) for w in t.split() if _norm(w)]
+        if hit and words_(" ".join(o["text"] for o in sorted(hit, key=lambda o: o["box"][0]))) == words_(text):
+            continue
+        out = [o for o in out if o not in hit] + ln
+    return out
+
+
 def add_static_text(tpl, video):
     """Text on screen the whole time (a caption on the bars, a title): the pop-on detector misses it. Its words
     replace pop-on items they overlap; the stand-in font is the installed one that draws them most alike."""
@@ -423,8 +448,14 @@ def add_static_text(tpl, video):
                 if a <= s_["start"] and s_["end"] <= b and s_["end"] - s_["start"] >= 6:
                     got += statictext.detect(video, tpl, samples=20, frange=(s_["start"], s_["end"]), contrast=40)
         st += got
-    # phrase captions that change on their own beat (not with the cuts)
-    for a, b in statictext.caption_segments(video, tpl):
+    # phrase captions that change on their own beat (not with the cuts): the caption band read by OCR every few
+    # frames (works over bright footage where the ink cannot be told apart); the ink readers if that finds none
+    segs = statictext.caption_segments(video, tpl)
+    bt = statictext.band_track(video, tpl, statictext.caption_segments.band,
+                               frange=(max(0, segs[0][0] - 3), 10 ** 9)) if segs else []
+    if bt:
+        st = _merge_band_captions(st, bt)
+    for a, b in ([] if bt else segs):
         if any(it["start"] <= a + 2 and b - 2 <= it["end"] for it in st):
             continue
         got = statictext.detect(video, tpl, samples=min(20, b - a), frange=(a, b), contrast=40)

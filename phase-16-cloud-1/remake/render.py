@@ -350,6 +350,35 @@ def _text_alpha(it, f, fps):
     return 1.0, 0, 1.0
 
 
+def _typed(it, spr, xy, f, fps):
+    """Typewriter text: the sprite shows left to right at the measured letters-per-frame rate (so the user's own
+    words type as fast as the original's), with a block cursor after the last letter while typing; after the
+    last word of its line the cursor blinks (1/4 s) until the text goes."""
+    an = it["animation"]
+    n = max(1, len(it.get("text", "")))
+    frames = max(1, int(round(n * an["rate"]))) if an.get("rate") else int(an.get("frames", n))
+    k = f - it["start"]
+    shown = min(1.0, (k + 1) / frames)
+    x0, y0, x1, y1 = it["box"]
+    w = max(1, int(round((x1 - xy[0]) * shown)))
+    out = spr[:, :min(spr.shape[1], w)].copy()
+    if not an.get("cursor"):
+        return out, xy
+    typing = shown < 1
+    if not typing and (not it.get("last_typed") or (k // max(1, int(fps / 4))) % 2):
+        return out, xy
+    ch = y1 - y0
+    cw = max(2, int(round(0.42 * ch)))
+    gap = max(1, int(round(0.08 * ch)))
+    cx = xy[0] + w + gap - xy[0]
+    big = np.zeros((spr.shape[0], max(out.shape[1], cx + cw), 4), np.float32)
+    big[:, :out.shape[1]] = out
+    cy0 = y0 - xy[1]
+    big[max(0, cy0):max(0, cy0) + ch, cx:cx + cw, :3] = 255
+    big[max(0, cy0):max(0, cy0) + ch, cx:cx + cw, 3] = 1
+    return big, xy
+
+
 def _contrast(it, frame):
     """Text over the user's footage must stay readable: if the text colour is too close to what is behind it
     (the first frame it shows), give it an outline in the opposite colour."""
@@ -548,6 +577,11 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                 sprites[i] = (key, tr.sprite(it, base=base))
             spr, xy = sprites[i][1]
             a, dy, sc = _text_alpha(it, t, fps)
+            an = it.get("animation") or {}
+            if an.get("type") == "type":
+                spr, xy = _typed(it, spr, xy, t, fps)
+                if spr is None:
+                    continue
             if a < 1 or dy or sc != 1:
                 spr = spr.copy()
                 if sc != 1:

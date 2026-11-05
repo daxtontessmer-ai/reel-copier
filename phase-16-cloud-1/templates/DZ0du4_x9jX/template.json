@@ -1,6 +1,6 @@
 {
  "version": 1,
- "reference": "/home/user/reel-copier/targets/DZ0du4_x9jX.mp4",
+ "reference": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4",
  "w": 1080,
  "h": 1920,
  "fps_num": 30,
@@ -123,12 +123,12 @@
    },
    "look": {
     "mean": [
-     105.4,
+     105.33,
      128.55,
      133.11
     ],
     "std": [
-     55.72,
+     55.68,
      4.96,
      9.82
     ]
@@ -168,12 +168,12 @@
    "label": "Slot 2: video, full frame, 1080x1920, 1.90-2.87 s",
    "look": {
     "mean": [
-     130.92,
-     127.25,
-     131.16
+     130.53,
+     127.24,
+     131.18
     ],
     "std": [
-     61.21,
+     60.98,
      5.72,
      7.53
     ]
@@ -213,12 +213,12 @@
    "label": "Slot 3: video, full frame, 1080x1920, 2.87-3.23 s",
    "look": {
     "mean": [
-     114.18,
+     114.12,
      123.51,
      136.41
     ],
     "std": [
-     71.82,
+     71.81,
      6.54,
      12.1
     ]
@@ -587,7 +587,7 @@
    "label": "Slot 8: video, full frame, 1080x1920, 6.73-7.93 s, ramp-up",
    "look": {
     "mean": [
-     104.2,
+     104.18,
      126.75,
      131.44
     ],
@@ -632,12 +632,12 @@
    "label": "Slot 9: video, full frame, 1080x1920, 7.93-8.07 s",
    "look": {
     "mean": [
-     105.7,
-     124.37,
+     105.48,
+     124.35,
      125.03
     ],
     "std": [
-     39.82,
+     38.92,
      6.01,
      11.67
     ]
@@ -691,14 +691,14 @@
    },
    "look": {
     "mean": [
-     62.89,
-     123.87,
-     136.72
+     62.71,
+     123.86,
+     136.73
     ],
     "std": [
-     51.04,
+     50.76,
      7.2,
-     8.96
+     8.95
     ]
    }
   },
@@ -736,12 +736,12 @@
    "label": "Slot 11: video, full frame, 1080x1920, 8.47-9.77 s",
    "look": {
     "mean": [
-     127.15,
+     127.13,
      129.77,
      129.94
     ],
     "std": [
-     57.72,
+     57.71,
      2.52,
      6.84
     ]
@@ -801,7 +801,7 @@
    "label": "Slot 12: video, full frame, 1080x1920, 9.77-11.03 s, ramp-down",
    "look": {
     "mean": [
-     109.69,
+     109.68,
      126.79,
      143.13
     ],
@@ -899,14 +899,14 @@
    "label": "Slot 14: photo, full frame, 1080x1920, 12.37-14.77 s",
    "look": {
     "mean": [
-     35.27,
+     34.75,
      129.52,
      125.59
     ],
     "std": [
-     39.29,
-     2.89,
-     11.24
+     37.85,
+     2.9,
+     11.25
     ]
    }
   },
@@ -1218,12 +1218,12 @@
    },
    "look": {
     "mean": [
-     104.43,
+     104.4,
      127.52,
      137.93
     ],
     "std": [
-     59.78,
+     59.75,
      8.19,
      9.71
     ]
@@ -1313,14 +1313,14 @@
    },
    "look": {
     "mean": [
-     124.5,
-     119.28,
-     143.74
+     124.39,
+     119.27,
+     143.78
     ],
     "std": [
-     55.06,
-     16.94,
-     30.8
+     54.94,
+     16.95,
+     30.81
     ]
    }
   },
@@ -1469,12 +1469,12 @@
    "label": "Slot 18: video, full frame, 1080x1920, 23.77-27.13 s",
    "look": {
     "mean": [
-     58.57,
+     58.55,
      130.12,
      131.6
     ],
     "std": [
-     45.4,
+     45.37,
      2.98,
      5.07
     ]
@@ -1636,12 +1636,12 @@
    "label": "Slot 19: video, full frame, 1080x1920, 27.13-30.87 s",
    "look": {
     "mean": [
-     120.61,
-     114.87,
-     151.24
+     120.52,
+     114.86,
+     151.25
     ],
     "std": [
-     58.7,
+     58.66,
      12.18,
      19.55
     ]
@@ -1681,12 +1681,12 @@
    "label": "Slot 20: video, full frame, 1080x1920, 30.87-31.53 s",
    "look": {
     "mean": [
-     115.89,
-     120.79,
+     115.84,
+     120.78,
      141.75
     ],
     "std": [
-     71.3,
+     71.25,
      9.93,
      14.39
     ]
@@ -1726,12 +1726,12 @@
    "label": "Slot 21: video, full frame, 1080x1920, 31.53-32.57 s",
    "look": {
     "mean": [
-     104.33,
+     104.06,
      120.05,
      145.18
     ],
     "std": [
-     73.05,
+     72.9,
      8.68,
      19.7
     ]
@@ -1771,14 +1771,14 @@
    "label": "Slot 22: video, full frame, 1080x1920, 32.57-34.50 s",
    "look": {
     "mean": [
-     139.58,
+     139.2,
      129.87,
      128.24
     ],
     "std": [
-     52.0,
+     51.85,
      4.31,
-     6.0
+     6.01
     ]
    }
   },
@@ -1816,13 +1816,13 @@
    "label": "Slot 23: video, full frame, 1080x1920, 34.50-37.33 s",
    "look": {
     "mean": [
-     140.35,
-     126.65,
-     134.37
+     140.15,
+     126.66,
+     134.38
     ],
     "std": [
-     46.53,
-     8.41,
+     46.31,
+     8.42,
      10.86
     ]
    }
@@ -1926,14 +1926,14 @@
    },
    "look": {
     "mean": [
-     0.38,
+     0.36,
      128.04,
      127.13
     ],
     "std": [
-     7.21,
+     6.98,
      0.42,
-     2.13
+     2.12
     ]
    }
   }
@@ -1949,46 +1949,48 @@
    "end": 28,
    "shot_end": 28,
    "box": [
-    574,
-    940,
-    806,
-    973
+    259,
+    937,
+    326,
+    988
    ],
    "line_box": [
-    274,
-    940,
-    806,
-    980
+    259,
+    937,
+    816,
+    988
    ],
-   "word_in_line": 3,
+   "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 88.4,
+   "conf": 89.7,
    "rgb": [
-    247,
-    245,
-    247
+    250,
+    248,
+    250
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "glyph": "glyphs/w0000.png",
-   "glyph_text": "understand",
+   "glyph_text": "I'm",
    "glyph_box": [
-    574,
+    274,
     943,
-    806,
+    328,
     973
    ],
    "glyph_at": [
-    574,
-    940,
-    806,
-    973
+    259,
+    937,
+    326,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "understand",
+   "original_text": "I'm",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2002,42 +2004,44 @@
    "end": 28,
    "shot_end": 28,
    "box": [
-    345,
-    942,
-    500,
-    980
+    339,
+    937,
+    519,
+    988
    ],
    "line_box": [
-    274,
-    940,
-    806,
-    980
+    259,
+    937,
+    816,
+    988
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.5,
+   "conf": 89.7,
    "rgb": [
-    247,
-    245,
-    247
+    250,
+    248,
+    250
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "glyph": "glyphs/w0001.png",
    "glyph_text": "starting",
    "glyph_box": [
-    346,
+    345,
     942,
-    500,
+    521,
     980
    ],
    "glyph_at": [
-    345,
-    942,
-    500,
-    980
+    339,
+    937,
+    519,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -2055,95 +2059,44 @@
    "end": 28,
    "shot_end": 28,
    "box": [
-    274,
-    943,
-    328,
-    973
+    533,
+    937,
+    577,
+    988
    ],
    "line_box": [
-    274,
-    940,
-    806,
-    980
-   ],
-   "word_in_line": 0,
-   "track": "static",
-   "text": "",
-   "conf": 55.3,
-   "rgb": [
-    247,
-    245,
-    247
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0002.png",
-   "glyph_text": "Im",
-   "glyph_box": [
-    274,
-    943,
-    328,
-    973
-   ],
-   "glyph_at": [
-    274,
-    943,
-    328,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "Im",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 0,
-   "end": 28,
-   "shot_end": 28,
-   "box": [
-    517,
-    944,
-    557,
-    973
-   ],
-   "line_box": [
-    274,
-    940,
-    806,
-    980
+    259,
+    937,
+    816,
+    988
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 66.6,
+   "conf": 89.7,
    "rgb": [
-    247,
-    245,
-    247
+    250,
+    248,
+    250
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0003.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0002.png",
    "glyph_text": "to",
    "glyph_box": [
-    517,
-    944,
-    557,
+    534,
+    950,
+    579,
     973
    ],
    "glyph_at": [
-    517,
-    944,
-    557,
-    973
+    533,
+    937,
+    577,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -2157,46 +2110,103 @@
   },
   {
    "colour": "white",
+   "start": 0,
+   "end": 28,
+   "shot_end": 28,
+   "box": [
+    591,
+    937,
+    816,
+    988
+   ],
+   "line_box": [
+    259,
+    937,
+    816,
+    988
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.7,
+   "rgb": [
+    250,
+    248,
+    250
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0003.png",
+   "glyph_text": "understand",
+   "glyph_box": [
+    589,
+    942,
+    806,
+    973
+   ],
+   "glyph_at": [
+    591,
+    937,
+    816,
+    988
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "understand",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
    "start": 28,
    "end": 57,
    "shot_end": 57,
    "box": [
-    368,
-    940,
-    464,
-    980
+    356,
+    939,
+    423,
+    1002
    ],
    "line_box": [
-    368,
-    940,
-    710,
-    980
+    356,
+    939,
+    723,
+    1002
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 74.7,
+   "conf": 92.6,
    "rgb": [
-    244,
+    249,
     242,
-    241
+    239
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "glyph": "glyphs/w0004.png",
    "glyph_text": "Why",
    "glyph_box": [
-    371,
+    370,
     943,
-    464,
-    980
+    425,
+    973
    ],
    "glyph_at": [
-    368,
-    940,
-    464,
-    980
+    356,
+    939,
+    423,
+    1002
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -2214,42 +2224,44 @@
    "end": 57,
    "shot_end": 57,
    "box": [
-    481,
-    942,
-    536,
-    973
+    437,
+    939,
+    528,
+    1002
    ],
    "line_box": [
-    368,
-    940,
-    710,
-    980
+    356,
+    939,
+    723,
+    1002
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 74.2,
+   "conf": 92.6,
    "rgb": [
-    244,
+    249,
     242,
-    241
+    239
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "glyph": "glyphs/w0005.png",
    "glyph_text": "it's",
    "glyph_box": [
-    482,
+    435,
     942,
-    536,
-    973
+    530,
+    980
    ],
    "glyph_at": [
-    481,
-    942,
-    536,
-    973
+    437,
+    939,
+    528,
+    1002
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -2267,42 +2279,44 @@
    "end": 57,
    "shot_end": 57,
    "box": [
-    552,
-    943,
-    710,
-    980
+    541,
+    939,
+    723,
+    1002
    ],
    "line_box": [
-    368,
-    940,
-    710,
-    980
+    356,
+    939,
+    723,
+    1002
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 83.1,
+   "conf": 92.6,
    "rgb": [
-    244,
+    249,
     242,
-    241
+    239
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "glyph": "glyphs/w0006.png",
    "glyph_text": "actually",
    "glyph_box": [
     552,
     943,
-    709,
+    710,
     980
    ],
    "glyph_at": [
-    552,
-    943,
-    710,
-    980
+    541,
+    939,
+    723,
+    1002
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -2316,50 +2330,52 @@
   },
   {
    "colour": "white",
-   "start": 86,
-   "end": 97,
-   "shot_end": 97,
+   "start": 57,
+   "end": 78,
+   "shot_end": 78,
    "box": [
-    427,
-    942,
-    712,
-    980
+    375,
+    930,
+    471,
+    989
    ],
    "line_box": [
-    370,
-    942,
-    712,
-    980
+    375,
+    930,
+    704,
+    989
    ],
-   "word_in_line": 1,
+   "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 83.1,
+   "conf": 91.8,
    "rgb": [
-    238,
-    239,
-    230
+    236,
+    234,
+    229
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "glyph": "glyphs/w0007.png",
-   "glyph_text": "dosomething",
+   "glyph_text": "very",
    "glyph_box": [
-    427,
-    943,
-    708,
-    980
+    373,
+    929,
+    473,
+    991
    ],
    "glyph_at": [
-    427,
-    942,
-    712,
-    980
+    375,
+    930,
+    471,
+    989
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "dosomething",
+   "original_text": "very",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2369,34 +2385,91 @@
   },
   {
    "colour": "white",
-   "start": 86,
+   "start": 57,
+   "end": 78,
+   "shot_end": 78,
+   "box": [
+    486,
+    930,
+    704,
+    989
+   ],
+   "line_box": [
+    375,
+    930,
+    704,
+    989
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.8,
+   "rgb": [
+    236,
+    234,
+    229
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0008.png",
+   "glyph_text": "important",
+   "glyph_box": [
+    484,
+    928,
+    706,
+    991
+   ],
+   "glyph_at": [
+    486,
+    930,
+    704,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "important",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 78,
    "end": 97,
    "shot_end": 97,
    "box": [
-    370,
-    944,
-    410,
-    973
+    359,
+    923,
+    409,
+    990
    ],
    "line_box": [
-    370,
-    942,
-    712,
-    980
+    359,
+    923,
+    720,
+    990
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 64.2,
+   "conf": 91.5,
    "rgb": [
-    238,
-    239,
-    230
+    236,
+    237,
+    228
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0008.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0009.png",
    "glyph_text": "to",
    "glyph_box": [
     370,
@@ -2405,14 +2478,124 @@
     973
    ],
    "glyph_at": [
-    370,
-    944,
-    410,
-    973
+    359,
+    923,
+    409,
+    990
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
    "original_text": "to",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 78,
+   "end": 97,
+   "shot_end": 97,
+   "box": [
+    425,
+    923,
+    475,
+    990
+   ],
+   "line_box": [
+    359,
+    923,
+    720,
+    990
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.5,
+   "rgb": [
+    236,
+    237,
+    228
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0010.png",
+   "glyph_text": "do",
+   "glyph_box": [
+    427,
+    943,
+    477,
+    973
+   ],
+   "glyph_at": [
+    425,
+    923,
+    475,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "do",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 78,
+   "end": 97,
+   "shot_end": 97,
+   "box": [
+    491,
+    923,
+    720,
+    990
+   ],
+   "line_box": [
+    359,
+    923,
+    720,
+    990
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.5,
+   "rgb": [
+    236,
+    237,
+    228
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0011.png",
+   "glyph_text": "something",
+   "glyph_box": [
+    494,
+    942,
+    708,
+    980
+   ],
+   "glyph_at": [
+    491,
+    923,
+    720,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "something",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2448,8 +2631,8 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0009.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0012.png",
    "glyph_text": "objectively",
    "glyph_box": [
     366,
@@ -2501,11 +2684,11 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0010.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0013.png",
    "glyph_text": "scary",
    "glyph_box": [
-    607,
+    606,
     950,
     714,
     980
@@ -2546,7 +2729,7 @@
    "word_in_line": 0,
    "track": "static",
    "text": "",
-   "conf": 74.5,
+   "conf": 79.1,
    "rgb": [
     242,
     244,
@@ -2554,13 +2737,13 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0011.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0014.png",
    "glyph_text": "from",
    "glyph_box": [
     358,
     936,
-    454,
+    455,
     980
    ],
    "glyph_at": [
@@ -2599,7 +2782,7 @@
    "word_in_line": 1,
    "track": "static",
    "text": "",
-   "conf": 74.7,
+   "conf": 78.4,
    "rgb": [
     242,
     244,
@@ -2607,13 +2790,13 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0012.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0015.png",
    "glyph_text": "time",
    "glyph_box": [
     472,
     942,
-    559,
+    560,
     973
    ],
    "glyph_at": [
@@ -2652,7 +2835,7 @@
    "word_in_line": 3,
    "track": "static",
    "text": "",
-   "conf": 79.2,
+   "conf": 79.9,
    "rgb": [
     242,
     244,
@@ -2660,11 +2843,11 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0013.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0016.png",
    "glyph_text": "time",
    "glyph_box": [
-    632,
+    631,
     942,
     719,
     973
@@ -2705,7 +2888,7 @@
    "word_in_line": 2,
    "track": "static",
    "text": "",
-   "conf": 64.4,
+   "conf": 66.6,
    "rgb": [
     242,
     244,
@@ -2713,11 +2896,11 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0014.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0017.png",
    "glyph_text": "to",
    "glyph_box": [
-    576,
+    575,
     944,
     615,
     973
@@ -2766,13 +2949,13 @@
    ],
    "label": "static text (on screen the whole time)",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0015.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0018.png",
    "glyph_text": "especially",
    "glyph_box": [
     439,
     942,
-    640,
+    641,
     980
    ],
    "glyph_at": [
@@ -2797,34 +2980,50 @@
    "end": 202,
    "shot_end": 202,
    "box": [
-    367,
-    941,
-    558,
-    986
+    389,
+    951,
+    556,
+    976
    ],
    "line_box": [
-    367,
-    941,
-    717,
-    986
+    389,
+    951,
+    695,
+    976
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.3,
    "rgb": [
     199,
-    184,
-    85
+    183,
+    88
    ],
-   "label": "title card text",
-   "card_slot": 6,
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0019.png",
+   "glyph_text": "physical",
+   "glyph_box": [
+    501,
+    949,
+    541,
+    970
+   ],
+   "glyph_at": [
+    389,
+    951,
+    556,
+    976
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
    "original_text": "physical",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -2836,30 +3035,31 @@
    "end": 202,
    "shot_end": 202,
    "box": [
-    573,
-    941,
-    717,
-    986
+    569,
+    951,
+    695,
+    976
    ],
    "line_box": [
-    367,
-    941,
-    717,
-    986
+    389,
+    951,
+    695,
+    976
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.3,
    "rgb": [
     199,
-    184,
-    85
+    183,
+    88
    ],
-   "label": "title card text",
-   "card_slot": 6,
+   "label": "phrase caption",
+   "read": "band",
    "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "role": "main",
    "original_text": "danger",
    "original_style": {
@@ -2872,49 +3072,51 @@
   {
    "colour": "white",
    "start": 202,
-   "end": 238,
-   "shot_end": 238,
+   "end": 245,
+   "shot_end": 245,
    "box": [
-    326,
-    921,
-    745,
-    992
+    325,
+    912,
+    484,
+    962
    ],
    "line_box": [
-    326,
-    921,
-    745,
-    992
+    325,
+    912,
+    753,
+    962
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 67.9,
+   "conf": 92.8,
    "rgb": [
-    244,
-    246,
-    239
+    250,
+    248,
+    245
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0018.png",
-   "glyph_text": "secausefyudon't",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0021.png",
+   "glyph_text": "because",
    "glyph_box": [
     325,
     920,
-    744,
-    994
+    486,
+    951
    ],
    "glyph_at": [
-    326,
-    921,
-    745,
-    992
+    325,
+    912,
+    484,
+    962
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "secausefyudon't",
+   "original_text": "because",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2924,50 +3126,52 @@
   },
   {
    "colour": "white",
-   "start": 246,
-   "end": 270,
-   "shot_end": 270,
+   "start": 202,
+   "end": 245,
+   "shot_end": 245,
    "box": [
-    545,
-    942,
-    625,
-    973
+    498,
+    912,
+    543,
+    962
    ],
    "line_box": [
-    457,
-    942,
-    625,
-    973
+    325,
+    912,
+    753,
+    962
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 80.0,
+   "conf": 92.8,
    "rgb": [
-    243,
-    244,
-    240
+    250,
+    248,
+    245
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0019.png",
-   "glyph_text": "fear",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0022.png",
+   "glyph_text": "if",
    "glyph_box": [
-    545,
-    942,
-    625,
-    973
+    512,
+    920,
+    534,
+    951
    ],
    "glyph_at": [
-    545,
-    942,
-    625,
-    973
+    498,
+    912,
+    543,
+    962
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "fear",
+   "original_text": "if",
    "original_style": {
     "font": "original",
     "size": null,
@@ -2977,34 +3181,201 @@
   },
   {
    "colour": "white",
-   "start": 246,
+   "start": 202,
+   "end": 245,
+   "shot_end": 245,
+   "box": [
+    557,
+    912,
+    625,
+    962
+   ],
+   "line_box": [
+    325,
+    912,
+    753,
+    962
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.8,
+   "rgb": [
+    250,
+    248,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0023.png",
+   "glyph_text": "you",
+   "glyph_box": [
+    555,
+    928,
+    623,
+    958
+   ],
+   "glyph_at": [
+    557,
+    912,
+    625,
+    962
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "you",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 202,
+   "end": 245,
+   "shot_end": 245,
+   "box": [
+    639,
+    912,
+    753,
+    962
+   ],
+   "line_box": [
+    325,
+    912,
+    753,
+    962
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.8,
+   "rgb": [
+    250,
+    248,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0024.png",
+   "glyph_text": "don't",
+   "glyph_box": [
+    640,
+    920,
+    744,
+    951
+   ],
+   "glyph_at": [
+    639,
+    912,
+    753,
+    962
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "don't",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 202,
+   "end": 245,
+   "shot_end": 245,
+   "box": [
+    423,
+    963,
+    658,
+    1003
+   ],
+   "line_box": [
+    423,
+    963,
+    658,
+    1003
+   ],
+   "word_in_line": 0,
+   "row": 1,
+   "track": "static",
+   "text": "",
+   "conf": 89.0,
+   "rgb": [
+    251,
+    249,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0025.png",
+   "glyph_text": "experience",
+   "glyph_box": [
+    426,
+    964,
+    653,
+    1002
+   ],
+   "glyph_at": [
+    423,
+    963,
+    658,
+    1003
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "experience",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 245,
    "end": 270,
    "shot_end": 270,
    "box": [
-    457,
+    449,
     943,
-    528,
-    973
+    535,
+    982
    ],
    "line_box": [
-    457,
-    942,
-    625,
-    973
+    449,
+    943,
+    635,
+    982
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 71.4,
+   "conf": 88.3,
    "rgb": [
-    243,
-    244,
-    240
+    251,
+    250,
+    248
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0020.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0026.png",
    "glyph_text": "real",
    "glyph_box": [
     457,
@@ -3013,10 +3384,10 @@
     973
    ],
    "glyph_at": [
-    457,
+    449,
     943,
-    528,
-    973
+    535,
+    982
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3030,46 +3401,103 @@
   },
   {
    "colour": "white",
+   "start": 245,
+   "end": 270,
+   "shot_end": 270,
+   "box": [
+    548,
+    943,
+    635,
+    982
+   ],
+   "line_box": [
+    449,
+    943,
+    635,
+    982
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.3,
+   "rgb": [
+    251,
+    250,
+    248
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0027.png",
+   "glyph_text": "fear",
+   "glyph_box": [
+    546,
+    942,
+    625,
+    973
+   ],
+   "glyph_at": [
+    548,
+    943,
+    635,
+    982
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "fear",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
    "start": 270,
    "end": 293,
    "shot_end": 293,
    "box": [
-    361,
-    943,
-    451,
-    974
+    354,
+    945,
+    448,
+    981
    ],
    "line_box": [
-    361,
-    943,
-    720,
-    974
+    354,
+    945,
+    726,
+    981
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.3,
+   "conf": 92.1,
    "rgb": [
-    244,
-    241,
-    237
+    249,
+    245,
+    243
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0021.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0028.png",
    "glyph_text": "from",
    "glyph_box": [
     360,
-    942,
-    453,
+    943,
+    450,
     973
    ],
    "glyph_at": [
-    361,
-    943,
-    451,
-    974
+    354,
+    945,
+    448,
+    981
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3087,42 +3515,44 @@
    "end": 293,
    "shot_end": 293,
    "box": [
-    465,
-    943,
+    462,
+    945,
     556,
-    974
+    981
    ],
    "line_box": [
-    361,
-    943,
-    720,
-    974
+    354,
+    945,
+    726,
+    981
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.3,
+   "conf": 92.1,
    "rgb": [
-    244,
-    241,
-    237
+    249,
+    245,
+    243
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0022.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0029.png",
    "glyph_text": "time",
    "glyph_box": [
     472,
-    942,
+    943,
     558,
     973
    ],
    "glyph_at": [
-    465,
-    943,
+    462,
+    945,
     556,
-    974
+    981
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3141,29 +3571,31 @@
    "shot_end": 293,
    "box": [
     570,
-    943,
-    615,
-    974
+    945,
+    617,
+    981
    ],
    "line_box": [
-    361,
-    943,
-    720,
-    974
+    354,
+    945,
+    726,
+    981
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.3,
+   "conf": 92.1,
    "rgb": [
-    244,
-    241,
-    237
+    249,
+    245,
+    243
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0023.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0030.png",
    "glyph_text": "to",
    "glyph_box": [
     575,
@@ -3173,9 +3605,9 @@
    ],
    "glyph_at": [
     570,
-    943,
-    615,
-    974
+    945,
+    617,
+    981
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3193,42 +3625,44 @@
    "end": 293,
    "shot_end": 293,
    "box": [
-    629,
-    943,
-    719,
-    974
+    631,
+    945,
+    726,
+    981
    ],
    "line_box": [
-    361,
-    943,
-    720,
-    974
+    354,
+    945,
+    726,
+    981
    ],
    "word_in_line": 3,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.3,
+   "conf": 92.1,
    "rgb": [
-    244,
-    241,
-    237
+    249,
+    245,
+    243
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0024.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0031.png",
    "glyph_text": "time",
    "glyph_box": [
     631,
-    942,
+    943,
     719,
     973
    ],
    "glyph_at": [
-    629,
-    943,
-    719,
-    974
+    631,
+    945,
+    726,
+    981
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3246,42 +3680,99 @@
    "end": 330,
    "shot_end": 330,
    "box": [
-    481,
-    942,
-    577,
-    973
+    363,
+    929,
+    456,
+    987
    ],
    "line_box": [
-    371,
-    942,
-    714,
-    980
+    363,
+    929,
+    718,
+    987
    ],
-   "word_in_line": 1,
+   "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 79.1,
+   "conf": 92.7,
    "rgb": [
-    238,
-    243,
-    227
+    246,
+    247,
+    240
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0025.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0032.png",
+   "glyph_text": "your",
+   "glyph_box": [
+    371,
+    950,
+    458,
+    980
+   ],
+   "glyph_at": [
+    363,
+    929,
+    456,
+    987
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "your",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 293,
+   "end": 330,
+   "shot_end": 330,
+   "box": [
+    470,
+    929,
+    563,
+    987
+   ],
+   "line_box": [
+    363,
+    929,
+    718,
+    987
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.7,
+   "rgb": [
+    246,
+    247,
+    240
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0033.png",
    "glyph_text": "mind",
    "glyph_box": [
     481,
     942,
-    577,
+    565,
     973
    ],
    "glyph_at": [
-    481,
-    942,
-    577,
-    973
+    470,
+    929,
+    563,
+    987
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3299,99 +3790,48 @@
    "end": 330,
    "shot_end": 330,
    "box": [
-    592,
-    944,
-    714,
-    976
+    577,
+    929,
+    718,
+    987
    ],
    "line_box": [
-    371,
-    942,
-    714,
-    980
+    363,
+    929,
+    718,
+    987
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 78.1,
+   "conf": 92.7,
    "rgb": [
-    238,
-    243,
-    227
+    246,
+    247,
+    240
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0026.png",
-   "glyph_text": "istarts.",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0034.png",
+   "glyph_text": "starts",
    "glyph_box": [
-    595,
-    944,
+    575,
+    943,
     708,
     973
    ],
    "glyph_at": [
-    592,
-    944,
-    714,
-    976
+    577,
+    929,
+    718,
+    987
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "istarts.",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 293,
-   "end": 330,
-   "shot_end": 330,
-   "box": [
-    371,
-    950,
-    464,
-    980
-   ],
-   "line_box": [
-    371,
-    942,
-    714,
-    980
-   ],
-   "word_in_line": 0,
-   "track": "static",
-   "text": "",
-   "conf": 77.0,
-   "rgb": [
-    238,
-    243,
-    227
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0027.png",
-   "glyph_text": "your",
-   "glyph_box": [
-    371,
-    950,
-    464,
-    980
-   ],
-   "glyph_at": [
-    371,
-    950,
-    464,
-    980
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "your",
+   "original_text": "starts",
    "original_style": {
     "font": "original",
     "size": null,
@@ -3405,30 +3845,31 @@
    "end": 371,
    "shot_end": 371,
    "box": [
-    204,
-    941,
-    250,
-    986
+    258,
+    946,
+    296,
+    975
    ],
    "line_box": [
-    204,
-    941,
-    876,
-    986
+    258,
+    946,
+    822,
+    975
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.9,
    "rgb": [
-    202,
-    185,
-    90
+    201,
+    184,
+    96
    ],
-   "label": "title card text",
-   "card_slot": 12,
+   "label": "phrase caption",
+   "read": "band",
    "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "role": "main",
    "original_text": "to",
    "original_style": {
@@ -3444,30 +3885,31 @@
    "end": 371,
    "shot_end": 371,
    "box": [
-    264,
-    941,
-    403,
-    986
+    308,
+    946,
+    428,
+    975
    ],
    "line_box": [
-    204,
-    941,
-    876,
-    986
+    258,
+    946,
+    822,
+    975
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.9,
    "rgb": [
-    202,
-    185,
-    90
+    201,
+    184,
+    96
    ],
-   "label": "title card text",
-   "card_slot": 12,
+   "label": "phrase caption",
+   "read": "band",
    "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "role": "main",
    "original_text": "create",
    "original_style": {
@@ -3483,34 +3925,50 @@
    "end": 371,
    "shot_end": 371,
    "box": [
-    417,
-    941,
+    439,
+    946,
     533,
-    986
+    975
    ],
    "line_box": [
-    204,
-    941,
-    876,
-    986
+    258,
+    946,
+    822,
+    975
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.9,
    "rgb": [
-    202,
-    185,
-    90
+    201,
+    184,
+    96
    ],
-   "label": "title card text",
-   "card_slot": 12,
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0037.png",
+   "glyph_text": "fears",
+   "glyph_box": [
+    519,
+    953,
+    529,
+    971
+   ],
+   "glyph_at": [
+    439,
+    946,
+    533,
+    975
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
    "original_text": "fears",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -3522,34 +3980,50 @@
    "end": 371,
    "shot_end": 371,
    "box": [
-    546,
-    941,
-    616,
-    986
+    545,
+    946,
+    607,
+    975
    ],
    "line_box": [
-    204,
-    941,
-    876,
-    986
+    258,
+    946,
+    822,
+    975
    ],
    "word_in_line": 3,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.9,
    "rgb": [
-    202,
-    185,
-    90
+    201,
+    184,
+    96
    ],
-   "label": "title card text",
-   "card_slot": 12,
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0038.png",
+   "glyph_text": "out",
+   "glyph_box": [
+    547,
+    953,
+    579,
+    971
+   ],
+   "glyph_at": [
+    545,
+    946,
+    607,
+    975
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
    "original_text": "out",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -3561,30 +4035,31 @@
    "end": 371,
    "shot_end": 371,
    "box": [
-    630,
-    941,
-    676,
-    986
+    619,
+    946,
+    659,
+    975
    ],
    "line_box": [
-    204,
-    941,
-    876,
-    986
+    258,
+    946,
+    822,
+    975
    ],
    "word_in_line": 4,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.9,
    "rgb": [
-    202,
-    185,
-    90
+    201,
+    184,
+    96
    ],
-   "label": "title card text",
-   "card_slot": 12,
+   "label": "phrase caption",
+   "read": "band",
    "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "role": "main",
    "original_text": "of",
    "original_style": {
@@ -3600,30 +4075,31 @@
    "end": 371,
    "shot_end": 371,
    "box": [
-    690,
-    941,
-    875,
-    986
+    669,
+    946,
+    822,
+    975
    ],
    "line_box": [
-    204,
-    941,
-    876,
-    986
+    258,
+    946,
+    822,
+    975
    ],
    "word_in_line": 5,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 87.6,
+   "conf": 92.9,
    "rgb": [
-    202,
-    185,
-    90
+    201,
+    184,
+    96
    ],
-   "label": "title card text",
-   "card_slot": 12,
+   "label": "phrase caption",
+   "read": "band",
    "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "font_match": 0.251,
    "role": "main",
    "original_text": "nothing.",
    "original_style": {
@@ -3635,46 +4111,598 @@
   },
   {
    "colour": "white",
-   "start": 443,
-   "end": 494,
-   "shot_end": 494,
+   "start": 373,
+   "end": 407,
+   "shot_end": 407,
    "box": [
-    339,
-    947,
-    534,
-    974
+    247,
+    937,
+    330,
+    984
    ],
    "line_box": [
-    339,
-    947,
-    734,
-    974
+    247,
+    937,
+    830,
+    984
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 91.6,
+   "conf": 89.8,
    "rgb": [
-    243,
-    227,
-    219
+    253,
+    252,
+    252
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0034.png",
-   "glyph_text": "Stressing",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0041.png",
+   "glyph_text": "like",
    "glyph_box": [
-    338,
-    945,
-    525,
+    253,
+    935,
+    323,
+    986
+   ],
+   "glyph_at": [
+    247,
+    937,
+    330,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "like",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 373,
+   "end": 407,
+   "shot_end": 407,
+   "box": [
+    342,
+    937,
+    426,
+    984
+   ],
+   "line_box": [
+    247,
+    937,
+    830,
+    984
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.8,
+   "rgb": [
+    253,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0042.png",
+   "glyph_text": "when",
+   "glyph_box": [
+    340,
+    943,
+    428,
     973
    ],
    "glyph_at": [
-    339,
-    947,
-    534,
-    974
+    342,
+    937,
+    426,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "when",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 373,
+   "end": 407,
+   "shot_end": 407,
+   "box": [
+    438,
+    937,
+    459,
+    984
+   ],
+   "line_box": [
+    247,
+    937,
+    830,
+    984
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.8,
+   "rgb": [
+    253,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0043.png",
+   "glyph_text": "I",
+   "glyph_box": [
+    436,
+    937,
+    444,
+    973
+   ],
+   "glyph_at": [
+    438,
+    937,
+    459,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "I",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 373,
+   "end": 407,
+   "shot_end": 407,
+   "box": [
+    471,
+    937,
+    596,
+    984
+   ],
+   "line_box": [
+    247,
+    937,
+    830,
+    984
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.8,
+   "rgb": [
+    253,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0044.png",
+   "glyph_text": "travel",
+   "glyph_box": [
+    482,
+    942,
+    597,
+    973
+   ],
+   "glyph_at": [
+    471,
+    937,
+    596,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "travel",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 373,
+   "end": 407,
+   "shot_end": 407,
+   "box": [
+    609,
+    937,
+    650,
+    984
+   ],
+   "line_box": [
+    247,
+    937,
+    830,
+    984
+   ],
+   "word_in_line": 4,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.8,
+   "rgb": [
+    253,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0045.png",
+   "glyph_text": "to",
+   "glyph_box": [
+    612,
+    944,
+    652,
+    973
+   ],
+   "glyph_at": [
+    609,
+    937,
+    650,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "to",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 373,
+   "end": 407,
+   "shot_end": 407,
+   "box": [
+    663,
+    937,
+    830,
+    984
+   ],
+   "line_box": [
+    247,
+    937,
+    830,
+    984
+   ],
+   "word_in_line": 5,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.8,
+   "rgb": [
+    253,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0046.png",
+   "glyph_text": "airports",
+   "glyph_box": [
+    670,
+    942,
+    829,
+    980
+   ],
+   "glyph_at": [
+    663,
+    937,
+    830,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "airports",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 407,
+   "end": 443,
+   "shot_end": 443,
+   "box": [
+    320,
+    935,
+    343,
+    986
+   ],
+   "line_box": [
+    320,
+    935,
+    758,
+    986
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0047.png",
+   "glyph_text": "I",
+   "glyph_box": [
+    329,
+    943,
+    333,
+    973
+   ],
+   "glyph_at": [
+    320,
+    935,
+    343,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "I",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 407,
+   "end": 443,
+   "shot_end": 443,
+   "box": [
+    357,
+    935,
+    497,
+    986
+   ],
+   "line_box": [
+    320,
+    935,
+    758,
+    986
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0048.png",
+   "glyph_text": "always",
+   "glyph_box": [
+    355,
+    941,
+    490,
+    980
+   ],
+   "glyph_at": [
+    357,
+    935,
+    497,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "always",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 407,
+   "end": 443,
+   "shot_end": 443,
+   "box": [
+    511,
+    935,
+    604,
+    986
+   ],
+   "line_box": [
+    320,
+    935,
+    758,
+    986
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0049.png",
+   "glyph_text": "hear",
+   "glyph_box": [
+    509,
+    943,
+    597,
+    973
+   ],
+   "glyph_at": [
+    511,
+    935,
+    604,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "hear",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 407,
+   "end": 443,
+   "shot_end": 443,
+   "box": [
+    618,
+    935,
+    758,
+    986
+   ],
+   "line_box": [
+    320,
+    935,
+    758,
+    986
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    252,
+    252,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0050.png",
+   "glyph_text": "people",
+   "glyph_box": [
+    616,
+    943,
+    753,
+    980
+   ],
+   "glyph_at": [
+    618,
+    935,
+    758,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "people",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 443,
+   "end": 468,
+   "shot_end": 468,
+   "box": [
+    332,
+    932,
+    539,
+    988
+   ],
+   "line_box": [
+    332,
+    932,
+    752,
+    988
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 94.7,
+   "rgb": [
+    254,
+    249,
+    244
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0051.png",
+   "glyph_text": "Stressing",
+   "glyph_box": [
+    338,
+    942,
+    525,
+    980
+   ],
+   "glyph_at": [
+    332,
+    932,
+    539,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3689,45 +4717,47 @@
   {
    "colour": "white",
    "start": 443,
-   "end": 494,
-   "shot_end": 494,
+   "end": 468,
+   "shot_end": 468,
    "box": [
-    547,
-    947,
-    612,
-    974
+    553,
+    932,
+    622,
+    988
    ],
    "line_box": [
-    339,
-    947,
-    734,
-    974
+    332,
+    932,
+    752,
+    988
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 91.6,
+   "conf": 94.7,
    "rgb": [
-    243,
-    227,
-    219
+    254,
+    249,
+    244
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0035.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0052.png",
    "glyph_text": "out",
    "glyph_box": [
-    545,
-    950,
-    603,
-    973
+    551,
+    944,
+    621,
+    990
    ],
    "glyph_at": [
-    547,
-    947,
-    612,
-    974
+    553,
+    932,
+    622,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3742,45 +4772,47 @@
   {
    "colour": "white",
    "start": 443,
-   "end": 494,
-   "shot_end": 494,
+   "end": 468,
+   "shot_end": 468,
    "box": [
-    625,
-    947,
-    734,
-    974
+    636,
+    932,
+    752,
+    988
    ],
    "line_box": [
-    339,
-    947,
-    734,
-    974
+    332,
+    932,
+    752,
+    988
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 91.6,
+   "conf": 94.7,
    "rgb": [
-    243,
-    227,
-    219
+    254,
+    249,
+    244
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0036.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0053.png",
    "glyph_text": "about",
    "glyph_box": [
-    625,
-    951,
-    733,
+    634,
+    943,
+    743,
     973
    ],
    "glyph_at": [
-    625,
-    947,
-    734,
-    974
+    636,
+    932,
+    752,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3794,34 +4826,201 @@
   },
   {
    "colour": "white",
+   "start": 468,
+   "end": 494,
+   "shot_end": 494,
+   "box": [
+    302,
+    929,
+    386,
+    991
+   ],
+   "line_box": [
+    302,
+    929,
+    770,
+    991
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.2,
+   "rgb": [
+    255,
+    249,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0054.png",
+   "glyph_text": "\"the",
+   "glyph_box": [
+    302,
+    943,
+    385,
+    973
+   ],
+   "glyph_at": [
+    302,
+    929,
+    386,
+    991
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "\"the",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 468,
+   "end": 494,
+   "shot_end": 494,
+   "box": [
+    398,
+    929,
+    525,
+    991
+   ],
+   "line_box": [
+    302,
+    929,
+    770,
+    991
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.2,
+   "rgb": [
+    255,
+    249,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0055.png",
+   "glyph_text": "travel",
+   "glyph_box": [
+    400,
+    942,
+    527,
+    981
+   ],
+   "glyph_at": [
+    398,
+    929,
+    525,
+    991
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "travel",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 468,
+   "end": 494,
+   "shot_end": 494,
+   "box": [
+    538,
+    929,
+    770,
+    991
+   ],
+   "line_box": [
+    302,
+    929,
+    770,
+    991
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.2,
+   "rgb": [
+    255,
+    249,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0056.png",
+   "glyph_text": "experience'",
+   "glyph_box": [
+    536,
+    935,
+    769,
+    987
+   ],
+   "glyph_at": [
+    538,
+    929,
+    770,
+    991
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "experience'",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
    "start": 494,
    "end": 520,
    "shot_end": 520,
    "box": [
-    475,
-    942,
-    540,
-    973
+    468,
+    941,
+    548,
+    982
    ],
    "line_box": [
-    475,
-    942,
-    605,
-    973
+    468,
+    941,
+    614,
+    982
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 79.3,
+   "conf": 83.6,
    "rgb": [
-    245,
-    243,
-    235
+    251,
+    248,
+    241
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0037.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0057.png",
    "glyph_text": "like",
    "glyph_box": [
     475,
@@ -3830,10 +5029,10 @@
     973
    ],
    "glyph_at": [
-    475,
-    942,
-    540,
-    973
+    468,
+    941,
+    548,
+    982
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3851,30 +5050,32 @@
    "end": 520,
    "shot_end": 520,
    "box": [
-    556,
-    943,
-    605,
-    973
+    557,
+    941,
+    614,
+    982
    ],
    "line_box": [
-    475,
-    942,
-    605,
-    973
+    468,
+    941,
+    614,
+    982
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 65.8,
+   "conf": 83.6,
    "rgb": [
-    245,
-    243,
-    235
+    251,
+    248,
+    241
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0038.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0058.png",
    "glyph_text": "oh",
    "glyph_box": [
     557,
@@ -3883,10 +5084,10 @@
     973
    ],
    "glyph_at": [
-    556,
-    943,
-    605,
-    973
+    557,
+    941,
+    614,
+    982
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3901,45 +5102,267 @@
   {
    "colour": "white",
    "start": 520,
-   "end": 560,
-   "shot_end": 560,
+   "end": 534,
+   "shot_end": 534,
    "box": [
-    399,
-    943,
-    482,
-    981
+    381,
+    942,
+    487,
+    980
    ],
    "line_box": [
-    399,
-    943,
-    683,
-    981
+    381,
+    942,
+    700,
+    980
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 90.5,
+   "conf": 88.7,
    "rgb": [
-    244,
-    242,
-    241
+    253,
+    248,
+    247
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0039.png",
-   "glyph_text": "With",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0059.png",
+   "glyph_text": "what",
    "glyph_box": [
-    399,
-    950,
-    481,
+    386,
+    943,
+    486,
     973
    ],
    "glyph_at": [
-    399,
+    381,
+    942,
+    487,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "what",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 520,
+   "end": 534,
+   "shot_end": 534,
+   "box": [
+    502,
+    942,
+    561,
+    980
+   ],
+   "line_box": [
+    381,
+    942,
+    700,
+    980
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    253,
+    248,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0060.png",
+   "glyph_text": "do",
+   "glyph_box": [
+    502,
     943,
-    482,
-    981
+    552,
+    973
+   ],
+   "glyph_at": [
+    502,
+    942,
+    561,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "do",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 520,
+   "end": 534,
+   "shot_end": 534,
+   "box": [
+    567,
+    942,
+    634,
+    980
+   ],
+   "line_box": [
+    381,
+    942,
+    700,
+    980
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    253,
+    248,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0061.png",
+   "glyph_text": "we",
+   "glyph_box": [
+    568,
+    950,
+    626,
+    973
+   ],
+   "glyph_at": [
+    567,
+    942,
+    634,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "we",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 520,
+   "end": 534,
+   "shot_end": 534,
+   "box": [
+    642,
+    942,
+    700,
+    980
+   ],
+   "line_box": [
+    381,
+    942,
+    700,
+    980
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.7,
+   "rgb": [
+    253,
+    248,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0062.png",
+   "glyph_text": "do",
+   "glyph_box": [
+    643,
+    943,
+    694,
+    973
+   ],
+   "glyph_at": [
+    642,
+    942,
+    700,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "do",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 534,
+   "end": 560,
+   "shot_end": 560,
+   "box": [
+    385,
+    943,
+    689,
+    977
+   ],
+   "line_box": [
+    385,
+    943,
+    710,
+    977
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.1,
+   "rgb": [
+    252,
+    251,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0063.png",
+   "glyph_text": "With",
+   "glyph_box": [
+    397,
+    942,
+    683,
+    979
+   ],
+   "glyph_at": [
+    385,
+    943,
+    689,
+    977
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -3953,52 +5376,39 @@
   },
   {
    "colour": "white",
-   "start": 520,
+   "start": 534,
    "end": 560,
    "shot_end": 560,
    "box": [
-    495,
+    707,
     943,
-    683,
-    981
+    710,
+    977
    ],
    "line_box": [
-    399,
+    385,
     943,
-    683,
-    981
+    710,
+    977
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 90.5,
+   "conf": 91.1,
    "rgb": [
-    244,
-    242,
-    241
+    252,
+    251,
+    252
    ],
    "label": "phrase caption",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0040.png",
-   "glyph_text": "security?",
-   "glyph_box": [
-    502,
-    946,
-    682,
-    973
-   ],
-   "glyph_at": [
-    495,
-    943,
-    683,
-    981
-   ],
-   "font_fallback": "InterDisplay-Black",
+   "read": "band",
+   "font": "InterDisplay-Black",
+   "font_match": 0.251,
    "role": "main",
    "original_text": "security?",
    "original_style": {
-    "font": "original",
+    "font": "InterDisplay-Black",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4007,45 +5417,47 @@
   {
    "colour": "white",
    "start": 560,
-   "end": 618,
-   "shot_end": 618,
+   "end": 587,
+   "shot_end": 587,
    "box": [
-    244,
-    942,
-    344,
-    973
+    234,
+    943,
+    324,
+    978
    ],
    "line_box": [
-    244,
-    942,
-    835,
-    980
+    234,
+    943,
+    844,
+    978
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 72.2,
+   "conf": 95.4,
    "rgb": [
-    244,
-    247,
-    251
+    249,
+    252,
+    255
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0041.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0065.png",
    "glyph_text": "what",
    "glyph_box": [
-    274,
-    950,
-    344,
+    244,
+    943,
+    326,
     973
    ],
    "glyph_at": [
-    244,
-    942,
-    344,
-    973
+    234,
+    943,
+    324,
+    978
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4060,45 +5472,47 @@
   {
    "colour": "white",
    "start": 560,
-   "end": 618,
-   "shot_end": 618,
+   "end": 587,
+   "shot_end": 587,
    "box": [
-    361,
-    942,
-    384,
-    973
+    337,
+    943,
+    383,
+    978
    ],
    "line_box": [
-    244,
-    942,
-    835,
-    980
+    234,
+    943,
+    844,
+    978
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 63.6,
+   "conf": 95.4,
    "rgb": [
-    244,
-    247,
-    251
+    249,
+    252,
+    255
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0042.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0066.png",
    "glyph_text": "if",
    "glyph_box": [
-    361,
-    944,
-    365,
-    971
-   ],
-   "glyph_at": [
-    361,
+    335,
     942,
     384,
     973
+   ],
+   "glyph_at": [
+    337,
+    943,
+    383,
+    978
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4116,83 +5530,32 @@
    "end": 587,
    "shot_end": 587,
    "box": [
-    606,
-    942,
-    633,
-    973
-   ],
-   "line_box": [
-    244,
-    942,
-    835,
-    980
-   ],
-   "word_in_line": 4,
-   "track": "static",
-   "text": "",
-   "conf": 63.7,
-   "rgb": [
-    244,
-    247,
-    251
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0043.png",
-   "glyph_text": "is",
-   "glyph_box": [
-    606,
-    942,
-    633,
-    973
-   ],
-   "glyph_at": [
-    606,
-    942,
-    633,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "is",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 560,
-   "end": 587,
-   "shot_end": 587,
-   "box": [
-    398,
+    396,
     943,
-    462,
-    973
+    464,
+    978
    ],
    "line_box": [
-    244,
-    942,
-    835,
-    980
+    234,
+    943,
+    844,
+    978
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 75.0,
+   "conf": 95.4,
    "rgb": [
-    244,
-    247,
-    251
+    249,
+    252,
+    255
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0044.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0067.png",
    "glyph_text": "the",
    "glyph_box": [
     398,
@@ -4201,10 +5564,10 @@
     973
    ],
    "glyph_at": [
-    398,
+    396,
     943,
-    462,
-    973
+    464,
+    978
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4222,42 +5585,44 @@
    "end": 587,
    "shot_end": 587,
    "box": [
-    480,
+    478,
     943,
-    589,
-    980
+    590,
+    978
    ],
    "line_box": [
-    244,
-    942,
-    835,
-    980
+    234,
+    943,
+    844,
+    978
    ],
    "word_in_line": 3,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 83.2,
+   "conf": 95.4,
    "rgb": [
-    244,
-    247,
-    251
+    249,
+    252,
+    255
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0045.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0068.png",
    "glyph_text": "plane",
    "glyph_box": [
     480,
-    943,
+    942,
     589,
     980
    ],
    "glyph_at": [
-    480,
+    478,
     943,
-    589,
-    980
+    590,
+    978
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4275,42 +5640,99 @@
    "end": 587,
    "shot_end": 587,
    "box": [
-    650,
+    604,
     943,
-    835,
-    980
+    649,
+    978
    ],
    "line_box": [
-    244,
-    942,
-    835,
-    980
+    234,
+    943,
+    844,
+    978
    ],
-   "word_in_line": 5,
+   "word_in_line": 4,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 82.2,
+   "conf": 95.4,
    "rgb": [
-    244,
-    247,
-    251
+    249,
+    252,
+    255
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0046.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0069.png",
+   "glyph_text": "is",
+   "glyph_box": [
+    606,
+    942,
+    651,
+    973
+   ],
+   "glyph_at": [
+    604,
+    943,
+    649,
+    978
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "is",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 560,
+   "end": 587,
+   "shot_end": 587,
+   "box": [
+    663,
+    943,
+    844,
+    978
+   ],
+   "line_box": [
+    234,
+    943,
+    844,
+    978
+   ],
+   "word_in_line": 5,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 95.4,
+   "rgb": [
+    249,
+    252,
+    255
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0070.png",
    "glyph_text": "delayed?",
    "glyph_box": [
-    650,
+    661,
     943,
-    835,
+    836,
     980
    ],
    "glyph_at": [
-    650,
+    663,
     943,
-    835,
-    980
+    844,
+    978
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4325,36 +5747,53 @@
   {
    "colour": "white",
    "start": 587,
-   "end": 618,
-   "shot_end": 618,
+   "end": 617,
+   "shot_end": 617,
    "box": [
-    427,
-    943,
-    470,
-    981
+    263,
+    924,
+    351,
+    989
    ],
    "line_box": [
-    273,
-    943,
-    809,
-    981
+    263,
+    924,
+    818,
+    989
    ],
-   "word_in_line": 2,
+   "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.2,
+   "conf": 93.3,
    "rgb": [
-    242,
-    244,
-    232
+    247,
+    249,
+    241
    ],
    "label": "phrase caption",
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0071.png",
+   "glyph_text": "what",
+   "glyph_box": [
+    272,
+    922,
+    353,
+    973
+   ],
+   "glyph_at": [
+    263,
+    924,
+    351,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "we",
+   "original_text": "what",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4363,45 +5802,157 @@
   {
    "colour": "white",
    "start": 587,
-   "end": 618,
-   "shot_end": 618,
+   "end": 617,
+   "shot_end": 617,
    "box": [
-    483,
-    943,
-    568,
-    981
+    365,
+    924,
+    409,
+    989
    ],
    "line_box": [
-    273,
-    943,
-    809,
-    981
+    263,
+    924,
+    818,
+    989
    ],
-   "word_in_line": 3,
+   "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.2,
+   "conf": 93.3,
    "rgb": [
-    242,
-    244,
-    232
+    247,
+    249,
+    241
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0048.png",
-   "glyph_text": "miss",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0072.png",
+   "glyph_text": "if",
    "glyph_box": [
-    481,
-    945,
-    566,
-    972
+    363,
+    926,
+    410,
+    973
    ],
    "glyph_at": [
-    483,
-    943,
-    568,
-    981
+    365,
+    924,
+    409,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "if",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 587,
+   "end": 617,
+   "shot_end": 617,
+   "box": [
+    422,
+    924,
+    467,
+    989
+   ],
+   "line_box": [
+    263,
+    924,
+    818,
+    989
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.3,
+   "rgb": [
+    247,
+    249,
+    241
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0073.png",
+   "glyph_text": "we",
+   "glyph_box": [
+    425,
+    950,
+    469,
+    973
+   ],
+   "glyph_at": [
+    422,
+    924,
+    467,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "we",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 587,
+   "end": 617,
+   "shot_end": 617,
+   "box": [
+    480,
+    924,
+    569,
+    989
+   ],
+   "line_box": [
+    263,
+    924,
+    818,
+    989
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.3,
+   "rgb": [
+    247,
+    249,
+    241
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0074.png",
+   "glyph_text": "miss",
+   "glyph_box": [
+    478,
+    942,
+    571,
+    973
+   ],
+   "glyph_at": [
+    480,
+    924,
+    569,
+    989
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4416,36 +5967,53 @@
   {
    "colour": "white",
    "start": 587,
-   "end": 618,
-   "shot_end": 618,
+   "end": 617,
+   "shot_end": 617,
    "box": [
-    581,
-    943,
-    646,
-    981
+    582,
+    924,
+    649,
+    989
    ],
    "line_box": [
-    273,
-    943,
-    809,
-    981
+    263,
+    924,
+    818,
+    989
    ],
    "word_in_line": 4,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.2,
+   "conf": 93.3,
    "rgb": [
-    242,
-    244,
-    232
+    247,
+    249,
+    241
    ],
    "label": "phrase caption",
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0075.png",
+   "glyph_text": "the",
+   "glyph_box": [
+    580,
+    943,
+    651,
+    973
+   ],
+   "glyph_at": [
+    582,
+    924,
+    649,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
    "original_text": "the",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4454,36 +6022,53 @@
   {
    "colour": "white",
    "start": 587,
-   "end": 618,
-   "shot_end": 618,
+   "end": 617,
+   "shot_end": 617,
    "box": [
-    658,
-    943,
-    809,
-    981
+    662,
+    924,
+    818,
+    989
    ],
    "line_box": [
-    273,
-    943,
-    809,
-    981
+    263,
+    924,
+    818,
+    989
    ],
    "word_in_line": 5,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 89.2,
+   "conf": 93.3,
    "rgb": [
-    242,
-    244,
-    232
+    247,
+    249,
+    241
    ],
    "label": "phrase caption",
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0076.png",
+   "glyph_text": "flight?",
+   "glyph_box": [
+    660,
+    942,
+    808,
+    980
+   ],
+   "glyph_at": [
+    662,
+    924,
+    818,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
    "original_text": "flight?",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4491,37 +6076,219 @@
   },
   {
    "colour": "white",
-   "start": 642,
+   "start": 617,
+   "end": 638,
+   "shot_end": 638,
+   "box": [
+    450,
+    936,
+    528,
+    980
+   ],
+   "line_box": [
+    450,
+    936,
+    600,
+    980
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 87.4,
+   "rgb": [
+    236,
+    248,
+    236
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0077.png",
+   "glyph_text": "what",
+   "glyph_box": [
+    448,
+    938,
+    530,
+    973
+   ],
+   "glyph_at": [
+    450,
+    936,
+    528,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "what",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 617,
+   "end": 638,
+   "shot_end": 638,
+   "box": [
+    540,
+    936,
+    600,
+    980
+   ],
+   "line_box": [
+    450,
+    936,
+    600,
+    980
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 87.4,
+   "rgb": [
+    236,
+    248,
+    236
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0078.png",
+   "glyph_text": "if.",
+   "glyph_box": [
+    540,
+    942,
+    602,
+    973
+   ],
+   "glyph_at": [
+    540,
+    936,
+    600,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "if.",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 644,
+   "end": 655,
+   "shot_end": 655,
+   "box": [
+    502,
+    938,
+    579,
+    980
+   ],
+   "line_box": [
+    502,
+    938,
+    579,
+    980
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 74.7,
+   "rgb": [
+    255,
+    251,
+    249
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0079.png",
+   "glyph_text": "bro",
+   "glyph_box": [
+    507,
+    943,
+    574,
+    973
+   ],
+   "glyph_at": [
+    502,
+    938,
+    579,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "bro",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 655,
    "end": 676,
    "shot_end": 676,
    "box": [
-    509,
-    951,
-    567,
-    973
+    502,
+    943,
+    579,
+    974
    ],
    "line_box": [
-    509,
-    951,
-    567,
-    973
+    502,
+    943,
+    579,
+    974
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 78.5,
+   "conf": 82.7,
    "rgb": [
-    250,
-    247,
-    247
+    255,
+    252,
+    252
    ],
    "label": "phrase caption",
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0080.png",
+   "glyph_text": "chill",
+   "glyph_box": [
+    502,
+    942,
+    577,
+    973
+   ],
+   "glyph_at": [
+    502,
+    943,
+    579,
+    974
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "chil",
+   "original_text": "chill",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4533,42 +6300,99 @@
    "end": 713,
    "shot_end": 713,
    "box": [
-    385,
-    942,
-    415,
-    973
+    232,
+    929,
+    362,
+    987
    ],
    "line_box": [
-    239,
-    942,
-    839,
-    980
+    232,
+    929,
+    848,
+    987
    ],
-   "word_in_line": 1,
+   "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 57.4,
+   "conf": 93.7,
    "rgb": [
-    252,
-    247,
-    244
+    254,
+    249,
+    247
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0052.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0081.png",
+   "glyph_text": "you're",
+   "glyph_box": [
+    239,
+    944,
+    364,
+    980
+   ],
+   "glyph_at": [
+    232,
+    929,
+    362,
+    987
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "you're",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 676,
+   "end": 713,
+   "shot_end": 713,
+   "box": [
+    375,
+    929,
+    418,
+    987
+   ],
+   "line_box": [
+    232,
+    929,
+    848,
+    987
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.7,
+   "rgb": [
+    254,
+    249,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0082.png",
    "glyph_text": "in",
    "glyph_box": [
     385,
-    942,
-    415,
+    941,
+    416,
     973
    ],
    "glyph_at": [
-    385,
-    942,
-    415,
-    973
+    375,
+    929,
+    418,
+    987
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4586,30 +6410,87 @@
    "end": 713,
    "shot_end": 713,
    "box": [
-    470,
-    942,
-    616,
-    973
+    431,
+    929,
+    453,
+    987
    ],
    "line_box": [
-    239,
-    942,
-    839,
-    980
+    232,
+    929,
+    848,
+    987
    ],
-   "word_in_line": 3,
+   "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 81.9,
+   "conf": 93.7,
    "rgb": [
-    252,
-    247,
-    244
+    254,
+    249,
+    247
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0053.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0083.png",
+   "glyph_text": "a",
+   "glyph_box": [
+    433,
+    950,
+    453,
+    973
+   ],
+   "glyph_at": [
+    431,
+    929,
+    453,
+    987
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "a",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 676,
+   "end": 713,
+   "shot_end": 713,
+   "box": [
+    466,
+    929,
+    618,
+    987
+   ],
+   "line_box": [
+    232,
+    929,
+    848,
+    987
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.7,
+   "rgb": [
+    254,
+    249,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0084.png",
    "glyph_text": "climate",
    "glyph_box": [
     470,
@@ -4618,10 +6499,10 @@
     973
    ],
    "glyph_at": [
-    470,
-    942,
-    616,
-    973
+    466,
+    929,
+    618,
+    987
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4639,30 +6520,32 @@
    "end": 713,
    "shot_end": 713,
    "box": [
-    633,
-    943,
-    839,
-    973
+    631,
+    929,
+    848,
+    987
    ],
    "line_box": [
-    239,
-    942,
-    839,
-    980
+    232,
+    929,
+    848,
+    987
    ],
    "word_in_line": 4,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 86.8,
+   "conf": 93.7,
    "rgb": [
-    252,
-    247,
-    244
+    254,
+    249,
+    247
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0054.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0085.png",
    "glyph_text": "controlled",
    "glyph_box": [
     633,
@@ -4671,10 +6554,10 @@
     973
    ],
    "glyph_at": [
-    633,
-    943,
-    839,
-    973
+    631,
+    929,
+    848,
+    987
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -4688,156 +6571,52 @@
   },
   {
    "colour": "white",
-   "start": 676,
-   "end": 713,
-   "shot_end": 713,
-   "box": [
-    239,
-    944,
-    368,
-    980
-   ],
-   "line_box": [
-    239,
-    942,
-    839,
-    980
-   ],
-   "word_in_line": 0,
-   "track": "static",
-   "text": "",
-   "conf": 77.5,
-   "rgb": [
-    252,
-    247,
-    244
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0055.png",
-   "glyph_text": "youre",
-   "glyph_box": [
-    240,
-    944,
-    368,
-    980
-   ],
-   "glyph_at": [
-    239,
-    944,
-    368,
-    980
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "youre",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 676,
-   "end": 713,
-   "shot_end": 713,
-   "box": [
-    433,
-    950,
-    453,
-    973
-   ],
-   "line_box": [
-    239,
-    942,
-    839,
-    980
-   ],
-   "word_in_line": 2,
-   "track": "static",
-   "text": "",
-   "conf": 33.8,
-   "rgb": [
-    252,
-    247,
-    244
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0056.png",
-   "glyph_text": "a",
-   "glyph_box": [
-    433,
-    950,
-    453,
-    973
-   ],
-   "glyph_at": [
-    433,
-    950,
-    453,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "a",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 714,
+   "start": 713,
    "end": 736,
    "shot_end": 736,
    "box": [
-    473,
-    943,
-    609,
-    981
+    463,
+    930,
+    618,
+    988
    ],
    "line_box": [
-    473,
-    943,
-    609,
-    981
+    463,
+    930,
+    618,
+    988
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 79.8,
+   "conf": 87.1,
    "rgb": [
-    252,
-    247,
-    242
+    254,
+    248,
+    245
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0057.png",
-   "glyph_text": "arport",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0086.png",
+   "glyph_text": "airport",
    "glyph_box": [
-    472,
-    941,
+    465,
+    935,
     608,
-    983
+    990
    ],
    "glyph_at": [
-    473,
-    943,
-    609,
-    981
+    463,
+    930,
+    618,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "arport",
+   "original_text": "airport",
    "original_style": {
     "font": "original",
     "size": null,
@@ -4851,136 +6630,32 @@
    "end": 764,
    "shot_end": 764,
    "box": [
-    402,
-    942,
-    429,
-    973
+    273,
+    935,
+    390,
+    986
    ],
    "line_box": [
-    278,
-    942,
-    802,
-    980
-   ],
-   "word_in_line": 1,
-   "track": "static",
-   "text": "",
-   "conf": 46.9,
-   "rgb": [
-    253,
-    247,
-    243
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0058.png",
-   "glyph_text": "is",
-   "glyph_box": [
-    403,
-    942,
-    430,
-    973
-   ],
-   "glyph_at": [
-    402,
-    942,
-    429,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "is",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 736,
-   "end": 764,
-   "shot_end": 764,
-   "box": [
-    445,
-    942,
-    538,
-    973
-   ],
-   "line_box": [
-    278,
-    942,
-    802,
-    980
-   ],
-   "word_in_line": 2,
-   "track": "static",
-   "text": "",
-   "conf": 79.0,
-   "rgb": [
-    253,
-    247,
-    243
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0059.png",
-   "glyph_text": "food",
-   "glyph_box": [
-    446,
-    942,
-    538,
-    973
-   ],
-   "glyph_at": [
-    445,
-    942,
-    538,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "food",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 736,
-   "end": 764,
-   "shot_end": 764,
-   "box": [
-    278,
-    943,
-    385,
-    973
-   ],
-   "line_box": [
-    278,
-    942,
-    802,
-    980
+    273,
+    935,
+    808,
+    986
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 83.3,
+   "conf": 83.5,
    "rgb": [
-    253,
-    247,
-    243
+    255,
+    249,
+    247
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0060.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0087.png",
    "glyph_text": "there",
    "glyph_box": [
     278,
@@ -4989,10 +6664,10 @@
     973
    ],
    "glyph_at": [
-    278,
-    943,
-    385,
-    973
+    273,
+    935,
+    390,
+    986
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5010,42 +6685,154 @@
    "end": 764,
    "shot_end": 764,
    "box": [
-    552,
-    943,
-    802,
-    980
+    404,
+    935,
+    451,
+    986
    ],
    "line_box": [
-    278,
-    942,
-    802,
-    980
+    273,
+    935,
+    808,
+    986
    ],
-   "word_in_line": 3,
+   "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 82.8,
+   "conf": 83.5,
    "rgb": [
-    253,
-    247,
-    243
+    255,
+    249,
+    247
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0061.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0088.png",
+   "glyph_text": "is",
+   "glyph_box": [
+    402,
+    942,
+    453,
+    973
+   ],
+   "glyph_at": [
+    404,
+    935,
+    451,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "is",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 736,
+   "end": 764,
+   "shot_end": 764,
+   "box": [
+    465,
+    935,
+    559,
+    986
+   ],
+   "line_box": [
+    273,
+    935,
+    808,
+    986
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 83.5,
+   "rgb": [
+    255,
+    249,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0089.png",
+   "glyph_text": "food",
+   "glyph_box": [
+    463,
+    943,
+    561,
+    973
+   ],
+   "glyph_at": [
+    465,
+    935,
+    559,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "food",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 736,
+   "end": 764,
+   "shot_end": 764,
+   "box": [
+    573,
+    935,
+    808,
+    986
+   ],
+   "line_box": [
+    273,
+    935,
+    808,
+    986
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 83.5,
+   "rgb": [
+    255,
+    249,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0090.png",
    "glyph_text": "everywhere",
    "glyph_box": [
-    556,
+    571,
     943,
     801,
     980
    ],
    "glyph_at": [
-    552,
-    943,
-    802,
-    980
+    573,
+    935,
+    808,
+    986
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5060,49 +6847,51 @@
   {
    "colour": "white",
    "start": 764,
-   "end": 814,
-   "shot_end": 814,
+   "end": 797,
+   "shot_end": 797,
    "box": [
-    394,
-    944,
-    438,
-    981
+    384,
+    932,
+    454,
+    986
    ],
    "line_box": [
-    394,
-    944,
-    687,
-    981
+    384,
+    932,
+    694,
+    986
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 86.9,
+   "conf": 92.4,
    "rgb": [
-    74,
-    63,
-    55
+    255,
+    248,
+    244
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0062.png",
-   "glyph_text": "ho",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0091.png",
+   "glyph_text": "all",
    "glyph_box": [
-    399,
-    950,
-    434,
+    393,
+    943,
+    456,
     973
    ],
    "glyph_at": [
-    394,
-    944,
-    438,
-    981
+    384,
+    932,
+    454,
+    986
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "ho",
+   "original_text": "all",
    "original_style": {
     "font": "original",
     "size": null,
@@ -5113,49 +6902,51 @@
   {
    "colour": "white",
    "start": 764,
-   "end": 814,
-   "shot_end": 814,
+   "end": 797,
+   "shot_end": 797,
    "box": [
-    451,
-    944,
-    607,
-    981
+    468,
+    932,
+    609,
+    986
    ],
    "line_box": [
-    394,
-    944,
-    687,
-    981
+    384,
+    932,
+    694,
+    986
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 86.9,
+   "conf": 92.4,
    "rgb": [
-    74,
-    63,
-    55
+    255,
+    248,
+    244
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0063.png",
-   "glyph_text": "caresif",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0092.png",
+   "glyph_text": "around",
    "glyph_box": [
-    463,
+    466,
     943,
     594,
     973
    ],
    "glyph_at": [
-    451,
-    944,
-    607,
-    981
+    468,
+    932,
+    609,
+    986
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "caresif",
+   "original_text": "around",
    "original_style": {
     "font": "original",
     "size": null,
@@ -5166,49 +6957,51 @@
   {
    "colour": "white",
    "start": 764,
-   "end": 814,
-   "shot_end": 814,
+   "end": 797,
+   "shot_end": 797,
    "box": [
-    620,
-    944,
-    687,
-    981
+    623,
+    932,
+    694,
+    986
    ],
    "line_box": [
-    394,
-    944,
-    687,
-    981
+    384,
+    932,
+    694,
+    986
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 86.9,
+   "conf": 92.4,
    "rgb": [
-    74,
-    63,
-    55
+    255,
+    248,
+    244
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0064.png",
-   "glyph_text": "yot",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0093.png",
+   "glyph_text": "you",
    "glyph_box": [
-    628,
+    621,
     950,
     686,
-    972
+    979
    ],
    "glyph_at": [
-    620,
-    944,
-    687,
-    981
+    623,
+    932,
+    694,
+    986
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "yot",
+   "original_text": "you",
    "original_style": {
     "font": "original",
     "size": null,
@@ -5218,46 +7011,268 @@
   },
   {
    "colour": "white",
-   "start": 814,
-   "end": 842,
-   "shot_end": 842,
+   "start": 797,
+   "end": 829,
+   "shot_end": 829,
    "box": [
-    377,
-    949,
-    503,
-    981
+    356,
+    932,
+    426,
+    992
    ],
    "line_box": [
-    377,
-    949,
-    719,
-    981
+    356,
+    932,
+    726,
+    992
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 91.8,
+   "conf": 80.1,
    "rgb": [
-    235,
-    235,
-    232
+    255,
+    248,
+    243
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0065.png",
-   "glyph_text": "flight",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0094.png",
+   "glyph_text": "who",
    "glyph_box": [
-    376,
-    950,
-    500,
+    362,
+    943,
+    428,
     973
    ],
    "glyph_at": [
-    377,
-    949,
-    503,
-    981
+    356,
+    932,
+    426,
+    992
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "who",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 797,
+   "end": 829,
+   "shot_end": 829,
+   "box": [
+    440,
+    932,
+    557,
+    992
+   ],
+   "line_box": [
+    356,
+    932,
+    726,
+    992
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 80.1,
+   "rgb": [
+    255,
+    248,
+    243
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0095.png",
+   "glyph_text": "cares",
+   "glyph_box": [
+    438,
+    930,
+    559,
+    991
+   ],
+   "glyph_at": [
+    440,
+    932,
+    557,
+    992
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "cares",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 797,
+   "end": 829,
+   "shot_end": 829,
+   "box": [
+    571,
+    932,
+    618,
+    992
+   ],
+   "line_box": [
+    356,
+    932,
+    726,
+    992
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 80.1,
+   "rgb": [
+    255,
+    248,
+    243
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0096.png",
+   "glyph_text": "if",
+   "glyph_box": [
+    569,
+    930,
+    611,
+    994
+   ],
+   "glyph_at": [
+    571,
+    932,
+    618,
+    992
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "if",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 797,
+   "end": 829,
+   "shot_end": 829,
+   "box": [
+    632,
+    932,
+    726,
+    992
+   ],
+   "line_box": [
+    356,
+    932,
+    726,
+    992
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 80.1,
+   "rgb": [
+    255,
+    248,
+    243
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0097.png",
+   "glyph_text": "your",
+   "glyph_box": [
+    630,
+    950,
+    719,
+    980
+   ],
+   "glyph_at": [
+    632,
+    932,
+    726,
+    992
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "your",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 829,
+   "end": 842,
+   "shot_end": 842,
+   "box": [
+    370,
+    933,
+    496,
+    988
+   ],
+   "line_box": [
+    370,
+    933,
+    711,
+    988
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.0,
+   "rgb": [
+    242,
+    243,
+    239
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0098.png",
+   "glyph_text": "flight",
+   "glyph_box": [
+    376,
+    942,
+    498,
+    980
+   ],
+   "glyph_at": [
+    370,
+    933,
+    496,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5271,46 +7286,48 @@
   },
   {
    "colour": "white",
-   "start": 814,
+   "start": 829,
    "end": 842,
    "shot_end": 842,
    "box": [
-    516,
-    949,
-    558,
-    981
+    508,
+    933,
+    551,
+    988
    ],
    "line_box": [
-    377,
-    949,
-    719,
-    981
+    370,
+    933,
+    711,
+    988
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 91.8,
+   "conf": 91.0,
    "rgb": [
-    235,
-    235,
-    232
+    242,
+    243,
+    239
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0066.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0099.png",
    "glyph_text": "is",
    "glyph_box": [
-    514,
+    506,
     950,
-    560,
+    553,
     973
    ],
    "glyph_at": [
-    516,
-    949,
-    558,
-    981
+    508,
+    933,
+    551,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5324,46 +7341,48 @@
   },
   {
    "colour": "white",
-   "start": 814,
+   "start": 829,
    "end": 842,
    "shot_end": 842,
    "box": [
-    571,
-    949,
-    719,
-    981
+    563,
+    933,
+    711,
+    988
    ],
    "line_box": [
-    377,
-    949,
-    719,
-    981
+    370,
+    933,
+    711,
+    988
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 91.8,
+   "conf": 91.0,
    "rgb": [
-    235,
-    235,
-    232
+    242,
+    243,
+    239
    ],
    "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0067.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0100.png",
    "glyph_text": "delayed",
    "glyph_box": [
-    569,
-    950,
-    700,
+    561,
+    942,
+    702,
     980
    ],
    "glyph_at": [
-    571,
-    949,
-    719,
-    981
+    563,
+    933,
+    711,
+    988
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5377,152 +7396,48 @@
   },
   {
    "colour": "white",
-   "start": 844,
+   "start": 843,
    "end": 867,
    "shot_end": 867,
    "box": [
-    448,
-    940,
-    499,
-    973
+    372,
+    922,
+    423,
+    990
    ],
    "line_box": [
-    383,
-    940,
-    698,
-    980
-   ],
-   "word_in_line": 1,
-   "track": "static",
-   "text": "",
-   "conf": 66.5,
-   "rgb": [
-    237,
-    240,
-    227
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0068.png",
-   "glyph_text": "30",
-   "glyph_box": [
-    448,
-    943,
-    499,
-    973
-   ],
-   "glyph_at": [
-    448,
-    940,
-    499,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "30",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 844,
-   "end": 867,
-   "shot_end": 867,
-   "box": [
-    517,
-    941,
-    698,
-    973
-   ],
-   "line_box": [
-    383,
-    940,
-    698,
-    980
-   ],
-   "word_in_line": 2,
-   "track": "static",
-   "text": "",
-   "conf": 85.2,
-   "rgb": [
-    237,
-    240,
-    227
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0069.png",
-   "glyph_text": "minutes?",
-   "glyph_box": [
-    517,
-    942,
-    698,
-    973
-   ],
-   "glyph_at": [
-    517,
-    941,
-    698,
-    973
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "minutes?",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 844,
-   "end": 867,
-   "shot_end": 867,
-   "box": [
-    383,
-    943,
-    432,
-    980
-   ],
-   "line_box": [
-    383,
-    940,
-    698,
-    980
+    372,
+    922,
+    709,
+    990
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 65.4,
+   "conf": 90.2,
    "rgb": [
-    237,
     240,
-    227
+    247,
+    233
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0070.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0101.png",
    "glyph_text": "by",
    "glyph_box": [
-    384,
+    383,
     943,
-    430,
+    425,
     980
    ],
    "glyph_at": [
-    383,
-    943,
-    432,
-    980
+    372,
+    922,
+    423,
+    990
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5536,46 +7451,158 @@
   },
   {
    "colour": "white",
+   "start": 843,
+   "end": 867,
+   "shot_end": 867,
+   "box": [
+    438,
+    922,
+    489,
+    990
+   ],
+   "line_box": [
+    372,
+    922,
+    709,
+    990
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 90.2,
+   "rgb": [
+    240,
+    247,
+    233
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0102.png",
+   "glyph_text": "30",
+   "glyph_box": [
+    448,
+    943,
+    491,
+    973
+   ],
+   "glyph_at": [
+    438,
+    922,
+    489,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "30",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 843,
+   "end": 867,
+   "shot_end": 867,
+   "box": [
+    504,
+    922,
+    709,
+    990
+   ],
+   "line_box": [
+    372,
+    922,
+    709,
+    990
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 90.2,
+   "rgb": [
+    240,
+    247,
+    233
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0103.png",
+   "glyph_text": "minutes?",
+   "glyph_box": [
+    517,
+    942,
+    698,
+    973
+   ],
+   "glyph_at": [
+    504,
+    922,
+    709,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "minutes?",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
    "start": 868,
    "end": 893,
    "shot_end": 893,
    "box": [
-    342,
-    940,
-    429,
-    973
+    328,
+    924,
+    407,
+    990
    ],
    "line_box": [
-    342,
-    940,
-    749,
-    980
+    328,
+    924,
+    761,
+    990
    ],
    "word_in_line": 0,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 74.5,
+   "conf": 85.3,
    "rgb": [
-    233,
-    243,
-    230
+    225,
+    241,
+    220
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0071.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0104.png",
    "glyph_text": "how",
    "glyph_box": [
     344,
     943,
-    428,
+    409,
     973
    ],
    "glyph_at": [
-    342,
-    940,
-    429,
-    973
+    328,
+    924,
+    407,
+    990
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5593,95 +7620,44 @@
    "end": 893,
    "shot_end": 893,
    "box": [
-    623,
-    944,
-    688,
-    980
+    423,
+    924,
+    502,
+    990
    ],
    "line_box": [
-    342,
-    940,
-    749,
-    980
-   ],
-   "word_in_line": 3,
-   "track": "static",
-   "text": "",
-   "conf": 74.9,
-   "rgb": [
-    233,
-    243,
-    230
-   ],
-   "label": "static text (on screen the whole time)",
-   "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0072.png",
-   "glyph_text": "get",
-   "glyph_box": [
-    623,
-    944,
-    688,
-    980
-   ],
-   "glyph_at": [
-    623,
-    944,
-    688,
-    980
-   ],
-   "font_fallback": "InterDisplay-Black",
-   "role": "main",
-   "original_text": "get",
-   "original_style": {
-    "font": "original",
-    "size": null,
-    "tracking": null,
-    "lock_box": null
-   }
-  },
-  {
-   "colour": "white",
-   "start": 868,
-   "end": 893,
-   "shot_end": 893,
-   "box": [
-    445,
-    947,
-    514,
-    973
-   ],
-   "line_box": [
-    342,
-    940,
-    749,
-    980
+    328,
+    924,
+    761,
+    990
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 74.4,
+   "conf": 85.3,
    "rgb": [
-    233,
-    243,
-    230
+    225,
+    241,
+    220
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0073.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0105.png",
    "glyph_text": "can",
    "glyph_box": [
-    445,
+    421,
     950,
-    514,
+    504,
     973
    ],
    "glyph_at": [
-    445,
-    947,
-    514,
-    973
+    423,
+    924,
+    502,
+    990
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5699,42 +7675,44 @@
    "end": 893,
    "shot_end": 893,
    "box": [
-    531,
-    948,
-    605,
-    980
+    518,
+    924,
+    597,
+    990
    ],
    "line_box": [
-    342,
-    940,
-    749,
-    980
+    328,
+    924,
+    761,
+    990
    ],
    "word_in_line": 2,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 70.9,
+   "conf": 85.3,
    "rgb": [
-    233,
-    243,
-    230
+    225,
+    241,
+    220
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0074.png",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0106.png",
    "glyph_text": "you",
    "glyph_box": [
     531,
     950,
-    605,
+    599,
     980
    ],
    "glyph_at": [
-    531,
-    948,
-    605,
-    980
+    518,
+    924,
+    597,
+    990
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
@@ -5752,46 +7730,48 @@
    "end": 893,
    "shot_end": 893,
    "box": [
-    702,
-    948,
-    749,
-    973
+    613,
+    924,
+    692,
+    990
    ],
    "line_box": [
-    342,
-    940,
-    749,
-    980
+    328,
+    924,
+    761,
+    990
    ],
-   "word_in_line": 4,
+   "word_in_line": 3,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 37.3,
+   "conf": 85.3,
    "rgb": [
-    233,
-    243,
-    230
+    225,
+    241,
+    220
    ],
-   "label": "static text (on screen the whole time)",
+   "label": "phrase caption",
+   "read": "band",
    "font": "original",
-   "font_match": 0.274,
-   "glyph": "glyphs/w0075.png",
-   "glyph_text": "30",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0107.png",
+   "glyph_text": "get",
    "glyph_box": [
-    705,
-    950,
-    749,
-    973
+    623,
+    944,
+    688,
+    980
    ],
    "glyph_at": [
-    702,
-    948,
-    749,
-    973
+    613,
+    924,
+    692,
+    990
    ],
    "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "30",
+   "original_text": "get",
    "original_style": {
     "font": "original",
     "size": null,
@@ -5801,37 +7781,54 @@
   },
   {
    "colour": "white",
-   "start": 894,
-   "end": 926,
-   "shot_end": 926,
+   "start": 868,
+   "end": 893,
+   "shot_end": 893,
    "box": [
-    429,
-    951,
-    519,
-    980
+    708,
+    924,
+    761,
+    990
    ],
    "line_box": [
-    429,
-    951,
-    647,
-    980
+    328,
+    924,
+    761,
+    990
    ],
-   "word_in_line": 0,
+   "word_in_line": 4,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 85.4,
+   "conf": 85.3,
    "rgb": [
-    227,
-    239,
-    226
+    225,
+    241,
+    220
    ],
    "label": "phrase caption",
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0108.png",
+   "glyph_text": "so",
+   "glyph_box": [
+    706,
+    950,
+    749,
+    973
+   ],
+   "glyph_at": [
+    708,
+    924,
+    761,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "bout",
+   "original_text": "so",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -5839,37 +7836,1801 @@
   },
   {
    "colour": "white",
-   "start": 894,
+   "start": 893,
+   "end": 905,
+   "shot_end": 905,
+   "box": [
+    424,
+    932,
+    587,
+    986
+   ],
+   "line_box": [
+    424,
+    932,
+    658,
+    986
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.0,
+   "rgb": [
+    230,
+    241,
+    229
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0109.png",
+   "glyph_text": "worked",
+   "glyph_box": [
+    430,
+    943,
+    582,
+    973
+   ],
+   "glyph_at": [
+    424,
+    932,
+    587,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "worked",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 893,
+   "end": 905,
+   "shot_end": 905,
+   "box": [
+    603,
+    932,
+    658,
+    986
+   ],
+   "line_box": [
+    424,
+    932,
+    658,
+    986
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 89.0,
+   "rgb": [
+    230,
+    241,
+    229
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0110.png",
+   "glyph_text": "up",
+   "glyph_box": [
+    601,
+    950,
+    649,
+    980
+   ],
+   "glyph_at": [
+    603,
+    932,
+    658,
+    986
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "up",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 906,
    "end": 926,
    "shot_end": 926,
    "box": [
-    533,
-    951,
-    647,
+    402,
+    929,
+    521,
+    989
+   ],
+   "line_box": [
+    402,
+    929,
+    679,
+    989
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.9,
+   "rgb": [
+    225,
+    238,
+    222
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0111.png",
+   "glyph_text": "about",
+   "glyph_box": [
+    411,
+    943,
+    523,
+    973
+   ],
+   "glyph_at": [
+    402,
+    929,
+    521,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "about",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 906,
+   "end": 926,
+   "shot_end": 926,
+   "box": [
+    535,
+    929,
+    679,
+    989
+   ],
+   "line_box": [
+    402,
+    929,
+    679,
+    989
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 91.9,
+   "rgb": [
+    225,
+    238,
+    222
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0112.png",
+   "glyph_text": "things",
+   "glyph_box": [
+    545,
+    942,
+    669,
+    980
+   ],
+   "glyph_at": [
+    535,
+    929,
+    679,
+    989
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "things",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 926,
+   "end": 933,
+   "shot_end": 933,
+   "box": [
+    497,
+    937,
+    586,
     980
    ],
    "line_box": [
-    429,
-    951,
-    647,
+    497,
+    937,
+    586,
+    980
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 80.0,
+   "rgb": [
+    239,
+    246,
+    234
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0113.png",
+   "glyph_text": "that",
+   "glyph_box": [
+    500,
+    943,
+    580,
+    973
+   ],
+   "glyph_at": [
+    497,
+    937,
+    586,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "that",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 933,
+   "end": 943,
+   "shot_end": 943,
+   "box": [
+    511,
+    939,
+    570,
+    979
+   ],
+   "line_box": [
+    511,
+    939,
+    570,
+    979
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 66.6,
+   "rgb": [
+    240,
+    247,
+    236
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0114.png",
+   "glyph_text": "do",
+   "glyph_box": [
+    514,
+    943,
+    566,
+    973
+   ],
+   "glyph_at": [
+    511,
+    939,
+    570,
+    979
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "do",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 943,
+   "end": 953,
+   "shot_end": 953,
+   "box": [
+    505,
+    942,
+    578,
+    978
+   ],
+   "line_box": [
+    505,
+    942,
+    578,
+    978
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 74.9,
+   "rgb": [
+    245,
+    250,
+    247
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0115.png",
+   "glyph_text": "not",
+   "glyph_box": [
+    508,
+    944,
+    573,
+    973
+   ],
+   "glyph_at": [
+    505,
+    942,
+    578,
+    978
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "not",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 953,
+   "end": 967,
+   "shot_end": 967,
+   "box": [
+    468,
+    940,
+    612,
+    980
+   ],
+   "line_box": [
+    468,
+    940,
+    612,
+    980
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 84.8,
+   "rgb": [
+    241,
+    245,
+    243
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0116.png",
+   "glyph_text": "matter",
+   "glyph_box": [
+    473,
+    938,
+    608,
+    982
+   ],
+   "glyph_at": [
+    468,
+    940,
+    612,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "matter",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 967,
+   "end": 988,
+   "shot_end": 988,
+   "box": [
+    333,
+    925,
+    355,
+    985
+   ],
+   "line_box": [
+    333,
+    925,
+    762,
+    985
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.3,
+   "rgb": [
+    239,
+    238,
+    238
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0117.png",
+   "glyph_text": "I",
+   "glyph_box": [
+    332,
+    943,
+    357,
+    973
+   ],
+   "glyph_at": [
+    333,
+    925,
+    355,
+    985
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "I",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 967,
+   "end": 988,
+   "shot_end": 988,
+   "box": [
+    368,
+    925,
+    478,
+    985
+   ],
+   "line_box": [
+    333,
+    925,
+    762,
+    985
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.3,
+   "rgb": [
+    239,
+    238,
+    238
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0118.png",
+   "glyph_text": "think",
+   "glyph_box": [
+    366,
+    923,
+    480,
+    973
+   ],
+   "glyph_at": [
+    368,
+    925,
+    478,
+    985
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "think",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 967,
+   "end": 988,
+   "shot_end": 988,
+   "box": [
+    492,
+    925,
+    580,
+    985
+   ],
+   "line_box": [
+    333,
+    925,
+    762,
+    985
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.3,
+   "rgb": [
+    239,
+    238,
+    238
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0119.png",
+   "glyph_text": "that",
+   "glyph_box": [
+    490,
+    944,
+    577,
+    987
+   ],
+   "glyph_at": [
+    492,
+    925,
+    580,
+    985
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "that",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 967,
+   "end": 988,
+   "shot_end": 988,
+   "box": [
+    593,
+    925,
+    660,
+    985
+   ],
+   "line_box": [
+    333,
+    925,
+    762,
+    985
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.3,
+   "rgb": [
+    239,
+    238,
+    238
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0120.png",
+   "glyph_text": "the",
+   "glyph_box": [
+    591,
+    923,
+    662,
+    983
+   ],
+   "glyph_at": [
+    593,
+    925,
+    660,
+    985
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "the",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 967,
+   "end": 988,
+   "shot_end": 988,
+   "box": [
+    673,
+    925,
+    762,
+    985
+   ],
+   "line_box": [
+    333,
+    925,
+    762,
+    985
+   ],
+   "word_in_line": 4,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.3,
+   "rgb": [
+    239,
+    238,
+    238
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0121.png",
+   "glyph_text": "more",
+   "glyph_box": [
+    671,
+    923,
+    764,
+    987
+   ],
+   "glyph_at": [
+    673,
+    925,
+    762,
+    985
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "more",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 988,
+   "end": 1016,
+   "shot_end": 1016,
+   "box": [
+    298,
+    916,
+    575,
+    998
+   ],
+   "line_box": [
+    298,
+    916,
+    782,
+    998
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.4,
+   "rgb": [
+    224,
+    223,
+    225
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0122.png",
+   "glyph_text": "experiences",
+   "glyph_box": [
+    313,
+    914,
+    577,
+    1000
+   ],
+   "glyph_at": [
+    298,
+    916,
+    575,
+    998
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "experiences",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 988,
+   "end": 1016,
+   "shot_end": 1016,
+   "box": [
+    590,
+    916,
+    666,
+    998
+   ],
+   "line_box": [
+    298,
+    916,
+    782,
+    998
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.4,
+   "rgb": [
+    224,
+    223,
+    225
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0123.png",
+   "glyph_text": "you",
+   "glyph_box": [
+    588,
+    914,
+    668,
+    1000
+   ],
+   "glyph_at": [
+    590,
+    916,
+    666,
+    998
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "you",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 988,
+   "end": 1016,
+   "shot_end": 1016,
+   "box": [
+    681,
+    916,
+    782,
+    998
+   ],
+   "line_box": [
+    298,
+    916,
+    782,
+    998
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 88.4,
+   "rgb": [
+    224,
+    223,
+    225
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0124.png",
+   "glyph_text": "have",
+   "glyph_box": [
+    679,
+    914,
+    784,
+    1000
+   ],
+   "glyph_at": [
+    681,
+    916,
+    782,
+    998
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "have",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1016,
+   "end": 1039,
+   "shot_end": 1039,
+   "box": [
+    405,
+    936,
+    489,
+    980
+   ],
+   "line_box": [
+    405,
+    936,
+    684,
+    980
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 90.5,
+   "rgb": [
+    252,
+    250,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0125.png",
+   "glyph_text": "with",
+   "glyph_box": [
+    404,
+    942,
+    489,
+    973
+   ],
+   "glyph_at": [
+    405,
+    936,
+    489,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "with",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1016,
+   "end": 1039,
+   "shot_end": 1039,
+   "box": [
+    502,
+    936,
+    586,
+    980
+   ],
+   "line_box": [
+    405,
+    936,
+    684,
     980
    ],
    "word_in_line": 1,
+   "row": 0,
    "track": "static",
    "text": "",
-   "conf": 85.4,
+   "conf": 90.5,
    "rgb": [
-    227,
-    239,
-    226
+    252,
+    250,
+    252
    ],
    "label": "phrase caption",
-   "font": "InterDisplay-Black",
-   "font_match": 0.274,
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0126.png",
+   "glyph_text": "real",
+   "glyph_box": [
+    507,
+    943,
+    579,
+    973
+   ],
+   "glyph_at": [
+    502,
+    936,
+    586,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
    "role": "main",
-   "original_text": "thing",
+   "original_text": "real",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1016,
+   "end": 1039,
+   "shot_end": 1039,
+   "box": [
+    599,
+    936,
+    684,
+    980
+   ],
+   "line_box": [
+    405,
+    936,
+    684,
+    980
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 90.5,
+   "rgb": [
+    252,
+    250,
+    252
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0127.png",
+   "glyph_text": "fear",
+   "glyph_box": [
+    597,
+    942,
+    676,
+    973
+   ],
+   "glyph_at": [
+    599,
+    936,
+    684,
+    980
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "fear",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1039,
+   "end": 1065,
+   "shot_end": 1065,
+   "box": [
+    366,
+    926,
+    439,
+    988
+   ],
+   "line_box": [
+    366,
+    926,
+    716,
+    988
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.2,
+   "rgb": [
+    239,
+    245,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0128.png",
+   "glyph_text": "and",
+   "glyph_box": [
+    364,
+    924,
+    441,
+    990
+   ],
+   "glyph_at": [
+    366,
+    926,
+    439,
+    988
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "and",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1039,
+   "end": 1065,
+   "shot_end": 1065,
+   "box": [
+    454,
+    926,
+    553,
+    988
+   ],
+   "line_box": [
+    366,
+    926,
+    716,
+    988
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.2,
+   "rgb": [
+    239,
+    245,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0129.png",
+   "glyph_text": "real",
+   "glyph_box": [
+    458,
+    924,
+    555,
+    990
+   ],
+   "glyph_at": [
+    454,
+    926,
+    553,
+    988
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "real",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1039,
+   "end": 1065,
+   "shot_end": 1065,
+   "box": [
+    568,
+    926,
+    716,
+    988
+   ],
+   "line_box": [
+    366,
+    926,
+    716,
+    988
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 93.2,
+   "rgb": [
+    239,
+    245,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0130.png",
+   "glyph_text": "danger",
+   "glyph_box": [
+    566,
+    924,
+    718,
+    983
+   ],
+   "glyph_at": [
+    568,
+    926,
+    716,
+    988
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "danger",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1065,
+   "end": 1099,
+   "shot_end": 1099,
+   "box": [
+    393,
+    925,
+    455,
+    990
+   ],
+   "line_box": [
+    393,
+    925,
+    689,
+    990
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.2,
+   "rgb": [
+    237,
+    244,
+    244
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0131.png",
+   "glyph_text": "the",
+   "glyph_box": [
+    391,
+    923,
+    457,
+    992
+   ],
+   "glyph_at": [
+    393,
+    925,
+    455,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "the",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1065,
+   "end": 1099,
+   "shot_end": 1099,
+   "box": [
+    468,
+    925,
+    551,
+    990
+   ],
+   "line_box": [
+    393,
+    925,
+    689,
+    990
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.2,
+   "rgb": [
+    237,
+    244,
+    244
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0132.png",
+   "glyph_text": "less",
+   "glyph_box": [
+    466,
+    923,
+    553,
+    987
+   ],
+   "glyph_at": [
+    468,
+    925,
+    551,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "less",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1065,
+   "end": 1099,
+   "shot_end": 1099,
+   "box": [
+    563,
+    925,
+    689,
+    990
+   ],
+   "line_box": [
+    393,
+    925,
+    689,
+    990
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.2,
+   "rgb": [
+    237,
+    244,
+    244
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0133.png",
+   "glyph_text": "likely",
+   "glyph_box": [
+    561,
+    923,
+    691,
+    992
+   ],
+   "glyph_at": [
+    563,
+    925,
+    689,
+    990
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "likely",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1099,
+   "end": 1117,
+   "shot_end": 1117,
+   "box": [
+    454,
+    935,
+    626,
+    984
+   ],
+   "line_box": [
+    454,
+    935,
+    626,
+    984
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 84.9,
+   "rgb": [
+    235,
+    243,
+    245
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0134.png",
+   "glyph_text": "youare",
+   "glyph_box": [
+    452,
+    933,
+    628,
+    986
+   ],
+   "glyph_at": [
+    454,
+    935,
+    626,
+    984
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "youare",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1120,
+   "end": 1164,
+   "shot_end": 1164,
+   "box": [
+    243,
+    948,
+    276,
+    973
+   ],
+   "line_box": [
+    243,
+    948,
+    837,
+    973
+   ],
+   "word_in_line": 0,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.4,
+   "rgb": [
+    200,
+    185,
+    84
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "animation": {
+    "type": "type",
+    "frames": 2,
+    "rate": 1.167,
+    "cursor": true
+   },
+   "last_typed": false,
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0135.png",
+   "glyph_text": "to",
+   "glyph_box": [
+    243,
+    948,
+    274,
+    971
+   ],
+   "glyph_at": [
+    243,
+    948,
+    276,
+    973
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "to",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1122,
+   "end": 1164,
+   "shot_end": 1164,
+   "box": [
+    288,
+    948,
+    378,
+    973
+   ],
+   "line_box": [
+    243,
+    948,
+    837,
+    973
+   ],
+   "word_in_line": 1,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.4,
+   "rgb": [
+    200,
+    185,
+    84
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "animation": {
+    "type": "type",
+    "frames": 5,
+    "rate": 1.167,
+    "cursor": true
+   },
+   "last_typed": false,
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0136.png",
+   "glyph_text": "make",
+   "glyph_box": [
+    288,
+    946,
+    376,
+    971
+   ],
+   "glyph_at": [
+    288,
+    948,
+    378,
+    973
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "make",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1127,
+   "end": 1164,
+   "shot_end": 1164,
+   "box": [
+    390,
+    948,
+    563,
+    973
+   ],
+   "line_box": [
+    243,
+    948,
+    837,
+    973
+   ],
+   "word_in_line": 2,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.4,
+   "rgb": [
+    200,
+    185,
+    84
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "animation": {
+    "type": "type",
+    "frames": 10,
+    "rate": 1.167,
+    "cursor": true
+   },
+   "last_typed": false,
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0137.png",
+   "glyph_text": "mountains",
+   "glyph_box": [
+    390,
+    953,
+    458,
+    971
+   ],
+   "glyph_at": [
+    390,
+    948,
+    563,
+    973
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "mountains",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1138,
+   "end": 1164,
+   "shot_end": 1164,
+   "box": [
+    574,
+    948,
+    628,
+    973
+   ],
+   "line_box": [
+    243,
+    948,
+    837,
+    973
+   ],
+   "word_in_line": 3,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.4,
+   "rgb": [
+    200,
+    185,
+    84
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "animation": {
+    "type": "type",
+    "frames": 4,
+    "rate": 1.167,
+    "cursor": true
+   },
+   "last_typed": false,
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0138.png",
+   "glyph_text": "out",
+   "glyph_box": [
+    575,
+    948,
+    626,
+    971
+   ],
+   "glyph_at": [
+    574,
+    948,
+    628,
+    973
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "out",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1141,
+   "end": 1164,
+   "shot_end": 1164,
+   "box": [
+    638,
+    948,
+    673,
+    973
+   ],
+   "line_box": [
+    243,
+    948,
+    837,
+    973
+   ],
+   "word_in_line": 4,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.4,
+   "rgb": [
+    200,
+    185,
+    84
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "animation": {
+    "type": "type",
+    "frames": 2,
+    "rate": 1.167,
+    "cursor": true
+   },
+   "last_typed": false,
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0139.png",
+   "glyph_text": "of",
+   "glyph_box": [
+    639,
+    946,
+    671,
+    971
+   ],
+   "glyph_at": [
+    638,
+    948,
+    673,
+    973
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "of",
+   "original_style": {
+    "font": "original",
+    "size": null,
+    "tracking": null,
+    "lock_box": null
+   }
+  },
+  {
+   "colour": "white",
+   "start": 1143,
+   "end": 1164,
+   "shot_end": 1164,
+   "box": [
+    682,
+    948,
+    837,
+    973
+   ],
+   "line_box": [
+    243,
+    948,
+    837,
+    973
+   ],
+   "word_in_line": 5,
+   "row": 0,
+   "track": "static",
+   "text": "",
+   "conf": 92.4,
+   "rgb": [
+    200,
+    185,
+    84
+   ],
+   "label": "phrase caption",
+   "read": "band",
+   "animation": {
+    "type": "type",
+    "frames": 12,
+    "rate": 1.167,
+    "cursor": true
+   },
+   "last_typed": true,
+   "font": "original",
+   "font_match": 0.251,
+   "glyph": "glyphs/w0140.png",
+   "glyph_text": "molehills.",
+   "glyph_box": [
+    687,
+    953,
+    706,
+    971
+   ],
+   "glyph_at": [
+    682,
+    948,
+    837,
+    973
+   ],
+   "font_fallback": "InterDisplay-Black",
+   "role": "main",
+   "original_text": "molehills.",
+   "original_style": {
+    "font": "original",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -5882,7 +9643,7 @@
   "swap": null,
   "offset": 0.0,
   "gain_db": 0.0,
-  "source": "/home/user/reel-copier/targets/DZ0du4_x9jX.mp4"
+  "source": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4"
  },
  "pip": [],
  "template_version": 1,
@@ -6404,35 +10165,6 @@
  "overlays": [],
  "text_rejected": [
   {
-   "colour": "white",
-   "start": 159,
-   "end": 181,
-   "shot_end": 181,
-   "box_small": [
-    220,
-    472,
-    320,
-    490
-   ],
-   "_area": 1800,
-   "box": [
-    440,
-    942,
-    641,
-    980
-   ],
-   "text": "especially",
-   "conf": 84.4,
-   "glyph_iou": 0.455,
-   "rgb": [
-    241,
-    249,
-    235
-   ],
-   "font": "InterDisplay-Black",
-   "rejected_because": "low OCR confidence"
-  },
-  {
    "colour": "black",
    "start": 254,
    "end": 258,
@@ -6452,7 +10184,7 @@
    ],
    "text": "rei vear",
    "conf": 65.6,
-   "glyph_iou": 0.509,
+   "glyph_iou": 0.505,
    "rgb": [
     31,
     29,
@@ -6479,9 +10211,9 @@
     906,
     878
    ],
-   "text": "7.",
-   "conf": 62.4,
-   "glyph_iou": 0.511,
+   "text": "3.",
+   "conf": 52.3,
+   "glyph_iou": 0.518,
    "rgb": [
     226,
     245,
@@ -6510,7 +10242,7 @@
    ],
    "text": "bro",
    "conf": 74.8,
-   "glyph_iou": 0.453,
+   "glyph_iou": 0.496,
    "rgb": [
     253,
     247,
@@ -6539,7 +10271,7 @@
    ],
    "text": "bro",
    "conf": 74.8,
-   "glyph_iou": 0.453,
+   "glyph_iou": 0.496,
    "rgb": [
     253,
     247,
@@ -6576,7 +10308,7 @@
    ],
    "text": "003",
    "conf": 44.9,
-   "glyph_iou": 0.463,
+   "glyph_iou": 0.497,
    "rgb": [
     32,
     23,
@@ -6605,12 +10337,123 @@
    ],
    "text": "003",
    "conf": 47.4,
-   "glyph_iou": 0.492,
+   "glyph_iou": 0.467,
    "rgb": [
     32,
     23,
     20
    ],
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 943,
+   "end": 946,
+   "shot_end": 946,
+   "box_small": [
+    255,
+    473,
+    286,
+    487
+   ],
+   "_area": 434,
+   "box": [
+    508,
+    944,
+    573,
+    973
+   ],
+   "text": "nct",
+   "conf": 71.0,
+   "glyph_iou": 0.462,
+   "rgb": [
+    240,
+    246,
+    235
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 953,
+   "end": 967,
+   "shot_end": 977,
+   "box_small": [
+    237,
+    473,
+    301,
+    487
+   ],
+   "_area": 896,
+   "box": [
+    474,
+    944,
+    608,
+    973
+   ],
+   "text": "mattet",
+   "conf": 81.0,
+   "glyph_iou": 0.453,
+   "rgb": [
+    239,
+    243,
+    241
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black",
+   "rejected_because": "low OCR confidence"
+  },
+  {
+   "colour": "outlined",
+   "start": 1057,
+   "end": 1065,
+   "shot_end": 1120,
+   "box_small": [
+    189,
+    472,
+    316,
+    487
+   ],
+   "_area": 1905,
+   "box": [
+    377,
+    943,
+    631,
+    973
+   ],
+   "text": "and real can",
+   "conf": 83.4,
+   "glyph_iou": 0.462,
+   "rgb": [
+    243,
+    248,
+    245
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
    "font": "InterDisplay-Black",
    "rejected_because": "low OCR confidence"
   }

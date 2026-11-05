@@ -79,7 +79,7 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
             report["decisions"].append(f"cuts snapped to the song's beats: {moved['summary']}")
     else:
         report["decisions"].append("audio: the template's own copy of the original song")
-    report["decisions"] += auto.plan(tpl, media)
+    report["decisions"] += auto.plan(tpl, media, base=template_dir)
     wpath = words or find_words(clips_dir)
     user_edited = keep_fills and any(it.get("user_text") and it.get("text") for it in tpl.get("text", []))
     if user_edited and not (words_text and words_text.strip()):
@@ -191,6 +191,7 @@ def check(tpl, wd, out):
                                          tpl["slots"] + [o for o in tpl.get("overlays", []) if o.get("kind") != "graphic"])
     res["no_original_words"] = not any(
         it.get("text") and not it.get("hidden") and not it.get("user_text") for it in tpl.get("text", []))
+    res["captions_filled"] = captions_filled(tpl)["pass"]
     if tpl.get("effects"):
         from . import game
         g = game.check_render(tpl, out)
@@ -225,6 +226,34 @@ def check(tpl, wd, out):
         res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
     res["pass"] = all(res.values())
     return res
+
+
+def captions_filled(tpl, need=0.95):
+    """Every caption the original shows has the user's words on screen at that time and row (ChatGPT DZ0du round
+    1: whole caption runs were empty while every check passed). Caption frames = frames of the template's main
+    text items (they carry the original's words as `original_text`); covered = a visible item with text overlaps
+    it in time and row. Returns {"share", "empty": [(start, end)], "pass"}."""
+    from .textroles import role_of
+    txt = tpl.get("text", [])
+    main = [it for it in txt if it.get("original_text") and role_of(it) == "main"]
+    shown = [it for it in txt if it.get("text") and not it.get("hidden")]
+    tot = cov = 0
+    empty = []
+    for it in main:
+        b = it.get("original_box") or it["box"]
+        n = it["end"] - it["start"]
+        frames = np.zeros(max(0, n), bool)
+        for o in shown:
+            ob = o["box"]
+            if min(ob[3], b[3]) - max(ob[1], b[1]) <= 0.3 * (b[3] - b[1]) and o is not it:
+                continue
+            frames[max(0, o["start"] - it["start"]):max(0, o["end"] - it["start"])] = True
+        tot += n
+        cov += int(frames.sum())
+        if n and frames.mean() < 0.5:
+            empty.append((it["start"], it["end"]))
+    share = cov / tot if tot else 1.0
+    return {"share": round(share, 3), "empty": sorted(set(empty)), "pass": share >= need}
 
 
 def layer_types(tpl, video):
