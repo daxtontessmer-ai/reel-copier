@@ -113,8 +113,16 @@ what went where.
 
 ```sh
 python3 reelcopier16.py copy ../targets/De_AqYOTedK.mp4      # -> templates/De_AqYOTedK/template.json (a pill)
-python3 reelcopier16.py serve                                # http://127.0.0.1:8616
+python3 reelcopier16.py serve                                # http://127.0.0.1:8616  (--host 0.0.0.0 to reach it from a phone)
 ```
+
+`/` is **UI 3 "Creator"** (`web/ui3.html`): a template picker (cards), then per template the preview with
+Original / Yours / Side by side, the shot strip + timeline, "the formula" and "this shot" tags, your clips
+(multi-file upload, works from a phone's photo library), your words, **Auto-make my reel** / Render / Fill with
+original clips with a progress bar, the result (download, side-by-side video, contact sheet, checks, what went
+where) and a **Fine-tune** section holding every control listed below. It is responsive: two columns on a
+computer, the phone layout under 900 px. All its calls are relative paths, so it works behind any domain.
+The previous editor (the "pill UI" described below) is still at `/classic`.
 
 `copy` = analyze + typed timeline + slot thumbnails + the original audio + "original clips" (for testing).
 Each copied reel is a pill named "<id> Template" (rename it in place). Its dropdown sections:
