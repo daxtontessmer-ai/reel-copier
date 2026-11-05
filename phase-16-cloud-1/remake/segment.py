@@ -90,7 +90,7 @@ def refine(img, pm):
     """The model's person mask snapped to the frame's own edges (GrabCut seeded by the mask: sure inside the
     eroded mask, maybe-person where the model is unsure and around the head's top, maybe-background in a ring
     around it). The raw model mask leaves ragged see-through "crowns" where it half-catches a dark cap or hair
-    (DboT 17.77 s on Daxton's C0128, LESSON 44). Returns float32 0/1 at the mask's size; the model mask if
+    (DboT 17.77 s on Daxton's C0128, LESSON 46). Returns float32 0/1 at the mask's size; the model mask if
     GrabCut fails."""
     h, w = pm.shape
     hard = (pm > 0.5).astype(np.uint8)

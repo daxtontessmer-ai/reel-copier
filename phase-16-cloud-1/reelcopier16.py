@@ -203,7 +203,7 @@ def main(argv=None):
         from remake import layouts
         for L in layouts.catalog(TEMPLATES):
             print(f"{L['id']:22s} {L['name']}  ({len(L['windows'])} window{'s' if len(L['windows']) > 1 else ''}, "
-                  f"from {L['source']['template']} at {L['source']['t0']} s)")
+                  f"from {layouts.where(L)})")
         return 0
     if args.cmd == "layout":
         from remake import layouts

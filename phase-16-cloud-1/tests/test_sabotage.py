@@ -338,7 +338,7 @@ for k in range(6):
 expect("a layered reveal with its band passes", _sj("layered", withb)["pass"])
 flash = {k: (_subj() if k == 5 else np.zeros((270, 480), np.float32)) for k in range(6)}
 expect("a subject flashed on the last frame only FAILS", not _sj("cutout", flash)["pass"])
-# refine (LESSON 44): the user's subject is snapped to the frame's own edges; on Daxton's C0128 dark-cap frames the
+# refine (LESSON 46): the user's subject is snapped to the frame's own edges; on Daxton's C0128 dark-cap frames the
 # raw model mask is notched (see-through "crowns" at DboT 17.77 s) and the refined one is smoother on every frame
 from remake import segment as _sg  # noqa: E402
 from remake import persons as _ps0  # noqa: E402
@@ -396,6 +396,56 @@ expect(f"the same clip as one plain box FAILS it ({e_box:.2f})", e_box < 1.5)
 expect(f"the catalog holds the panes, the bottom-third band and the split screen "
        f"({len(lay.catalog(os.path.join(HERE, 'templates')))} layouts)",
        {"panes-DboTv-300", "band-DZ-In-115", "split-DZ-In-290"} <= {x_["id"] for x_ in lay.catalog(os.path.join(HERE, "templates"))})
+
+# 20. the template's panes come in one at a time (DboT 296, 298, 300): the layout keeps that stagger. A render that
+# shows them one at a time passes `layouts.check`; all three from the first frame FAILS it (`staggered`)
+expect(f"the panes layout carries the template's stagger ({L19.get('reveal')})", L19.get("reveal") == [0, 2, 4])
+import tempfile  # noqa: E402
+o19["fill"] = {"path": "x"}
+o19["layout"] = L19["id"]
+
+
+def _vid20(stagger):
+    p = os.path.join(tempfile.mkdtemp(), "v.mp4")
+    wr = cv2.VideoWriter(p, cv2.VideoWriter_fourcc(*"mp4v"), 24, (1916, 1078))
+    for t_ in range(10):
+        wr.write(_compose(lay.shape_mask(o19, w, h, lay.visible(o19, t_) if stagger else None)))
+    wr.release()
+    return lay.check(t19, p)
+
+
+r20g, r20b = _vid20(True), _vid20(False)
+expect(f"panes shown one at a time pass the layout check ({r20g['rows']})", r20g["pass"])
+expect(f"all panes at once FAIL it ({r20b['rows']})", not r20b["pass"])
+
+# 21. layouts on a plain background (DeDAu letterbox, the carousel's framed collages): the catalog has them, and
+# the check wants the plain colour around the windows: the letterbox drawn on black passes; the same window over
+# the template's own footage (backdrop missing) FAILS
+cat21 = {x_["id"]: x_ for x_ in lay.catalog(os.path.join(HERE, "templates"))}
+expect("the catalog holds the letterbox and the 2 / 3 stacked framed collages",
+       {"letterbox-DeDAu-0", "stack-carou-2", "stack-carou-7"} <= set(cat21))
+t21 = {"w": 1916, "h": 1078, "overlays": []}
+o21 = lay.apply(t21, cat21["letterbox-DeDAu-0"], 0, 10)[0]
+o21["fill"] = {"path": "x"}
+k21 = o21["keys"][0]
+
+
+def _vid21(backdrop):
+    p = os.path.join(tempfile.mkdtemp(), "v.mp4")
+    wr = cv2.VideoWriter(p, cv2.VideoWriter_fourcc(*"mp4v"), 24, (1916, 1078))
+    for _ in range(10):
+        f = base19.copy()
+        if backdrop:
+            f[:] = 0
+        f[k21["y"]:k21["y"] + k21["h"], k21["x"]:k21["x"] + k21["w"]] = cv2.resize(clip19, (k21["w"], k21["h"]))
+        wr.write(f)
+    wr.release()
+    return lay.check(t21, p)
+
+
+r21g, r21b = _vid21(True), _vid21(False)
+expect(f"a letterbox on black passes ({r21g['rows']})", r21g["pass"])
+expect(f"the letterbox without its black backdrop FAILS ({r21b['rows']})", not r21b["pass"])
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

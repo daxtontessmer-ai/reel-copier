@@ -415,10 +415,29 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   along every window edge). Demo on a scratch copy of DboT with Daxton's clips: 9 layout layers, all drawn.
   Sabotage 19: panes drawn as one plain box FAIL.
 
-### Run 18: cut-out edges on the user's clips (priority 1 follow-up)
+## Cloud session 6, part 3 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 17 (cont.): overlay layouts keep the template's timing
+- Panes layout now comes in one pane at a time like DboT (296/298/300: `reveal` [0, 2, 4]), in both modes (one
+  clip through all panes; one clip per pane). `layouts.check` measures the stagger (`staggered`, window not drawn
+  the frame before it shows). Sabotage 20 (57/57). LESSONS 44.
+- Demo re-rendered on a scratch copy of DboT with Daxton's clips (panes at 1.5 s, bottom-third band at 5 s, panes
+  one clip each at 14 s): all auto checks PASS, layouts edge contrast 3.2-8.6, stagger measured (0.67 before reveal).
+  ALL VIDEOS: `layouts_demo` (filed under its own name, not as a DboT remake).
+
+### Run 18: more layouts from the templates (letterbox, framed collages)
+- Catalog 8 -> 11 layouts: `letterbox-DeDAu-0` (DeDAu's footage band on black) and `stack-carou-2` / `stack-carou-7`
+  (the carousel's 3- and 2-photo framed collages, one clip per window on the slide's black). Layouts can carry a
+  plain `backdrop`; render draws it; `layouts.check` measures it (`backdrop_share`).
+- Demo with Daxton's clips over DboT (3 stacked at 3 s, 2 stacked at 8 s, letterbox at 18 s): all auto checks PASS
+  (edge contrast 2.15-9.51, backdrop share 1.0; cut-out #16 and #15's hand-off frame reported as hidden under the
+  letterbox). ALL VIDEOS: `DboTvwWBLWT + layouts` (auto now files layout renders under that name, not as DboT).
+- Sabotage 21 (60/60). LESSONS 45.
+
+### Run 19: cut-out edges on the user's clips (priority 1 follow-up)
 - Frame check of the auto-proof at 17.77 s (C0128, dark car): the traced person had a notched, see-through "crown"
   where the person model half-caught a black cap, with a fringe of the old background. Fix (all templates):
-  `segment.refine` snaps the model mask to the frame's edges (GrabCut seeded by the mask). LESSON 44.
+  `segment.refine` snaps the model mask to the frame's edges (GrabCut seeded by the mask). LESSON 46.
 - Tried and dropped a "head cut flat" gate from mask curvature: values overlapped between lost-cap and normal
   heads on other clips, so it would be a flaky check. The black cap on black background stays lost in 4 frames
   (footage-limited).
