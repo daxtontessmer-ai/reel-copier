@@ -323,3 +323,19 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   skin drift with the camera), are items; same-family tracks that continue each other are joined; one size for
   all. Drawn as generated pixel-art icons by colour family with a soft shadow and a bob.
 - **Guard:** `hud_drawn` includes `drops` (the item's palette at its tracked place).
+
+## 31. Read the caption band, not the ink
+- **Broke:** DZ0du (ChatGPT round 1, 4/10): whole caption runs missing (1.9-2.9 s "very important", 12.4-14.8 s,
+  everything after 31 s) and the typed end card "to make mountains out of molehills." gone, while every self-check
+  passed. Thin white text over white water / bright rock: the "bright thin mark" mask also took the footage, so
+  the line box spanned the frame and OCR failed; two captions in a row with a static background looked like one
+  ink segment; the card reader read the end card on its last frame, which is already blank.
+- **Rule:** `statictext.band_track`: OCR (detection + recognition) on the caption band scaled 2x, every 3rd
+  frame; a caption = a run of samples with the same text (one blank sample bridged); each boundary refined to the
+  frame; overlapping detector pieces lose their doubled fragment ("like when I t" + "travel"); the run's majority
+  read wins; only text that GROWS by prefix is the same caption (typing) -> typewriter words with a letters-per-frame
+  rate and a block cursor (`render._typed`; user words type at the same rate). Band reads replace the ink readers'
+  words unless both read the very same letters. Cards are read on their frame with the most ink.
+- **Guard:** auto self-check `captions_filled` (every original caption row has the user's words on screen,
+  >= 95 % of caption frames); sabotage 14 (piece joining, growing vs shorter text) and 15 (half a words file FAILs);
+  regress OCR on DZ0du.
