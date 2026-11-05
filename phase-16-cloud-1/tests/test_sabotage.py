@@ -270,6 +270,50 @@ for it in t15["text"]:
 f_bad = stx.font_check(t15, v15)
 expect(f"the old one-frame pick (Black, {f_bad.get('shipped_score')}) FAILS it", not f_bad["pass"])
 
+# 16. a label's emoji stays with the label, not the graphic: De_Aq's arrow graphic kept the clipped 👀 and the 💰
+# after "For eyes" / "For sales" (shaded, so own-clips' graphics check read 0.853 drawn). A shaded blob pasted
+# after the label must be flagged, then cut by overlays.cut_label_tails, and the arrow kept.
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+from PIL import Image  # noqa: E402
+from remake import overlays as ovl  # noqa: E402
+with tempfile.TemporaryDirectory() as td16:
+    src16 = os.path.join(HERE, "templates", "De_AqYOTedK")
+    t16 = json.load(open(os.path.join(src16, "template.json")))
+    o16 = next(o for o in t16["overlays"] if o["id"] == 9)
+    gp = os.path.join(td16, o16["original_fill"]["path"])
+    os.makedirs(os.path.dirname(gp))
+    shutil.copyfile(os.path.join(src16, o16["original_fill"]["path"]), gp)
+    g = np.array(Image.open(gp).convert("RGBA"))
+    arrow_px = int((g[..., 3] > 128).sum())
+    lab16 = next(it for it in t16["text"] if it.get("from_graphic") == 9 and it.get("original_text") == "For eyes")
+    k16 = o16["keys"][0]
+    hh = lab16["box"][3] - lab16["box"][1]
+    ex, ey = lab16["box"][2] - k16["x"] + 4, lab16["box"][1] - k16["y"] - 4
+    yy, xx = np.mgrid[0:hh + 8, 0:hh + 8]
+    shade = (90 + 120 * xx / (hh + 8)).astype(np.uint8)                   # filmed-looking: mid-tone gradient
+    g[ey:ey + hh + 8, ex:ex + hh + 8, :3] = np.stack([shade, (shade * 0.8).astype(np.uint8), shade // 2], -1)
+    g[ey:ey + hh + 8, ex:ex + hh + 8, 3] = 255
+    Image.fromarray(g).save(gp)
+    al16 = g[..., 3] > 128
+    flagged = ovl._flat_parts(al16, g[..., :3]).sum() / al16.sum()
+    expect(f"a shaded emoji in the graphic is flagged by the graphics check ({flagged:.3f} drawn)", flagged < 0.99)
+    ovl.cut_label_tails(t16, td16)
+    g2 = np.array(Image.open(gp).convert("RGBA"))
+    al2 = g2[..., 3] > 128
+    kept = ovl._flat_parts(al2, g2[..., :3]).sum() / max(1, al2.sum())
+    expect(f"cut_label_tails removes it and keeps the arrow ({kept:.3f} drawn, {int(al2.sum())}/{arrow_px} px)",
+           kept >= 0.99 and al2.sum() >= 0.98 * arrow_px)
+
+# 17. one graphic's labels are one style: picked per label, "For eyes" got Black and "For sales" Medium
+lab17 = [it for it in t16["text"] if it.get("from_graphic") == 9]
+expect(f"De_Aq's labels share one font ({sorted({it['font'] for it in lab17})})", len({it["font"] for it in lab17}) == 1)
+lab17[0]["font"] = "InterDisplay-Black" if lab17[0]["font"] != "InterDisplay-Black" else "InterDisplay-Medium"
+expect("a per-label pick (two fonts) is caught", len({it["font"] for it in lab17}) == 2)
+ovl.share_label_fonts(t16, os.path.join(REPO, "targets", "De_AqYOTedK.mp4"))
+expect(f"share_label_fonts puts them back on one font ({sorted({it['font'] for it in lab17})})",
+       len({it["font"] for it in lab17}) == 1)
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

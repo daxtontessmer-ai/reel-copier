@@ -243,9 +243,8 @@ def _shift_blur(img, dx_px, blur_px):
     return out
 
 
-def _pan(frame, pan, tt):
-    """The template's camera move on the user's clip: a window PAN_MARGIN smaller than the frame slides along
-    the measured path."""
+def _pan_window(pan, tt, W, H):
+    """The pan's crop window (x0, y0, w, h) in a W x H frame at slot time tt."""
     from .template import PAN_MARGIN
     keys = pan["keys"]
     x, y = keys[-1]["x"], keys[-1]["y"]
@@ -256,11 +255,17 @@ def _pan(frame, pan, tt):
             u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
             x, y = a["x"] + u * (b["x"] - a["x"]), a["y"] + u * (b["y"] - a["y"])
             break
-    H, W = frame.shape[:2]
     w, h = int(round(W / PAN_MARGIN)), int(round(H / PAN_MARGIN))
     x0 = int(round((W - w) / 2 * (1 + x)))
     y0 = int(round((H - h) / 2 * (1 + y)))
-    x0, y0 = min(max(0, x0), W - w), min(max(0, y0), H - h)
+    return min(max(0, x0), W - w), min(max(0, y0), H - h), w, h
+
+
+def _pan(frame, pan, tt):
+    """The template's camera move on the user's clip: a window PAN_MARGIN smaller than the frame slides along
+    the measured path."""
+    H, W = frame.shape[:2]
+    x0, y0, w, h = _pan_window(pan, tt, W, H)
     return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
 
 

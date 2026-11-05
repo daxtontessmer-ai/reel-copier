@@ -6,7 +6,7 @@
    "t0": 0.0,
    "t1": 2.7,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 15.0,
     "auto": true,
     "crop": [
@@ -23,7 +23,7 @@
    "t0": 2.7,
    "t1": 14.633,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 0.0,
     "auto": true,
     "crop": [
@@ -40,7 +40,7 @@
    "t0": 14.633,
    "t1": 15.4,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 2.5,
     "auto": true,
     "crop": [
@@ -57,7 +57,7 @@
    "t0": 15.4,
    "t1": 16.067,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 14.5,
     "auto": true,
     "crop": [
@@ -74,7 +74,7 @@
    "t0": 16.067,
    "t1": 21.633,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 14.25,
     "auto": true,
     "crop": [
@@ -91,7 +91,7 @@
    "t0": 21.633,
    "t1": 25.8,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 8.75,
     "auto": true,
     "crop": [
@@ -108,7 +108,7 @@
    "t0": 25.8,
    "t1": 32.567,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 4.75,
     "auto": true,
     "crop": [
@@ -125,7 +125,7 @@
    "t0": 32.567,
    "t1": 43.6,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
     "in": 7.5,
     "auto": true,
     "crop": [
@@ -142,7 +142,7 @@
    "t0": 43.6,
    "t1": 46.8,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 15.25,
     "auto": true,
     "crop": [
@@ -159,7 +159,7 @@
    "id": 1,
    "kind": "photo",
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/DAX09268.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09268.jpg",
     "in": 0.0,
     "auto": true
    }
@@ -168,7 +168,7 @@
    "id": 2,
    "kind": "photo",
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/DAX09630.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09630.jpg",
     "in": 0.0,
     "auto": true,
     "crop": [
@@ -203,7 +203,7 @@
    "id": 5,
    "kind": "photo",
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/DAX09042.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09042.jpg",
     "in": 0.0,
     "auto": true,
     "crop": [
@@ -218,7 +218,7 @@
    "id": 6,
    "kind": "photo",
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/DAX09309.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09309.jpg",
     "in": 0.0,
     "auto": true,
     "crop": [
@@ -262,7 +262,7 @@
    "id": 10,
    "kind": "video",
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
     "in": 7.0,
     "auto": true,
     "crop": [
@@ -277,7 +277,7 @@
    "id": 11,
    "kind": "video",
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 4.75,
     "auto": true,
     "crop": [
@@ -296,7 +296,7 @@
    "end": 11,
    "box": [
     825,
-    1237,
+    1235,
     854,
     1269
    ],
@@ -307,9 +307,9 @@
    "start": 12,
    "end": 21,
    "box": [
-    467,
-    1249,
-    613,
+    468,
+    1250,
+    612,
     1299
    ],
    "hidden": false
@@ -320,9 +320,9 @@
    "end": 25,
    "box": [
     484,
-    1248,
+    1247,
     596,
-    1313
+    1312
    ],
    "hidden": false
   },
@@ -332,7 +332,7 @@
    "end": 29,
    "box": [
     470,
-    1249,
+    1250,
     610,
     1298
    ],
@@ -343,9 +343,9 @@
    "start": 35,
    "end": 40,
    "box": [
-    479,
-    1249,
-    601,
+    480,
+    1247,
+    600,
     1300
    ],
    "hidden": false
@@ -355,10 +355,10 @@
    "start": 40,
    "end": 45,
    "box": [
-    444,
+    448,
     1262,
-    636,
-    1300
+    632,
+    1299
    ],
    "hidden": false
   },
@@ -367,9 +367,9 @@
    "start": 45,
    "end": 55,
    "box": [
-    485,
-    1249,
-    595,
+    484,
+    1247,
+    596,
     1299
    ],
    "hidden": false
@@ -391,10 +391,10 @@
    "start": 70,
    "end": 75,
    "box": [
-    457,
+    459,
     1251,
-    623,
-    1312
+    621,
+    1311
    ],
    "hidden": false
   },
@@ -427,9 +427,9 @@
    "start": 472,
    "end": 476,
    "box": [
-    481,
-    1250,
-    599,
+    482,
+    1251,
+    598,
     1299
    ],
    "hidden": false
@@ -440,7 +440,7 @@
    "end": 482,
    "box": [
     514,
-    1249,
+    1246,
     566,
     1299
    ],
@@ -452,7 +452,7 @@
    "end": 571,
    "box": [
     116,
-    1252,
+    1251,
     964,
     1311
    ],
@@ -463,10 +463,10 @@
    "start": 520,
    "end": 529,
    "box": [
-    186,
-    1621,
+    183,
+    1618,
     1037,
-    1880
+    1879
    ],
    "hidden": false
   },
@@ -475,9 +475,9 @@
    "start": 577,
    "end": 645,
    "box": [
-    116,
-    1252,
-    964,
+    115,
+    1253,
+    965,
     1313
    ],
    "hidden": false
@@ -488,7 +488,7 @@
    "end": 830,
    "box": [
     434,
-    1249,
+    1248,
     646,
     1299
    ],
@@ -500,7 +500,7 @@
    "end": 839,
    "box": [
     454,
-    1249,
+    1248,
     626,
     1299
    ],
@@ -512,7 +512,7 @@
    "end": 849,
    "box": [
     515,
-    1249,
+    1246,
     565,
     1298
    ],
@@ -535,9 +535,9 @@
    "start": 893,
    "end": 900,
    "box": [
-    459,
-    1249,
-    621,
+    460,
+    1248,
+    620,
     1299
    ],
    "hidden": false
@@ -548,7 +548,7 @@
    "end": 908,
    "box": [
     456,
-    1249,
+    1250,
     624,
     1299
    ],
@@ -572,7 +572,7 @@
    "end": 915,
    "box": [
     482,
-    1249,
+    1248,
     598,
     1312
    ],
@@ -596,7 +596,7 @@
    "end": 946,
    "box": [
     420,
-    1249,
+    1248,
     660,
     1299
    ],
@@ -620,7 +620,7 @@
    "end": 977,
    "box": [
     482,
-    1249,
+    1247,
     598,
     1312
    ],
@@ -644,9 +644,9 @@
    "end": 1142,
    "box": [
     141,
-    652,
-    383,
-    698
+    653,
+    365,
+    697
    ],
    "hidden": false
   },
@@ -668,7 +668,7 @@
    "end": 1042,
    "box": [
     461,
-    1253,
+    1252,
     619,
     1299
    ],
@@ -680,7 +680,7 @@
    "end": 1050,
    "box": [
     493,
-    1262,
+    1263,
     587,
     1299
    ],
@@ -691,9 +691,9 @@
    "start": 1117,
    "end": 1127,
    "box": [
-    481,
-    1249,
-    599,
+    480,
+    1248,
+    600,
     1299
    ],
    "hidden": false
@@ -703,9 +703,9 @@
    "start": 1127,
    "end": 1134,
    "box": [
-    449,
-    1262,
-    631,
+    448,
+    1263,
+    632,
     1313
    ],
    "hidden": false
@@ -715,10 +715,10 @@
    "start": 1144,
    "end": 1150,
    "box": [
-    459,
+    460,
     1255,
-    621,
-    1298
+    620,
+    1299
    ],
    "hidden": false
   },
@@ -728,7 +728,7 @@
    "end": 1154,
    "box": [
     488,
-    1249,
+    1248,
     592,
     1299
    ],
@@ -739,9 +739,9 @@
    "start": 1154,
    "end": 1160,
    "box": [
-    476,
-    1262,
-    604,
+    474,
+    1261,
+    606,
     1299
    ],
    "hidden": false
@@ -752,7 +752,7 @@
    "end": 1183,
    "box": [
     490,
-    1249,
+    1248,
     590,
     1299
    ],
@@ -764,9 +764,9 @@
    "end": 1188,
    "box": [
     484,
-    1247,
+    1248,
     596,
-    1313
+    1312
    ],
    "hidden": false
   },
@@ -775,9 +775,9 @@
    "start": 1188,
    "end": 1190,
    "box": [
-    483,
+    484,
     1248,
-    597,
+    596,
     1299
    ],
    "hidden": false
@@ -788,7 +788,7 @@
    "end": 1195,
    "box": [
     470,
-    1249,
+    1248,
     610,
     1300
    ],
@@ -800,9 +800,9 @@
    "end": 1206,
    "box": [
     456,
-    1253,
+    1252,
     624,
-    1313
+    1312
    ],
    "hidden": false
   },
@@ -823,9 +823,9 @@
    "start": 1212,
    "end": 1216,
    "box": [
-    448,
+    449,
     1262,
-    632,
+    631,
     1300
    ],
    "hidden": false
@@ -847,9 +847,9 @@
    "start": 1235,
    "end": 1240,
    "box": [
-    499,
+    500,
     1262,
-    581,
+    580,
     1299
    ],
    "hidden": false
@@ -862,7 +862,7 @@
     474,
     1262,
     606,
-    1313
+    1312
    ],
    "hidden": false
   },
@@ -874,7 +874,7 @@
     440,
     1255,
     640,
-    1312
+    1310
    ],
    "hidden": false
   },
@@ -896,7 +896,7 @@
    "end": 1271,
    "box": [
     490,
-    1249,
+    1247,
     590,
     1299
    ],
@@ -908,7 +908,7 @@
    "end": 1277,
    "box": [
     438,
-    1249,
+    1248,
     642,
     1299
    ],
@@ -920,7 +920,7 @@
    "end": 1286,
    "box": [
     478,
-    1249,
+    1248,
     602,
     1299
    ],
@@ -931,9 +931,9 @@
    "start": 1296,
    "end": 1307,
    "box": [
-    413,
+    414,
     1246,
-    667,
+    666,
     1299
    ],
    "hidden": false
@@ -944,7 +944,7 @@
    "end": 1332,
    "box": [
     499,
-    1257,
+    1255,
     581,
     1299
    ],
@@ -968,7 +968,7 @@
    "end": 1353,
    "box": [
     490,
-    1249,
+    1248,
     590,
     1299
    ],
@@ -980,9 +980,9 @@
    "end": 1355,
    "box": [
     467,
-    1261,
+    1262,
     613,
-    1312
+    1313
    ],
    "hidden": false
   },
@@ -994,7 +994,7 @@
     433,
     1244,
     647,
-    1314
+    1313
    ],
    "hidden": false
   }

@@ -340,3 +340,29 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   shipped template passes from scratch (SSIM 0.992, OCR 0.943).
 - **Rule:** cached build products carry the input they were built from; a different input wipes the cache.
   regress writes `.template_built.json` (the template it built plates for) and starts clean when it differs.
+
+## 40. A label's emoji belongs to the label
+- **Broke:** De_Aq's "For eyes👀" / "For sales💰": `split_graphic_text` cut the words out of the arrow graphic
+  but left the emoji (one eye clipped by the rim cut, the money bag). On the user's render they floated where
+  the original's labels ended; own-clips' graphics check read layer 9 as 0.853 drawn (shaded emoji) -> FAIL.
+- **Rule:** `overlays.cut_label_tails`: graphic pieces that start at a label's end, on its row, emoji-sized,
+  leave the graphic with the label (run by `copy` and `upgrade`). The user types an emoji in the words if wanted.
+  Reading which emoji it was is not reliable (Apple-drawn vs Noto: the 💰 ranked 36th), so none is guessed.
+- **Guard:** sabotage 16 (shaded blob after the label: flagged, then cut, arrow kept).
+
+## 41. A test fixture must stay visible under every later layer
+- **Broke:** own-clips' speed check reads a barcode in the lower part of each synthetic clip. De_Aq's later
+  re-copy put embedded posts over the A-roll and DboT's last slot got a camera pan: the barcode was covered or
+  moved, 0 frames decoded, and the test FAILed on a correct render (slots De_Aq 2/3/6, DboT 19).
+- **Rule:** the check follows the render's own transforms (`render._pan_window` maps the barcode through the
+  pan) and skips frames where a visible overlay or graphic covers it (reported as `covered_frames`).
+- **Process:** own-clips was not in the status table after run 10, so the failure went unseen for days. Every
+  status table now carries an own-clips column.
+
+## 42. Labels of one graphic share one style
+- **Broke:** De_Aq's "For eyes" and "For sales" are one style in the original, but each label's font was
+  picked on its own (Black, Medium); the user's "For views" / "For trips" looked unrelated side by side.
+- **Rule:** `overlays.share_label_fonts`: the labels cut from one graphic get the one font that matches all of
+  them best (each read whole from the reel's frame); run by `copy` and `upgrade`. Same idea as lesson 21's
+  row-shared size.
+- **Guard:** sabotage 17.
