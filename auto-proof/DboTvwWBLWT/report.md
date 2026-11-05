@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
-Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (17.85 MB, made in 174.8 s, no one touched it)
+Clips: `/workspace/rc-loop/user_clips`  
+Reel: `reel.mp4` (17.83 MB, made in 5013.8 s, no one touched it)
 
 ## What went where
 
@@ -45,12 +45,12 @@ Reel: `reel.mp4` (17.85 MB, made in 174.8 s, no one touched it)
 
 ## Subject transitions (cut-out / layered / carry)
 
-- #4 cutout frames [177, 183]: subject on 6 frames, edge soft share 0.0064, hand-off IoU 0.949, box match 0.403 -> PASS
-- #6 cutout frames [228, 233]: subject on 5 frames, edge soft share 0.0157, hand-off IoU 0.586, box match 0.267 -> PASS
-- #7 layered frames [246, 252]: subject on 6 frames, edge soft share 0.0049, band cover 1.0, hand-off IoU 0.816, box match 0.078 -> PASS
-- #10 cutout frames [328, 332]: subject on 4 frames, edge soft share 0.0156, hand-off IoU 0.728, box match 0.298 -> PASS
-- #13 cutout frames [375, 381]: subject on 5 frames, edge soft share 0.0051, hand-off IoU 0.875, box match 1.0 -> PASS
-- #15 cutout frames [426, 432]: subject on 6 frames, edge soft share 0.0126, hand-off IoU 0.798, box match 0.428 -> PASS
-- #16 layered frames [444, 450]: subject on 6 frames, edge soft share 0.0086, band cover 1.0, hand-off IoU 0.915, box match 0.069 -> PASS
+- #4 cutout frames [177, 183]: subject on 6 frames, edge soft share 0.0, hand-off IoU 0.926, box match 0.393 -> PASS
+- #6 cutout frames [228, 233]: subject on 5 frames, edge soft share 0.0, hand-off IoU 0.531, box match 0.274 -> PASS
+- #7 layered frames [246, 252]: subject on 6 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.789, box match 0.08 -> PASS
+- #10 cutout frames [328, 332]: subject on 4 frames, edge soft share 0.0, hand-off IoU 0.618, box match 0.321 -> PASS
+- #13 cutout frames [375, 381]: subject on 5 frames, edge soft share 0.0, hand-off IoU 0.854, box match 1.0 -> PASS
+- #15 cutout frames [426, 432]: subject on 6 frames, edge soft share 0.0, hand-off IoU 0.808, box match 0.448 -> PASS
+- #16 layered frames [444, 450]: subject on 6 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.867, box match 0.073 -> PASS
 
 Files: reel.mp4, cover.jpg, compare.mp4 (original | this), contact.jpg, plan.json, report.json

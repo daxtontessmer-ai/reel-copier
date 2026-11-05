@@ -414,3 +414,13 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   server `GET /api/layouts`, `POST /api/t/<id>/layout`, `/removelayer`. Auto check `layouts_drawn` (edge contrast
   along every window edge). Demo on a scratch copy of DboT with Daxton's clips: 9 layout layers, all drawn.
   Sabotage 19: panes drawn as one plain box FAIL.
+
+### Run 18: cut-out edges on the user's clips (priority 1 follow-up)
+- Frame check of the auto-proof at 17.77 s (C0128, dark car): the traced person had a notched, see-through "crown"
+  where the person model half-caught a black cap, with a fringe of the old background. Fix (all templates):
+  `segment.refine` snaps the model mask to the frame's edges (GrabCut seeded by the mask). LESSON 44.
+- Tried and dropped a "head cut flat" gate from mask curvature: values overlapped between lost-cap and normal
+  heads on other clips, so it would be a flaky check. The black cap on black background stays lost in 4 frames
+  (footage-limited).
+- DboT auto-proof re-rendered: all checks PASS; subject_layers 7/7, edge soft share 0.0 on every transition
+  (was up to 0.016), hand-off IoU 0.53-0.93. Sabotage 55/55 (new: refined mask smoother than raw on C0128).

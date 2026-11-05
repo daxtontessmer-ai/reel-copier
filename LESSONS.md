@@ -393,3 +393,15 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   in): a jumping subject is not where it is in the frame after the cut.
 - **Guard:** DboT 177 IoU 0.47 -> 0.63, 228 0.43 -> 0.62, inset 278 unchanged (0.873: the camera move is not used
   where it does not help).
+
+## 44. Snap the user's traced subject to the frame's own edges
+- **Broke:** the person model's mask was drawn as-is. Where it half-catches a dark cap or hair (DboT 17.77 s on
+  Daxton's C0128, a dark car interior) the head top came out as a notched "crown" with the next shot showing
+  through the notches, plus a fringe of the old background.
+- **Rule:** `segment.refine`: GrabCut seeded by the model (sure-person inside the eroded mask, maybe-person where
+  the model is unsure and in a strip above the head, maybe-background in a ring around it), on every user cut-out.
+  Tried and dropped: judging "head cut flat" from the mask outline alone (curvature of the top edge): lost-cap and
+  normal heads overlapped on other clips, so it is not a gate. A black cap on a black background stays lost; that is
+  the footage (a brighter moment of the same clip keeps it).
+- **Guard:** `segment.ragged` (perimeter / convex-hull perimeter); sabotage: on C0128 16.95-17.45 s the refined mask
+  is smoother than the raw model mask on every frame. Auto report `subject_layers` still PASSes 7/7 on DboT.

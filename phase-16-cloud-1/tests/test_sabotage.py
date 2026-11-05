@@ -338,6 +338,19 @@ for k in range(6):
 expect("a layered reveal with its band passes", _sj("layered", withb)["pass"])
 flash = {k: (_subj() if k == 5 else np.zeros((270, 480), np.float32)) for k in range(6)}
 expect("a subject flashed on the last frame only FAILS", not _sj("cutout", flash)["pass"])
+# refine (LESSON 44): the user's subject is snapped to the frame's own edges; on Daxton's C0128 dark-cap frames the
+# raw model mask is notched (see-through "crowns" at DboT 17.77 s) and the refined one is smoother on every frame
+from remake import segment as _sg  # noqa: E402
+from remake import persons as _ps0  # noqa: E402
+_c128 = cv2.VideoCapture(os.path.join(REPO, "user_clips", "C0128.mp4"))
+_rg = []
+for _t in (16.95, 17.05, 17.1, 17.45):
+    _c128.set(cv2.CAP_PROP_POS_MSEC, _t * 1000)
+    _ok, _bgr = _c128.read()
+    _fr = cv2.cvtColor(_bgr, cv2.COLOR_BGR2RGB)
+    _sm = cv2.resize(_fr, (540, 2 * int(round(270 * _fr.shape[0] / _fr.shape[1]))))
+    _rg.append((round(_sg.ragged(_ps0.person_mask(_sm, None)), 2), round(_sg.ragged(_sg.subject(_fr)), 2)))
+expect(f"refined subjects are smoother than the raw model mask on C0128 17 s ({_rg})", all(b < a for a, b in _rg))
 # hand-off: the drawn subject vs the person in the first frame after the transition (a synthetic clip whose frame
 # 6 shows a person-shaped figure is not needed: the auto-proof reel's #4 hand-off at frame 183 has real people)
 proof = os.path.join(REPO, "auto-proof", "DboTvwWBLWT", "reel.mp4")

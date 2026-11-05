@@ -66,3 +66,11 @@ picks them by itself (the box match is part of the score).
   reveal, subject on >= half the frames, hand-off IoU >= 0.5. Sabotage 18: a see-through subject, a missing band,
   a one-frame flash and a subject shifted a third of the width each FAIL.
 - `tests/test_sabotage.py`: 51/51.
+
+## Addendum (run 18): cut-out edges
+Frame check of the auto-proof at 17.77 s showed the traced person's head top as a notched, see-through "crown"
+(the person model half-caught a black cap in a dark car). The user's subject is now snapped to the frame's own
+edges (`segment.refine`, LESSON 44): edge soft share 0.0 on all 7 transitions, notches gone; outline raggedness on
+C0128 16.95-17.45 s 1.21/1.39/1.23/1.19 -> 1.16/1.17/1.16/1.13. Re-rendered `auto-proof/DboTvwWBLWT/`.
+15.63 s: the tree reveal is transition #13 (frames 375-381, cut-out, box match 1.0 with the original), not a missing
+cut; it is drawn on 5 of its 6 frames in the current proof.

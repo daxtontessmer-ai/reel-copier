@@ -1,7 +1,7 @@
 {
  "template": "DboTvwWBLWT Template",
- "template_dir": "/home/user/reel-copier/phase-16-cloud-1/templates/DboTvwWBLWT",
- "clips_dir": "/home/user/reel-copier/user_clips",
+ "template_dir": "/workspace/rc-loop/phase-16-cloud-1/templates/DboTvwWBLWT",
+ "clips_dir": "/workspace/rc-loop/user_clips",
  "decisions": [
   "audio: the template's own copy of the original song",
   "slot 1 (video, needs 4.96 s): C0133.mp4 14.75-19.71 s (score 0.88), motion rank 0.72 in the original",
@@ -26,14 +26,14 @@
   "cut-out transitions: #4 your subject cut out, #6 your subject cut out, #7 your subject cut out, #10 your subject cut out, #13 your subject cut out, #15 your subject cut out, #16 your subject cut out"
  ],
  "cover": {
-  "path": "../auto-proof/DboTvwWBLWT/cover.jpg",
+  "path": "/tmp/rcout/dbo/cover.jpg",
   "t": 1.26
  },
- "contact": "../auto-proof/DboTvwWBLWT/contact.jpg",
- "compare": "../auto-proof/DboTvwWBLWT/compare.mp4",
- "reel": "../auto-proof/DboTvwWBLWT/reel.mp4",
- "size_mb": 17.85,
- "seconds": 174.8,
+ "contact": "/tmp/rcout/dbo/contact.jpg",
+ "compare": "/tmp/rcout/dbo/compare.mp4",
+ "reel": "/tmp/rcout/dbo/reel.mp4",
+ "size_mb": 17.83,
+ "seconds": 5013.8,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
@@ -59,10 +59,10 @@
     183
    ],
    "subject_frames": 6,
-   "soft_share": 0.0064,
+   "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.403,
-   "handoff_iou": 0.949,
+   "box_fit": 0.393,
+   "handoff_iou": 0.926,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -75,10 +75,10 @@
     233
    ],
    "subject_frames": 5,
-   "soft_share": 0.0157,
+   "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.267,
-   "handoff_iou": 0.586,
+   "box_fit": 0.274,
+   "handoff_iou": 0.531,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -91,10 +91,10 @@
     252
    ],
    "subject_frames": 6,
-   "soft_share": 0.0049,
+   "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.078,
-   "handoff_iou": 0.816,
+   "box_fit": 0.08,
+   "handoff_iou": 0.789,
    "handoff": true,
    "band_cover": 1.0,
    "band": true,
@@ -109,10 +109,10 @@
     332
    ],
    "subject_frames": 4,
-   "soft_share": 0.0156,
+   "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.298,
-   "handoff_iou": 0.728,
+   "box_fit": 0.321,
+   "handoff_iou": 0.618,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -125,10 +125,10 @@
     381
    ],
    "subject_frames": 5,
-   "soft_share": 0.0051,
+   "soft_share": 0.0,
    "hard": true,
    "box_fit": 1.0,
-   "handoff_iou": 0.875,
+   "handoff_iou": 0.854,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -141,10 +141,10 @@
     432
    ],
    "subject_frames": 6,
-   "soft_share": 0.0126,
+   "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.428,
-   "handoff_iou": 0.798,
+   "box_fit": 0.448,
+   "handoff_iou": 0.808,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -157,15 +157,16 @@
     450
    ],
    "subject_frames": 6,
-   "soft_share": 0.0086,
+   "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.069,
-   "handoff_iou": 0.915,
+   "box_fit": 0.073,
+   "handoff_iou": 0.867,
    "handoff": true,
    "band_cover": 1.0,
    "band": true,
    "steady": true,
    "pass": true
   }
- ]
+ ],
+ "layouts": []
 }

@@ -80,8 +80,54 @@ def subject(frame, prev=None):
         if pm is None:
             return None
         a = float((pm > 0.5).mean())
-        return pm.astype(np.float32) if 0.01 <= a <= 0.9 else None     # soft, 540 px wide
+        if not 0.01 <= a <= 0.9:
+            return None
+        return refine(small, pm)                                         # 540 px wide
     return _subject_classic(frame, prev)
+
+
+def refine(img, pm):
+    """The model's person mask snapped to the frame's own edges (GrabCut seeded by the mask: sure inside the
+    eroded mask, maybe-person where the model is unsure and around the head's top, maybe-background in a ring
+    around it). The raw model mask leaves ragged see-through "crowns" where it half-catches a dark cap or hair
+    (DboT 17.77 s on Daxton's C0128, LESSON 44). Returns float32 0/1 at the mask's size; the model mask if
+    GrabCut fails."""
+    h, w = pm.shape
+    hard = (pm > 0.5).astype(np.uint8)
+    if img.shape[:2] != (h, w):
+        img = cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
+    k = max(3, w // 40)
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))
+    gm = np.full((h, w), cv2.GC_BGD, np.uint8)
+    gm[cv2.dilate(hard, disk) > 0] = cv2.GC_PR_BGD
+    ys = np.nonzero(hard.any(1))[0]
+    if len(ys):
+        top, hh = ys[0], ys[-1] - ys[0]
+        cols = np.nonzero(hard[top:top + max(2, hh // 4)].any(0))[0]
+        gm[max(0, top - max(2, hh // 5)):top + hh // 4, cols[0]:cols[-1] + 1] = cv2.GC_PR_BGD
+    gm[pm > 0.3] = cv2.GC_PR_FGD
+    gm[cv2.erode(hard, disk) > 0] = cv2.GC_FGD
+    if not (gm == cv2.GC_FGD).any():
+        return hard.astype(np.float32)
+    bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    try:
+        cv2.grabCut(cv2.cvtColor(np.ascontiguousarray(img), cv2.COLOR_RGB2BGR), gm, None, bg, fg, 3,
+                    cv2.GC_INIT_WITH_MASK)
+    except cv2.error:
+        return hard.astype(np.float32)
+    out = ((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)).astype(np.float32)
+    return out if out.mean() >= 0.5 * hard.mean() else hard.astype(np.float32)
+
+
+def ragged(m):
+    """Outline raggedness of a traced subject (largest solid component): its perimeter over its convex hull's.
+    The raw model mask on a dark cap/hair edge is notched (see-through "crowns"); `refine` lowers it."""
+    b = _solid(np.asarray(m) > 0.5).astype(np.uint8)
+    cs, _ = cv2.findContours(b, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not cs:
+        return None
+    c = max(cs, key=cv2.contourArea)
+    return float(cv2.arcLength(c, True) / max(1.0, cv2.arcLength(cv2.convexHull(c), True)))
 
 
 def _subject_classic(frame, prev=None):
