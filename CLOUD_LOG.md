@@ -424,3 +424,12 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Demo re-rendered on a scratch copy of DboT with Daxton's clips (panes at 1.5 s, bottom-third band at 5 s, panes
   one clip each at 14 s): all auto checks PASS, layouts edge contrast 3.2-8.6, stagger measured (0.67 before reveal).
   ALL VIDEOS: `layouts_demo` (filed under its own name, not as a DboT remake).
+
+### Run 18: more layouts from the templates (letterbox, framed collages)
+- Catalog 8 -> 11 layouts: `letterbox-DeDAu-0` (DeDAu's footage band on black) and `stack-carou-2` / `stack-carou-7`
+  (the carousel's 3- and 2-photo framed collages, one clip per window on the slide's black). Layouts can carry a
+  plain `backdrop`; render draws it; `layouts.check` measures it (`backdrop_share`).
+- Demo with Daxton's clips over DboT (3 stacked at 3 s, 2 stacked at 8 s, letterbox at 18 s): all auto checks PASS
+  (edge contrast 2.15-9.51, backdrop share 1.0; cut-out #16 and #15's hand-off frame reported as hidden under the
+  letterbox). ALL VIDEOS: `DboTvwWBLWT + layouts` (auto now files layout renders under that name, not as DboT).
+- Sabotage 21 (60/60). LESSONS 45.

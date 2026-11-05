@@ -161,6 +161,15 @@
   "sha": "c59b82a312f13c03b86f56c01edf72ce56c31fa1bf4ec88a63956d8203219686",
   "source": "auto-proof/DZ0du4_x9jX/reel.mp4"
  },
+ "NEWEST - REMAKE - DboTvwWBLWT + layouts - auto, user_clips.mp4": {
+  "added": "2026-11-05 20:09",
+  "desc": "DboT with overlay layouts from Daxton clips: 3 stacked framed collage (3 s), 2 stacked (8 s), letterbox on black (18 s)",
+  "kind": "REMAKE",
+  "label": "auto, user_clips",
+  "reel": "DboTvwWBLWT + layouts",
+  "sha": "bce145ce506b83dbfe2fc8d5c72354b97c8b845e696f75914c5d0b332d55bd68",
+  "source": "../../../tmp/claude-0/-home-user-reel-copier/f71c7352-6d2c-5bf4-a0ac-479fc7c6cc2f/scratchpad/lay2_out/reel.mp4"
+ },
  "NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4": {
   "added": "2026-11-05 14:36",
   "desc": "remake of DboTvwWBLWT with user_clips",
@@ -241,6 +250,15 @@
   "reel": "DZ0du4_x9jX",
   "sha": "fb87a37fb95af020b80d26f96304d55a0e0aad646f4e9cbf91715e75cf801343",
   "source": "auto-proof/DZ0du4_x9jX/compare.mp4"
+ },
+ "NEWEST - SIDE BY SIDE - DboTvwWBLWT + layouts - auto, user_clips.mp4": {
+  "added": "2026-11-05 20:09",
+  "desc": "original | DboT + layouts",
+  "kind": "SIDE BY SIDE",
+  "label": "auto, user_clips",
+  "reel": "DboTvwWBLWT + layouts",
+  "sha": "1ea5c4a1493b61e25f075b189a2b2ce0b267eaddec9956a77d7e17bf7e7dde7d",
+  "source": "../../../tmp/claude-0/-home-user-reel-copier/f71c7352-6d2c-5bf4-a0ac-479fc7c6cc2f/scratchpad/lay2_out/compare.mp4"
  },
  "NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4": {
   "added": "2026-11-05 14:36",

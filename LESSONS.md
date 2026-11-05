@@ -403,3 +403,16 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   only the windows shown so far) or offsets each window's own overlay (`--each`, one clip per pane).
 - **Guard:** `layouts.check` also measures each staggered window on the frame before it shows (edge contrast must
   stay < 1.5: `staggered`). Sabotage 20: panes one at a time pass; all three at once FAIL.
+
+## 45. Layouts on a plain background, and what they hide
+- **Broke:** the catalog only read transitions and footage overlays, so DeDAu's letterbox (footage in a box on
+  black) and the carousel's 2- and 3-photo framed collages were not layouts. Once added, three new failures showed:
+  the edge check failed a correct window whose clip is black where it meets the black frame; a letterbox over a
+  cut-out transition failed the subject check on frames nobody can see; and `auto` on a template with added
+  layouts filed it in ALL VIDEOS as a plain remake of that template.
+- **Rule:** a layout may carry a `backdrop` colour (drawn over the whole frame before its windows). An edge whose
+  outside is the backdrop passes when the inside is not that colour and is skipped when it is (unmeasurable);
+  `layouts.covers` tells the subject check a transition (or its hand-off frame) is hidden under a backdrop layout;
+  a render with added layouts is filed as "<id> + layouts".
+- **Guard:** `layouts.check` measures `backdrop_share` (>= 0.8 of the frame outside the windows is the colour).
+  Sabotage 21: letterbox on black passes; the same window over the template's footage FAILS (0.024).

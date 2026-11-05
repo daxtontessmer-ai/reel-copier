@@ -146,9 +146,11 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     # Daxton's standing rule: every finished render, side-by-side and original also goes in ALL VIDEOS/
     from . import allvideos
     rid = tpl.get("id") or os.path.basename(os.path.normpath(template_dir))
+    if any(o.get("layout") for o in tpl.get("overlays", [])):
+        rid += " + layouts"          # overlay layouts added: not a plain remake of the template (LESSONS 45)
     label = f"auto, {os.path.basename(os.path.normpath(clips_dir))}" + (", swapped song" if song else "")
     try:
-        allvideos.publish("ORIGINAL", rid, assets.reference(tpl), desc="the original reel (target)")
+        allvideos.publish("ORIGINAL", rid.replace(" + layouts", ""), assets.reference(tpl), desc="the original reel (target)")
     except FileNotFoundError:
         pass
     allvideos.publish("REMAKE", rid, out, label, f"remake of {rid} with {os.path.basename(os.path.normpath(clips_dir))}",
@@ -327,6 +329,12 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
         ks = sorted(dr)
         drawn = [k for k in ks if dr[k]["subject"].any()]
         r = {"id": t["id"], "type": t["type"], "frames": [t["start"], t["end"]], "subject_frames": len(drawn)}
+        from .layouts import covers
+        cov = covers(tpl, t["start"], t["end"] + 1)
+        if cov:          # a layout on a plain background hides the whole transition (and the frame after it)
+            r.update({"hidden_by_layer": cov, "pass": True})
+            rows.append(r)
+            continue
         if drawn:
             soft = []
             for k in drawn:
@@ -344,7 +352,10 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
                     from .auto import box_iou
                     fits.append(box_iou(subject_box(dr[k]["subject"]), fr["subject_box"]))
             r["box_fit"] = round(float(np.mean(fits)), 3) if fits else None
-            if t["type"] != "carry" and video:
+            hid = covers(tpl, t["end"], t["end"] + 1)
+            if hid:          # the frame after the transition is under a layout on a plain background
+                r["handoff_hidden_by_layer"] = hid
+            elif t["type"] != "carry" and video:
                 from . import persons
                 f1 = frame_at(video, t["end"])
                 pm = persons.person_mask(f1) if f1 is not None else None
@@ -453,8 +464,9 @@ def report_md(r):
     lines += [f"- {k}: {'PASS' if v else 'FAIL'}" for k, v in r["checks"].items() if k != "pass"]
     if r.get("layouts"):
         lines += ["", "## Layouts (overlay windows)", ""]
-        lines += [f"- layer {x['id']} {x['layout']}: edge contrast {x['edge_contrast_min']} -> "
-                  f"{'PASS' if x['pass'] else 'FAIL'}" for x in r["layouts"]]
+        lines += [f"- layer {x['id']} {x['layout']}: edge contrast {x['edge_contrast_min']}"
+                  + (f", before reveal {x['before_reveal_max']}" if "before_reveal_max" in x else "")
+                  + f" -> {'PASS' if x['pass'] else 'FAIL'}" for x in r["layouts"]]
     if r.get("subject_transitions"):
         lines += ["", "## Subject transitions (cut-out / layered / carry)", ""]
         for x in r["subject_transitions"]:
@@ -463,6 +475,9 @@ def report_md(r):
                          + (f", band cover {x['band_cover']}" if "band_cover" in x else "")
                          + (f", hand-off IoU {x['handoff_iou']}" if x.get("handoff_iou") is not None else "")
                          + (f", box match {x['box_fit']}" if x.get("box_fit") is not None else "")
+                         + (f", hidden under layout layer {x['hidden_by_layer']}" if x.get("hidden_by_layer") else "")
+                         + (f", hand-off frame under layout layer {x['handoff_hidden_by_layer']}"
+                            if x.get("handoff_hidden_by_layer") else "")
                          + f" -> {'PASS' if x['pass'] else 'FAIL'}")
     lines += ["", "Files: reel.mp4, cover.jpg" + (", compare.mp4 (original | this)" if r.get("compare") else "")
               + (", contact.jpg" if r.get("contact") else "") + ", plan.json, report.json", ""]

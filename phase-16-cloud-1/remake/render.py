@@ -596,6 +596,8 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             if off is None:
                 continue
             x, y, w, h, op = _box_at(o, t, W, H)
+            if o.get("backdrop") is not None:    # a layout on a plain background (letterbox, framed collage)
+                frame[:] = np.clip(frame * (1 - op) + np.array(o["backdrop"], np.float32) * op, 0, 255).astype(np.uint8)
             key = (j, w, h)
             if key not in ov_src:
                 ov_src[key] = Source(o["_src"], w, h, fps, base, o["_label"], o.get("speed"))

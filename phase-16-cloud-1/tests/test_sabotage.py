@@ -405,6 +405,35 @@ r20g, r20b = _vid20(True), _vid20(False)
 expect(f"panes shown one at a time pass the layout check ({r20g['rows']})", r20g["pass"])
 expect(f"all panes at once FAIL it ({r20b['rows']})", not r20b["pass"])
 
+# 21. layouts on a plain background (DeDAu letterbox, the carousel's framed collages): the catalog has them, and
+# the check wants the plain colour around the windows: the letterbox drawn on black passes; the same window over
+# the template's own footage (backdrop missing) FAILS
+cat21 = {x_["id"]: x_ for x_ in lay.catalog(os.path.join(HERE, "templates"))}
+expect("the catalog holds the letterbox and the 2 / 3 stacked framed collages",
+       {"letterbox-DeDAu-0", "stack-carou-2", "stack-carou-7"} <= set(cat21))
+t21 = {"w": 1916, "h": 1078, "overlays": []}
+o21 = lay.apply(t21, cat21["letterbox-DeDAu-0"], 0, 10)[0]
+o21["fill"] = {"path": "x"}
+k21 = o21["keys"][0]
+
+
+def _vid21(backdrop):
+    p = os.path.join(tempfile.mkdtemp(), "v.mp4")
+    wr = cv2.VideoWriter(p, cv2.VideoWriter_fourcc(*"mp4v"), 24, (1916, 1078))
+    for _ in range(10):
+        f = base19.copy()
+        if backdrop:
+            f[:] = 0
+        f[k21["y"]:k21["y"] + k21["h"], k21["x"]:k21["x"] + k21["w"]] = cv2.resize(clip19, (k21["w"], k21["h"]))
+        wr.write(f)
+    wr.release()
+    return lay.check(t21, p)
+
+
+r21g, r21b = _vid21(True), _vid21(False)
+expect(f"a letterbox on black passes ({r21g['rows']})", r21g["pass"])
+expect(f"the letterbox without its black backdrop FAILS ({r21b['rows']})", not r21b["pass"])
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

@@ -18,6 +18,7 @@ Carousel DdVZdOfkQZX slides/slide 15.jpg: carousel DdVZdOfkQZX, your slide 15 (a
 Carousel DdVZdOfkQZX slides/slide 16.jpg: carousel DdVZdOfkQZX, your slide 16 (auto)
 NEWEST - REMAKE - DZ-InDltsgq - auto, user_clips (2026-11-04 1711).mp4: remake of DZ-InDltsgq with user_clips
 NEWEST - REMAKE - DZ0du4_x9jX - auto, user_clips (2026-11-04 1853).mp4: remake of DZ0du4_x9jX with user_clips
+NEWEST - REMAKE - DboTvwWBLWT + layouts - auto, user_clips.mp4: DboT with overlay layouts from Daxton clips: 3 stacked framed collage (3 s), 2 stacked (8 s), letterbox on black (18 s)
 NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4: remake of DboTvwWBLWT with user_clips
 NEWEST - REMAKE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 1721).mp4: remake of DdTe6VgI2Zh with user_clips
 NEWEST - REMAKE - DdttsZCqYA5 - auto, user_clips (2026-11-04 2010).mp4: remake of DdttsZCqYA5 with user_clips
@@ -27,6 +28,7 @@ NEWEST - REMAKE - DfBga-4xuEQ - auto, user_clips (2026-11-04 1908).mp4: remake o
 NEWEST - REMAKE - layouts_demo - auto, user_clips (2026-11-05 1952).mp4: layouts over DboT with Daxton clips: 3 tilted panes coming in one at a time (1.5 s, one clip; 14 s, one clip per pane), bottom-third band (5 s)
 NEWEST - SIDE BY SIDE - DZ-InDltsgq - auto, user_clips (2026-11-04 1711).mp4: original | remake, DZ-InDltsgq
 NEWEST - SIDE BY SIDE - DZ0du4_x9jX - auto, user_clips (2026-11-04 1853).mp4: original | remake, DZ0du4_x9jX
+NEWEST - SIDE BY SIDE - DboTvwWBLWT + layouts - auto, user_clips.mp4: original | DboT + layouts
 NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4: original | remake, DboTvwWBLWT
 NEWEST - SIDE BY SIDE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 1721).mp4: original | remake, DdTe6VgI2Zh
 NEWEST - SIDE BY SIDE - DdttsZCqYA5 - auto, user_clips (2026-11-04 2010).mp4: original | remake, DdttsZCqYA5

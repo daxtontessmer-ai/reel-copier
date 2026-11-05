@@ -26,6 +26,12 @@ import cv2
 import numpy as np
 
 
+def where(L):
+    """Where a layout was found, for people: '<template> 12.35 s' or '<carousel> slide 2'."""
+    src = L["source"]
+    return f"{src['template']} slide {src['slide']}" if "slide" in src else f"{src['template']} {src['t0']} s"
+
+
 def _quad_box(q):
     xs, ys = [p[0] for p in q], [p[1] for p in q]
     return [min(xs), min(ys), max(xs), max(ys)]
@@ -70,6 +76,12 @@ def from_template(tpl, tid=None):
                 out.append({"kind": "band" if (r[2] - r[0]) >= 0.97 else "box", "name": _name_rect(r),
                             "windows": [_rect_quad([round(v, 4) for v in r])], "share": True,
                             "source": {"template": tid, "t0": round(T["start"] / fps, 2), "frame": fr["frame"]}})
+    cv_ = tpl.get("canvas")
+    if cv_ and cv_.get("box"):                           # footage in a box on a plain background (DeDAu letterbox)
+        r = [round(v, 4) for v in cv_["box"]]
+        out.append({"kind": "letterbox", "name": f"letterbox ({_name_rect(r)} on plain)", "windows": [_rect_quad(r)],
+                    "share": True, "backdrop": list(cv_.get("rgb", [0, 0, 0])),
+                    "source": {"template": tid, "t0": 0.0, "frame": 0}})
     # footage overlays shown together form one layout
     ovs = [o for o in tpl.get("overlays", []) if o.get("kind") in ("video", "photo") and o.get("keys")]
     groups = []
@@ -98,6 +110,23 @@ def from_template(tpl, tid=None):
     return out
 
 
+def from_carousel(tpl, tid=None):
+    """The collage slides of a carousel template (2 or 3 photos stacked with a thin frame, carousel_DdVZdOfkQZX) as
+    layouts: one clip per window, the slide's background behind them."""
+    W, H = tpl["w"], tpl["h"]
+    tid = tid or tpl.get("id") or "?"
+    out = []
+    for sl in tpl.get("slides", []):
+        if len(sl.get("boxes", [])) < 2:
+            continue
+        rs = [[round(b["box"][0] / W, 4), round(b["box"][1] / H, 4), round(b["box"][2] / W, 4), round(b["box"][3] / H, 4)]
+              for b in sl["boxes"]]
+        out.append({"kind": "stack", "name": f"{len(rs)} stacked (framed collage)", "windows": [_rect_quad(r) for r in rs],
+                    "share": False, "backdrop": list(sl.get("bg") or [0, 0, 0]),
+                    "source": {"template": tid, "t0": 0.0, "frame": int(sl["id"]), "slide": sl["id"]}})
+    return out
+
+
 def _reveal_of(T, qs, tol=0.04):
     """Frame offset (from the transition's start) at which each window first shows: the template's panes come in
     one at a time (DboT 12.35 s: 296, 298, 300). A window shows on the first frame holding a quad whose centre is
@@ -112,7 +141,7 @@ def _reveal_of(T, qs, tol=0.04):
 
 
 def _same(a, b, tol=0.03):
-    if len(a["windows"]) != len(b["windows"]):
+    if len(a["windows"]) != len(b["windows"]) or a["kind"] != b["kind"]:
         return False
     return all(np.abs(np.array(p) - np.array(q)).max() <= tol for p, q in zip(a["windows"], b["windows"]))
 
@@ -122,11 +151,12 @@ def catalog(templates_dir):
     out = []
     for tid in sorted(os.listdir(templates_dir)):
         p = os.path.join(templates_dir, tid, "template.json")
-        if not os.path.isfile(p) or tid.startswith("carousel"):
+        if not os.path.isfile(p):
             continue
         with open(p) as f:
             tpl = json.load(f)
-        for L in from_template(tpl, tid):
+        for L in (from_carousel(tpl, tid) if tpl.get("kind") == "carousel" or tid.startswith("carousel")
+                  else from_template(tpl, tid)):
             same = next((x for x in out if _same(x, L)), None)
             if same:
                 same.setdefault("also", []).append(L["source"])
@@ -163,10 +193,12 @@ def apply(tpl, L, start, end, each=False):
         rect = len(qs) == 1 and all(abs(a - b) < 1e-3 for a, b in zip(_quad_box(qs[0]), [x0, y0, x1, y1])) and \
             _is_axis_rect(qs[0])
         o = {"id": nid, "kind": "video", "layout": L["id"], "layout_name": L["name"],
-             "label": f"Layer {nid}: {L['name']} (layout from {L['source']['template']} {L['source']['t0']} s)",
+             "label": f"Layer {nid}: {L['name']} (layout from {where(L)})",
              "keys": [{"frame": a0, "x": int(round(x0 * W)), "y": int(round(y0 * H)),
                        "w": int(round(w * W)), "h": int(round(h * H)), "opacity": 1.0}],
              "frame0": a0, "frame1": int(end), "appear": [[a0, int(end)]], "fill": None}
+        if L.get("backdrop") is not None and not new:
+            o["backdrop"] = [int(v) for v in L["backdrop"]]   # the plain background behind the windows
         if not rect:
             o["shape"] = {"polys": shape}
             if share and any(rev):
@@ -211,10 +243,40 @@ def windows_px(o, W, H, show=None):
     return [np.array(_rect_quad([k["x"], k["y"], k["x"] + k["w"], k["y"] + k["h"]]), np.float32)]
 
 
-def edge_contrast(frame, quad, d=3, inner=10):
+def backdrop_share(frame, tpl, o, tol=14):
+    """Share of the frame outside every window of o's layout (3 px clear of the edges) that is o's backdrop colour.
+    Captions drawn on the plain background lower it a little (DeDAu writes on its black bars): pass >= 0.8."""
+    H, W = frame.shape[:2]
+    m = np.ones((H, W), np.uint8)
+    for x in tpl.get("overlays", []):
+        if x.get("layout") == o["layout"] and x.get("appear") == o.get("appear"):
+            for q in windows_px(x, W, H):
+                cv2.fillPoly(m, [np.round(q).astype(np.int32)], 0)
+    m = cv2.erode(m, np.ones((7, 7), np.uint8)) > 0
+    if not m.any():
+        return 1.0
+    d = np.abs(frame[m].astype(np.float32) - np.array(o["backdrop"], np.float32)).max(axis=1)
+    return float((d <= tol).mean())
+
+
+def covers(tpl, a, b):
+    """Id of a layout overlay on a plain background (letterbox, framed collage) shown over all of frames [a, b):
+    whatever the template draws there (a cut-out transition) is hidden under it. None if there is none."""
+    for o in tpl.get("overlays", []):
+        if o.get("backdrop") is None or not o.get("fill"):
+            continue
+        if any(s <= a and b <= e for s, e in (o.get("appear") or [[o["frame0"], o["frame1"]]])):
+            return o["id"]
+    return None
+
+
+def edge_contrast(frame, quad, d=3, inner=10, backdrop=None, ok_backdrop=1.5):
     """Across every edge of a window: mean |pixel d px inside - d px outside| over the edge, divided by the same
     measured between two lines `inner` px inside the window (the picture's own texture). >= 1.5: an edge is drawn
-    there. Edges on the frame border are skipped. Returns the smallest edge's ratio (None if no edge is inside)."""
+    there. Edges on the frame border are skipped. With a `backdrop` colour, an edge whose outside is that colour
+    (mean |outside - backdrop| <= 12, the inside not) is drawn whatever the clip's own colour there (a dark clip on
+    black), and scores `ok_backdrop`; when the clip there is the backdrop's colour too (a black edge of the clip on
+    black: DboT demo frame 74) the edge cannot be seen and is skipped. Returns the smallest edge's ratio (None if no edge is inside)."""
     g = cv2.GaussianBlur(frame.astype(np.float32), (0, 0), 1.0)
     H, W = g.shape[:2]
     c = quad.mean(axis=0)
@@ -240,7 +302,16 @@ def edge_contrast(frame, quad, d=3, inner=10):
             return g[y, x]
         across = np.abs(at(pts + d * nrm) - at(pts - d * nrm)).mean()
         inside = np.abs(at(pts + (inner + d) * nrm) - at(pts + (inner - d) * nrm)).mean()
-        ratios.append(across / max(2.0, inside))
+        r = across / max(2.0, inside)
+        if backdrop is not None:
+            bd = np.array(backdrop, np.float32)
+            out_d = np.abs(at(pts - d * nrm) - bd).mean()
+            in_d = np.abs(at(pts + d * nrm) - bd).max(axis=1)
+            if out_d <= 12 and (in_d > 12).mean() >= 0.3:     # the plain background ends at the edge
+                r = max(r, ok_backdrop)
+            elif out_d <= 12:                                # the clip is the backdrop's colour here: unmeasurable
+                continue
+        ratios.append(r)
     return min(ratios) if ratios else None
 
 
@@ -272,14 +343,21 @@ def check(tpl, video, need=1.5, per=3):
             break
     rows = []
     for o in lays:
+        # the plain background of this overlay's layout (set on its first overlay)
+        bd = next((x.get("backdrop") for x in lays if x.get("layout") == o["layout"] and x.get("backdrop") is not None
+                   and x.get("appear") == o.get("appear")), None)
         a = (o.get("appear") or [[o["frame0"], o["frame1"]]])[0][0]
         rs = []
         for k, os_ in want.items():
             if o in os_ and k in got:
-                rs += [edge_contrast(got[k], q) for q in windows_px(o, W, H, visible(o, k - a))]
+                rs += [edge_contrast(got[k], q, backdrop=bd) for q in windows_px(o, W, H, visible(o, k - a))]
         rs = [r for r in rs if r is not None]
         row = {"id": o["id"], "layout": o["layout"], "edge_contrast_min": round(float(min(rs)), 2) if rs else None,
                "pass": bool(rs) and bool(min(rs) >= need)}
+        if o.get("backdrop") is not None:                # the plain background really is drawn around the windows
+            sh = [backdrop_share(got[k], tpl, o) for k, os_ in want.items() if o in os_ and k in got]
+            row["backdrop_share"] = round(float(min(sh)), 3)
+            row["pass"] = row["pass"] and row["backdrop_share"] >= 0.8
         pre = [edge_contrast(got[k], windows_px(o, W, H, (i,))[0]) for k, v in early.items() for oo, i in v
                if oo is o and k in got]
         pre = [r for r in pre if r is not None]
