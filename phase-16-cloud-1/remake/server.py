@@ -1,4 +1,6 @@
-"""Local web UI for edit templates (127.0.0.1 only, stdlib http.server).
+"""Web UI for edit templates (stdlib http.server; binds 127.0.0.1 unless --host is given).
+
+/ is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html).
 
 Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
 """
@@ -217,7 +219,9 @@ def make_handler(troot):
                 u = urlparse(self.path)
                 p = unquote(u.path)
                 if p in ("/", "/index.html"):
-                    return self._file(os.path.join(WEB, "editor.html"))
+                    return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
+                if p in ("/classic", "/classic/"):
+                    return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
                 if p == "/api/templates":
                     out = []
                     for tid in sorted(os.listdir(troot)) if os.path.isdir(troot) else []:
@@ -227,11 +231,13 @@ def make_handler(troot):
                             if t.get("kind") == "carousel":
                                 out.append({"id": tid, "name": t["name"], "kind": "carousel", "w": t["w"], "h": t["h"],
                                             "slides": len(t["slides"]),
-                                            "panels": sum(len(x["boxes"]) for x in t["slides"])})
+                                            "panels": sum(len(x["boxes"]) for x in t["slides"]),
+                                            "thumb": (t["slides"][0].get("thumb") if t["slides"] else None)})
                                 continue
                             out.append({"id": tid, "name": t["name"], "w": t["w"], "h": t["h"],
                                         "duration": t["duration"], "slots": len(t["slots"]),
-                                        "overlays": len(t.get("overlays", [])), "text": len(t.get("text", []))})
+                                        "overlays": len(t.get("overlays", [])), "text": len(t.get("text", [])),
+                                        "thumb": (t["slots"][0].get("thumb") if t["slots"] else None)})
                     return self._send(200, out)
                 if p == "/api/fonts":
                     return self._send(200, fonts())
@@ -292,7 +298,7 @@ def make_handler(troot):
                     return self._send(200, {"job": _job(do_copy, path, b.get("name"), bool(b.get("text", True)))})
                 if p == "/api/copy-upload":
                     os.makedirs(os.path.join(troot, "_uploads"), exist_ok=True)
-                    fn = os.path.join(troot, "_uploads", _safe_name(self.headers.get("X-Filename", "reel.mp4")))
+                    fn = os.path.join(troot, "_uploads", _safe_name(unquote(self.headers.get("X-Filename", "reel.mp4"))))
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
@@ -316,7 +322,7 @@ def make_handler(troot):
                     if act == "upload":
                         md = os.path.join(d, "media")
                         os.makedirs(md, exist_ok=True)
-                        fn = f"{int(time.time() * 1000)}_{_safe_name(self.headers.get('X-Filename', 'clip'))}"
+                        fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
                         with open(os.path.join(md, fn), "wb") as f:
                             f.write(self._body())
                         rel = "media/" + fn
@@ -379,8 +385,8 @@ def make_handler(troot):
     return H
 
 
-def serve(port, troot):
+def serve(port, troot, host="127.0.0.1"):
     os.makedirs(troot, exist_ok=True)
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(troot))
-    print(f"edit templates: http://127.0.0.1:{port}/  ({troot})", flush=True)
+    srv = ThreadingHTTPServer((host, port), make_handler(troot))
+    print(f"edit templates: http://{host}:{port}/  (classic UI: /classic)  ({troot})", flush=True)
     srv.serve_forever()
