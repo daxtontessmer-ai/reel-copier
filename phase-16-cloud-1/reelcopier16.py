@@ -278,6 +278,9 @@ def main(argv=None):
                     if prev.get(k_) is not None:
                         o[k_] = prev[k_]
         cards.make(t, ref, args.workdir, log)
+        from remake import overlays as ov_
+        ov_.cut_label_tails(t, args.workdir, log.append)       # a label's emoji leaves the graphic with it
+        ov_.share_label_fonts(t, ref, log.append)                # one graphic's labels: one font
         eff = t.get("effects") or {}
         if eff.get("chat") and "drops" not in eff:
             from remake import game

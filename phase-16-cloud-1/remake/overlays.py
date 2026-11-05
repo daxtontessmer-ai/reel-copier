@@ -936,6 +936,9 @@ def _label_from_frame(video, frame_no, box, H, W):
     return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1], int(xs.min()), int(ys.min() + ya), int(xs.max() + 1), int(ys.max() + 1 + ya)
 
 
+LABEL_FONTS = ["InterDisplay-SemiBold", "InterDisplay-Bold", "InterDisplay-Medium", "InterDisplay-Black"]
+
+
 def split_graphic_text(tpl, wd, log=None, video=None):
     """Words inside a graphic layer (e.g. the labels under an arrow) become text items: white glyphs with a
     dark rim, read by OCR as dictionary words, are cut out of the graphic's alpha (with their rim) and added to
@@ -1035,9 +1038,8 @@ def split_graphic_text(tpl, wd, log=None, video=None):
             cut = cv2.dilate(cut, np.ones((2 * ring_w + 11, 2 * ring_w + 11), np.uint8))
             al[cut > 0] = 0
             box = list(full[1:]) if full else gbox
-            fonts = ["InterDisplay-SemiBold", "InterDisplay-Bold", "InterDisplay-Medium", "InterDisplay-Black"]
             from .text import glyph_iou
-            font = max(fonts, key=lambda f: glyph_iou(txt, ocr_mask, font=f))
+            font = max(LABEL_FONTS, key=lambda f: glyph_iou(txt, ocr_mask, font=f))
             spans = o.get("appear") or [[o["frame0"], o["frame1"]]]
             for a, b in spans:
                 it = {"text": txt, "original_text": txt, "start": a, "end": b, "shot_end": b, "box": box,
@@ -1052,5 +1054,71 @@ def split_graphic_text(tpl, wd, log=None, video=None):
         im[..., 3] = al
         Image.fromarray(im).save(p)
         o["alpha_px"] = int((al > 0).sum())
+    if video:
+        share_label_fonts(tpl, video, log)
     tpl["text"] = sorted(tpl.get("text", []), key=lambda x: (x["start"], x["box"][1], x["box"][0]))
+    cut_label_tails(tpl, wd, log)
     return added
+
+
+def share_label_fonts(tpl, video, log=None):
+    """The labels cut out of one graphic are one style (De_Aq "For eyes" / "For sales"), so one font: the one
+    whose drawing matches all of them best, each read whole in the reel's own frame. Picked per label, the two
+    came out Black and Medium and the user's labels looked unrelated."""
+    from .text import glyph_iou
+    byg = {}
+    for it in tpl.get("text", []):
+        if it.get("from_graphic") is not None and it.get("original_text"):
+            byg.setdefault(it["from_graphic"], {}).setdefault((it["original_text"], tuple(it["box"])), []).append(it)
+    for oid, labels in byg.items():
+        if len(labels) < 2:
+            continue
+        fit = {f: 0.0 for f in LABEL_FONTS}
+        for (txt, box), its in labels.items():
+            got = _label_from_frame(video, (its[0]["start"] + its[0]["end"]) // 2, list(box), tpl["h"], tpl["w"])
+            if not got:
+                return
+            for f in LABEL_FONTS:
+                fit[f] += glyph_iou(txt, got[0], font=f)
+        font = max(LABEL_FONTS, key=fit.get)
+        for its in labels.values():
+            for it in its:
+                it["font"] = font
+                it.setdefault("original_style", {})["font"] = font
+        if log:
+            log(f"graphic layer {oid}: {len(labels)} labels share {font}")
+
+
+def cut_label_tails(tpl, wd, log=None):
+    """Ink right after a label that came out of a graphic (De_Aq "For eyes👀", "For sales💰": the emoji) is part
+    of the label, not of the graphic: the user's words replace the label, so the graphic must not keep it (it
+    kept a clipped eye and the money bag, filmed-looking shading the own-clips graphics check FAILs). Graphic
+    pieces that start at the label's end, on its row, emoji-sized, are cut from the graphic's alpha."""
+    byo = {o["id"]: o for o in tpl.get("overlays", []) if o.get("kind") == "graphic" and o.get("original_fill")}
+    for oid, o in byo.items():
+        labels = [it for it in tpl.get("text", []) if it.get("from_graphic") == oid]
+        p = os.path.join(wd, o["original_fill"]["path"])
+        if not labels or not os.path.isfile(p):
+            continue
+        im = np.array(Image.open(p).convert("RGBA"))
+        al = im[..., 3]
+        k = o["keys"][0]
+        sx, sy = k["w"] / im.shape[1], k["h"] / im.shape[0]
+        n, lab, st, _ = cv2.connectedComponentsWithStats((al > 20).astype(np.uint8))
+        cut = 0
+        for it in {tuple(x["box"]): x for x in labels}.values():
+            x0, y0, x1, y1 = it["box"]
+            h = (y1 - y0) / sy
+            gx1, gy0, gy1 = (x1 - k["x"]) / sx, (y0 - k["y"]) / sy, (y1 - k["y"]) / sy
+            for i in range(1, n):
+                cx, cy, cw, ch = st[i, :4]
+                if gx1 - 0.3 * h <= cx <= gx1 + 1.2 * h and cy < gy1 + 0.7 * h and cy + ch > gy0 - 0.9 * h \
+                        and ch <= 2.2 * h and cw <= 2.6 * h:
+                    al[lab == i] = 0
+                    cut += 1
+        if cut:
+            im[..., 3] = al
+            Image.fromarray(im).save(p)
+            o["alpha_px"] = int((al > 0).sum())
+            if log:
+                log(f"graphic layer {oid}: {cut} piece(s) after its labels (emoji) left with the labels")
