@@ -472,13 +472,34 @@ def add_static_text(tpl, video):
         return ix / max(1, min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])))
     tpl["text"] = [it for it in tpl.get("text", []) if not any(
         ov(it["box"], s["box"]) > 0.3 and it["start"] < s["end"] and s["start"] < it["end"] for s in st)]
-    frame = None
+    # the font: scored on the captions whose ink is clearest (plain or dark around white text, light around
+    # black), summed over up to 4 of them; the first caption alone may sit over bright sky (DZ0du: InterDisplay-
+    # Black at IoU 0.25 for a regular-weight sans)
+    groups = {}
+    for it in st:
+        groups.setdefault((it["start"], it["end"]), []).append(it)
+    mids = {(a + b) // 2: g for (a, b), g in groups.items()}
+    clear = []
     for k, f in enumerate(read_frames(video)):
-        if k >= (st[0]["start"] + st[0]["end"]) // 2:
-            frame = f
+        g = mids.get(k)
+        if g is not None:
+            x0 = min(q["box"][0] for q in g); y0 = min(q["box"][1] for q in g)
+            x1 = max(q["box"][2] for q in g); y1 = max(q["box"][3] for q in g)
+            m = max(6, (y1 - y0) // 3)
+            ring = cv2.cvtColor(f[max(0, y0 - m):y1 + m, max(0, x0 - m):x1 + m], cv2.COLOR_RGB2GRAY).astype(np.float32)
+            ring[m:m + (y1 - y0), m:m + (x1 - x0)] = np.nan
+            lum = float(np.nanmedian(ring))
+            white = sum(q["colour"] != "black" for q in g) * 2 >= len(g)
+            clear.append(((255 - lum) if white else lum, -float(np.nanstd(ring)), k, f, g))
+        if k >= max(mids):
             break
-    first = [it for it in st if it["start"] < (st[0]["start"] + st[0]["end"]) // 2 < it["end"]]
-    font, score = statictext.best_font(first, frame) if frame is not None else (None, 0)
+    clear.sort(key=lambda c: (c[0] + c[1]), reverse=True)
+    tot = {}
+    for *_, f, g in clear[:4]:
+        for fnt, v in statictext.font_scores(g, f, statictext.FONT_CANDS).items():
+            tot.setdefault(fnt, []).append(v)
+    tot = {k_: float(np.mean(v)) for k_, v in tot.items() if len(v) == len(clear[:4])}
+    font, score = (max(tot, key=tot.get), max(tot.values())) if tot else (None, 0)
     for it in st:
         if font:
             it["font"] = font

@@ -1,7 +1,7 @@
 # Auto render: DZ0du4_x9jX Template
 
-Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (22.93 MB, made in 103.8 s, no one touched it)
+Clips: `/workspace/rc-loop/user_clips`  
+Reel: `reel.mp4` (23.92 MB, made in 68.9 s, no one touched it)
 
 ## What went where
 
@@ -19,7 +19,7 @@ Reel: `reel.mp4` (22.93 MB, made in 103.8 s, no one touched it)
 - slot 11 (video, needs 1.30 s): C0132.mp4 9.50-10.80 s (score 0.79), motion rank 0.65 in the original
 - slot 12 (video, needs 0.54 s): C0130.mp4 19.00-19.54 s (score 0.84), motion rank 0.48 in the original
 - slot 13 (plain card, 1.33 s): the card's own colour
-- slot 14 (photo, 2.40 s): DAX09268.jpg
+- slot 14 (photo, 2.40 s): DAX09268.jpg, slow push-in (the original shot moves a little)
 - slot 15 (video, needs 4.80 s): C0128.mp4 9.00-13.80 s (score 0.55), motion rank 0.61 in the original
 - slot 16 (video, needs 1.80 s): C0130.mp4 10.00-11.80 s (score 0.77), motion rank 0.70 in the original
 - slot 17 (video, needs 2.40 s): C0129.mp4 12.75-15.15 s (score 0.73), motion rank 0.09 in the original
@@ -30,7 +30,7 @@ Reel: `reel.mp4` (22.93 MB, made in 103.8 s, no one touched it)
 - slot 22 (video, needs 1.93 s): C0131.mp4 6.50-8.43 s (score 0.59), motion rank 0.30 in the original
 - slot 23 (video, needs 2.83 s): C0129.mp4 16.75-19.58 s (score 0.65), motion rank 0.13 in the original
 - slot 24 (plain card, 1.57 s): the card's own colour
-- words: 92 text items from words_DZ0du4_x9jX.txt
+- words: 151 text items from words_DZ0du4_x9jX.txt
 
 ## Checks
 
@@ -38,6 +38,7 @@ Reel: `reel.mp4` (22.93 MB, made in 103.8 s, no one touched it)
 - all_layers_filled: PASS
 - no_original_footage: PASS
 - no_original_words: PASS
+- captions_filled: PASS
 - frames_ok: PASS
 - cutouts_trace_person: PASS
 - no_invented_mattes: PASS

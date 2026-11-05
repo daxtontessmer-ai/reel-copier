@@ -260,10 +260,12 @@ expect("'what if we miss the flight?' -> 'what if.' is a new caption",
 import copy as _copy  # noqa: E402
 from remake import autorun as _ar, auto as _au  # noqa: E402
 _tz = json.load(open(os.path.join(HERE, "templates", "DZ0du4_x9jX", "template.json")))
-_rows_n = len({(it["start"], it.get("row", 0)) for it in _tz["text"] if it.get("original_text")})
+_w, _it = _au.read_words(os.path.join(REPO, "auto-proof", "words_DZ0du4_x9jX.txt"))   # one line per caption row
+_lines = _it["_lines"]
 _full, _half = _copy.deepcopy(_tz), _copy.deepcopy(_tz)
-_au.apply_words(_full, [], {"_lines": [f"line {i}" for i in range(_rows_n)]})
-_au.apply_words(_half, [], {"_lines": [f"line {i}" for i in range(_rows_n // 2)]})
+_au.apply_words(_full, _w, {"_lines": _lines})
+_hl = _lines[:len(_lines) // 2]
+_au.apply_words(_half, " ".join(_hl).split(), {"_lines": _hl})
 _cf, _ch = _ar.captions_filled(_full), _ar.captions_filled(_half)
 expect(f"captions_filled: one line per caption row PASS ({_cf['share']})", _cf["pass"])
 expect(f"captions_filled: half the lines FAIL ({_ch['share']})", not _ch["pass"])

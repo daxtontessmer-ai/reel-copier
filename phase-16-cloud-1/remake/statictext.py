@@ -233,10 +233,19 @@ def best_font(items, video_frame, candidates=None):
     """The installed font whose drawing of each word matches the captured ink best (serif vs sans): IoU of
     the word drawn at its box size against the binarised ink, averaged over the words."""
     from . import textrender as tr
-    cands = candidates or ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
-                           "InterDisplay-SemiBold", "InterDisplay-Black", "LiberationSans-Regular", "DejaVuSans"]
+    cands = candidates or FONT_CANDS
+    sc_ = font_scores(items, video_frame, cands)
+    if not sc_:
+        return None, -1
+    best = max(sc_, key=sc_.get)
+    return best, sc_[best]
+
+
+def font_scores(items, video_frame, cands):
+    """{font: mean IoU of the words drawn in it vs their ink on this frame}."""
+    from . import textrender as tr
     gray = cv2.cvtColor(video_frame, cv2.COLOR_RGB2GRAY)
-    best, bs = None, -1
+    out = {}
     for fnt in cands:
         try:
             tr.font_path(fnt)
@@ -255,9 +264,13 @@ def best_font(items, video_frame, candidates=None):
             except Exception:
                 continue
             sc.append((d & ink).sum() / max(1, (d | ink).sum()))
-        if sc and np.mean(sc) > bs:
-            best, bs = fnt, float(np.mean(sc))
-    return best, bs
+        if sc:
+            out[fnt] = float(np.mean(sc))
+    return out
+
+
+FONT_CANDS = ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
+              "InterDisplay-SemiBold", "InterDisplay-Black", "LiberationSans-Regular", "DejaVuSans"]
 
 
 def caption_spans(video, tpl, per_slot=8):

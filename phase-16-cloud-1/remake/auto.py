@@ -659,6 +659,12 @@ def _vbox(text, size, font):
     return b[1], b[3]
 
 
+def _style_key(it):
+    """Caption style class: white-ish text vs coloured (DZ0du's yellow title-card lines are their own style)."""
+    rgb = it.get("rgb") or [255, 255, 255]
+    return (it.get("colour"), min(rgb) >= 180)
+
+
 def _relayout(tpl, W, base=None):
     """New words in the measured places: same font size (fitted on the original word), natural width, on the
     original word's baseline; each row of words that are on screen together keeps its left/centre alignment
@@ -693,6 +699,17 @@ def _relayout(tpl, W, base=None):
             cur.append(b)
         split.append(cur)
     rows = split
+    # one caption style per reel: held / phrase captions of one colour class share one size (their measured boxes swing
+    # 36-82 px with footage specks, DZ0du); a line more than 8 % off the style's median takes the median
+    style = {}
+    for it in txt:
+        if it.get("track") == "static":
+            if "orig_fit" not in it:
+                o_ = "".join(c for c in (it.get("original_text") or it["text"]) if not tr.is_emoji(c)).strip() or "x"
+                b_ = it["original_box"]
+                it["orig_fit"] = list(tr.fit(o_, b_[2] - b_[0], b_[3] - b_[1], _font_for(it)))
+            style.setdefault(_style_key(it), []).append(it["orig_fit"][0])
+    style_med = {k: float(np.median(v)) for k, v in style.items() if len(v) >= 4}
     for r in rows:
         r.sort(key=lambda i: i["original_box"][0])
         ox0, ox1 = min(i["original_box"][0] for i in r), max(i["original_box"][2] for i in r)
@@ -721,6 +738,9 @@ def _relayout(tpl, W, base=None):
                 med = float(np.median([i["orig_fit"][0] for i in r]))
                 if abs(size - med) > 0.15 * med:
                     size = med
+            med = style_med.get(_style_key(it)) if it.get("track") == "static" else None
+            if med and abs(size - med) > 0.08 * med:
+                size = med
             track = max(-0.05, min(0.1, track))
             ink = tr.draw_ink(it["text"], size, track, font)
             top_o, bot_o = _vbox(orig, size, font)
