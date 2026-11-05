@@ -414,3 +414,13 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   server `GET /api/layouts`, `POST /api/t/<id>/layout`, `/removelayer`. Auto check `layouts_drawn` (edge contrast
   along every window edge). Demo on a scratch copy of DboT with Daxton's clips: 9 layout layers, all drawn.
   Sabotage 19: panes drawn as one plain box FAIL.
+
+## Cloud session 6, part 3 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 17 (cont.): overlay layouts keep the template's timing
+- Panes layout now comes in one pane at a time like DboT (296/298/300: `reveal` [0, 2, 4]), in both modes (one
+  clip through all panes; one clip per pane). `layouts.check` measures the stagger (`staggered`, window not drawn
+  the frame before it shows). Sabotage 20 (57/57). LESSONS 44.
+- Demo re-rendered on a scratch copy of DboT with Daxton's clips (panes at 1.5 s, bottom-third band at 5 s, panes
+  one clip each at 14 s): all auto checks PASS, layouts edge contrast 3.2-8.6, stagger measured (0.67 before reveal).
+  ALL VIDEOS: `layouts_demo` (filed under its own name, not as a DboT remake).

@@ -24,7 +24,7 @@ NEWEST - REMAKE - DdttsZCqYA5 - auto, user_clips (2026-11-04 2010).mp4: remake o
 NEWEST - REMAKE - DeDAuufgn2C - auto, user_clips (2026-11-04 0840).mp4: remake of DeDAuufgn2C with user_clips
 NEWEST - REMAKE - De_AqYOTedK - auto, user_clips (2026-11-05 0846).mp4: remake of De_AqYOTedK with user_clips
 NEWEST - REMAKE - DfBga-4xuEQ - auto, user_clips (2026-11-04 1908).mp4: remake of DfBga-4xuEQ with user_clips
-NEWEST - REMAKE - layouts_demo - auto, user_clips.mp4: remake of layouts_demo with user_clips
+NEWEST - REMAKE - layouts_demo - auto, user_clips (2026-11-05 1952).mp4: layouts over DboT with Daxton clips: 3 tilted panes coming in one at a time (1.5 s, one clip; 14 s, one clip per pane), bottom-third band (5 s)
 NEWEST - SIDE BY SIDE - DZ-InDltsgq - auto, user_clips (2026-11-04 1711).mp4: original | remake, DZ-InDltsgq
 NEWEST - SIDE BY SIDE - DZ0du4_x9jX - auto, user_clips (2026-11-04 1853).mp4: original | remake, DZ0du4_x9jX
 NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4: original | remake, DboTvwWBLWT
@@ -33,7 +33,7 @@ NEWEST - SIDE BY SIDE - DdttsZCqYA5 - auto, user_clips (2026-11-04 2010).mp4: or
 NEWEST - SIDE BY SIDE - DeDAuufgn2C - auto, user_clips (2026-11-04 0840).mp4: original | remake, DeDAuufgn2C
 NEWEST - SIDE BY SIDE - De_AqYOTedK - auto, user_clips (2026-11-05 0846).mp4: original | remake, De_AqYOTedK
 NEWEST - SIDE BY SIDE - DfBga-4xuEQ - auto, user_clips (2026-11-04 1908).mp4: original | remake, DfBga-4xuEQ
-NEWEST - SIDE BY SIDE - layouts_demo - auto, user_clips.mp4: original | remake, layouts_demo
+NEWEST - SIDE BY SIDE - layouts_demo - auto, user_clips (2026-11-05 1952).mp4: original | layouts demo
 ORIGINAL - DZ-InDltsgq.mp4: the original reel (target)
 ORIGINAL - DZ0du4_x9jX.mp4: the original reel (target)
 ORIGINAL - DboTvwWBLWT.mp4: the original reel (target)
@@ -82,6 +82,7 @@ REMAKE - DfBga-4xuEQ - auto-proof, user_clips, earlier version 2026-11-03 1914 (
 REMAKE - DfBga-4xuEQ - auto-proof, user_clips, earlier version 2026-11-03 2045 (f004dc1).mp4: older remake of DfBga-4xuEQ from commit f004dc1 (2026-11-03 2045)
 REMAKE - DfBga-4xuEQ - auto-proof, user_clips.mp4: remake of DfBga-4xuEQ with Daxton's user_clips (auto-proof, user_clips)
 REMAKE - DfBga-4xuEQ - own-clips test (synthetic colour clips).mp4: test render of the DfBga-4xuEQ template with synthetic barcode clips
+REMAKE - layouts_demo - auto, user_clips.mp4: remake of layouts_demo with user_clips
 SIDE BY SIDE - DZ-InDltsgq - auto, user_clips (2026-11-04 0920).mp4: original | remake, DZ-InDltsgq
 SIDE BY SIDE - DZ-InDltsgq - auto, user_clips.mp4: original | remake, DZ-InDltsgq
 SIDE BY SIDE - DZ0du4_x9jX - auto, user_clips (2026-11-04 1109).mp4: original | remake, DZ0du4_x9jX
@@ -118,3 +119,4 @@ SIDE BY SIDE - DfBga-4xuEQ - auto, user_clips.mp4: original | remake, DfBga-4xuE
 SIDE BY SIDE - DfBga-4xuEQ - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4: older side by side of DfBga-4xuEQ from commit ef152d8 (2026-11-03 1914)
 SIDE BY SIDE - DfBga-4xuEQ - auto-proof, user_clips, earlier version 2026-11-03 2045 (f004dc1).mp4: older side by side of DfBga-4xuEQ from commit f004dc1 (2026-11-03 2045)
 SIDE BY SIDE - DfBga-4xuEQ - auto-proof, user_clips.mp4: original | remake, DfBga-4xuEQ (auto-proof, user_clips)
+SIDE BY SIDE - layouts_demo - auto, user_clips.mp4: original | remake, layouts_demo

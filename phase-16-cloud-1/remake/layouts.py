@@ -61,6 +61,7 @@ def from_template(tpl, tid=None):
             fr = max(T["frames"], key=lambda f: len(f.get("polys", [])))
             qs = [[[round(x, 4), round(y, 4)] for x, y in p] for p in fr["polys"]]
             out.append({"kind": "panes", "name": f"{len(qs)} tilted panes", "windows": qs, "share": True,
+                        "reveal": _reveal_of(T, qs),
                         "source": {"template": tid, "t0": round(T["start"] / fps, 2), "frame": fr["frame"]}})
         elif T.get("type") == "inset":
             fr = T["frames"][-1]
@@ -95,6 +96,19 @@ def from_template(tpl, tid=None):
         out.append({"kind": kind, "name": name, "windows": [_rect_quad(r) for r in rects], "share": False,
                     "source": {"template": tid, "t0": round(g["spans"][0][0] / fps, 2), "frame": g["spans"][0][0]}})
     return out
+
+
+def _reveal_of(T, qs, tol=0.04):
+    """Frame offset (from the transition's start) at which each window first shows: the template's panes come in
+    one at a time (DboT 12.35 s: 296, 298, 300). A window shows on the first frame holding a quad whose centre is
+    within `tol` of its own."""
+    cen = [np.mean(q, axis=0) for q in qs]
+    rev = []
+    for c in cen:
+        k = next((f["frame"] - T["start"] for f in T["frames"]
+                  if any(np.abs(np.mean(p, axis=0) - c).max() <= tol for p in f.get("polys", []))), 0)
+        rev.append(int(k))
+    return rev
 
 
 def _same(a, b, tol=0.03):
@@ -136,9 +150,12 @@ def apply(tpl, L, start, end, each=False):
     W, H = tpl["w"], tpl["h"]
     ovs = tpl.setdefault("overlays", [])
     nid = max([o.get("id", 0) for o in ovs] + [0]) + 1
-    groups = [L["windows"]] if (L.get("share") and not each) or len(L["windows"]) == 1 else [[q] for q in L["windows"]]
+    share = (L.get("share") and not each) or len(L["windows"]) == 1
+    groups = [L["windows"]] if share else [[q] for q in L["windows"]]
+    rev = L.get("reveal") or [0] * len(L["windows"])
     new = []
-    for qs in groups:
+    for gi, qs in enumerate(groups):
+        a0 = int(start) + (0 if share else min(rev[gi], max(0, int(end) - int(start) - 1)))
         bx = _quad_box([p for q in qs for p in q])
         x0, y0, x1, y1 = (max(0.0, bx[0]), max(0.0, bx[1]), min(1.0, bx[2]), min(1.0, bx[3]))
         w, h = max(0.01, x1 - x0), max(0.01, y1 - y0)
@@ -147,11 +164,13 @@ def apply(tpl, L, start, end, each=False):
             _is_axis_rect(qs[0])
         o = {"id": nid, "kind": "video", "layout": L["id"], "layout_name": L["name"],
              "label": f"Layer {nid}: {L['name']} (layout from {L['source']['template']} {L['source']['t0']} s)",
-             "keys": [{"frame": int(start), "x": int(round(x0 * W)), "y": int(round(y0 * H)),
+             "keys": [{"frame": a0, "x": int(round(x0 * W)), "y": int(round(y0 * H)),
                        "w": int(round(w * W)), "h": int(round(h * H)), "opacity": 1.0}],
-             "frame0": int(start), "frame1": int(end), "appear": [[int(start), int(end)]], "fill": None}
+             "frame0": a0, "frame1": int(end), "appear": [[a0, int(end)]], "fill": None}
         if not rect:
             o["shape"] = {"polys": shape}
+            if share and any(rev):
+                o["shape"]["reveal"] = [int(r) for r in rev]     # window k shows from frame `reveal[k]` of the span
         ovs.append(o)
         new.append(o)
         nid += 1
@@ -164,21 +183,31 @@ def _is_axis_rect(q):
     return len(xs) == 2 and len(ys) == 2
 
 
-def shape_mask(o, w, h):
-    """The overlay's window mask in its own box (w x h px): its quads, hard-edged with a 1 px anti-alias."""
+def visible(o, off):
+    """Indices of the overlay's windows showing `off` frames into its span (all, unless the layout staggers them)."""
+    polys = o["shape"]["polys"] if o.get("shape") else [None]
+    rev = (o.get("shape") or {}).get("reveal") or [0] * len(polys)
+    return tuple(i for i, r in enumerate(rev) if off >= r)
+
+
+def shape_mask(o, w, h, show=None):
+    """The overlay's window mask in its own box (w x h px): its quads (only the indices in `show`, default all),
+    hard-edged with a 1 px anti-alias."""
     m = np.zeros((h, w), np.float32)
-    for p in o["shape"]["polys"]:
+    for i, p in enumerate(o["shape"]["polys"]):
+        if show is not None and i not in show:
+            continue
         pts = np.round(np.array(p) * [w - 1, h - 1] * 4).astype(np.int32)        # 2 bits of sub-pixel precision
         cv2.fillPoly(m, [pts], 1.0, lineType=cv2.LINE_AA, shift=2)
     return np.clip(m, 0, 1)
 
 
-def windows_px(o, W, H):
-    """The overlay's windows as pixel quads in the frame."""
+def windows_px(o, W, H, show=None):
+    """The overlay's windows as pixel quads in the frame (only the indices in `show`, default all)."""
     k = o["keys"][0]
     if o.get("shape"):
         return [np.array([[k["x"] + x * k["w"], k["y"] + y * k["h"]] for x, y in p], np.float32)
-                for p in o["shape"]["polys"]]
+                for i, p in enumerate(o["shape"]["polys"]) if show is None or i in show]
     return [np.array(_rect_quad([k["x"], k["y"], k["x"] + k["w"], k["y"] + k["h"]]), np.float32)]
 
 
@@ -217,15 +246,22 @@ def edge_contrast(frame, quad, d=3, inner=10):
 
 def check(tpl, video, need=1.5, per=3):
     """Every layout overlay's windows are drawn in the render where the layout puts them (edge contrast, on `per`
-    frames spread over its span). Returns {"rows": [...], "pass"}."""
+    frames spread over its span, windows shown by then), and staggered windows (the template's panes coming in one
+    at a time) are NOT drawn on the frame before they show. Returns {"rows": [...], "pass"}."""
     from .frames import read_frames
     W, H = tpl["w"], tpl["h"]
     lays = [o for o in tpl.get("overlays", []) if o.get("layout") and o.get("fill")]
-    want = {}
+    want, early = {}, {}
     for o in lays:
         a, b = (o.get("appear") or [[o["frame0"], o["frame1"]]])[0]
-        for k in np.linspace(a + 2, b - 3, per).astype(int):
+        rev = (o.get("shape") or {}).get("reveal") or []
+        a2 = a + max(rev + [0])                          # sample once every window shows ...
+        for k in sorted({int(a + r + 1) for r in rev if r} | set(np.linspace(min(a2 + 2, b - 3), b - 3, per).astype(int))):
             want.setdefault(int(k), []).append(o)
+        for i, r in enumerate(rev):                      # ... and the frame before each staggered window shows
+            if r:
+                early.setdefault(int(a + r - 1), []).append((o, i))
+                want.setdefault(int(a + r - 1), [])
     if not want:
         return {"rows": [], "pass": True}
     got = {}
@@ -236,11 +272,20 @@ def check(tpl, video, need=1.5, per=3):
             break
     rows = []
     for o in lays:
+        a = (o.get("appear") or [[o["frame0"], o["frame1"]]])[0][0]
         rs = []
         for k, os_ in want.items():
             if o in os_ and k in got:
-                rs += [edge_contrast(got[k], q) for q in windows_px(o, W, H)]
+                rs += [edge_contrast(got[k], q) for q in windows_px(o, W, H, visible(o, k - a))]
         rs = [r for r in rs if r is not None]
-        rows.append({"id": o["id"], "layout": o["layout"], "edge_contrast_min": round(float(min(rs)), 2) if rs else None,
-                     "pass": bool(rs) and bool(min(rs) >= need)})
+        row = {"id": o["id"], "layout": o["layout"], "edge_contrast_min": round(float(min(rs)), 2) if rs else None,
+               "pass": bool(rs) and bool(min(rs) >= need)}
+        pre = [edge_contrast(got[k], windows_px(o, W, H, (i,))[0]) for k, v in early.items() for oo, i in v
+               if oo is o and k in got]
+        pre = [r for r in pre if r is not None]
+        if pre:                                          # a staggered window drawn too early = all panes at once
+            row["before_reveal_max"] = round(float(max(pre)), 2)
+            row["staggered"] = bool(max(pre) < need)
+            row["pass"] = row["pass"] and row["staggered"]
+        rows.append(row)
     return {"rows": rows, "pass": all(r["pass"] for r in rows)}

@@ -611,10 +611,11 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                 _blend_into(frame, bimg, x - bw, y - bw, _rounded(w + 2 * bw, h + 2 * bw, rad + bw if rad else 0) * op)
             am = _rounded(w, h, rad) * op
             if o.get("shape"):                   # a layout window that is not a box (tilted panes)
-                skey = ("shape", j, w, h)
+                from .layouts import shape_mask, visible
+                show = visible(o, off)               # staggered panes: only the windows shown so far
+                skey = ("shape", j, w, h, show)
                 if skey not in ov_src:
-                    from .layouts import shape_mask
-                    ov_src[skey] = shape_mask(o, w, h)
+                    ov_src[skey] = shape_mask(o, w, h, show)
                 am = am * ov_src[skey]
             if ov_src[key].alpha is not None:
                 am = am * ov_src[key].alpha

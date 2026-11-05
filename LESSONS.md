@@ -393,3 +393,13 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   in): a jumping subject is not where it is in the frame after the cut.
 - **Guard:** DboT 177 IoU 0.47 -> 0.63, 228 0.43 -> 0.62, inset 278 unchanged (0.873: the camera move is not used
   where it does not help).
+
+## 44. A layout is its windows AND the order they come in
+- **Broke:** the overlay-layout catalog (PRIORITIES_NOV5 #2) stored the 3 tilted panes as the frame with the most
+  panes, so an applied panes layout popped in with all three at once. In the template (DboT 296, 298, 300) they
+  come in one at a time, two frames apart: that stagger is what makes it read as "the 3-pane layout".
+- **Rule:** `layouts._reveal_of`: each window's first frame in the source transition (a quad with its centre within
+  4 % of the window's) is kept as `reveal`; `apply` writes it on the shared overlay's `shape.reveal` (render masks
+  only the windows shown so far) or offsets each window's own overlay (`--each`, one clip per pane).
+- **Guard:** `layouts.check` also measures each staggered window on the frame before it shows (edge contrast must
+  stay < 1.5: `staggered`). Sabotage 20: panes one at a time pass; all three at once FAIL.

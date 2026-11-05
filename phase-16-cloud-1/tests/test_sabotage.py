@@ -384,6 +384,27 @@ expect(f"the catalog holds the panes, the bottom-third band and the split screen
        f"({len(lay.catalog(os.path.join(HERE, 'templates')))} layouts)",
        {"panes-DboTv-300", "band-DZ-In-115", "split-DZ-In-290"} <= {x_["id"] for x_ in lay.catalog(os.path.join(HERE, "templates"))})
 
+# 20. the template's panes come in one at a time (DboT 296, 298, 300): the layout keeps that stagger. A render that
+# shows them one at a time passes `layouts.check`; all three from the first frame FAILS it (`staggered`)
+expect(f"the panes layout carries the template's stagger ({L19.get('reveal')})", L19.get("reveal") == [0, 2, 4])
+import tempfile  # noqa: E402
+o19["fill"] = {"path": "x"}
+o19["layout"] = L19["id"]
+
+
+def _vid20(stagger):
+    p = os.path.join(tempfile.mkdtemp(), "v.mp4")
+    wr = cv2.VideoWriter(p, cv2.VideoWriter_fourcc(*"mp4v"), 24, (1916, 1078))
+    for t_ in range(10):
+        wr.write(_compose(lay.shape_mask(o19, w, h, lay.visible(o19, t_) if stagger else None)))
+    wr.release()
+    return lay.check(t19, p)
+
+
+r20g, r20b = _vid20(True), _vid20(False)
+expect(f"panes shown one at a time pass the layout check ({r20g['rows']})", r20g["pass"])
+expect(f"all panes at once FAIL it ({r20b['rows']})", not r20b["pass"])
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)
