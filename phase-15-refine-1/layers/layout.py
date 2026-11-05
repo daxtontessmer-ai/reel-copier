@@ -33,6 +33,7 @@ background, border, orientation, visible, panel_cuts, changes_at_start, confiden
 
 import copy
 import math
+import operator
 import os
 import re
 import subprocess
@@ -40,7 +41,7 @@ import subprocess
 from . import media
 from . import zoom
 
-VERSION = 2                       # 2: panel borders must persist over the slot; still screens are full (phase 15)
+VERSION = 3                       # 3: confidence includes persistence; default full frame; 2: panel borders must persist over the slot; still screens are full (phase 15)
 # phase 15: screen recordings and phone UI are full of persistent straight lines (toolbars, timelines,
 # list rows) that look like panel borders. A split / PiP / clip-over-clip is kept only when
 #   1. the same layout (type and panel boxes) is found in the first and in the second half of the
@@ -362,21 +363,36 @@ def _moves_next_to(m, axis, pos, lo=0, hi=None):
 
 
 def _shift2(fa, fb, W, H, box, r=COHERENT_RANGE):
-    """Best whole-px 2-D shift (dx, dy) of the box's picture from frame fa to frame fb (block match)."""
+    """Best whole-px 2-D shift (dx, dy) of the box's picture from frame fa to frame fb (block match).
+
+    Same points (every 2nd px of the box), error (mean |difference| over the shifted points inside the
+    frame) and tie-break as phase 14, but each row's error is summed by C-level iteration over byte
+    slices (phase 15: ~5x faster; Layer 10 spent most of its time here)."""
     x0, y0, x1, y1 = box
-    pts = [(x, y) for y in range(y0, y1, 2) for x in range(x0, x1, 2)]
-    ref = [fa[y * W + x] for x, y in pts]
+    ys = list(range(y0, y1, 2))
+    nx = len(range(x0, x1, 2))
+    total = len(ys) * nx
+    refs = {y: fa[y * W + x0:y * W + x1:2] for y in ys}
+    sub = operator.sub
     best, arg = None, (0, 0)
     for dy in range(-COHERENT_DY, COHERENT_DY + 1):
+        rows = [y for y in ys if 0 <= y + dy < H]
         for dx in range(-r, r + 1):
-            e = n = 0
-            for (x, y), v in zip(pts, ref):
-                xx, yy = x + dx, y + dy
-                if 0 <= xx < W and 0 <= yy < H:
-                    e += abs(fb[yy * W + xx] - v)
-                    n += 1
-            if n < len(pts) // 2:
+            # strided indices k (x = x0 + 2k) whose shifted x stays inside the frame
+            kmin = 0
+            while kmin < nx and x0 + 2 * kmin + dx < 0:
+                kmin += 1
+            kmax = nx
+            while kmax > kmin and x0 + 2 * (kmax - 1) + dx >= W:
+                kmax -= 1
+            cnt = kmax - kmin
+            n = cnt * len(rows)
+            if n < total // 2 or cnt <= 0:
                 continue
+            e = 0
+            for y in rows:
+                st = (y + dy) * W + x0 + 2 * kmin + dx
+                e += sum(map(abs, map(sub, fb[st:st + 2 * cnt:2], refs[y][kmin:kmax])))
             e /= n
             if best is None or e < best - 1e-9 or (abs(e - best) <= 1e-9 and abs(dx) + abs(dy) < abs(arg[0]) + abs(arg[1])):
                 best, arg = e, (dx, dy)
@@ -611,18 +627,30 @@ def _classify(m, rgb):
     return out
 
 
-def _same_layout(a, b, W, H):
+def _layout_dev(a, b, W, H):
+    """Largest panel-edge difference (share of the frame) between two layouts; None if they differ in kind."""
     if a["type"] != b["type"] or len(a["panels"]) != len(b["panels"]):
-        return False
+        return None
+    dev = 0.0
     for (_, p), (_, q) in zip(sorted(a["panels"]), sorted(b["panels"])):
-        if max(abs(p[0] - q[0]) / W, abs(p[2] - q[2]) / W, abs(p[1] - q[1]) / H, abs(p[3] - q[3]) / H) > HALF_BOX_TOL:
-            return False
-    return True
+        dev = max(dev, abs(p[0] - q[0]) / W, abs(p[2] - q[2]) / W, abs(p[1] - q[1]) / H, abs(p[3] - q[3]) / H)
+    return dev
+
+
+def _same_layout(a, b, W, H):
+    d = _layout_dev(a, b, W, H)
+    return d is not None and d <= HALF_BOX_TOL
 
 
 def verify_layout(c, frames, idx, gray, W, H, rgb, video=None, t_mid=None):
     """None if the detected (non-full) layout `c` holds up, else the reason it is rejected.
-    (The cheap still-screen test runs first; the two half-slot classifications use <= 12 frames each.)"""
+    (The cheap still-screen test runs first; the two half-slot classifications use <= 12 frames each.)
+    Sets c["persist"] (1 = identical panel boxes in both halves, 0 = at the tolerance) and
+    c["panel_motion"] (the stillest panel's motion) for the confidence."""
+    m_all = Maps([frames[i] for i in idx], W, H)
+    c["panel_motion"] = min((m_all.motion(b[0] + 1, b[1] + 1, b[2] - 1, b[3] - 1) for _, b in c["panels"]),
+                            default=0.0)
+    c["persist"] = 1.0
     if video is not None and t_mid is not None:
         from layers import media_type as mt
         fr = mt._sharp_frame(video, t_mid)
@@ -642,9 +670,22 @@ def verify_layout(c, frames, idx, gray, W, H, rgb, video=None, t_mid=None):
             m = Maps([frames[i] for i in sub], W, H)
             m.dense = gray[sub[0]:sub[-1] + 1]
             parts.append(_classify(m, rgb))
-        if not (_same_layout(parts[0], c, W, H) and _same_layout(parts[1], c, W, H)):
+        devs = [_layout_dev(p, c, W, H) for p in parts]
+        if any(d is None or d > HALF_BOX_TOL for d in devs):
             return "borders do not persist over the slot (" + " / ".join(p["type"] for p in parts) + ")"
+        c["persist"] = round(1.0 - max(devs) / HALF_BOX_TOL, 3)
+    else:
+        c["persist"] = 0.5                 # too short to check: not confident
     return None
+
+
+def layout_confidence(c):
+    """Detection score x persistence x panel motion (phase 15). 1.0 = clean border, identical in both
+    halves of the slot, every panel's picture moving; a still panel or a short slot lowers it."""
+    score = min(1.0, c.get("score", 0.0))
+    persist = 0.6 + 0.4 * c.get("persist", 0.5)
+    motion = 0.6 + 0.4 * min(1.0, c.get("panel_motion", 0.0) / MOTION_MIN)   # full credit once it moves
+    return round(score * persist * motion, 2)
 
 
 def _panel_series(frames, W, H, box):
@@ -775,7 +816,9 @@ def analyze(video, template):
                 res[key] = c[key]
         if res.get("border"):
             res["border"]["px"] = max(2, int(round(res["border"]["size"] * (RH if c.get("orientation") != "side_by_side" else RW) / 2)) * 2)
-        res["confidence"] = round(min(1.0, c["score"]), 2) if c["type"] != "full" else 1.0
+        res["confidence"] = layout_confidence(c) if c["type"] != "full" else 1.0
+        if c["type"] != "full":
+            res["detection_score"] = round(min(1.0, c["score"]), 2)
         res["evidence"] = c["evidence"]
         if c.get("box") is not None and c["type"] in ("pip", "clip_over_clip"):
             v = _visible(m, c["box"], W, H)
@@ -799,7 +842,8 @@ def analyze(video, template):
                             cuts.append({"panel": k + 1, "time": round((a + i + 1) / fps, 3)})
             res["panel_cuts"] = cuts
         res["label"] = label(res)
-        res["apply"] = res["type"] != "full"
+        from layers import fullframe
+        res["apply"] = fullframe.default_apply(res)    # phase 15: full frame unless confident
         res["source"] = "detected"
         res["_boxes"] = [box for _, box in c["panels"]]
         out_slots.append(res)
@@ -846,7 +890,9 @@ def summary_line(sec):
     if not special:
         return f"every slot is full screen ({len(sec['slots'])} slots): no split screens, insets or clips over clips"
     parts = [f"{c[t]} {NAME[t]}" for t in TYPES if t != "full" and c.get(t)]
-    return f"{len(special)} of {len(sec['slots'])} slots have a layout: " + ", ".join(parts)
+    copied = sum(1 for s in special if s.get("apply", True))
+    return (f"{len(special)} of {len(sec['slots'])} slots have a layout: " + ", ".join(parts)
+            + f"; {copied} copied, the rest render your clip full frame")
 
 
 def summary_text(sec):

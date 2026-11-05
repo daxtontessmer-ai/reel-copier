@@ -27,12 +27,13 @@ sys.path.insert(0, ROOT)
 
 import reelcopier13 as l13  # noqa: E402
 from layers import fastbuild  # noqa: E402
+from layers import fullframe  # noqa: E402
 from layers import media  # noqa: E402
 from layers import onscreen_text as ot  # noqa: E402
 from layers import template as tpl  # noqa: E402
 from layers import textanim as ta  # noqa: E402
 
-OWN = {"textanim", "template", "cache-info", "cache-clear"}
+OWN = {"textanim", "template", "cache-info", "cache-clear", "serve"}
 
 
 def textanim_command(source, as_json=False, out=None):
@@ -64,6 +65,52 @@ def textanim_command(source, as_json=False, out=None):
     return 0
 
 
+def _pop_flag(argv, name, has_value=False):
+    if name not in argv:
+        return None
+    i = argv.index(name)
+    val = argv[i + 1] if has_value and i + 1 < len(argv) else True
+    del argv[i:i + (2 if has_value else 1)]
+    return val
+
+
+def render_command(argv):
+    """Layer 13's render with the reference's own audio (the song, from frame 0) on by default and the
+    synthetic sound effects off by default; plus what fell back to full frame, in the result JSON.
+
+    Extra flags: --no-source-audio, --source-gain DB, --sfx (opt in to Layer 8's sound effects)."""
+    argv = list(argv)
+    no_src = _pop_flag(argv, "--no-source-audio")
+    gain = _pop_flag(argv, "--source-gain", has_value=True)
+    sfx_on = bool(_pop_flag(argv, "--sfx"))
+    if not sfx_on and "--no-sfx" not in argv:
+        argv.append("--no-sfx")
+    fullframe.set_audio(source=not no_src, gain_db=float(gain) if gain not in (None, True) else 0.0, sfx=sfx_on)
+    try:
+        rc = l13.main(argv)
+    finally:
+        fullframe.reset_audio()
+    out = argv[argv.index("-o") + 1] if "-o" in argv else (argv[argv.index("--out") + 1] if "--out" in argv else None)
+    res = argv[argv.index("--result") + 1] if "--result" in argv else (os.path.splitext(out)[0] + "_result.json"
+                                                                       if out else None)
+    if res and os.path.isfile(res):
+        with open(res, encoding="utf-8") as f:
+            info = json.load(f)
+        info["layout_fullframe"] = fullframe._last["fullframe"]
+        info["output_size"] = [fullframe.OUT_W, fullframe.OUT_H]
+        info["photos_prescaled"] = fullframe._last.get("prescaled", 0)
+        info["source_audio"] = fullframe._last.get("source_audio")
+        info["sfx_on"] = sfx_on
+        tpl.save(info, res)
+        sa = info["source_audio"] or {}
+        print("audio: " + (f"the reference's own track from frame 0 (offset {sa.get('offset', 0):+.3f} s)"
+                           if sa.get("enabled") else "no original audio")
+              + ("; sound effects mixed in" if sfx_on else "; synthetic sound effects off (--sfx to add them)"))
+        for n in fullframe._last["fullframe"]:
+            print(f"  slot {n['slot']} ({n['type']}): {n['reason']}")
+    return rc
+
+
 def template_command(video, out, rest, workers=None, serial=False):
     if not os.path.isfile(video):
         sys.exit(f"error: no such video: {video}")
@@ -82,6 +129,9 @@ def template_command(video, out, rest, workers=None, serial=False):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     fastbuild.install()
+    fullframe.install()          # 1080x1920 output; your clip full frame unless the layout is really copied
+    if argv and argv[0] == "render":
+        return render_command(argv)
     if argv and argv[0] not in OWN and argv[0] not in ("-h", "--help"):
         return l13.main(argv)
     ap = argparse.ArgumentParser(prog="reelcopier15.py", description=__doc__.split("\n")[0])
@@ -90,6 +140,9 @@ def main(argv=None):
     p.add_argument("source")
     p.add_argument("--json", action="store_true")
     p.add_argument("-o", "--out")
+    p = sub.add_parser("serve", help="the local page (127.0.0.1 only), with the phase-15 render rules")
+    p.add_argument("--port", type=int, default=l13.DEFAULT_PORT)
+    p.add_argument("--open", action="store_true")
     p = sub.add_parser("template")
     p.add_argument("video")
     p.add_argument("-o", "--out", required=True)
@@ -103,6 +156,12 @@ def main(argv=None):
     try:
         if args.cmd == "textanim":
             return textanim_command(args.source, args.json, args.out)
+        if args.cmd == "serve":
+            l13.install_server_hooks()
+            fullframe.install_server_hooks()
+            import reelcopier1b as rc
+            rc.serve(args.port, args.open)
+            return 0
         if args.cmd == "template":
             return template_command(args.video, args.out, rest, args.workers, args.serial)
         d = fastbuild.CACHE_DIR

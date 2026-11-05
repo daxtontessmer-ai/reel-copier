@@ -191,40 +191,59 @@ def _solve(m, v):
 
 def _fit(la, lb, s, tx, ty, bias, iters, with_scale=True):
     """Gauss-Newton + Huber weights on one level: b(s*x + t) + bias ≈ a(x). Returns (s, tx, ty, bias, err)
-    where err is the median |residual| of the points that land inside b (None if too few do)."""
+    where err is the median |residual| of the points that land inside b (None if too few do).
+
+    Phase 15: the bilinear sample and the 4x4 normal-equation sums are inlined/unrolled (same
+    arithmetic in the same order, so the same numbers, ~2-3x faster)."""
     pts = la.pts
     cbx, cby = lb.cx, lb.cy
+    f, w = lb.f, lb.w
+    xmax, ymax = lb.w - 1.001, lb.h - 1.001
     err = None
     k_huber = 4.0
     for it in range(iters):
         res = []
-        H = [[0.0] * 4 for _ in range(4)]
-        g = [0.0] * 4
+        h00 = h01 = h02 = h03 = h11 = h12 = h13 = h22 = h23 = h33 = 0.0
+        g0 = g1 = g2 = g3 = 0.0
         for x, y, va, gx, gy in pts:
-            vb = _sample(lb, s * x + tx + cbx, s * y + ty + cby)
-            if vb is None:
+            X = s * x + tx + cbx
+            Y = s * y + ty + cby
+            if X < 0 or Y < 0 or X > xmax or Y > ymax:
                 continue
+            x0, y0 = int(X), int(Y)
+            fx, fy = X - x0, Y - y0
+            i = y0 * w + x0
+            fa_ = f[i] + (f[i + 1] - f[i]) * fx
+            fb_ = f[i + w] + (f[i + w + 1] - f[i + w]) * fx
+            vb = fa_ + (fb_ - fa_) * fy
             r = va - vb - bias
-            res.append(abs(r))
             ar = abs(r)
+            res.append(ar)
             wgt = 1.0 if ar <= k_huber else k_huber / ar
             j0 = (gx * x + gy * y) / s if with_scale else 0.0
             j1, j2 = gx / s, gy / s
-            J = (j0, j1, j2, 1.0)
-            for p in range(4):
-                wp = wgt * J[p]
-                g[p] += wp * r
-                Hp = H[p]
-                for q in range(p, 4):
-                    Hp[q] += wp * J[q]
+            w0, w1, w2, w3 = wgt * j0, wgt * j1, wgt * j2, wgt
+            g0 += w0 * r
+            g1 += w1 * r
+            g2 += w2 * r
+            g3 += w3 * r
+            h00 += w0 * j0
+            h01 += w0 * j1
+            h02 += w0 * j2
+            h03 += w0
+            h11 += w1 * j1
+            h12 += w1 * j2
+            h13 += w1
+            h22 += w2 * j2
+            h23 += w2
+            h33 += w3
         if len(res) < max(20, len(pts) // 3):
             return s, tx, ty, bias, None
         res.sort()
         err = res[len(res) // 2]
         k_huber = max(2.0, 2.5 * 1.4826 * err)
-        for p in range(4):
-            for q in range(p):
-                H[p][q] = H[q][p]
+        H = [[h00, h01, h02, h03], [h01, h11, h12, h13], [h02, h12, h22, h23], [h03, h13, h23, h33]]
+        g = [g0, g1, g2, g3]
         if not with_scale:
             H[0] = [1.0, 0.0, 0.0, 0.0]
             for p in range(1, 4):
@@ -353,43 +372,76 @@ def _frames_of(template):
     return [(s["index"], s["start_frame"], s["frames"]) for s in t["slots"]]
 
 
-def measure(gray, fps, slots):
+PARALLEL_MIN_FRAMES = 600          # phase 15: reels with more frames than this track their slots in parallel
+
+
+def _measure_slot(frames, n):
+    """One slot's per-frame moves and chained path from its own frames (frames[0] = the slot's first)."""
+    S, X, Y, ok, steps = [1.0], [0.0], [0.0], [], []
+    Sc, Tx, Ty = 1.0, 0.0, 0.0
+    prev = None
+    errs = []
+    fb = Frame(frames[0]) if n else None
+    for k in range(n - 1):
+        fa, fb = fb, Frame(frames[k + 1])
+        recent = sorted(errs[-15:])
+        est = estimate(fa, fb, prev, recent[len(recent) // 2] if recent else TYPICAL_ERR)
+        if est["ok"]:
+            errs.append(est["err"])
+        steps.append(est)
+        ok.append(est["ok"])
+        if est["ok"]:
+            s, tx, ty = est["s"], est["tx"], est["ty"]
+            prev = (s, tx, ty)
+        else:
+            s, tx, ty = 1.0, 0.0, 0.0
+            prev = None
+        # chain: x_{k+1} = s x_k + t  ->  S_{k+1} = s S_k, T_{k+1} = s T_k + t
+        Sc, Tx, Ty = s * Sc, s * Tx + tx, s * Ty + ty
+        S.append(Sc)
+        # the centre of view k+1 in frame-0 coords: S x0 + T = 0 -> x0 = -T/S (fractions of the frame)
+        X.append(-Tx / Sc / A_W)
+        Y.append(-Ty / Sc / A_H)
+    return {"S": S, "X": X, "Y": Y, "ok": ok, "steps": steps}
+
+
+def _measure_job(job):
+    """Worker: [(index, frames, n)] -> {index: path}."""
+    return {idx: _measure_slot(frames, n) for idx, frames, n in job}
+
+
+def measure(gray, fps, slots, workers=None):
     """Per slot: the per-frame moves and the chained path.
 
     `slots` is [(index, start_frame, frames)]. Returns {index: {"S": [...], "X": [...], "Y": [...],
     "ok": [...], "steps": [...]}} where S/X/Y have one value per frame of the slot (frame 0 = 1, 0, 0)
     and steps[k] is the fitted move from frame k to k+1.
-    """
-    out = {}
+
+    Phase 15: slots are independent, so a long reel tracks them in parallel processes (largest slots
+    first, each worker gets only its slots' frames). The numbers are the same as one by one."""
+    work = []
     for idx, f0, n in slots:
         n = min(n, max(0, len(gray) - f0))
-        S, X, Y, ok, steps = [1.0], [0.0], [0.0], [], []
-        Sc, Tx, Ty = 1.0, 0.0, 0.0
-        prev = None
-        errs = []
-        fb = Frame(gray[f0]) if n else None
-        for k in range(n - 1):
-            fa, fb = fb, Frame(gray[f0 + k + 1])
-            recent = sorted(errs[-15:])
-            est = estimate(fa, fb, prev, recent[len(recent) // 2] if recent else TYPICAL_ERR)
-            if est["ok"]:
-                errs.append(est["err"])
-            steps.append(est)
-            ok.append(est["ok"])
-            if est["ok"]:
-                s, tx, ty = est["s"], est["tx"], est["ty"]
-                prev = (s, tx, ty)
-            else:
-                s, tx, ty = 1.0, 0.0, 0.0
-                prev = None
-            # chain: x_{k+1} = s x_k + t  ->  S_{k+1} = s S_k, T_{k+1} = s T_k + t
-            Sc, Tx, Ty = s * Sc, s * Tx + tx, s * Ty + ty
-            S.append(Sc)
-            # the centre of view k+1 in frame-0 coords: S x0 + T = 0 -> x0 = -T/S (fractions of the frame)
-            X.append(-Tx / Sc / A_W)
-            Y.append(-Ty / Sc / A_H)
-        out[idx] = {"S": S, "X": X, "Y": Y, "ok": ok, "steps": steps}
-    return out
+        work.append((idx, gray[f0:f0 + n], n))
+    if workers is None:
+        v = os.environ.get("REELCOPIER_WORKERS")
+        workers = max(1, int(v)) if v and v.isdigit() else min(8, os.cpu_count() or 1)
+    total = sum(n for _, _, n in work)
+    if workers <= 1 or total < PARALLEL_MIN_FRAMES or len(work) < 2:
+        return _measure_job(work)
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = [[] for _ in range(min(workers, len(work)))]
+    load = [0] * len(jobs)
+    for w in sorted(work, key=lambda w: -w[2]):          # largest slot to the least loaded worker
+        k = load.index(min(load))
+        jobs[k].append(w)
+        load[k] += w[2]
+    out = {}
+    with ProcessPoolExecutor(len(jobs), mp_context=multiprocessing.get_context("spawn")) as ex:
+        for res in ex.map(_measure_job, jobs):
+            out.update(res)
+    return {idx: out[idx] for idx, _, _ in work}
 
 
 # ------------------------------------------------------------------ moves from a path
