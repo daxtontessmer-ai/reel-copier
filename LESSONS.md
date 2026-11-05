@@ -323,3 +323,20 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   skin drift with the camera), are items; same-family tracks that continue each other are joined; one size for
   all. Drawn as generated pixel-art icons by colour family with a soft shadow and a bob.
 - **Guard:** `hud_drawn` includes `drops` (the item's palette at its tracked place).
+
+## 38. A better rule only helps templates that are re-read with it
+- **Broke:** Lesson 36 fixed the font pick in `copy`, but the shipped DdttsZCqYA5 template was built before it and
+  kept InterDisplay-Black (score 0.37 on one frame); the caption is SemiBold (0.63 over 8 captions). The user's
+  words came out too heavy, and the template's OCR sat at 0.903 because regress still passed.
+- **Rule:** after improving a `copy` pass, re-run it (`retext`) on every shipped template it touches, not only the
+  one that showed the bug. Ddtts after `retext`: OCR transcript F1 0.903 -> 0.962, glyphs re-captured.
+- **Guard:** `statictext.font_check` in regress.py: the shipped stand-in font is scored against every installed
+  font over captions spread across the original; FAIL when another beats it by > 0.05. Sabotage 15 sets Black
+  back and must FAIL.
+
+## 39. A cache must know what it was built from
+- **Broke:** `regress.py` kept `.regress/<id>/` plates between runs to save time. Plates left there by another
+  branch's De_Aq build (same worktree) made De_Aq FAIL (SSIM 0.925, cut 1143 missing, OCR 0.870) although the
+  shipped template passes from scratch (SSIM 0.992, OCR 0.943).
+- **Rule:** cached build products carry the input they were built from; a different input wipes the cache.
+  regress writes `.template_built.json` (the template it built plates for) and starts clean when it differs.

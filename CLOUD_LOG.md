@@ -354,3 +354,31 @@ Open gaps (worst first):
 3. DdTe6 dropped items: 4 of the ~6 found (brown / leather items are rejected with the lichen by design).
 4. DZ0du structure precision 0.913 (extra events 713, 926: a caption change read as a cut event); passes the 0.9 bar.
 5. Waiting on ChatGPT round 2 for the re-rendered DZ0du, DZ-In and DdTe6 proofs.
+
+## Cloud session 6 (branch claude; local branch claude-loop pushed to origin/claude)
+
+### Run 15: Ddtts stand-in font, font gate, regress cache
+- Found this worktree on cloud-1 with uncommitted DZ0du edits made before claude merged cloud-1 (adad9ce kept
+  main's DZ0du pipeline); saved them on local branch `wip-cloud1-dz0du-1914` (not pushed), then worked from origin/claude.
+- Open gap 2 closed: `retext` on DdttsZCqYA5 (font picked over 8 captions): stand-in InterDisplay-Black (0.37) ->
+  SemiBold (0.63), `"bro,` read right, glyphs re-captured. **Ddtts OCR transcript F1 0.903 -> 0.962.** Auto-proof
+  re-rendered (all self-checks PASS), ALL VIDEOS updated.
+- New gate `statictext.font_check` in regress (shipped font vs best installed font on the original; sabotage 15
+  puts Black back and must FAIL). Sabotage 40/40. LESSONS 38.
+- regress.py reused `.regress/` plates built from another version of a template: De_Aq FAILed on them (SSIM 0.925).
+  Plates are now tied to the template they were built from (`.template_built.json`). LESSONS 39.
+
+### Status (regress.py, original clips + words, OCR_READER=rapidocr)
+| reel | cuts | SSIM mean / p5 | audio | OCR transcript F1 | structure | font | overall |
+|---|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS | 0.968 / 0.856 | PASS | n/a | PASS (panes 1,1,2,2,3x8) | n/a | PASS |
+| De_AqYOTedK | PASS | 0.992 / 0.989 | PASS | 0.943 | PASS | n/a | PASS |
+| DfBga-4xuEQ | PASS | 0.986 / 0.961 | PASS | 0.978 | PASS | n/a | PASS |
+| DdTe6VgI2Zh | PASS | 0.991 / 0.988 | PASS | n/a | PASS | n/a | PASS |
+| DeDAuufgn2C | PASS | 0.964 / 0.943 | PASS | 1.000 | PASS | Caladea 0.586 | PASS |
+| DdttsZCqYA5 | PASS | 0.989 / 0.985 | PASS | **0.962** | PASS | SemiBold 0.629 | PASS |
+| DZ-InDltsgq | PASS | 0.992 / 0.992 | PASS | n/a | PASS | n/a | PASS |
+| DZ0du4_x9jX | PASS 16/16 | 0.989 / 0.986 | PASS | 0.921 | PASS (precision 0.913) | SemiBold 0.458 | PASS |
+
+Open gaps: footage-only review items (user_clips are car interiors); DdTe6 brown items rejected by design;
+DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.

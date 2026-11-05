@@ -257,6 +257,19 @@ expect("zooming card (slot 12) is not called a typewriter", 12 not in typed)
 last = next(read_frames(v14, start=1166 / 30, count=1))
 expect(f"the end card's last frame is black ({int(last.max())}): a last-frame read finds nothing", last.max() < 60)
 
+# 15. the stand-in font for the user's words: Ddtts shipped InterDisplay-Black (picked on one frame) for a
+# SemiBold caption; regress's font check scores the shipped font against every installed one
+t15 = json.load(open(os.path.join(HERE, "templates", "DdttsZCqYA5", "template.json")))
+v15 = os.path.join(REPO, "targets", "DdttsZCqYA5.mp4")
+f_ok = stx.font_check(t15, v15)
+expect(f"Ddtts stand-in font passes ({f_ok.get('shipped')} {f_ok.get('shipped_score')} vs best "
+       f"{f_ok.get('best')} {f_ok.get('best_score')})", f_ok["pass"] and f_ok["items"] > 0)
+for it in t15["text"]:
+    if it.get("font_fallback"):
+        it["font_fallback"] = "InterDisplay-Black"
+f_bad = stx.font_check(t15, v15)
+expect(f"the old one-frame pick (Black, {f_bad.get('shipped_score')}) FAILS it", not f_bad["pass"])
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

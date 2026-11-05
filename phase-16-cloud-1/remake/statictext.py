@@ -250,6 +250,23 @@ def best_font_spread(video, items, n=8, candidates=None):
                      grays={id(it): frames[k] for k in frames for it in want[k]})
 
 
+def font_check(tpl, video, slack=0.05):
+    """The shipped stand-in font (`font_fallback`, what the user's words are drawn in) against the best
+    installed font, both scored by `best_font_spread` on the original: Ddtts shipped InterDisplay-Black (0.37,
+    picked on one frame) while SemiBold scores 0.63. FAIL when another font beats the shipped one by > slack."""
+    items = [dict(it, text=it.get("original_text") or it.get("glyph_text") or it.get("text") or "")
+             for it in tpl.get("text", []) if it.get("track") == "static" and it.get("font_fallback")
+             and it.get("card_slot") is None]
+    items = [it for it in items if it["text"].strip()]
+    if not items:
+        return {"pass": True, "items": 0}
+    shipped = max({it["font_fallback"] for it in items}, key=[it["font_fallback"] for it in items].count)
+    _, s_ship = best_font_spread(video, items, candidates=[shipped])
+    best, s_best = best_font_spread(video, items)
+    return {"pass": s_ship >= s_best - slack, "items": len(items), "shipped": shipped, "shipped_score": round(s_ship, 3),
+            "best": best, "best_score": round(s_best, 3)}
+
+
 def best_font(items, video_frame, candidates=None, grays=None):
     """The installed font whose drawing of each word matches the captured ink best (serif vs sans): IoU of
     the word drawn at its box size against the binarised ink, averaged over the words. `grays`: a grey frame

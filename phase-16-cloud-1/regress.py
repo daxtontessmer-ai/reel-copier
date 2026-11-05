@@ -22,6 +22,13 @@ ALL = sorted(d for d in os.listdir(TEMPLATES) if os.path.isfile(os.path.join(TEM
 def run(tid, work, ocr=True):
     src = os.path.join(TEMPLATES, tid)
     wd = os.path.join(work, tid)
+    # plates cached from another version of the template (another branch / an older copy) render wrong pixels:
+    # De_Aq FAILed (SSIM 0.925, cut 1143 missing) on plates left by another branch's build in the same worktree
+    seen = os.path.join(wd, ".template_built.json")
+    with open(os.path.join(src, "template.json"), "rb") as f:
+        now = f.read()
+    if os.path.isdir(wd) and not (os.path.isfile(seen) and open(seen, "rb").read() == now):
+        shutil.rmtree(wd)
     if os.path.isdir(wd):
         # keep the plates built last time (slow), refresh everything else
         for n in os.listdir(src):
@@ -34,6 +41,8 @@ def run(tid, work, ocr=True):
         shutil.copytree(src, wd)
     tpl = tp.load(wd)
     assets.ensure(tpl, wd, plates=True)
+    with open(seen, "wb") as f:
+        f.write(now)
     use_originals(tpl)
     out = os.path.join(wd, "regress.mp4")
     rd.render(tpl, out, base=wd)
@@ -44,6 +53,8 @@ def run(tid, work, ocr=True):
     res["panes"] = panes_check(tpl, out)
     from remake import structure
     res["structure"] = structure.check(tpl, assets.reference(tpl), wd, render=out)
+    from remake import statictext
+    res["font"] = statictext.font_check(tpl, assets.reference(tpl))
     res.pop("_ssim_all", None)
     with open(os.path.join(wd, "regress.json"), "w") as f:
         json.dump(res, f, indent=1)
@@ -77,7 +88,7 @@ def main():
         res = run(tid, a.work, ocr=not a.no_ocr)
         L = res["layers"]
         # the old layer report (its own transition pairing) is information; structure.check is the gate
-        allok = res['pass'] and res['panes']['pass'] and res['structure']['pass']
+        allok = res['pass'] and res['panes']['pass'] and res['structure']['pass'] and res['font']['pass']
         print(f"== {tid}: {'PASS' if allok else 'FAIL'}")
         print(vf.summary(res))
         print(f"layer report (info): {'PASS' if L['pass'] else 'differs'}")
@@ -86,6 +97,9 @@ def main():
                   f"{'PASS' if r['pass'] else 'FAIL'}")
         from remake import structure
         print(structure.summary(res["structure"]))
+        F = res["font"]
+        print(f"font  {'PASS' if F['pass'] else 'FAIL'}" + (f"  stand-in {F['shipped']} {F['shipped_score']}, best "
+              f"{F['best']} {F['best_score']} ({F['items']} words)" if F["items"] else "  (no static text)"))
         ok &= bool(allok)
     return 0 if ok else 1
 
