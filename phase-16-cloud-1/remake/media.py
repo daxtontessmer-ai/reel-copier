@@ -25,7 +25,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 4   # 4: person counts from the fixed person model (LiteRT), pan per sample
+VERSION = 6   # 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
 
 
 _CASCADES = {}
@@ -100,21 +100,32 @@ def _frame_stats(rgb, prev_gray=None):
                "face": face, "cx": round(cx, 3), "pan": pan}
 
 
-def _people(f):
-    """How many whole-ish people are in view (person-model components with the head inside the frame)."""
+def _people(f, box=False):
+    """How many whole-ish people are in view (person-model components with the head inside the frame); with
+    box=True also the box (fractions [x0, y0, x1, y1]) around every confident person pixel, or None: the size and
+    place of the subject a cut-out transition would trace in this frame."""
     try:
         from . import persons
         p = persons.person_prob(f)
     except Exception:
-        return 0
+        return (0, None) if box else 0
     m = (p > 0.5).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     c = 0
+    keep = np.zeros(m.shape, bool)
     for i in range(1, n):
         a = st[i, cv2.CC_STAT_AREA] / m.size
         if 0.01 <= a <= 0.45 and st[i, cv2.CC_STAT_TOP] > 0.04 * m.shape[0]:
             c += 1
-    return c
+        if a >= 0.01 and float(p[lab == i].mean()) >= 0.75:
+            keep |= lab == i
+    if not box:
+        return c
+    ys, xs = np.nonzero(keep)
+    h, w = m.shape
+    pb = [round(xs.min() / w, 3), round(ys.min() / h, 3), round((xs.max() + 1) / w, 3), round((ys.max() + 1) / h, 3)] \
+        if len(xs) else None
+    return c, pb
 
 
 def score(s):
@@ -144,7 +155,8 @@ def _sample_video(path):
     samples, prev = [], None
     for i, f in enumerate(arr):
         prev, st = _frame_stats(f, prev)
-        st["people"] = _people(f) if i % 2 == 0 else (samples[-1]["people"] if samples else 0)
+        # every sample: a person walking in shows up 0.25 s later, and cut-outs need the exact moment
+        st["people"], st["pbox"] = _people(f, box=True)
         st["t"] = round(i / SAMPLE_FPS, 3)
         st["score"] = score(st)
         samples.append(st)

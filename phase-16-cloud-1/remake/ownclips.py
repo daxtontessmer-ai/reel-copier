@@ -225,7 +225,7 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
         if t in mattes:
             T = mattes[t]
             fr_ = next((x for x in T["frames"] if x["frame"] == t), {})
-            user_cut = T.get("type") == "cutout" and "raster" in fr_ and T.get("matte_source") != "original"
+            user_cut = T.get("type") in ("cutout", "layered", "carry") and "raster" in fr_ and T.get("matte_source") != "original"
             if user_cut:
                 # the cut-out is cut from the user's own clip (segment.py), not the original's silhouette:
                 # every pixel must be A's or B's fill, and B must show as a real reveal (3-90 % of the frame)

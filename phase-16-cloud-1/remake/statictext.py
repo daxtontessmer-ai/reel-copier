@@ -297,9 +297,9 @@ def best_font(items, video_frame, candidates=None, grays=None):
             except Exception:
                 continue
             sc.append((d & ink).sum() / max(1, (d | ink).sum()))
-        if sc:
-            out[fnt] = float(np.mean(sc))
-    return out
+        if sc and np.mean(sc) > bs:
+            best, bs = fnt, float(np.mean(sc))
+    return best, bs
 
 
 FONT_CANDS = ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
@@ -538,7 +538,7 @@ def card_text(video, tpl):
                 if c >= 0.98 * most.get(s_["index"], 0):
                     lastf[s_["index"]] = f
                     most[s_["index"]] = max(c, most.get(s_["index"], 0))
-    items = []
+    best = {}
     for s_ in cards:
         f = lastf.get(s_["index"])
         if f is None:

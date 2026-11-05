@@ -113,29 +113,86 @@
    "frames": [
     {
      "frame": 177,
-     "raster": "matte_00177/00177.png"
+     "raster": "matte_00177/00177.png",
+     "subject": "matte_00177/s00177.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3312,
+      0.2852,
+      0.7458,
+      1.0
+     ]
     },
     {
      "frame": 178,
-     "raster": "matte_00177/00178.png"
+     "raster": "matte_00177/00178.png",
+     "subject": "matte_00177/s00178.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3292,
+      0.2667,
+      0.7396,
+      1.0
+     ]
     },
     {
      "frame": 179,
-     "raster": "matte_00177/00179.png"
+     "raster": "matte_00177/00179.png",
+     "subject": "matte_00177/s00179.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3312,
+      0.3037,
+      0.7333,
+      1.0
+     ]
     },
     {
      "frame": 180,
-     "raster": "matte_00177/00180.png"
+     "raster": "matte_00177/00180.png",
+     "subject": "matte_00177/s00180.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3292,
+      0.3037,
+      0.7146,
+      1.0
+     ]
     },
     {
      "frame": 181,
-     "raster": "matte_00177/00181.png"
+     "raster": "matte_00177/00181.png",
+     "subject": "matte_00177/s00181.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.325,
+      0.2963,
+      0.7104,
+      1.0
+     ]
     },
     {
      "frame": 182,
-     "raster": "matte_00177/00182.png"
+     "raster": "matte_00177/00182.png",
+     "subject": "matte_00177/s00182.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3271,
+      0.2704,
+      0.7188,
+      1.0
+     ]
     }
-   ]
+   ],
+   "layer_type": "cutout",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "matte",
@@ -146,25 +203,73 @@
    "frames": [
     {
      "frame": 228,
-     "raster": "matte_00228/00228.png"
+     "raster": "matte_00228/00228.png",
+     "subject": "matte_00228/s00228.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3521,
+      0.5444,
+      0.6229,
+      1.0
+     ]
     },
     {
      "frame": 229,
-     "raster": "matte_00228/00229.png"
+     "raster": "matte_00228/00229.png",
+     "subject": "matte_00228/s00229.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3458,
+      0.4481,
+      0.6438,
+      1.0
+     ]
     },
     {
      "frame": 230,
-     "raster": "matte_00228/00230.png"
+     "raster": "matte_00228/00230.png",
+     "subject": "matte_00228/s00230.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3417,
+      0.6333,
+      0.6521,
+      1.0
+     ]
     },
     {
      "frame": 231,
-     "raster": "matte_00228/00231.png"
+     "raster": "matte_00228/00231.png",
+     "subject": "matte_00228/s00231.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3438,
+      0.2741,
+      0.6521,
+      1.0
+     ]
     },
     {
      "frame": 232,
-     "raster": "matte_00228/00232.png"
+     "raster": "matte_00228/00232.png",
+     "subject": "matte_00228/s00232.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.3438,
+      0.2741,
+      0.6521,
+      1.0
+     ]
     }
-   ]
+   ],
+   "layer_type": "cutout",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "matte",
@@ -175,34 +280,116 @@
    "frames": [
     {
      "frame": 246,
-     "raster": "matte_00246/00246.png"
+     "raster": "matte_00246/00246.png",
+     "subject": "matte_00246/s00246.png",
+     "band": [
+      0.0,
+      0.3148,
+      1.0,
+      0.6889
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.1792,
+      0.6889,
+      0.325,
+      1.0
+     ]
     },
     {
      "frame": 247,
-     "raster": "matte_00246/00247.png"
+     "raster": "matte_00246/00247.png",
+     "subject": "matte_00246/s00247.png",
+     "band": [
+      0.0,
+      0.3148,
+      1.0,
+      0.6852
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.1854,
+      0.6852,
+      0.3229,
+      1.0
+     ]
     },
     {
      "frame": 248,
-     "raster": "matte_00246/00248.png"
+     "raster": "matte_00246/00248.png",
+     "subject": "matte_00246/s00248.png",
+     "band": [
+      0.0,
+      0.3148,
+      1.0,
+      0.6852
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.2,
+      0.7333,
+      0.325,
+      1.0
+     ]
     },
     {
      "frame": 249,
-     "raster": "matte_00246/00249.png"
+     "raster": "matte_00246/00249.png",
+     "subject": "matte_00246/s00249.png",
+     "band": [
+      0.0,
+      0.1667,
+      1.0,
+      0.8407
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.2146,
+      0.8407,
+      0.3479,
+      1.0
+     ]
     },
     {
      "frame": 250,
-     "raster": "matte_00246/00250.png"
+     "raster": "matte_00246/00250.png",
+     "subject": "matte_00246/s00250.png",
+     "band": [
+      0.0,
+      0.1667,
+      1.0,
+      0.8407
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.2354,
+      0.8407,
+      0.3354,
+      1.0
+     ]
     },
     {
      "frame": 251,
-     "rect": [
+     "raster": "matte_00246/00251.png",
+     "subject": "matte_00246/s00251.png",
+     "band": [
       0.0,
-      0.163,
+      0.1667,
       1.0,
-      0.837
+      0.8407
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.2625,
+      0.8407,
+      0.3417,
+      1.0
      ]
     }
-   ]
+   ],
+   "layer_type": "layered",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "matte",
@@ -894,21 +1081,60 @@
    "frames": [
     {
      "frame": 328,
-     "raster": "matte_00328/00328.png"
+     "raster": "matte_00328/00328.png",
+     "subject": "matte_00328/s00328.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.1417,
+      0.0519,
+      0.7208,
+      1.0
+     ]
     },
     {
      "frame": 329,
-     "raster": "matte_00328/00329.png"
+     "raster": "matte_00328/00329.png",
+     "subject": "matte_00328/s00329.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.1438,
+      0.0481,
+      0.7229,
+      1.0
+     ]
     },
     {
      "frame": 330,
-     "raster": "matte_00328/00330.png"
+     "raster": "matte_00328/00330.png",
+     "subject": "matte_00328/s00330.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.1458,
+      0.0519,
+      0.7208,
+      1.0
+     ]
     },
     {
      "frame": 331,
-     "raster": "matte_00328/00331.png"
+     "raster": "matte_00328/00331.png",
+     "subject": "matte_00328/s00331.png",
+     "band": null,
+     "subject_kind": "person",
+     "subject_box": [
+      0.1417,
+      0.0481,
+      0.7229,
+      1.0
+     ]
     }
-   ]
+   ],
+   "layer_type": "cutout",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "matte",
@@ -919,29 +1145,86 @@
    "frames": [
     {
      "frame": 375,
-     "raster": "matte_00375/00375.png"
+     "raster": "matte_00375/00375.png",
+     "subject": "matte_00375/s00375.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
     },
     {
      "frame": 376,
-     "raster": "matte_00375/00376.png"
+     "raster": "matte_00375/00376.png",
+     "subject": "matte_00375/s00376.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
     },
     {
      "frame": 377,
-     "raster": "matte_00375/00377.png"
+     "raster": "matte_00375/00377.png",
+     "subject": "matte_00375/s00377.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
     },
     {
      "frame": 378,
-     "raster": "matte_00375/00378.png"
+     "raster": "matte_00375/00378.png",
+     "subject": "matte_00375/s00378.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
     },
     {
      "frame": 379,
-     "raster": "matte_00375/00379.png"
+     "raster": "matte_00375/00379.png",
+     "subject": "matte_00375/s00379.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
     },
     {
      "frame": 380,
-     "raster": "matte_00375/00380.png"
+     "raster": "matte_00375/00380.png",
+     "subject": "matte_00375/s00380.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
     }
-   ]
+   ],
+   "layer_type": "cutout",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "matte",
@@ -1042,29 +1325,86 @@
    "frames": [
     {
      "frame": 426,
-     "raster": "matte_00426/00426.png"
+     "raster": "matte_00426/00426.png",
+     "subject": "matte_00426/s00426.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.5259,
+      0.7271,
+      1.0
+     ]
     },
     {
      "frame": 427,
-     "raster": "matte_00426/00427.png"
+     "raster": "matte_00426/00427.png",
+     "subject": "matte_00426/s00427.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.5222,
+      0.7271,
+      1.0
+     ]
     },
     {
      "frame": 428,
-     "raster": "matte_00426/00428.png"
+     "raster": "matte_00426/00428.png",
+     "subject": "matte_00426/s00428.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.5222,
+      0.725,
+      1.0
+     ]
     },
     {
      "frame": 429,
-     "raster": "matte_00426/00429.png"
+     "raster": "matte_00426/00429.png",
+     "subject": "matte_00426/s00429.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.5185,
+      0.7271,
+      1.0
+     ]
     },
     {
      "frame": 430,
-     "raster": "matte_00426/00430.png"
+     "raster": "matte_00426/00430.png",
+     "subject": "matte_00426/s00430.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.5185,
+      0.7229,
+      1.0
+     ]
     },
     {
      "frame": 431,
-     "raster": "matte_00426/00431.png"
+     "raster": "matte_00426/00431.png",
+     "subject": "matte_00426/s00431.png",
+     "band": null,
+     "subject_kind": "object",
+     "subject_box": [
+      0.0,
+      0.5185,
+      0.7292,
+      1.0
+     ]
     }
-   ]
+   ],
+   "layer_type": "cutout",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "matte",
@@ -1075,44 +1415,116 @@
    "frames": [
     {
      "frame": 444,
-     "raster": "matte_00444/00444.png"
+     "raster": "matte_00444/00444.png",
+     "subject": "matte_00444/s00444.png",
+     "band": [
+      0.0,
+      0.3259,
+      1.0,
+      0.6704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.4125,
+      0.4667,
+      0.6062,
+      1.0
+     ]
     },
     {
      "frame": 445,
-     "raster": "matte_00444/00445.png"
+     "raster": "matte_00444/00445.png",
+     "subject": "matte_00444/s00445.png",
+     "band": [
+      0.0,
+      0.3222,
+      1.0,
+      0.6704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.4125,
+      0.4481,
+      0.6083,
+      1.0
+     ]
     },
     {
      "frame": 446,
-     "raster": "matte_00444/00446.png"
+     "raster": "matte_00444/00446.png",
+     "subject": "matte_00444/s00446.png",
+     "band": [
+      0.0,
+      0.4556,
+      1.0,
+      0.6704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.4062,
+      0.4111,
+      0.6062,
+      1.0
+     ]
     },
     {
      "frame": 447,
-     "rect": [
+     "raster": "matte_00444/00447.png",
+     "subject": "matte_00444/s00447.png",
+     "band": [
       0.0,
-      0.163,
+      0.1593,
       1.0,
-      0.8519
+      0.8556
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.4104,
+      0.8556,
+      0.5625,
+      1.0
      ]
     },
     {
      "frame": 448,
-     "rect": [
+     "raster": "matte_00444/00448.png",
+     "subject": "matte_00444/s00448.png",
+     "band": [
       0.0,
-      0.163,
+      0.1593,
       1.0,
-      0.8519
+      0.8556
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.4062,
+      0.8556,
+      0.5604,
+      1.0
      ]
     },
     {
      "frame": 449,
-     "rect": [
+     "raster": "matte_00444/00449.png",
+     "subject": "matte_00444/s00449.png",
+     "band": [
       0.0,
-      0.163,
+      0.1593,
       1.0,
-      0.8519
+      0.8556
+     ],
+     "subject_kind": "object",
+     "subject_box": [
+      0.4208,
+      0.8556,
+      0.5667,
+      1.0
      ]
     }
-   ]
+   ],
+   "layer_type": "layered",
+   "side": "next",
+   "stroke": null
   }
  ],
  "hidden_cuts": [
@@ -1154,204 +1566,7 @@
    ]
   }
  ],
- "text": [
-  {
-   "colour": "black",
-   "start": 119,
-   "end": 123,
-   "shot_end": 135,
-   "box_small": [
-    0,
-    373,
-    9,
-    384
-   ],
-   "_area": 99,
-   "box": [
-    0,
-    738,
-    26,
-    776
-   ],
-   "text": "i}",
-   "conf": 52.9,
-   "glyph_iou": 0.617,
-   "rgb": [
-    0,
-    25,
-    45
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 268,
-   "end": 273,
-   "shot_end": 285,
-   "box_small": [
-    489,
-    127,
-    524,
-    175
-   ],
-   "_area": 1680,
-   "box": [
-    950,
-    253,
-    1076,
-    378
-   ],
-   "text": "a",
-   "conf": 91.6,
-   "glyph_iou": 0.8,
-   "rgb": [
-    27,
-    17,
-    10
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 268,
-   "end": 273,
-   "shot_end": 285,
-   "box_small": [
-    689,
-    472,
-    762,
-    479
-   ],
-   "_area": 511,
-   "box": [
-    1370,
-    936,
-    1532,
-    966
-   ],
-   "text": "mam",
-   "conf": 46.1,
-   "glyph_iou": 0.562,
-   "rgb": [
-    41,
-    25,
-    8
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 305,
-   "end": 308,
-   "shot_end": 308,
-   "box_small": [
-    493,
-    326,
-    531,
-    348
-   ],
-   "_area": 836,
-   "box": [
-    984,
-    647,
-    1062,
-    699
-   ],
-   "text": "to",
-   "conf": 43.8,
-   "glyph_iou": 0.543,
-   "rgb": [
-    24,
-    23,
-    34
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 313,
-   "end": 320,
-   "shot_end": 332,
-   "box_small": [
-    292,
-    237,
-    309,
-    251
-   ],
-   "_area": 238,
-   "box": [
-    578,
-    466,
-    618,
-    504
-   ],
-   "text": "Aa",
-   "conf": 67.8,
-   "glyph_iou": 0.473,
-   "rgb": [
-    16,
-    15,
-    30
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 358,
-   "end": 366,
-   "shot_end": 366,
-   "box_small": [
-    585,
-    338,
-    694,
-    539
-   ],
-   "_area": 21909,
-   "box": [
-    1169,
-    674,
-    1399,
-    1078
-   ],
-   "text": "ft",
-   "conf": 63.4,
-   "glyph_iou": 0.712,
-   "rgb": [
-    17,
-    24,
-    38
-   ],
-   "font": "InterDisplay-Black"
-  },
-  {
-   "colour": "black",
-   "start": 444,
-   "end": 450,
-   "shot_end": 450,
-   "box_small": [
-    435,
-    491,
-    536,
-    539
-   ],
-   "_area": 4018,
-   "box": [
-    869,
-    981,
-    1073,
-    1078
-   ],
-   "text": "na",
-   "conf": 40.3,
-   "glyph_iou": 0.654,
-   "rgb": [
-    21,
-    10,
-    10
-   ],
-   "font": "InterDisplay-Black"
-  }
- ],
+ "text": [],
  "audio": {
   "source": "/home/user/reel-copier/targets/DboTvwWBLWT.mp4",
   "offset": 0.0,

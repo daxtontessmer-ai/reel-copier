@@ -340,3 +340,56 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   shipped template passes from scratch (SSIM 0.992, OCR 0.943).
 - **Rule:** cached build products carry the input they were built from; a different input wipes the cache.
   regress writes `.template_built.json` (the template it built plates for) and starts clean when it differs.
+
+## 40. A cut-out transition has layers: a band, a subject, and the side it comes from
+- **Broke (ChatGPT DboT review, Daxton Nov 5 #1):** DboT 10.27 s and 18.53 s are a horizontal band of the next
+  shot growing over the old one, with the next shot's person breaking out above and below the band. The analysis
+  stored one blob per frame and typed them `cutout`; on the user's clips the render traced the user's person only,
+  so the band (the layered reveal) never showed, and on two transitions nothing showed at all. The other cut-outs'
+  mattes were noisy "looks like the frame after the cut" blobs (trees at 7.37 s, a patchy hiker at 9.50 s).
+- **Rule:** `remake/layers.py` splits every silhouette transition per frame into a **band** (a straight strip
+  covering most of the frame's width, sharp straight inner edges, found on "like the next shot" or, when the
+  band's own picture moves, on "unlike the old shot") and a **subject** (people traced by the person model on the
+  frame, kept only where they are unlike the old shot and inside the matte, so an old-shot person touching them is
+  not taken; objects such as the rock from the cleaned matte). Type `layered` when a band shows on half the frames
+  and its subject breaks out; `carry` when the OLD shot's subject is kept over the new one (the mirror case, drawn
+  by the render; no target has one yet, so nothing is measured as carry). A frame whose subject collapses holds
+  the frame before (the original's reveals keep their shape). Any outline is measured (`stroke_of`: a ring that
+  matches neither shot, one colour); DboT has none, so none is drawn.
+- **Guard:** `structure.transition_check` measures `layered` independently (band with straight edges + pixels
+  outside it that match the next shot). Sabotage 16: the old template (cut-outs at #7, #16) FAILS the type check.
+  Sabotage 17: with the straight-edge test off, the tree cut-out at 15.64 s is called a band.
+
+## 41. A subject cut-out is opaque and stays where it is in its own shot
+- **Broke:** the person model's soft edge made the user's hand at 13.67 s half transparent (a ghost), and the
+  subject was drawn on some frames only.
+- **Rule:** the user's subject is a solid shape (components >= 15 % of the largest, holes filled) with a 1 px
+  anti-aliased edge, drawn where it is in its own shot, so nothing jumps at the hand-off (the original's people
+  are in the same place before and after the cut). Its size and place come from the moment the planner picks:
+  every clip sample now carries the person's box (`pbox`, every sample, not every other one: a person walking in
+  shows up 0.25 s later), and cut-out slots prefer windows whose person box matches the original's subject box
+  for the WHOLE transition. A "next" subject plays BEFORE the slot's window (the render takes those frames from
+  just before it), so the planner scores that span.
+- **Guard:** `autorun.subject_transitions` (auto report `subject_layers`): no half-transparent pixels inside the
+  subject, the band on every frame of a layered reveal, the subject on >= half the frames once found, and the
+  hand-off (last drawn subject vs the person in the first frame after, IoU >= 0.5). Sabotage 18: a see-through
+  subject, a missing band, a one-frame flash and a subject shifted a third of the width each FAIL.
+  Box match vs the original is reported per transition (footage-limited: all user clips are car close-ups).
+
+## 42. Both shots keep playing through a matte transition
+- **Broke:** plates stopped at the transition: the old shot froze on its last frame under the new one (DboT
+  177-182: the mountain shot zooms on in the original) and the new shot's subject was its first frame, frozen.
+  SSIM 0.56 there, and the cut at 184 became an extra scene cut.
+- **Rule:** `plates.make` writes the transition frames to both plates (the old shot outside the matte, held from
+  its last clean frame inside it; the new shot from the transition's first frame, a positive in-point).
+- **Guard:** regress `cuts` (the extra 184 is gone) and SSIM: DboT mean 0.968 -> 0.988, p5 0.856 -> 0.956.
+
+## 43. Measure the old shot's camera move before calling a pixel "next shot"
+- **Broke:** the structure measure compared every transition frame with the old shot's LAST frame; a zooming old
+  shot (DboT 177) read as the next shot in its moving rock, so a traced person scored IoU 0.47.
+- **Rule:** `structure._best_camera`: the old shot's affine move (ECC over its last 3 frames) is applied to its
+  last frame when that explains the transition frames better (residual < 0.95x); silhouettes are compared with
+  their full extent (connected pixels clearly unlike the old shot, capped at 1.6x so a moving old shot is not let
+  in): a jumping subject is not where it is in the frame after the cut.
+- **Guard:** DboT 177 IoU 0.47 -> 0.63, 228 0.43 -> 0.62, inset 278 unchanged (0.873: the camera move is not used
+  where it does not help).

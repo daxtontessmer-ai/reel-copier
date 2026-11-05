@@ -91,6 +91,8 @@ def classify_transition(t, spec, workdir):
     fr = t["frames"]
     if t.get("kind") == "dissolve" or all("alpha" in f for f in fr):
         return "dissolve"
+    if t.get("layer_type"):
+        return t["layer_type"]                 # split into subject / band layers at analysis (`layers.py`)
     if sum("polys" in f and len(f["polys"]) >= 2 for f in fr) >= max(1, 0.3 * len(fr)):
         return "panels"
     if all("rect" in f or "polys" in f for f in fr):
@@ -263,11 +265,14 @@ def build(video, workdir, name=None, do_text=True):
     for t in spec["transitions"]:
         t = dict(t)
         t["type"] = classify_transition(t, spec, workdir)
-        t["layers"] = [len(f["polys"]) if "polys" in f else (1 if ("rect" in f or "raster" in f) else 0)
-                       for f in t["frames"]]
+        t["layers"] = [len(f["polys"]) if "polys" in f else
+                       (int(bool(f.get("band"))) + int(bool(f.get("subject_box"))) if "subject" in f else
+                        (1 if ("rect" in f or "raster" in f) else 0)) for f in t["frames"]]
         t["label"] = {"inset": "next clip inset in a box over the previous one (PiP reveal)",
                       "panels": f"next clip in {max(t['layers'])} tilted panes over the previous one",
                       "cutout": "the next clip's subject cut out over the previous one",
+                      "layered": "a band of the next clip with its subject breaking out of it, over the previous one",
+                      "carry": "the previous clip's subject stays over the next clip, then hands off",
                       "wipe": "a shape wipe into the next clip",
                       "dissolve": "dissolve: the next clip over a fading ghost of the previous one"}[t["type"]]
         tl.append(t)
@@ -293,7 +298,7 @@ def build(video, workdir, name=None, do_text=True):
     for i, t in enumerate(tl):
         t["id"] = i + 1
         t["t0"], t["t1"] = round(t["start"] / fps, 3), round(t["end"] / fps, 3)
-    MT = ("inset", "panels", "cutout", "wipe", "dissolve")
+    MT = ("inset", "panels", "cutout", "layered", "carry", "wipe", "dissolve")
     tpl["transitions"] = [t for t in tl if t["type"] in MT]   # rendered as mattes / blends
     tpl["fx"] = [t for t in tl if t["type"] not in MT]
     tpl["timeline"] = tl

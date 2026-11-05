@@ -382,3 +382,35 @@ Open gaps (worst first):
 
 Open gaps: footage-only review items (user_clips are car interiors); DdTe6 brown items rejected by design;
 DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
+
+## Cloud session 6, part 2 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 16: subject transitions (priority 1): layers, solid traced subjects, hand-off, plates through transitions
+- Merge damage from the Nov 5 WIP merges fixed first (they broke every auto run and the sabotage suite):
+  `autorun.captions_filled` was called but its definition was dropped (restored from cloud-1);
+  `statictext.card_text` lost `best = {}`; `statictext.best_font` returned a dict its callers unpack as a tuple.
+- Measured the original at 7.37, 9.50, 10.27, 13.67, 17.77, 18.53 s first: the next shot's subject (people, hiker,
+  cowboy, rock) over the old shot in its own place; 10.27 and 18.53 s are TWO layers (a band of the next shot and
+  its person breaking out of it). No outline anywhere (stroke measured: none). No reel has a "carry" (old shot's
+  subject kept over the new one): every cut of every target checked.
+- New `remake/layers.py` (band / subject / side / stroke), analysis split per frame, types `layered` and `carry`;
+  render: solid user subject (no ghost), band from the template, subject in place (no jump at the hand-off),
+  outline only when measured; planner: person box per clip sample, subject-size/place match over the whole
+  transition; plates run through matte transitions; structure measure follows the old shot's camera move and
+  measures `layered` itself. DboT re-copied from scratch.
+- DboT original-footage regress: SSIM mean 0.968 -> 0.988, p5 0.856 -> 0.956; transitions render IoU 0.98-0.998;
+  types layered/layered at #7, #16. Own-clips auto-proof: all checks PASS incl. new `subject_layers` (7/7
+  transitions: subject on every frame, band cover 1.0 on both layered reveals, hand-off IoU 0.59-0.95).
+- Review answered: `reviews/DboTvwWBLWT_claude_response_2026-11-05.md` (+ evidence jpg). Size at 7.37/9.50/17.77 s
+  is footage-limited (all user clips are car close-ups; shrinking would make the subject jump at the hand-off).
+- LESSONS 40-43. Sabotage 16-18 added (old cut-out template FAILS layered type; tree is a band without the
+  straight-edge test; see-through subject / missing band / one-frame flash / jump at hand-off FAIL).
+
+### Run 17 (start): overlay layouts (priority 2)
+- New `remake/layouts.py`: catalog of every overlay layout in the shipped templates (8: 3 tilted panes, two centre
+  boxes, bottom band 39 % = "a rectangle covering a third", split screen, two twin-PiP layouts, embedded post);
+  `apply` puts any of them over any template's frames as footage overlays (one clip through all windows, or one
+  clip per window); tilted windows are overlays with a `shape`, drawn as hard masks. CLI `layouts` / `layout`,
+  server `GET /api/layouts`, `POST /api/t/<id>/layout`, `/removelayer`. Auto check `layouts_drawn` (edge contrast
+  along every window edge). Demo on a scratch copy of DboT with Daxton's clips: 9 layout layers, all drawn.
+  Sabotage 19: panes drawn as one plain box FAIL.

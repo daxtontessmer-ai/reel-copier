@@ -237,8 +237,8 @@ def _mtype(v, tid_):
 
 mt_dz, lay_dz = _mtype("DZ-InDltsgq", 4)
 expect(f"DZ-In 3.47 s band measures as an inset, one layer ({mt_dz}, {lay_dz})", mt_dz == "inset" and set(lay_dz) == {1})
-expect(f"DboT 246 subject out of the band stays a cut-out ({_mtype('DboTvwWBLWT', 7)[0]})",
-       _mtype("DboTvwWBLWT", 7)[0] == "cutout")
+expect(f"DboT 246 band with its subject breaking out measures as layered ({_mtype('DboTvwWBLWT', 7)[0]})",
+       _mtype("DboTvwWBLWT", 7)[0] == "layered")
 _bd = stc._band
 stc._band = lambda m, db, **k: False
 expect(f"band test off: DZ-In falls back to cut-out ({_mtype('DZ-InDltsgq', 4)[0]})", _mtype("DZ-InDltsgq", 4)[0] == "cutout")
@@ -269,6 +269,120 @@ for it in t15["text"]:
         it["font_fallback"] = "InterDisplay-Black"
 f_bad = stx.font_check(t15, v15)
 expect(f"the old one-frame pick (Black, {f_bad.get('shipped_score')}) FAILS it", not f_bad["pass"])
+
+# 16. layered reveals (DboT 10.27 s and 18.53 s: a band of the next shot with its subject breaking out of it): the
+# template from before session 6 called them plain cut-outs, so on user clips the band was never drawn
+t16_old = json.loads(subprocess.run(["git", "show", "a84a62e:phase-16-cloud-1/templates/DboTvwWBLWT/template.json"],
+                                    cwd=REPO, capture_output=True, text=True, check=True).stdout)
+r16_new = {r["id"]: r for r in stc.transition_check(good, VIDEO, TPL)["transitions"]}
+r16_old = {r["id"]: r for r in stc.transition_check(t16_old, VIDEO, TPL)["transitions"]}
+expect(f"layered reveals #7, #16 pass on the current template ({r16_new[7]['template_type']}, "
+       f"{r16_new[16]['template_type']})", r16_new[7]["pass"] and r16_new[16]["pass"])
+expect(f"the old template (cut-outs) FAILS the type check at #7 and #16 (measured {r16_old[7]['measured_type']})",
+       not r16_old[7]["type_ok"] and not r16_old[16]["type_ok"])
+
+
+# 17. a band has straight inner edges: a tree canopy (DboT 375) covers whole rows too, with a ragged edge
+def _mt_cam(v, tid_):
+    t = json.load(open(os.path.join(HERE, "templates", v, "template.json")))
+    vid = os.path.join(REPO, "targets", v + ".mp4")
+    T = [x for x in t["transitions"] if x["id"] == tid_][0]
+    fr_ = stc._frames(vid, set(range(T["start"] - 3, T["end"] + 2)), 480, 270)
+    a_, b_ = T["start"] - 1, T["end"]
+    cam = stc._best_camera(fr_, T, a_, b_)
+    return stc.measured_type([stc._measure(fr_, k, a_, b_, cam) for k in range(T["start"], T["end"])])
+
+
+from remake import layers as lyr  # noqa: E402
+expect(f"the tree cut-out (DboT 375) is a cut-out ({_mt_cam('DboTvwWBLWT', 13)})", _mt_cam("DboTvwWBLWT", 13) == "cutout")
+_st = lyr._straight
+lyr._straight = lambda *a, **k: True
+expect(f"straight-edge test off: the tree is called a band ({_mt_cam('DboTvwWBLWT', 13)})",
+       _mt_cam("DboTvwWBLWT", 13) == "layered")
+lyr._straight = _st
+
+# 18. subject transitions as rendered from the user's clips (autorun.subject_transitions): opaque hard edges,
+# the band on every frame of a layered reveal, the subject held through the transition, no jump at the hand-off
+from remake import autorun as aur  # noqa: E402
+
+
+def _subj(h=270, w=480, x0=180, sh=0):
+    m = np.zeros((h, w), np.float32)
+    cv2.ellipse(m, (x0 + 60 + sh, 170), (45, 90), 0, 0, 360, 1.0, -1)
+    return cv2.GaussianBlur(m, (0, 0), 0.8)
+
+
+def _sj(kind, frames, video=None, end=6):
+    T = {"id": 1, "type": kind, "start": 0, "end": end, "from_slot": 0, "to_slot": 1,
+         "frames": [{"frame": k, "band": [0, 0.3, 1, 0.65] if kind == "layered" else None} for k in range(end)],
+         "_drawn": {}}
+    for k, m in frames.items():
+        T["_drawn"][k] = {"subject": m > 0.5, "soft": m}
+    return aur.subject_transitions({"transitions": [T]}, video)["rows"][0]
+
+
+good_m = {k: _subj() for k in range(6)}
+expect("a hard subject drawn on every frame passes", _sj("cutout", good_m)["pass"])
+ghost = {k: 0.5 * _subj() + 0.0 for k in range(6)}
+for k in ghost:
+    ghost[k][ghost[k] > 0.3] = 0.55            # a see-through cut-out (the old soft person matte)
+expect(f"a see-through subject FAILS ({_sj('cutout', ghost)['soft_share']})", not _sj("cutout", ghost)["pass"])
+nob = {k: _subj() for k in range(6)}
+expect(f"a layered reveal without its band FAILS (band cover {_sj('layered', nob)['band_cover']})",
+       not _sj("layered", nob)["pass"])
+withb = {}
+for k in range(6):
+    m = _subj()
+    m[int(0.3 * 270):int(0.65 * 270)] = 1.0
+    withb[k] = m
+expect("a layered reveal with its band passes", _sj("layered", withb)["pass"])
+flash = {k: (_subj() if k == 5 else np.zeros((270, 480), np.float32)) for k in range(6)}
+expect("a subject flashed on the last frame only FAILS", not _sj("cutout", flash)["pass"])
+# hand-off: the drawn subject vs the person in the first frame after the transition (a synthetic clip whose frame
+# 6 shows a person-shaped figure is not needed: the auto-proof reel's #4 hand-off at frame 183 has real people)
+proof = os.path.join(REPO, "auto-proof", "DboTvwWBLWT", "reel.mp4")
+f183 = aur.frame_at(proof, 183)
+from remake import persons as _ps  # noqa: E402
+pm183 = _ps.person_mask(cv2.resize(f183, (480, 270)))
+if pm183 is not None:
+    real = {k: (pm183 > 0.5).astype(np.float32) for k in range(6)}
+    T_ok = _sj("cutout", {k: cv2.resize(v, (f183.shape[1], f183.shape[0])) for k, v in real.items()}, proof, end=183)
+    shifted = {k: np.roll(v, v.shape[1] // 3, axis=1) for k, v in real.items()}
+    T_bad = _sj("cutout", {k: cv2.resize(v, (f183.shape[1], f183.shape[0])) for k, v in shifted.items()}, proof, end=183)
+    expect(f"the subject where it is in the next shot passes the hand-off ({T_ok.get('handoff_iou')})", T_ok["pass"])
+    expect(f"a subject that jumps at the hand-off FAILS ({T_bad.get('handoff_iou')})", not T_bad["pass"])
+else:
+    expect("auto-proof reel frame 183 has a person for the hand-off test", False)
+
+# 19. layouts (PRIORITIES_NOV5 #2): a layout's windows are drawn where the layout puts them. Two frames of the user's
+# clips composed through the 3 tilted panes pass the edge check; the same clip in a plain box over the panes'
+# bounding box (the shape ignored) FAILS it on the panes' slanted edges
+from remake import layouts as lay  # noqa: E402
+L19 = lay.get(os.path.join(HERE, "templates"), "panes-DboTv-300")
+t19 = {"w": 1916, "h": 1078, "overlays": []}
+o19 = lay.apply(t19, L19, 0, 10)[0]
+base19 = aur.frame_at(proof, 40)
+clip19 = aur.frame_at(proof, 300)
+k19 = o19["keys"][0]
+x, y, w, h = k19["x"], k19["y"], k19["w"], k19["h"]
+sub19 = cv2.resize(clip19, (w, h))
+
+
+def _compose(mask):
+    f = base19.copy().astype(np.float32)
+    f[y:y + h, x:x + w] = f[y:y + h, x:x + w] * (1 - mask[..., None]) + sub19 * mask[..., None]
+    return f.astype(np.uint8)
+
+
+good19 = _compose(lay.shape_mask(o19, w, h))
+box19 = _compose(np.ones((h, w), np.float32))
+e_good = min(lay.edge_contrast(good19, q) for q in lay.windows_px(o19, 1916, 1078))
+e_box = min(lay.edge_contrast(box19, q) for q in lay.windows_px(o19, 1916, 1078))
+expect(f"3 tilted panes drawn as panes pass the layout edge check ({e_good:.2f})", e_good >= 1.5)
+expect(f"the same clip as one plain box FAILS it ({e_box:.2f})", e_box < 1.5)
+expect(f"the catalog holds the panes, the bottom-third band and the split screen "
+       f"({len(lay.catalog(os.path.join(HERE, 'templates')))} layouts)",
+       {"panes-DboTv-300", "band-DZ-In-115", "split-DZ-In-290"} <= {x_["id"] for x_ in lay.catalog(os.path.join(HERE, "templates"))})
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

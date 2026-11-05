@@ -22,6 +22,7 @@ from . import verify as vf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(os.path.dirname(HERE), "web")
+TEMPLATES_SHIPPED = os.path.join(os.path.dirname(HERE), "templates")   # the layout catalog is read from these
 REPO = os.path.dirname(os.path.dirname(HERE))
 JOBS = {}
 LOCK = threading.Lock()
@@ -239,6 +240,9 @@ def make_handler(troot):
                                         "overlays": len(t.get("overlays", [])), "text": len(t.get("text", [])),
                                         "thumb": (t["slots"][0].get("thumb") if t["slots"] else None)})
                     return self._send(200, out)
+                if p == "/api/layouts":
+                    from . import layouts
+                    return self._send(200, layouts.catalog(TEMPLATES_SHIPPED if os.path.isdir(TEMPLATES_SHIPPED) else troot))
                 if p == "/api/fonts":
                     return self._send(200, fonts())
                 if p == "/api/reels":
@@ -302,7 +306,7 @@ def make_handler(troot):
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
-                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel)$", p)
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer)$", p)
                 if not m:
                     return self._send(404, {"error": "not found"})
                 tid, act = m.groups()
@@ -363,6 +367,17 @@ def make_handler(troot):
                             next(o for o in tpl["overlays"] if str(o["id"]) == q["id"])["fill"] = None
                         else:
                             next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])["fill"] = None
+                    elif act == "layout":
+                        # a layout from the catalog (`layouts.py`) over [at, at + dur) seconds
+                        from . import layouts
+                        b = json.loads(self._body() or b"{}")
+                        L = layouts.get(TEMPLATES_SHIPPED if os.path.isdir(TEMPLATES_SHIPPED) else troot, b["layout"])
+                        fps = tpl.get("fps") or tpl["fps_num"] / tpl["fps_den"]
+                        a = max(0, int(round(float(b.get("at", 0)) * fps)))
+                        e = min(tpl["n_frames"], a + max(1, int(round(float(b.get("dur", 2)) * fps))))
+                        layouts.apply(tpl, L, a, e, each=bool(b.get("each")))
+                    elif act == "removelayer":
+                        tpl["overlays"] = [o for o in tpl.get("overlays", []) if str(o["id"]) != q["id"]]
                     elif act == "addpip":
                         ids = [o["id"] for o in tpl.get("overlays", [])]
                         W, H = tpl["w"], tpl["h"]

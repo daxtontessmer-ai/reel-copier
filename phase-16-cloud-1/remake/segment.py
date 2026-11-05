@@ -128,6 +128,24 @@ def _subject_classic(frame, prev=None):
     return m if _plausible(m) else None
 
 
+def _solid(b):
+    """A traced subject as a solid shape: components >= 15 % of the largest, holes filled."""
+    n, lab, st, _ = cv2.connectedComponentsWithStats(b.astype(np.uint8))
+    if n < 2:
+        return b
+    areas = st[1:, cv2.CC_STAT_AREA]
+    keep = [i + 1 for i, a in enumerate(areas) if a >= 0.15 * areas.max()]
+    out = np.isin(lab, keep).astype(np.uint8)
+    inv = 1 - out
+    n2, lab2, st2, _ = cv2.connectedComponentsWithStats(inv)
+    h, w = b.shape
+    for i in range(1, n2):
+        x, y, bw, bh, _a = st2[i]
+        if x > 0 and y > 0 and x + bw < w and y + bh < h:
+            out[lab2 == i] = 1
+    return out > 0
+
+
 def ellipse(W, H, area, cx=0.5, cy=0.55):
     """A soft ellipse wipe of `area` (fraction of the frame) centred at (cx, cy)."""
     m = np.zeros((H, W), np.float32)
@@ -160,8 +178,10 @@ class UserMatte:
             m = self.prev                     # lost for a frame: keep the last shape
         self.prev = m
         self.mode = "segment"
-        big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_CUBIC)
-        out = np.clip(cv2.GaussianBlur(big, (0, 0), 1.0), 0, 1)
+        big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
+        # hard and opaque, like the original's cut-outs (no stroke, no glow, no half-transparent ghost: the
+        # model's soft edge made a see-through hand at DboT 13.67 s); a 1 px anti-aliased edge only
+        out = np.clip(cv2.GaussianBlur(_solid(big > 0.5).astype(np.float32), (0, 0), 0.8), 0, 1)
         if self.sample is None:                          # kept for the render check (matte vs person)
             self.sample = (cv2.resize(fb, (240, int(240 * self.H / self.W))), cv2.resize(out, (240, int(240 * self.H / self.W))))
         return out

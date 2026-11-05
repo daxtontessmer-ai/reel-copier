@@ -273,7 +273,7 @@ function drawEdit(){
     g.appendChild(c)}
   s.appendChild(g);
   const add=document.createElement("button"); add.textContent="+ Add a PiP layer"; add.style.margin="8px 0"; add.onclick=()=>act("addpip"); s.appendChild(add);
-  const types=["cut","whip","flash","fade","inset","panels","cutout"];
+  const types=["cut","whip","flash","fade","inset","panels","cutout","layered","carry"];
   s.insertAdjacentHTML("beforeend",`<h4 style="margin:10px 0 4px">Transitions</h4><div class="scroll"><table><tr><th>#</th><th>type</th><th>from (s)</th><th>to (s)</th><th>details</th></tr>${
    T.timeline.filter(t=>t.type!=="cut").map(t=>`<tr><td>${t.id}</td><td>${t.type}</td><td>${t.t0.toFixed(3)}</td><td>${t.t1.toFixed(3)}</td><td class="mute">${esc(t.label||(t.type==="whip"?`whip ${t.direction}, peak ${Math.round(Math.max(...t.shifts.map(Math.abs))*100)}% of width per frame`:t.type==="fade"?`fade ${t.kind} to black`:""))}</td></tr>`).join("")}</table></div>`);
   s.insertAdjacentHTML("beforeend",`<h4 style="margin:10px 0 4px">Speed</h4><div class="scroll"><table><tr><th>slot</th><th>speed</th><th>rate keyframes (t:rate, comma separated)</th></tr>${

@@ -159,6 +159,10 @@ def main(argv=None):
     rt = sub.add_parser("retext"); rt.add_argument("workdir")
     ug = sub.add_parser("upgrade"); ug.add_argument("workdir")
     pk = sub.add_parser("package"); pk.add_argument("workdir")
+    sub.add_parser("layouts", help="list every overlay layout found in the shipped templates")
+    ly = sub.add_parser("layout", help="put a layout (from `layouts`) over a template's frames")
+    ly.add_argument("workdir"); ly.add_argument("layout"); ly.add_argument("--at", type=float, required=True)
+    ly.add_argument("--dur", type=float, required=True); ly.add_argument("--each", action="store_true")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
     sv.add_argument("--host", default="127.0.0.1", help="bind address (0.0.0.0 to reach it from a phone / behind a proxy)")
@@ -194,6 +198,25 @@ def main(argv=None):
         tpl = load(args.workdir)
         print(assets.ensure(tpl, args.workdir))
         save(tpl, args.workdir)
+        return 0
+    if args.cmd == "layouts":
+        from remake import layouts
+        for L in layouts.catalog(TEMPLATES):
+            print(f"{L['id']:22s} {L['name']}  ({len(L['windows'])} window{'s' if len(L['windows']) > 1 else ''}, "
+                  f"from {L['source']['template']} at {L['source']['t0']} s)")
+        return 0
+    if args.cmd == "layout":
+        from remake import layouts
+        wd = args.workdir if os.path.isdir(args.workdir) else os.path.join(TEMPLATES, args.workdir)
+        tpl = tp.load(wd)
+        L = layouts.get(TEMPLATES, args.layout)
+        fps = tpl.get("fps") or tpl["fps_num"] / tpl["fps_den"]
+        a = int(round(args.at * fps))
+        b = min(tpl["n_frames"], a + int(round(args.dur * fps)))
+        new = layouts.apply(tpl, L, a, b, each=args.each)
+        tp.save(tpl, wd)
+        for o in new:
+            print(o["label"])
         return 0
     if args.cmd == "auto":
         from remake import autorun

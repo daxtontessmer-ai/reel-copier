@@ -149,11 +149,18 @@ def _is_original_fill(fill):
     return bool((fill or {}).get("original")) or p.startswith("plates/") or "/targets/" in p
 
 
-def _user_matte(T, f, fb, W, H, base, B, cache):
-    """A cut-out frame (raster matte = the original's subject) on user footage: cut the matte from the user's
-    incoming frame instead (`segment.py`). The original's raster is kept when B plays the original footage,
-    or when the transition says `matte_source: "original"`."""
-    if T.get("type") != "cutout" or T.get("matte_source") == "original" or _is_original_fill(B.get("fill")):
+def _user_matte(T, f, fb, W, H, base, B, cache, fa=None, A=None):
+    """A subject transition (cut-out / layered / carry, `layers.py`) on user footage: the subject is traced in
+    the user's own shot (`segment.py`), with hard edges, where it is in that shot, so it does not jump at the
+    hand-off; a layered reveal adds the template's band; "carry" keeps the OLD shot's subject over the new one.
+    The original's raster is kept when the subject's shot plays the original footage, or when the transition
+    says `matte_source: "original"`. Returns the matte (where B shows) or None."""
+    from .layers import SUBJECT_TYPES, rect_mask
+    if T.get("type") not in SUBJECT_TYPES or T.get("matte_source") == "original":
+        return None
+    carry = T.get("type") == "carry" or T.get("side") == "carry"
+    own = A if carry else B
+    if _is_original_fill((own or {}).get("fill")):
         return None
     fr = next((x for x in T["frames"] if x["frame"] == f), None)
     if fr is None or "raster" not in fr:
@@ -162,12 +169,43 @@ def _user_matte(T, f, fb, W, H, base, B, cache):
     if key not in cache:
         from .segment import UserMatte
         cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
-    m = cache[key].get(fb)
+    src = fa if carry else fb
+    m = cache[key].get(src)
     if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
         T["_user_matte_mode"] = cache[key].mode
     if cache[key].sample is not None and "_matte_sample" not in T:
         T["_matte_sample"] = cache[key].sample
+    T.setdefault("_drawn", {})[f] = {"subject": m > 0.5, "soft": m}
+    if carry:
+        return 1.0 - m
+    if fr.get("band"):
+        band = rect_mask(fr["band"], H, W).astype(np.float32)
+        T["_drawn"][f]["band"] = fr["band"]
+        m = np.maximum(m, band)
+        T["_drawn"][f]["soft"] = m
     return m
+
+
+def _stroke(frame, T, f, W, H):
+    """The measured outline (`T["stroke"]`, never assumed) around the drawn subject."""
+    st = T.get("stroke")
+    if not st:
+        return frame
+    d = (T.get("_drawn") or {}).get(f)
+    if d is None:                          # the original's own subject (a render with the original footage)
+        fr = next((x for x in T["frames"] if x["frame"] == f), {})
+        if not fr.get("subject") or not T.get("_base"):
+            return frame
+        im = Image.open(os.path.join(T["_base"], fr["subject"])).convert("L").resize((W, H), Image.NEAREST)
+        d = {"subject": np.asarray(im) > 127}
+    if not d["subject"].any():
+        return frame
+    s = d["subject"].astype(np.uint8)
+    r = int(st["width"])
+    ring = (cv2.dilate(s, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0) & (s == 0)
+    a = cv2.GaussianBlur(ring.astype(np.float32), (0, 0), 0.7)[..., None]
+    col = np.array(st["rgb"], np.float32)
+    return np.clip(frame.astype(np.float32) * (1 - a) + col * a + 0.5, 0, 255).astype(np.uint8)
 
 
 def _raster_area(fr, base):
@@ -486,13 +524,15 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             A, B = slots[T["from_slot"]], slots[T["to_slot"]]
             fa = src[A["index"]].get(t - A["start"])
             fb = src[B["index"]].get(t - B["start"])
-            m = _user_matte(T, t, fb, W, H, base, B, user_mattes)
+            m = _user_matte(T, t, fb, W, H, base, B, user_mattes, fa=fa, A=A)
             if m is None:
                 m = _matte(T, t, W, H, base)
             if info is not None:
                 info.setdefault("mattes", {})[t] = m          # what was drawn (the own-clips test checks it)
             m = m[..., None]
             frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
+            T.setdefault("_base", base)
+            frame = _stroke(frame, T, t, W, H)
         else:
             frame = src[s["index"]].get(t - s["start"]).copy()
             if s.get("zoom") and not _is_original_fill(s.get("fill")):
@@ -565,6 +605,12 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                 bimg[:] = col
                 _blend_into(frame, bimg, x - bw, y - bw, _rounded(w + 2 * bw, h + 2 * bw, rad + bw if rad else 0) * op)
             am = _rounded(w, h, rad) * op
+            if o.get("shape"):                   # a layout window that is not a box (tilted panes)
+                skey = ("shape", j, w, h)
+                if skey not in ov_src:
+                    from .layouts import shape_mask
+                    ov_src[skey] = shape_mask(o, w, h)
+                am = am * ov_src[skey]
             if ov_src[key].alpha is not None:
                 am = am * ov_src[key].alpha
             _blend_into(frame, img, x, y, am)

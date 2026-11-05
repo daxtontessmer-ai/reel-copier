@@ -13,6 +13,43 @@ SMALL_W = 160
 MATTE_W = 480
 
 
+def _subject_layers(T, mid, mats, video, outdir, mdir):
+    """A silhouette transition, split into its layers (`layers.py`): the subject (traced: a person by the
+    person model, an object by its cleaned matte), the band it may break out of, the side it comes from, and
+    its outline. Each frame keeps the combined matte as `raster` (what a render with the original footage
+    draws) plus `subject` (PNG), `band` (rect fractions or None) and `subject_kind`."""
+    from . import layers
+    from .frames import read_frames
+    k, e = T["start"], T["end"]
+    n = len(mid)
+    A, B = mid[k - 1], mid[min(n - 1, e + 1)]
+    typ, ds = layers.split_transition([mid[f] for f in range(k, e)], mats, A, B)
+    T["layer_type"] = typ
+    T["side"] = "carry" if typ == "carry" else "next"
+    for fr, d in zip(T["frames"], ds):
+        f = fr["frame"]
+        for key in ("rect", "polys"):
+            fr.pop(key, None)
+        p = os.path.join(mdir, f"{f:05d}.png")
+        Image.fromarray(d["matte"].astype(np.uint8) * 255).save(p)
+        sp = os.path.join(mdir, f"s{f:05d}.png")
+        Image.fromarray(d["subject"].astype(np.uint8) * 255).save(sp)
+        fr.update(raster=os.path.relpath(p, outdir), subject=os.path.relpath(sp, outdir), band=d["band"],
+                  subject_kind=d["kind"], subject_box=layers.subject_box(d["subject"]))
+    # the outline, at full size on the middle frame
+    want = {k - 1, (k + e) // 2, min(n - 1, e + 1)}
+    full = {}
+    for i, f in enumerate(read_frames(video)):
+        if i in want:
+            full[i] = f
+        if i >= max(want):
+            break
+    mi = (k + e) // 2
+    d = ds[mi - k]
+    T["stroke"] = layers.stroke_of(full[mi], full[k - 1], full[min(n - 1, e + 1)], d["subject"],
+                                   inside="A" if typ == "carry" else "B") if d["subject"].sum() else None
+
+
 def analyze(video, outdir, do_text=True):
     os.makedirs(outdir, exist_ok=True)
     info = probe(video)
@@ -68,8 +105,10 @@ def analyze(video, outdir, do_text=True):
                     p = os.path.join(mdir, f"{f:05d}.png")
                     Image.fromarray((m * 255).astype(np.uint8)).save(p)
                     frames.append({"frame": f, "raster": os.path.relpath(p, outdir)})
-            tlist.append({"type": "matte", "start": k, "end": e, "from_slot": to - 1, "to_slot": to,
-                          "frames": frames})
+            T = {"type": "matte", "start": k, "end": e, "from_slot": to - 1, "to_slot": to, "frames": frames}
+            if not panes and sum("raster" in x for x in frames) >= 0.4 * len(frames):
+                _subject_layers(T, mid, mats, video, outdir, mdir)
+            tlist.append(T)
         del mid
     spec["transitions"] = tlist
     spec["hidden_cuts"] = st.get("hidden_cuts", [])

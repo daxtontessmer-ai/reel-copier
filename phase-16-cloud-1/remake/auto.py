@@ -52,6 +52,32 @@ def face_share(m, t0, dur):
     return float(np.mean([bool(x["face"]) for x in w])) if w else 0.0
 
 
+def box_iou(a, b):
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - ix
+    return ix / ua if ua > 0 else 0.0
+
+
+def subject_fit(m, t, box, span=0.0):
+    """0-1: how well the clip's person box matches the original's subject box (IoU of the boxes) over the
+    samples from t to t + span (the whole transition: a person seen on one sample only is traced on one frame,
+    DboT 228), at least the nearest sample. 0 where no person is seen."""
+    ss = m.get("samples") or []
+    if not ss:
+        return 0.0
+    xs = [x for x in ss if t - 0.13 <= x.get("t", 0) <= t + span + 0.13] or \
+        [min(ss, key=lambda s: abs(s.get("t", 0) - t))]
+    return float(np.mean([box_iou(x["pbox"], box) if x.get("pbox") else 0.0 for x in xs]))
+
+
+def subject_cover(m, t, span=0.0):
+    """Share of the clip's samples from t to t + span with a person in view."""
+    ss = m.get("samples") or []
+    xs = [x for x in ss if t - 0.13 <= x.get("t", 0) <= t + span + 0.13] or \
+        ([min(ss, key=lambda s: abs(s.get("t", 0) - t))] if ss else [])
+    return float(np.mean([bool(x.get("pbox")) for x in xs])) if xs else 0.0
+
+
 def aroll_score(m, t0, dur):
     """An A-roll window: good picture and, above all, the person on camera."""
     return window_score(m, t0, dur) + 0.35 * face_share(m, t0, dur)
@@ -121,7 +147,7 @@ class Planner:
 
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
-                    no_people=False, lateral=0.0, arrive=False):
+                    no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0)):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -141,6 +167,15 @@ class Planner:
                     med_sh = m.setdefault("_med_sharp", float(np.median([x["sharp"] for x in m["samples"]])))
                     if head and np.mean([x["sharp"] for x in head]) < med_sh - 0.8:
                         sc -= 0.35
+                    if subject_box:
+                        # the cut-out keeps the subject where it is in this shot (no jump at the hand-off), so
+                        # its size and place come from the moment chosen: the one whose person box best
+                        # matches the original's subject (DboT 7.37 s: a close-up filled the whole frame)
+                        sc += 0.6 * subject_fit(m, t0 + subject_at[0], subject_box, subject_at[1]) - 0.3
+                        # the person must be there for the whole transition, not walk in during it
+                        sc -= 0.6 * (1 - subject_cover(m, t0 + subject_at[0], subject_at[1]))
+                        if t0 + subject_at[0] < 0:
+                            sc -= 0.3             # the subject frames would be the clip's frozen first frame
                 if people:
                     # nametags need people seen whole (heads in frame): as many as the original shows
                     w_ = _window(m, t0, d)
@@ -271,12 +306,35 @@ def _game_roles(tpl):
 
 def _cutout_targets(tpl):
     """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
-    out = {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    from .layers import SUBJECT_TYPES
+    out = {t["from_slot"] if t.get("type") == "carry" else t["to_slot"] for t in tpl.get("transitions", [])
+           if t.get("type") in SUBJECT_TYPES}
     for nt in (tpl.get("effects") or {}).get("people", []):
         for s in tpl["slots"]:
             if s["start"] < nt["end"] and nt["start"] < s["end"]:
                 out.add(s["index"])
     return out
+
+
+def _subject_target(tpl, s):
+    """The original's subject box for a slot whose subject a cut-out transition shows (the box on the
+    transition's middle frame), and when in the slot's clip that frame comes (seconds from the window start;
+    negative for a "next" subject, shown before the slot starts). (None, 0) for other slots."""
+    from .layers import SUBJECT_TYPES
+    for t in tpl.get("transitions", []):
+        if t.get("type") not in SUBJECT_TYPES:
+            continue
+        carry = t.get("type") == "carry"
+        if (t["from_slot"] if carry else t["to_slot"]) != s["index"]:
+            continue
+        boxes = [f.get("subject_box") for f in t["frames"] if f.get("subject_box")]
+        if not boxes:
+            continue
+        mid = boxes[len(boxes) // 2]
+        # the transition's middle frame, in the slot's clip time: a "next" subject plays BEFORE the slot starts
+        # (the render takes those frames from just before the chosen window), a "carry" one after it
+        return mid, ((t["start"] - s["start"]) / tpl["fps"], (t["end"] - t["start"]) / tpl["fps"])
+    return None, (0.0, 0.0)
 
 
 DRIFT_PX = 1.5      # net picture shift over a "still" slot: DZ0du's night bridge 4.2 px; real stills <= 0.75 px
@@ -410,7 +468,9 @@ def plan(tpl, media, base=None):
             out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}"
                        + (", slow push-in (the original shot moves a little)" if s.get("zoom") else ""))
             continue
+        sb, sat = _subject_target(tpl, s)
         b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
+                          subject_box=sb, subject_at=sat,
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
@@ -431,6 +491,7 @@ def plan(tpl, media, base=None):
         out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): {_name(m['path'])} "
                    f"{t0:.2f}-{t0 + need:.2f} s (score {sc:.2f})"
                    + (", a person at the start for the cut-out" if s["index"] in cut_to and roles.get(s["index"]) != "arrive" else "")
+                   + (f" (subject box match {subject_fit(m, t0 + sat[0], sb, sat[1]):.2f} IoU with the original's)" if sb else "")
                    + (", people at the start for the teleport arrival" if roles.get(s["index"]) == "arrive" else "")
                    + (", an empty spot for the pearls to land" if roles.get(s["index"]) == "land" else "")
                    + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else ""))

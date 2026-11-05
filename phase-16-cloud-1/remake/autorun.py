@@ -16,6 +16,7 @@
 import json
 import os
 
+import cv2
 import numpy as np
 import time
 
@@ -123,7 +124,8 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         log(f"{mb:.1f} MB > {MAX_MB} MB: rendering again at crf {exp['crf']}")
         _render_atomic(tpl, out, template_dir, progress)
         mb = os.path.getsize(out) / 1e6
-    mattes = {t["id"]: t.get("_user_matte_mode") for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    from .layers import SUBJECT_TYPES
+    mattes = {t["id"]: t.get("_user_matte_mode") for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES}
     if mattes:
         report["decisions"].append("cut-out transitions: " + ", ".join(
             f"#{k} " + {"segment": "your subject cut out", "none": "no person in your shot -> hard cut (no invented shape)"}.get(v, str(v))
@@ -156,6 +158,8 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     report["checks"] = check(tpl, template_dir, out)
     report["checks"]["in_all_videos"] = allvideos.check([out] + ([report["compare"]] if report.get("compare") else []))[0]
     report["checks"]["pass"] = all(v for k, v in report["checks"].items() if k != "pass")
+    report["subject_transitions"] = tpl.pop("_subject_rows", [])
+    report["layouts"] = tpl.pop("_layout_rows", [])
     plan = {"slots": [{"id": s["id"], "kind": s["kind"], "t0": s["t0"], "t1": s["t1"], "fill": s.get("fill")}
                       for s in tpl["slots"]],
             "overlays": [{"id": o["id"], "kind": o["kind"], "fill": o.get("fill")} for o in tpl.get("overlays", [])],
@@ -164,12 +168,19 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
             "audio": tpl.get("audio"), "transitions": tpl.get("transitions") and
             [{"id": t["id"], "type": t["type"], "matte": t.get("_user_matte_mode")} for t in tpl["transitions"]]}
     with open(os.path.join(out_dir, "plan.json"), "w") as f:
-        json.dump(plan, f, indent=1)
+        json.dump(plan, f, indent=1, default=_plain)
     with open(os.path.join(out_dir, "report.json"), "w") as f:
-        json.dump(report, f, indent=1)
+        json.dump(report, f, indent=1, default=_plain)
     with open(os.path.join(out_dir, "report.md"), "w") as f:
         f.write(report_md(report))
     return report
+
+
+def _plain(v):
+    """numpy scalars in a report -> plain Python (a finished render must not be lost to a json type error)."""
+    if isinstance(v, np.generic):
+        return v.item()
+    raise TypeError(f"{type(v).__name__} is not JSON serializable")
 
 
 def _render_atomic(tpl, out, base, progress=None):
@@ -184,6 +195,7 @@ def check(tpl, wd, out):
     no original footage, size limit, the reel's length."""
     from .frames import probe
     from . import assets
+    from .layers import SUBJECT_TYPES
     res = {}
     res["all_slots_filled"] = all(s.get("fill") for s in tpl["slots"])
     res["all_layers_filled"] = all(o.get("fill") for o in tpl.get("overlays", []))
@@ -205,7 +217,7 @@ def check(tpl, wd, out):
     # each cut-out traces the person in the user's frame: the matte used vs the person model on that frame
     ious = []
     for t in tpl.get("transitions", []):
-        if t.get("type") == "cutout" and t.get("_matte_sample") is not None:
+        if t.get("type") in SUBJECT_TYPES and t.get("_matte_sample") is not None:
             from . import persons
             fb, mt = t["_matte_sample"]
             pm = persons.person_mask(fb)
@@ -214,10 +226,20 @@ def check(tpl, wd, out):
                 ious.append(float((a & b).sum() / max(1, (a | b).sum())))
             t.pop("_matte_sample", None)
     res["cutouts_trace_person"] = all(v >= 0.6 for v in ious)
+    from . import layouts
+    lc = layouts.check(tpl, out)
+    if lc["rows"]:
+        res["layouts_drawn"] = lc["pass"]          # every layout window drawn where the layout puts it
+        tpl["_layout_rows"] = lc["rows"]
+    sj = subject_transitions(tpl, out)
+    if sj["rows"]:
+        res["subject_layers"] = sj["pass"]
+        tpl["_subject_rows"] = sj["rows"]
     res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "none")
-                                    for t in tpl.get("transitions", []) if t.get("type") == "cutout")
+                                    for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES)
     # layer count per frame of every pane / box transition is the template's (the render draws all of them)
     res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
+                                    if t.get("type") not in SUBJECT_TYPES
                                     for f, n in zip(t["frames"], t.get("layers") or [len(f.get("polys", [1])) for f in t["frames"]]))
     lt = layer_types(tpl, out)
     if lt["layers"]:
@@ -276,6 +298,111 @@ def text_drawn(tpl, video, base):
     return float(np.mean(ok)) if ok else None
 
 
+def frame_at(video, k):
+    """Frame k of a video (RGB, full size), or None."""
+    from .frames import read_frames
+    for i, f in enumerate(read_frames(video)):
+        if i == k:
+            return f
+    return None
+
+
+def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.5):
+    """Subject transitions drawn from the user's clips (cut-out / layered / carry, LESSONS 40-42), per
+    transition, from what the render drew (`T["_drawn"]`) and the finished video:
+    - hard: the subject is opaque with a 1 px edge, not a see-through ghost: pixels with 0.1 < alpha < 0.9 inside
+      the subject (3 px in from its edge) are <= soft_max of it (DboT 13.67 s: the model's soft edge made a half-transparent hand);
+    - band: a layered reveal draws the template's band on every frame (>= band_min of the band shows the
+      next shot; DboT 10.27 / 18.53 s were drawn as a lone subject or nothing);
+    - hand-off: the subject does not jump at the cut: the last drawn subject vs the person traced on the first
+      frame after the transition in the video, IoU >= handoff_min;
+    - fit (information): IoU of the drawn subject's box with the original's subject box.
+    A transition whose shot had no person (hard cut, nothing drawn) is reported, not failed (never invent)."""
+    from .layers import SUBJECT_TYPES, rect_mask, subject_box
+    rows = []
+    for t in tpl.get("transitions", []):
+        if t.get("type") not in SUBJECT_TYPES or not t.get("_drawn"):
+            continue
+        dr = t["_drawn"]
+        ks = sorted(dr)
+        drawn = [k for k in ks if dr[k]["subject"].any()]
+        r = {"id": t["id"], "type": t["type"], "frames": [t["start"], t["end"]], "subject_frames": len(drawn)}
+        if drawn:
+            soft = []
+            for k in drawn:
+                # half-transparent pixels INSIDE the subject (3 px in from its edge; the 1 px anti-aliased edge
+                # is not a ghost at any resolution)
+                inner = cv2.erode(dr[k]["subject"].astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+                sm = dr[k]["soft"]
+                soft.append(float(((sm > 0.1) & (sm < 0.9) & inner).sum() / max(1, inner.sum())))
+            r["soft_share"] = round(max(soft), 4)
+            r["hard"] = r["soft_share"] <= soft_max
+            fits = []
+            for k in drawn:
+                fr = next((x for x in t["frames"] if x["frame"] == k), {})
+                if fr.get("subject_box"):
+                    from .auto import box_iou
+                    fits.append(box_iou(subject_box(dr[k]["subject"]), fr["subject_box"]))
+            r["box_fit"] = round(float(np.mean(fits)), 3) if fits else None
+            if t["type"] != "carry" and video:
+                from . import persons
+                f1 = frame_at(video, t["end"])
+                pm = persons.person_mask(f1) if f1 is not None else None
+                last = dr[drawn[-1]]["subject"]
+                if pm is not None:
+                    pb = cv2.resize((pm > 0.5).astype(np.uint8), (last.shape[1], last.shape[0])) > 0
+                    r["handoff_iou"] = round(float((pb & last).sum() / max(1, (pb | last).sum())), 3)
+                else:
+                    r["handoff_iou"] = None
+                r["handoff"] = r["handoff_iou"] is None or r["handoff_iou"] >= handoff_min
+        if t["type"] == "layered":
+            cov = []
+            for k in ks:
+                fr = next((x for x in t["frames"] if x["frame"] == k), {})
+                if fr.get("band"):
+                    soft = dr[k]["soft"]
+                    bm = rect_mask(fr["band"], *soft.shape)
+                    cov.append(float((soft[bm] > 0.5).mean()) if bm.any() else 0.0)
+            r["band_cover"] = round(min(cov), 3) if cov else 0.0
+            r["band"] = bool(cov) and min(cov) >= band_min
+        # once a subject is traced it is drawn on most of the transition, not flashed on its last frame
+        r["steady"] = not drawn or len(drawn) >= 0.5 * len(ks)
+        r["pass"] = all(r.get(k, True) for k in ("hard", "handoff", "band", "steady"))
+        rows.append(r)
+    for t in tpl.get("transitions", []):
+        t.pop("_drawn", None)
+        t.pop("_base", None)
+    return {"rows": rows, "pass": all(r["pass"] for r in rows)}
+
+
+def captions_filled(tpl, need=0.95):
+    """Every caption the original shows has the user's words on screen at that time and row (ChatGPT DZ0du round
+    1: whole caption runs were empty while every check passed). Caption frames = frames of the template's main
+    text items (they carry the original's words as `original_text`); covered = a visible item with text overlaps
+    it in time and row. Returns {"share", "empty": [(start, end)], "pass"}."""
+    from .textroles import role_of
+    txt = tpl.get("text", [])
+    main = [it for it in txt if it.get("original_text") and role_of(it) == "main"]
+    shown = [it for it in txt if it.get("text") and not it.get("hidden")]
+    tot = cov = 0
+    empty = []
+    for it in main:
+        b = it.get("original_box") or it["box"]
+        n = it["end"] - it["start"]
+        frames = np.zeros(max(0, n), bool)
+        for o in shown:
+            ob = o["box"]
+            if min(ob[3], b[3]) - max(ob[1], b[1]) <= 0.3 * (b[3] - b[1]) and o is not it:
+                continue
+            frames[max(0, o["start"] - it["start"]):max(0, o["end"] - it["start"])] = True
+        tot += n
+        cov += int(frames.sum())
+        if n and frames.mean() < 0.5:
+            empty.append((it["start"], it["end"]))
+    share = cov / tot if tot else 1.0
+    return {"share": round(share, 3), "empty": sorted(set(empty)), "pass": share >= need}
+
+
 def layer_types(tpl, video):
     """Each layer renders as its TYPE, not just in its box: a card looks like a card (mostly one flat colour, its
     words drawn), an embedded post keeps the A-roll around it (its slots are A-roll slots) and shows its app
@@ -324,6 +451,19 @@ def report_md(r):
     lines += [f"- {d}" for d in r["decisions"]]
     lines += ["", "## Checks", ""]
     lines += [f"- {k}: {'PASS' if v else 'FAIL'}" for k, v in r["checks"].items() if k != "pass"]
+    if r.get("layouts"):
+        lines += ["", "## Layouts (overlay windows)", ""]
+        lines += [f"- layer {x['id']} {x['layout']}: edge contrast {x['edge_contrast_min']} -> "
+                  f"{'PASS' if x['pass'] else 'FAIL'}" for x in r["layouts"]]
+    if r.get("subject_transitions"):
+        lines += ["", "## Subject transitions (cut-out / layered / carry)", ""]
+        for x in r["subject_transitions"]:
+            lines.append(f"- #{x['id']} {x['type']} frames {x['frames']}: subject on {x['subject_frames']} frames"
+                         + (f", edge soft share {x['soft_share']}" if "soft_share" in x else "")
+                         + (f", band cover {x['band_cover']}" if "band_cover" in x else "")
+                         + (f", hand-off IoU {x['handoff_iou']}" if x.get("handoff_iou") is not None else "")
+                         + (f", box match {x['box_fit']}" if x.get("box_fit") is not None else "")
+                         + f" -> {'PASS' if x['pass'] else 'FAIL'}")
     lines += ["", "Files: reel.mp4, cover.jpg" + (", compare.mp4 (original | this)" if r.get("compare") else "")
               + (", contact.jpg" if r.get("contact") else "") + ", plan.json, report.json", ""]
     return "\n".join(lines)
