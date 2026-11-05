@@ -297,9 +297,13 @@ def best_font(items, video_frame, candidates=None, grays=None):
             except Exception:
                 continue
             sc.append((d & ink).sum() / max(1, (d | ink).sum()))
-        if sc and np.mean(sc) > bs:
-            best, bs = fnt, float(np.mean(sc))
-    return best, bs
+        if sc:
+            out[fnt] = float(np.mean(sc))
+    return out
+
+
+FONT_CANDS = ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
+              "InterDisplay-SemiBold", "InterDisplay-Black", "LiberationSans-Regular", "DejaVuSans"]
 
 
 def caption_spans(video, tpl, per_slot=8):

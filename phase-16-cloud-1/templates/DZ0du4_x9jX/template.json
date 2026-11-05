@@ -2006,7 +2006,7 @@
    "end": 28,
    "shot_end": 28,
    "box": [
-    591,
+    584,
     937,
     816,
     988
@@ -2030,22 +2030,22 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0003.png",
    "glyph_text": "understand",
    "glyph_box": [
-    589,
+    582,
     942,
     806,
     973
    ],
    "glyph_at": [
-    591,
+    584,
     937,
     816,
     988
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "understand",
    "original_style": {
@@ -2235,7 +2235,7 @@
    "box": [
     425,
     923,
-    475,
+    476,
     990
    ],
    "line_box": [
@@ -2257,22 +2257,22 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0010.png",
    "glyph_text": "do",
    "glyph_box": [
     427,
     943,
-    477,
+    478,
     973
    ],
    "glyph_at": [
     425,
     923,
-    475,
+    476,
     990
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "do",
    "original_style": {
@@ -2312,7 +2312,7 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0011.png",
    "glyph_text": "something",
    "glyph_box": [
@@ -2327,7 +2327,7 @@
     720,
     990
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "something",
    "original_style": {
@@ -2974,7 +2974,7 @@
    "end": 270,
    "shot_end": 270,
    "box": [
-    548,
+    541,
     943,
     635,
     982
@@ -2998,22 +2998,22 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0027.png",
    "glyph_text": "fear",
    "glyph_box": [
-    546,
+    545,
     942,
     625,
     973
    ],
    "glyph_at": [
-    548,
+    541,
     943,
     635,
     982
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "fear",
    "original_style": {
@@ -4695,7 +4695,7 @@
    "box": [
     302,
     929,
-    386,
+    392,
     991
    ],
    "line_box": [
@@ -4717,7 +4717,7 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0054.png",
    "glyph_text": "\"the",
    "glyph_box": [
@@ -4729,10 +4729,10 @@
    "glyph_at": [
     302,
     929,
-    386,
+    392,
     991
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "\"the",
    "original_style": {
@@ -4748,9 +4748,9 @@
    "end": 494,
    "shot_end": 494,
    "box": [
-    398,
+    392,
     929,
-    525,
+    531,
     991
    ],
    "line_box": [
@@ -4772,22 +4772,22 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0055.png",
    "glyph_text": "travel",
    "glyph_box": [
     400,
-    942,
-    527,
+    941,
+    533,
     981
    ],
    "glyph_at": [
-    398,
+    392,
     929,
-    525,
+    531,
     991
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "travel",
    "original_style": {
@@ -4803,7 +4803,7 @@
    "end": 494,
    "shot_end": 494,
    "box": [
-    538,
+    531,
     929,
     770,
     991
@@ -4827,22 +4827,22 @@
    "label": "phrase caption",
    "read": "band",
    "font": "original",
-   "font_match": 0.251,
+   "font_match": 0.463,
    "glyph": "glyphs/w0056.png",
    "glyph_text": "experience'",
    "glyph_box": [
-    536,
+    529,
     935,
     769,
     987
    ],
    "glyph_at": [
-    538,
+    531,
     929,
     770,
     991
    ],
-   "font_fallback": "InterDisplay-Black",
+   "font_fallback": "InterDisplay-Medium",
    "role": "main",
    "original_text": "experience'",
    "original_style": {
@@ -5018,7 +5018,7 @@
    "role": "main",
    "original_text": "with security?",
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "InterDisplay-Medium",
     "size": null,
     "tracking": null,
     "lock_box": null

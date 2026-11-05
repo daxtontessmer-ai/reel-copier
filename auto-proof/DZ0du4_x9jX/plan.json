@@ -6,7 +6,7 @@
    "t0": 0.0,
    "t1": 1.9,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 2.25,
     "auto": true,
     "crop": [
@@ -23,7 +23,7 @@
    "t0": 1.9,
    "t1": 2.867,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 8.75,
     "auto": true,
     "crop": [
@@ -40,7 +40,7 @@
    "t0": 2.867,
    "t1": 3.233,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
     "in": 3.75,
     "auto": true,
     "crop": [
@@ -57,7 +57,7 @@
    "t0": 3.233,
    "t1": 4.4,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 16.0,
     "auto": true,
     "crop": [
@@ -74,7 +74,7 @@
    "t0": 4.4,
    "t1": 5.3,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 14.0,
     "auto": true,
     "crop": [
@@ -91,7 +91,7 @@
    "t0": 5.3,
    "t1": 6.033,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 11.0,
     "auto": true,
     "crop": [
@@ -120,7 +120,7 @@
    "t0": 6.733,
    "t1": 7.933,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
     "in": 4.25,
     "auto": true,
     "crop": [
@@ -137,7 +137,7 @@
    "t0": 7.933,
    "t1": 8.067,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 18.0,
     "auto": true,
     "crop": [
@@ -154,7 +154,7 @@
    "t0": 8.067,
    "t1": 8.467,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
     "in": 18.25,
     "auto": true,
     "crop": [
@@ -171,7 +171,7 @@
    "t0": 8.467,
    "t1": 9.767,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 9.5,
     "auto": true,
     "crop": [
@@ -188,7 +188,7 @@
    "t0": 9.767,
    "t1": 11.033,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
     "in": 19.0,
     "auto": true,
     "crop": [
@@ -217,7 +217,7 @@
    "t0": 12.367,
    "t1": 14.767,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/DAX09268.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09268.jpg",
     "in": 0.0,
     "auto": true
    }
@@ -228,7 +228,7 @@
    "t0": 14.767,
    "t1": 19.567,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 9.0,
     "auto": true,
     "crop": [
@@ -245,7 +245,7 @@
    "t0": 19.567,
    "t1": 21.367,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
     "in": 10.0,
     "auto": true,
     "crop": [
@@ -262,7 +262,7 @@
    "t0": 21.367,
    "t1": 23.767,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 12.75,
     "auto": true,
     "crop": [
@@ -279,7 +279,7 @@
    "t0": 23.767,
    "t1": 27.133,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 9.75,
     "auto": true,
     "crop": [
@@ -296,7 +296,7 @@
    "t0": 27.133,
    "t1": 30.867,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 4.5,
     "auto": true,
     "crop": [
@@ -313,7 +313,7 @@
    "t0": 30.867,
    "t1": 31.533,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 17.0,
     "auto": true,
     "crop": [
@@ -330,7 +330,7 @@
    "t0": 31.533,
    "t1": 32.567,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 0.25,
     "auto": true,
     "crop": [
@@ -347,7 +347,7 @@
    "t0": 32.567,
    "t1": 34.5,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
     "in": 6.5,
     "auto": true,
     "crop": [
@@ -364,7 +364,7 @@
    "t0": 34.5,
    "t1": 37.333,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 16.75,
     "auto": true,
     "crop": [
@@ -535,6 +535,30 @@
    "hidden": false
   },
   {
+   "text": "real nerves",
+   "start": 245,
+   "end": 270,
+   "box": [
+    401,
+    938,
+    679,
+    982
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 245,
+   "end": 270,
+   "box": [
+    541,
+    943,
+    635,
+    982
+   ],
+   "hidden": true
+  },
+  {
    "text": "every now and then",
    "start": 270,
    "end": 293,
@@ -557,6 +581,30 @@
     983
    ],
    "hidden": false
+  },
+  {
+   "text": "",
+   "start": 293,
+   "end": 330,
+   "box": [
+    463,
+    929,
+    570,
+    987
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 293,
+   "end": 330,
+   "box": [
+    570,
+    929,
+    718,
+    987
+   ],
+   "hidden": true
   },
   {
    "text": "to make worries out of nothing.",
@@ -859,6 +907,30 @@
    "hidden": false
   },
   {
+   "text": "",
+   "start": 843,
+   "end": 867,
+   "box": [
+    430,
+    922,
+    501,
+    990
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 843,
+   "end": 867,
+   "box": [
+    504,
+    922,
+    709,
+    990
+   ],
+   "hidden": true
+  },
+  {
    "text": "how can you get so",
    "start": 867,
    "end": 893,
@@ -1084,6 +1156,294 @@
     862,
     980
    ],
+   "hidden": false
+  },
+  {
+   "text": "i think that the more",
+   "start": 967,
+   "end": 988,
+   "box": [
+    314,
+    941,
+    766,
+    985
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 967,
+   "end": 988,
+   "box": [
+    361,
+    925,
+    485,
+    985
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 967,
+   "end": 988,
+   "box": [
+    492,
+    925,
+    587,
+    985
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 967,
+   "end": 988,
+   "box": [
+    591,
+    925,
+    661,
+    985
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 967,
+   "end": 988,
+   "box": [
+    669,
+    925,
+    762,
+    985
+   ],
+   "hidden": true
+  },
+  {
+   "text": "miles you drive",
+   "start": 988,
+   "end": 1016,
+   "box": [
+    370,
+    937,
+    710,
+    992
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 988,
+   "end": 1016,
+   "box": [
+    584,
+    916,
+    666,
+    998
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 988,
+   "end": 1016,
+   "box": [
+    681,
+    916,
+    782,
+    998
+   ],
+   "hidden": true
+  },
+  {
+   "text": "with real nerves",
+   "start": 1016,
+   "end": 1039,
+   "box": [
+    356,
+    936,
+    724,
+    980
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 1016,
+   "end": 1039,
+   "box": [
+    502,
+    936,
+    592,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1016,
+   "end": 1039,
+   "box": [
+    592,
+    936,
+    684,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "and real risk",
+   "start": 1039,
+   "end": 1065,
+   "box": [
+    403,
+    931,
+    677,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 1039,
+   "end": 1065,
+   "box": [
+    446,
+    926,
+    560,
+    988
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1039,
+   "end": 1065,
+   "box": [
+    560,
+    926,
+    716,
+    988
+   ],
+   "hidden": true
+  },
+  {
+   "text": "the less likely",
+   "start": 1065,
+   "end": 1099,
+   "box": [
+    389,
+    933,
+    691,
+    988
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 1065,
+   "end": 1099,
+   "box": [
+    461,
+    925,
+    557,
+    990
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1065,
+   "end": 1099,
+   "box": [
+    557,
+    925,
+    689,
+    990
+   ],
+   "hidden": true
+  },
+  {
+   "text": "you are",
+   "start": 1099,
+   "end": 1117,
+   "box": [
+    454,
+    939,
+    626,
+    982
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to make big deals out of nothing.",
+   "start": 1120,
+   "end": 1164,
+   "box": [
+    265,
+    948,
+    815,
+    980
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 1122,
+   "end": 1164,
+   "box": [
+    288,
+    948,
+    378,
+    973
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1127,
+   "end": 1164,
+   "box": [
+    390,
+    948,
+    563,
+    973
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1138,
+   "end": 1164,
+   "box": [
+    574,
+    948,
+    628,
+    973
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1141,
+   "end": 1164,
+   "box": [
+    638,
+    948,
+    673,
+    973
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1143,
+   "end": 1164,
+   "box": [
+    682,
+    948,
+    837,
+    973
+   ],
    "hidden": true
   }
  ],
@@ -1093,7 +1453,7 @@
   "swap": null,
   "offset": 0.0,
   "gain_db": 0.0,
-  "source": "/home/user/reel-copier/targets/DZ0du4_x9jX.mp4"
+  "source": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4"
  },
  "transitions": []
 }
