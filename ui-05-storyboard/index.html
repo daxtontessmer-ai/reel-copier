@@ -10,7 +10,7 @@ header h1{font:bold 22px "Courier New";margin:0;letter-spacing:2px}select,button
 .note{font-size:12px;margin-top:4px;color:#555}#st{margin-left:auto}
 </style></head><body>
 <header><h1>▤ STORYBOARD</h1><select id="pick"></select><input type="file" id="f" accept="video/*"><button id="exp">Export shot list</button><span id="st"></span></header>
-<div id="meta"></div><div id="grid"></div>
+<div id="meta"></div><div id="rcr" style="padding:0 24px;max-width:640px"></div><div id="grid"></div>
 <script src="/shared.js"></script><script>
 const $=id=>document.getElementById(id);let T;
 async function run(r){$("st").textContent="analysing "+r.name+"…";try{T=await RC.analyse(r.src,r.name);draw();$("st").textContent=""}catch(x){$("st").textContent=x.message}}
@@ -21,7 +21,7 @@ function draw(){const ev=RC.events(T);$("meta").textContent=`${T.source||""} · 
   <div class="frame"><video muted preload="metadata" src="${T.reference_url}#t=${mid.toFixed(2)}"></video></div>
   <div class="note">${RC.tc(c.start,T.timing.fps)} → ${RC.tc(c.end,T.timing.fps)} · ${beats} beats</div>
   <div class="tags">${here.map(e=>`<span class="tag" title="${e.name}">${(RC.LAYERS.find(l=>l[0]==e.layer)||[])[2]||""} ${String(e.label).slice(0,22)}</span>`).join("")||'<span class="note">no extra layers</span>'}</div></div>`}).join("");}
-$("exp").onclick=()=>{if(!T)return;const ev=RC.events(T);RC.download("shot-list.json",T.timing.clips.map(c=>({...c,layers:ev.filter(e=>e.start<c.end&&e.end>c.start)})))};
+RC.renderPanel($("rcr"),{title:"▶ RENDER THIS STORYBOARD WITH MY SHOTS"});$("exp").onclick=()=>{if(!T)return;const ev=RC.events(T);RC.download("shot-list.json",T.timing.clips.map(c=>({...c,layers:ev.filter(e=>e.start<c.end&&e.end>c.start)})))};
 $("f").onchange=async e=>{const f=e.target.files[0];if(f)run(await RC.upload(f))};
 (async()=>{const rs=await RC.reels();$("pick").innerHTML=rs.map(r=>`<option value='${JSON.stringify(r)}'>${r.name}</option>`).join("");$("pick").onchange=()=>run(JSON.parse($("pick").value));
  const a=RC.autoRef();if(a)run(a);else if(rs.length)run(rs[0])})();
