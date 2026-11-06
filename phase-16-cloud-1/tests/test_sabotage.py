@@ -692,6 +692,15 @@ finally:
 expect(f"no person on the 1st frame, a far-off one later: the gate still sends it to the shape path ({um26.mode}, "
        f"{um26.why})", um26.mode == "shape")
 
+# a one-person reveal keeps one person: a separate, smaller person in the back is dropped; a two-hiker reveal keeps both
+two26 = np.zeros((270, 480), bool)
+two26[60:270, 150:300] = True                     # the person in front
+two26[40:110, 360:420] = True                     # a back-seat head, a third of the size
+k1, k2 = _sg.keep_main(two26, 1), _sg.keep_main(two26, 2)
+expect(f"one-piece original: the back-seat head is dropped ({int(k1[40:110, 360:420].sum())} px left)",
+       not k1[40:110, 360:420].any() and k1[60:270, 150:300].all())
+expect("two-piece original (DboT 7.37 s, two hikers): both kept", k2[40:110, 360:420].all())
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

@@ -523,3 +523,8 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   A 06:50 render with the gate bug (subject_layers FAIL) was removed from ALL VIDEOS.
 - Sabotage 26 (3 expectations): 88/88. tests/test_simple_page.py 14/14.
   Response: reviews/DboTvwWBLWT_claude_response_2026-11-06_am.md.
+
+### Run 25: one-person reveals trace one person (13.67 s follow-up)
+- `segment.keep_main` / `pieces`: the user's traced people trimmed to the original subject's piece count (LESSON 53).
+  On DboT 13.67 s the passenger's head is MERGED into Daxton's mask through his hand, so it stays (stated as open).
+- DboT auto-proof re-rendered (06:5x code + keep_main): all self-checks PASS, subject_layers 8/8. Sabotage 90/90.

@@ -23,15 +23,15 @@
   "slot 17 (video, needs 0.54 s): C0130.mp4 14.50-15.04 s (score 0.91), a person at the start for the cut-out (subject box match 0.02 IoU with the original's), motion rank 0.67 in the original",
   "slot 18 (photo, 0.46 s): DAX09309.jpg",
   "slot 19 (video, needs 1.58 s): C0132.mp4 4.50-6.08 s (score 0.60), motion rank 0.61 in the original",
-  "cut-out transitions: #4 your subject cut out (person area 0.438 vs 0.115, box IoU 0.38), #6 the original's subject shape snapped to your shot (person box IoU 0.12 with the original's subject), #7 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #8 the original's subject shape snapped to your shot (person 0.099 of the frame vs the original's 0.035), #10 your subject cut out (person area 0.553 vs 0.329, box IoU 0.69), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #15 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #16 the original's subject shape snapped to your shot (person 0.572 of the frame vs the original's 0.057)"
+  "cut-out transitions: #4 your subject cut out (person area 0.438 vs 0.115, box IoU 0.38), #6 the original's subject shape snapped to your shot (person box IoU 0.18 with the original's subject), #7 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #8 the original's subject shape snapped to your shot (person 0.099 of the frame vs the original's 0.035), #10 your subject cut out (person area 0.553 vs 0.329, box IoU 0.69), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #15 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #16 the original's subject shape snapped to your shot (person 0.572 of the frame vs the original's 0.057)"
  ],
  "cover": {
-  "path": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot2/cover.jpg",
+  "path": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot3/cover.jpg",
   "t": 1.26
  },
- "contact": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot2/contact.jpg",
- "compare": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot2/compare.mp4",
- "reel": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot2/reel.mp4",
+ "contact": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot3/contact.jpg",
+ "compare": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot3/compare.mp4",
+ "reel": "/tmp/claude-0/-home-user-reel-copier/2096212d-81fb-52da-bd5c-fa4e8a423a1d/scratchpad/dbot3/reel.mp4",
  "size_mb": 17.35,
  "seconds": 197.5,
  "checks": {

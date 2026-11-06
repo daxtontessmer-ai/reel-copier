@@ -532,3 +532,12 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 - **Not fixable in code:** 18.53 s needs a person centre-frame; no window (best IoU 0.02) or photo (0.04) has one.
 - **Guard:** sabotage 26: object-reveal shots measure <= 0.12 person share (rule off: 0.78-1.00, FAILS); a person
   found only on a later frame, far off the original's subject, goes to the shape path.
+
+## 53. A one-person reveal traces one person
+- **Symptom (ChatGPT DboT 2026-11-06, 13.67 s MED):** a second, partial head rode along with the centred person.
+- **Fix (every template):** `segment.keep_main` trims the user's traced people to the original subject's piece
+  count (`segment.pieces`: DboT 7.37 s two hikers = 2, the other reveals 1), plus any piece at least half the size
+  of the main one. Guard: sabotage 26 (synthetic: a separate back-seat head is dropped for a one-piece original,
+  kept for a two-piece one).
+- **Still open:** at 13.67 s on Daxton's C0128 the model MERGES the passenger's head into his mask through his raised
+  hand (one piece at 15.2 s), so the head stays. Splitting merged people needs a per-person model, not a size rule.

@@ -27,7 +27,8 @@ correctly shaped matte over the wrong content still reads as an intrusion, as th
 | 10.27 s MED | the band is his bison-meadow photo (DAX09571) instead of car footage; the breakout below it is small (the original's breakout object) and in the same scenery. |
 | 11.60 s MED | fixed in the 00:10 render (box + subject breaking out, box match 0.90). |
 | 18.53 s HIGH | **not fixed: footage-limited.** The band and the hiker's breakout show his C0130 hand close-up. No video window has a person near the original's subject (best box IoU 0.02), and none of his photos has one there either (best 0.04), so no clip in the folder can stand in. A wide clip of a person standing centre-frame (head about 45 % down) fixes it with no code change; the planner already asks for exactly that. |
-| 13.67 s, 7.37 s, 9.50 s MED | unchanged this round (same windows). 7.37 s rebuttal stands (an oversized real person reads better than the silhouette cut from a car close-up). |
+| 13.67 s MED | a separate second person is now dropped (one-person reveal keeps one person, LESSON 53), but here the model merges the passenger's head into his mask through his raised hand, so it stays: open. |
+| 7.37 s, 9.50 s MED | unchanged this round (same windows). 7.37 s rebuttal stands (an oversized real person reads better than the silhouette cut from a car close-up). |
 | 5.0-6.5 s LOW | unchanged. |
 
 ## On "checks pass but it looks wrong"
@@ -37,4 +38,4 @@ matte's box: on Daxton's clips the rock / tree / breakout shots now measure 0.00
 close-ups (0.78-1.00) and the check FAILS.
 
 ## Scores
-DboT auto-proof (06:54): all self-checks PASS, subject_layers 8/8 (box match 0.39-1.0). Sabotage 88/88 (new check 26: object-reveal shots 0.00-0.03 person share; rule off 0.78-1.00 FAILS; the late-person gate).
+DboT auto-proof (06:54): all self-checks PASS, subject_layers 8/8 (box match 0.39-1.0). Sabotage 90/90 (new check 26: object-reveal shots 0.00-0.03 person share; rule off 0.78-1.00 FAILS; the late-person gate).

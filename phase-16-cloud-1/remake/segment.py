@@ -231,6 +231,28 @@ def fit_shape(img, tm):
     return _solid(out).astype(np.float32)
 
 
+def keep_main(m, n_keep=1, rel=0.5, min_frac=0.003):
+    """The user's traced people trimmed to the original's subject count: the n_keep largest pieces, plus any piece
+    at least `rel` of the largest. A second, smaller person in the back (DboT 13.67 s on Daxton's C0128: the
+    back-seat passenger's head as a dark blob beside the centred person) is not part of a one-person reveal."""
+    m = np.asarray(m) > 0.5
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8))
+    if n <= 2:
+        return m
+    areas = st[1:, cv2.CC_STAT_AREA]
+    order = np.argsort(-areas)
+    keep = [i + 1 for k, i in enumerate(order)
+            if areas[i] >= min_frac * m.size and (k < n_keep or areas[i] >= rel * areas[order[0]])]
+    return np.isin(lab, keep) if keep else m
+
+
+def pieces(tm, min_frac=0.003):
+    """How many separate pieces the original's subject silhouette has (>= min_frac of the frame each)."""
+    t = np.asarray(tm) > 0.5
+    n, _l, st, _ = cv2.connectedComponentsWithStats(t.astype(np.uint8))
+    return max(1, int(sum(st[i, cv2.CC_STAT_AREA] >= min_frac * t.size for i in range(1, n))))
+
+
 def shape_gate(pm, tm, band=None, max_area=2.5, min_iou=0.2):
     """Is the user's traced person a fair stand-in for the original's subject `tm`? Off when their boxes barely
     overlap (13.67 s: a hand at the left edge for a centred torso), or, in a layered reveal (band given: its
@@ -272,6 +294,7 @@ class UserMatte:
         self.why = None
         self.centre = (0.5, 0.55)
         self.sample = None
+        self.n_keep = None
 
     def _hard(self, m, fb):
         big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
@@ -296,6 +319,8 @@ class UserMatte:
             if not use_shape:
                 m = subject(fb, self.prev)
                 if m is not None:
+                    self.n_keep = pieces(t_s)
+                    m = keep_main(m, self.n_keep)
                     b_s = cv2.resize(band.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0 \
                         if band is not None else None
                     ok, self.why = shape_gate(m, t_s, b_s)
@@ -326,6 +351,8 @@ class UserMatte:
             return np.zeros((self.H, self.W), np.float32)
         if m is None:
             m = self.prev                     # lost for a frame: keep the last shape
+        elif self.n_keep:
+            m = keep_main(m, self.n_keep)     # as many people as the original's subject (LESSON 53)
         self.prev = m
         self.mode = "segment"
         big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
