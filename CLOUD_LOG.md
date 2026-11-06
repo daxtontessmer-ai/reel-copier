@@ -505,3 +505,8 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Scores: DboT auto-proof all 13 self-checks PASS, subject_layers 8/8 (#8 new: box match 0.90, band 1.0); structure
   transition check PASS on all 8 templates, every type matching; sabotage 85/85 (new check 25).
   Response: reviews/DboTvwWBLWT_claude_response_2026-11-06.md.
+
+### Run 23b (parallel session, 2026-11-06 AM): duplicate of c0b3cc6 dropped
+- A second session made the same 11.60 s inset-breakout fix at the same time; kept the pushed one (c0b3cc6). Kept from
+  the duplicate only: `regress.py` skips carousel templates (no reference reel; they have `carousel-regress`), which
+  made a full `regress.py` run crash at the end. Full regress on the 8 video templates with the breakout fix: all PASS.

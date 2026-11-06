@@ -16,7 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from reelcopier16 import TEMPLATES, use_originals  # noqa: E402
 from remake import assets, render as rd, template as tp, verify as vf  # noqa: E402
 
-ALL = sorted(d for d in os.listdir(TEMPLATES) if os.path.isfile(os.path.join(TEMPLATES, d, "template.json")))
+# carousels (photo slides, no reference reel) have their own check: `reelcopier16.py carousel-regress`
+ALL = sorted(d for d in os.listdir(TEMPLATES) if os.path.isfile(os.path.join(TEMPLATES, d, "template.json"))
+             and "slides" not in json.load(open(os.path.join(TEMPLATES, d, "template.json"))))
 
 
 def run(tid, work, ocr=True):
