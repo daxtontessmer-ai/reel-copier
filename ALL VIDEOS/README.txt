@@ -19,7 +19,7 @@ Carousel DdVZdOfkQZX slides/slide 16.jpg: carousel DdVZdOfkQZX, your slide 16 (a
 NEWEST - REMAKE - DZ-InDltsgq - auto, user_clips (2026-11-04 1711).mp4: remake of DZ-InDltsgq with user_clips
 NEWEST - REMAKE - DZ0du4_x9jX - auto, user_clips (2026-11-04 1853).mp4: remake of DZ0du4_x9jX with user_clips
 NEWEST - REMAKE - DboTvwWBLWT + layouts - auto, user_clips.mp4: DboT with overlay layouts from Daxton clips: 3 stacked framed collage (3 s), 2 stacked (8 s), letterbox on black (18 s)
-NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-06 0010).mp4: remake of DboTvwWBLWT with user_clips
+NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-06 0654).mp4: remake of DboTvwWBLWT with user_clips
 NEWEST - REMAKE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 1721).mp4: remake of DdTe6VgI2Zh with user_clips
 NEWEST - REMAKE - DdttsZCqYA5 - auto, user_clips (2026-11-04 2010).mp4: remake of DdttsZCqYA5 with user_clips
 NEWEST - REMAKE - DeDAuufgn2C - auto, user_clips (2026-11-04 0840).mp4: remake of DeDAuufgn2C with user_clips
@@ -29,7 +29,7 @@ NEWEST - REMAKE - layouts_demo - auto, user_clips (2026-11-05 1952).mp4: layouts
 NEWEST - SIDE BY SIDE - DZ-InDltsgq - auto, user_clips (2026-11-04 1711).mp4: original | remake, DZ-InDltsgq
 NEWEST - SIDE BY SIDE - DZ0du4_x9jX - auto, user_clips (2026-11-04 1853).mp4: original | remake, DZ0du4_x9jX
 NEWEST - SIDE BY SIDE - DboTvwWBLWT + layouts - auto, user_clips.mp4: original | DboT + layouts
-NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-06 0010).mp4: original | remake, DboTvwWBLWT
+NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-06 0654).mp4: original | remake, DboTvwWBLWT
 NEWEST - SIDE BY SIDE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 1721).mp4: original | remake, DdTe6VgI2Zh
 NEWEST - SIDE BY SIDE - DdttsZCqYA5 - auto, user_clips (2026-11-04 2010).mp4: original | remake, DdttsZCqYA5
 NEWEST - SIDE BY SIDE - DeDAuufgn2C - auto, user_clips (2026-11-04 0840).mp4: original | remake, DeDAuufgn2C
@@ -57,6 +57,7 @@ REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1341).mp4: remake of DboTvwW
 REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4: remake of DboTvwWBLWT with user_clips
 REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 2122).mp4: remake of DboTvwWBLWT with user_clips
 REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 2125).mp4: remake of DboTvwWBLWT with user_clips
+REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-06 0010).mp4: remake of DboTvwWBLWT with user_clips
 REMAKE - DboTvwWBLWT - auto, user_clips.mp4: remake of DboTvwWBLWT with user_clips
 REMAKE - DboTvwWBLWT - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4: older remake of DboTvwWBLWT from commit ef152d8 (2026-11-03 1914)
 REMAKE - DboTvwWBLWT - auto-proof, user_clips, earlier version 2026-11-03 2045 (f004dc1).mp4: older remake of DboTvwWBLWT from commit f004dc1 (2026-11-03 2045)
@@ -103,6 +104,7 @@ SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1341).mp4: original | 
 SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4: original | remake, DboTvwWBLWT
 SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 2122).mp4: original | remake, DboTvwWBLWT
 SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 2125).mp4: original | remake, DboTvwWBLWT
+SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-06 0010).mp4: original | remake, DboTvwWBLWT
 SIDE BY SIDE - DboTvwWBLWT - auto, user_clips.mp4: original | remake, DboTvwWBLWT
 SIDE BY SIDE - DboTvwWBLWT - auto-proof, user_clips, earlier version 2026-11-03 1914 (ef152d8).mp4: older side by side of DboTvwWBLWT from commit ef152d8 (2026-11-03 1914)
 SIDE BY SIDE - DboTvwWBLWT - auto-proof, user_clips, earlier version 2026-11-03 2045 (f004dc1).mp4: older side by side of DboTvwWBLWT from commit f004dc1 (2026-11-03 2045)

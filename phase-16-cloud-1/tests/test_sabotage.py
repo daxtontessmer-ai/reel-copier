@@ -24,6 +24,8 @@
 25. inset breakout:        DboT 11.60 s (a PiP box with the next shot's person breaking out of it) is a layered
                            reveal; the old plain-inset template FAILS the measured type; DZ-In's split screen
                            stays an inset (a looser steadiness rule flips it: FAIL).
+26. object reveal footage:  DboT's rock / tree / breakout shots get scenery photos on car-interior clips (rule off:
+                           car close-ups FAIL); the render's gate runs when the person only shows on a later frame.
 7. reading order:         a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -638,6 +640,57 @@ expect("the analysis finds DboT 11.60 s's breakout on the inset", _bo25("DboTvwW
 expect("DZ-In 4.3 s split screen (flickering slivers of the old shot) is not a breakout", not _bo25("DZ-InDltsgq", 104))
 expect("with the steadiness rule loosened (40 % of frames) DZ-In would flip to a breakout: FAILS",
        _bo25("DZ-InDltsgq", 104, steady=0.4))
+
+
+# 26. object reveals read as objects (LESSON 52, ChatGPT DboT 2026-11-06: a hand and ticket in the rock's shape at
+# 17.77 s, a sleeve in the tree's at 15.63 s): on Daxton's clips (every video a car interior) the shots the rock /
+# tree / band breakout reveal take scenery photos; with the rule off they get car close-ups. And the render's size
+# / place gate also runs when the user's person only turns up on a later frame (18.53 s skipped it: box match 0.06)
+m26 = md22.scan(os.path.join(REPO, "user_clips"), cache_dir=os.path.join(tempfile.gettempdir(), "rc_sab22"))
+
+
+def _obj26():
+    t = json.loads(json.dumps(good))
+    for x in t["slots"] + t.get("overlays", []):
+        x["fill"] = None
+    auto.plan(t, [dict(x) for x in m26])
+    out = {}
+    for i in sorted(auto._object_targets(t) - auto._cutout_targets(t)):
+        f = t["slots"][i]["fill"]
+        m = next(x for x in m26 if x["path"] == f["path"])
+        out[i] = round(auto.photo_person_area(dict(m)) if m["kind"] == "photo" else
+                       auto.person_area(m, f["in"] - 0.5, f["in"] + 0.5), 2)
+    return out
+
+
+o26 = _obj26()
+expect(f"object reveal shots get scenery (person share per shot {o26})",
+       o26 and all(v <= auto.OBJECT_PERSON_MAX for v in o26.values()))
+_opm = auto.OBJECT_PERSON_MAX
+auto.OBJECT_PERSON_MAX = 2.0
+try:
+    o26b = _obj26()
+finally:
+    auto.OBJECT_PERSON_MAX = _opm
+expect(f"with the scenery rule off they get car close-ups: FAILS ({o26b})",
+       any(v > auto.OBJECT_PERSON_MAX for v in o26b.values()))
+T26 = next(t for t in good["transitions"] if t["start"] == 444)
+tm26 = cv2.imread(os.path.join(TPL, T26["frames"][2]["subject"]), cv2.IMREAD_GRAYSCALE) > 127
+far26 = np.zeros((270, 480), bool)
+far26[150:270, 0:60] = True                       # a hand at the left edge, nowhere near the hiker
+_subj26, _fit26 = _sg.subject, _sg.fit_shape
+calls26 = iter([None, far26, far26, far26, far26, far26])
+_sg.subject = lambda fb, prev=None: next(calls26)
+_sg.fit_shape = lambda small, t_s: t_s.astype(np.float32)
+try:
+    um26 = _sg.UserMatte(T26, 960, 540, 0.05, kind="person")
+    fb26 = np.zeros((540, 960, 3), np.uint8)
+    for _ in range(3):
+        um26.get(fb26, tm=tm26)
+finally:
+    _sg.subject, _sg.fit_shape = _subj26, _fit26
+expect(f"no person on the 1st frame, a far-off one later: the gate still sends it to the shape path ({um26.mode}, "
+       f"{um26.why})", um26.mode == "shape")
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

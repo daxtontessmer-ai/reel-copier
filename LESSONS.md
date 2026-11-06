@@ -516,3 +516,19 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   every transition type matching the measurement.
 - **Guard:** sabotage 25: DboT #8 layered/person and measured layered; the old template (82d3615, plain inset)
   FAILS the type check; DZ-In stays an inset, and a looser steadiness rule (40 %) flips it (FAIL).
+
+## 52. A correct silhouette over the wrong content is still wrong: object reveals need object-like footage
+- **Symptom (ChatGPT DboT 2026-11-06, 7/10, HIGH x2):** the rock reveal (17.77 s) showed a hand and a ticket, the tree
+  reveal (15.63 s) a blue sleeve, although both used the original's silhouette (box match 0.78 / 1.0, all checks
+  PASS). Root cause: the shot seen THROUGH the silhouette was a car-interior video (every video in `user_clips` is
+  one); the planner's "no person here" only ranked windows, it never refused a close-up.
+- **Fix (every template):** `auto.person_area` measures the best window's person share at the reveal; above
+  `OBJECT_PERSON_MAX` (0.12) a scenery photo (`Planner.scenery_photo`, person share <= 0.12, measured once with the
+  person model: `photo_person_area`) takes the shot with a slow push-in. DboT: 10.27 s band, 15.63 s tree,
+  17.77 s rock now his bison meadow / mountain / rocky-slope photos (0.00-0.03 vs 0.78-1.00 for the windows).
+- **Also:** `segment.UserMatte` skipped the size/place gate when the person turned up only from the 2nd frame of a
+  reveal (mode "none" was not gated): 18.53 s traced a hand at box match 0.06. Gated now; a frame with no person in the
+  gated branch stays the old shot (no second, ungated person-model run).
+- **Not fixable in code:** 18.53 s needs a person centre-frame; no window (best IoU 0.02) or photo (0.04) has one.
+- **Guard:** sabotage 26: object-reveal shots measure <= 0.12 person share (rule off: 0.78-1.00, FAILS); a person
+  found only on a later frame, far off the original's subject, goes to the shape path.

@@ -510,3 +510,16 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - A second session made the same 11.60 s inset-breakout fix at the same time; kept the pushed one (c0b3cc6). Kept from
   the duplicate only: `regress.py` skips carousel templates (no reference reel; they have `carousel-regress`), which
   made a full `regress.py` run crash at the end. Full regress on the 8 video templates with the breakout fix: all PASS.
+
+### Run 24: ChatGPT DboT review 2026-11-06 AM (7/10) answered: object reveals get object-like footage
+- Review scored the 21:25 render (before the 11.60 s fix). HIGH 17.77 s (hand + ticket in the rock), HIGH 15.63 s
+  (sleeve in the tree), HIGH 18.53 s (hand close-up in the band). Root cause (LESSON 52): the silhouettes were right,
+  the content through them was car-interior video. Planner: object-reveal shots whose best window is > 0.12 person
+  take a scenery photo (slow push-in). Render: the size/place gate now also runs when the person turns up after the
+  first frame (18.53 s had skipped it, box match 0.06).
+- DboT auto-proof re-rendered 06:54: all self-checks PASS, subject_layers 8/8; frames checked by eye (sheet
+  reviews/evidence/DboT_object_reveals_2026-11-06_am.jpg): rock = his rocky-slope photo with a hiker, tree = mountains,
+  10.27 s band = bison meadow. 18.53 s stays footage-limited (no person centre-frame anywhere in the folder).
+  A 06:50 render with the gate bug (subject_layers FAIL) was removed from ALL VIDEOS.
+- Sabotage 26 (3 expectations): 88/88. tests/test_simple_page.py 14/14.
+  Response: reviews/DboTvwWBLWT_claude_response_2026-11-06_am.md.

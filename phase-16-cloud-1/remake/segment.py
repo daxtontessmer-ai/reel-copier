@@ -284,7 +284,10 @@ class UserMatte:
         """The subject's matte for the user's frame fb. tm: the original's subject silhouette on this frame (bool,
         any size), band: the layered reveal's band (bool, W x H) or None. Without a template shape and with no
         person in the user's shot the transition plays as a hard cut at its end (A until then)."""
-        if tm is not None and self.mode in (None, "shape"):
+        # "none" (no person found on the earlier frames) still goes through the gate: the first frame a person
+        # turns up on decides, as the first frame would have (DboT 18.53 s: a person found from the 2nd frame on
+        # skipped the gate, box match 0.06; LESSON 52)
+        if tm is not None and self.mode in (None, "none", "shape"):
             sw = SW * 2
             sh = int(round(sw * self.H / self.W))
             t_s = cv2.resize(tm.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
@@ -301,6 +304,11 @@ class UserMatte:
                         self.prev = m
                         return self._hard(m, fb)
                     use_shape = True
+                else:
+                    # no person yet: this frame stays the old shot, and the gate decides on the first frame one
+                    # turns up (not the ungated trace below, nor the person model run twice)
+                    self.mode = self.mode or "none"
+                    return np.zeros((self.H, self.W), np.float32)
             if use_shape:
                 m = fit_shape(small, t_s)
                 if m is not None:

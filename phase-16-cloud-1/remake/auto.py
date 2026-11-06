@@ -256,6 +256,20 @@ class Planner:
                 self.locked.setdefault(m["path"], []).append((f.get("in") or 0.0, (f.get("in") or 0.0) + dur))
 
     # -- photos -------------------------------------------------------------------------------------------
+    def scenery_photo(self, aspect):
+        """The best photo with little person in it (<= OBJECT_PERSON_MAX of the frame), unused ones first, for an
+        object reveal; None when there is none."""
+        ok = [m for m in self.photos if photo_person_area(m) <= OBJECT_PERSON_MAX]
+        if not ok:
+            return None
+        def key(m):
+            sa = m["w"] / m["h"]
+            fit = 1 - min(1.0, abs(np.log(sa / aspect)) / 1.5)
+            return m["quality"] + 0.25 * fit - 0.5 * self.photo_uses.get(m["path"], 0) - m["_person_area"]
+        m = max(ok, key=key)
+        self.photo_uses[m["path"]] = self.photo_uses.get(m["path"], 0) + 1
+        return m
+
     def best_photo(self, aspect):
         if not self.photos:
             return None
@@ -364,6 +378,36 @@ def _cutout_targets(tpl):
             if s["start"] < nt["end"] and nt["start"] < s["end"]:
                 out.add(s["index"])
     return out
+
+
+OBJECT_PERSON_MAX = 0.12     # share of the frame a person may cover in the shot an object reveal shows (the
+                             # original's rock / tree shots: tiny hikers; Daxton's car windows 0.2-0.6)
+
+
+def person_area(m, a, b):
+    """The largest person box (share of the frame) in a clip's samples between a and b seconds."""
+    best = 0.0
+    for x in m.get("samples") or []:
+        if a - 1e-6 <= x.get("t", 0.0) <= b + 1e-6 and x.get("pbox"):
+            x0, y0, x1, y1 = x["pbox"]
+            best = max(best, (x1 - x0) * (y1 - y0))
+    return best
+
+
+def photo_person_area(m):
+    """A photo's person box share, measured once (photos are not run through the person model when sampled)."""
+    if "_person_area" not in m:
+        from PIL import Image, ImageOps
+        from .media import AW, _people
+        try:
+            im = ImageOps.exif_transpose(Image.open(m["path"])).convert("RGB")
+            w, h = im.size
+            im = im.resize((AW, max(2, int(AW * h / w))) if w >= h else (max(2, int(AW * w / h)), AW))
+            _n, box = _people(np.asarray(im), box=True)
+        except Exception:
+            box = None
+        m["_person_area"] = round((box[2] - box[0]) * (box[3] - box[1]), 4) if box else 0.0
+    return m["_person_area"]
 
 
 def _object_targets(tpl):
@@ -540,6 +584,25 @@ def plan(tpl, media, base=None):
             out.append(f"slot {s['id']}: no video left, photo {_name(m['path'])}")
             continue
         sc, m, t0 = b
+        if s["index"] in obj_to and P.photos:
+            # an object reveal (a rock, a tree) shows this shot inside the original's object silhouette. A window
+            # that is a close-up of people (Daxton's car interiors: a hand and a ticket in the rock's shape at
+            # DboT 17.77 s, a sleeve in the tree's at 15.63 s) reads as an intrusion, not an object: a scenery photo
+            # reads as the reveal (ChatGPT DboT 2026-11-06, LESSON 52)
+            pa = person_area(m, t0 - 0.5, t0 + 0.5)
+            ph = P.scenery_photo(slot_aspect) if pa > OBJECT_PERSON_MAX else None
+            if ph is not None:
+                s["fill"] = {"path": ph["path"], "in": 0.0, "auto": True}
+                c = crop_for(ph, 0, 0, slot_aspect)
+                if c:
+                    s["fill"]["crop"] = c
+                if not s.get("zoom"):
+                    s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.04}]
+                s["fill"]["object_photo"] = True
+                out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): scenery photo {_name(ph['path'])} for "
+                           f"the object reveal (the best video window, {_name(m['path'])} {t0:.2f} s, is "
+                           f"{pa:.2f} person; a photo with {ph['_person_area']:.2f}), slow push-in")
+                continue
         _set(s, m, round(t0, 3), need, slot_aspect, P)
         if s.get("pan"):
             # the original's camera move is made by a crop-pan, unless the user's own window already moves so
