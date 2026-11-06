@@ -1,6 +1,7 @@
 """Web UI for edit templates (stdlib http.server; binds 127.0.0.1 unless --host is given).
 
-/ is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html).
+/ is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html);
+/simple is the upload/replace-clips page (web/simple.html: pick, upload, auto-assign, swap, render).
 
 Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
 """
@@ -37,6 +38,42 @@ def _within(root, path):
     root = os.path.realpath(root)
     p = os.path.realpath(path)
     return p == root or p.startswith(root + os.sep)
+
+
+CLIP_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".jpg", ".jpeg", ".png", ".heic", ".webp")
+
+
+def _is_clip(name):
+    return name.lower().endswith(CLIP_EXT)
+
+
+def thumb(d, f, t=0.0, width=240):
+    """A small JPG of clip / photo f at t seconds, cached under <template>/.cache/thumbs."""
+    import cv2
+    st = os.stat(f)
+    out = os.path.join(d, ".cache", "thumbs",
+                       f"{_safe_name(os.path.basename(f))}_{int(st.st_mtime)}_{st.st_size}_{int(round(t * 10))}.jpg")
+    if os.path.isfile(out):
+        return out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    img = None
+    if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        img = cv2.imread(f)
+    else:
+        cap = cv2.VideoCapture(f)
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t) * 1000 + 40)
+        ok, img = cap.read()
+        if not ok:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ok, img = cap.read()
+        cap.release()
+    if img is None:
+        import numpy as np
+        img = np.full((427, 240, 3), 40, np.uint8)
+    h, w = img.shape[:2]
+    img = cv2.resize(img, (width, max(1, int(h * width / w))), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(out, img, [cv2.IMWRITE_JPEG_QUALITY, 82])
+    return out
 
 
 def fonts():
@@ -114,6 +151,29 @@ def make_handler(troot):
                 tpl["words_script"] = words
             tp.save(tpl, d)
         return {"out": f"/files/{tid}/renders/{name}/reel.mp4", "report": rep["decisions"]}
+
+    def do_assign(jid, tid, words, keep=False):
+        """The simple page: fill every slot the user did not pick by hand from the uploaded clips (no render)."""
+        from . import autorun
+        d = tdir(tid)
+        folder = os.path.join(d, "media")
+        if not os.path.isdir(folder) or not any(_is_clip(f) for f in os.listdir(folder)):
+            raise RuntimeError("no clips yet: upload your videos or photos first")
+        with LOCK:
+            rep = autorun.assign(d, folder, words_text=words, keep=keep,
+                                 progress=lambda p: JOBS[jid].update(progress=round(p, 3)))
+        return {"report": rep["decisions"]}
+
+    def pick(tpl, d, kind, ident, rel):
+        """Put one uploaded clip (media/<file>) on a slot or layer: its best part, cropped (auto.fit_one)."""
+        from . import auto
+        f = os.path.join(d, rel)
+        if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+            raise KeyError(rel)
+        auto.fit_one(tpl, kind, ident, f)
+        for x in tpl["slots"] + tpl.get("overlays", []):
+            if x.get("fill") and x["fill"].get("path") == f:
+                x["fill"]["path"] = rel
 
     def do_carousel(jid, tid, clips, words):
         """Fill every empty panel from the clips (photos + video stills), labels from the words, export
@@ -221,6 +281,8 @@ def make_handler(troot):
                 p = unquote(u.path)
                 if p in ("/", "/index.html"):
                     return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
+                if p in ("/simple", "/simple/"):
+                    return self._file(os.path.join(WEB, "simple.html"))    # pick, upload, auto-assign, swap, render
                 if p in ("/classic", "/classic/"):
                     return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
                 if p == "/api/templates":
@@ -255,6 +317,14 @@ def make_handler(troot):
                     md_ = os.path.join(d, "media")
                     t["media_files"] = sorted(os.listdir(md_)) if os.path.isdir(md_) else []
                     return self._send(200, t)
+                m = re.match(r"^/api/t/([^/]+)/thumb$", p)
+                if m:      # a still of an uploaded clip at t seconds (the simple page's clip tiles), cached
+                    d = tdir(m.group(1))
+                    q = {k: v[0] for k, v in parse_qs(u.query).items()}
+                    f = os.path.join(d, q.get("file", ""))
+                    if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+                        return self._send(404, {"error": "no such clip"})
+                    return self._file(thumb(d, f, float(q.get("t") or 0)))
                 m = re.match(r"^/api/job/([0-9a-f]+)$", p)
                 if m:
                     return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
@@ -306,7 +376,7 @@ def make_handler(troot):
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
-                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer)$", p)
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer|assign|pick|swap|removemedia)$", p)
                 if not m:
                     return self._send(404, {"error": "not found"})
                 tid, act = m.groups()
@@ -319,6 +389,9 @@ def make_handler(troot):
                 if act == "auto":
                     b = json.loads(self._body() or b"{}")
                     return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
+                if act == "assign":
+                    b = json.loads(self._body() or b"{}")
+                    return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
                 if act == "verify":
                     return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
                 with LOCK:
@@ -376,6 +449,27 @@ def make_handler(troot):
                         a = max(0, int(round(float(b.get("at", 0)) * fps)))
                         e = min(tpl["n_frames"], a + max(1, int(round(float(b.get("dur", 2)) * fps))))
                         layouts.apply(tpl, L, a, e, each=bool(b.get("each")))
+                    elif act == "pick":
+                        # one uploaded clip onto one slot / layer (the simple page's "use this clip")
+                        pick(tpl, d, q.get("kind", "slot"), q["id"], q["file"])
+                    elif act == "swap":
+                        # two slots trade clips; each gets the best part of the other's clip for its own length
+                        A = next(x for x in tpl["slots"] if str(x["id"]) == q["a"])
+                        B = next(x for x in tpl["slots"] if str(x["id"]) == q["b"])
+                        fa, fb = (A.get("fill") or {}).get("path"), (B.get("fill") or {}).get("path")
+                        A["fill"] = B["fill"] = None
+                        for x, f in ((A, fb), (B, fa)):
+                            if f and not os.path.isabs(f) and f.startswith("media/"):
+                                pick(tpl, d, "slot", str(x["id"]), f)
+                    elif act == "removemedia":
+                        # delete one uploaded clip; slots / layers that used it are emptied
+                        f = os.path.join(d, q["file"])
+                        if not _within(os.path.join(d, "media"), f) or not os.path.isfile(f):
+                            raise KeyError(q["file"])
+                        os.remove(f)
+                        for x in tpl["slots"] + tpl.get("overlays", []):
+                            if (x.get("fill") or {}).get("path") == q["file"]:
+                                x["fill"] = None
                     elif act == "removelayer":
                         tpl["overlays"] = [o for o in tpl.get("overlays", []) if str(o["id"]) != q["id"]]
                     elif act == "addpip":

@@ -428,3 +428,15 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   the footage (a brighter moment of the same clip keeps it).
 - **Guard:** `segment.ragged` (perimeter / convex-hull perimeter); sabotage: on C0128 16.95-17.45 s the refined mask
   is smoother than the raw model mask on every frame. Auto report `subject_layers` still PASSes 7/7 on DboT.
+
+## 47. A simple page shows what will render, and hand picks are never overwritten
+- **What happened:** priority 3 asked for a simple upload/replace page (pick, see slots, upload, auto-assign, swap,
+  Render). The only auto path (`/auto`) planned AND rendered in one go, re-planning every auto fill each time, so a
+  page built on it could not show the assignment first, and a re-run could silently move clips the user had seen.
+- **Fix:** `autorun.assign` = steps 1-3 of `run` (plan + words), saved into template.json with relative
+  `media/` paths, no render; Render then renders exactly the saved fills. Fills from the planner carry `auto`;
+  a hand pick / swap goes through `auto.fit_one`, which drops `auto`, so a fresh Auto-assign re-plans only the auto
+  ones; `keep=True` (used right before Render) fills only empty shots. The words step is one shared function
+  (`apply_words_step`) so `run` and `assign` cannot drift apart.
+- **Guard:** `tests/test_simple_page.py` (15 checks incl. hand pick survives re-assign, keep leaves every fill,
+  swap trades, removemedia empties, thumb refuses paths outside media/, optional real render).

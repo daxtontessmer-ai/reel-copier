@@ -124,6 +124,15 @@ where) and a **Fine-tune** section holding every control listed below. It is res
 computer, the phone layout under 900 px. All its calls are relative paths, so it works behind any domain.
 The previous editor (the "pill UI" described below) is still at `/classic`.
 
+`/simple` is the **upload / replace-clips page** (`web/simple.html`): pick a template, see its shots (original
+still next to yours), upload any number of videos/photos, **Auto-assign** (`POST /api/t/<id>/assign`: the auto
+planner fills every shot not picked by hand, nothing rendered), change one shot's clip from a menu
+(`pick?kind=slot|overlay&id=&file=media/..`: best part of that clip, cropped), **Swap** two shots (`swap?a=&b=`),
+remove a clip (`removemedia?file=`), then **Render** exactly what is shown (empty shots are filled first,
+`assign` with `keep`). Optional words box when the reel has on-screen text. Clip tiles come from
+`GET /api/t/<id>/thumb?file=&t=`. Desktop: preview left, shots right; phone: one column, no sideways scroll.
+Test: `python3 tests/test_simple_page.py [--render]`.
+
 `copy` = analyze + typed timeline + slot thumbnails + the original audio + "original clips" (for testing).
 Each copied reel is a pill named "<id> Template" (rename it in place). Its dropdown sections:
 

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>reelcopier ✦ simple</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E✦%3C/text%3E%3C/svg%3E">
+<!-- Simple page (PRIORITIES_NOV5 #3): pick a template, see its shots, upload your videos, auto-assign them,
+     swap by hand, Render. Relative API paths only: /api/templates, /api/t/<id>, /api/t/<id>/{upload?kind=media,
+     assign, pick, swap, clear, removemedia, render, thumb}, /api/job/<id>, /ref/<id>, /files/<id>/...
+     The full editor (UI 3) is at /, the classic one at /classic. -->
+<style>
+:root{--panel:#141414;--panel2:#1c1c1c;--line:#2a2a2a;--ink:#fff;--mute:#a3a3a3;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --grad:linear-gradient(90deg,#f58529,#dd2a7b,#8134af)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:radial-gradient(circle at 30% 0%,#3b0764,#000 60%) fixed #000;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink)}
+button,select,input,textarea{font:inherit;color:inherit}
+a{color:#f9a8d4}
+[hidden]{display:none!important}
+.mute{color:var(--mute)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:#000b;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff10}
+.logo{font-weight:800;font-size:20px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;cursor:pointer;white-space:nowrap}
+.crumb{font-weight:600;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.pill{background:#222;border-radius:20px;padding:7px 13px;font-size:13.5px;border:0;color:#fff;cursor:pointer;white-space:nowrap;text-decoration:none}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{margin:4px 0 4px;font-size:26px;letter-spacing:-.02em}
+h2{font-size:17px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+h2 .n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--grad);align-items:center;justify-content:center;font-size:13px;flex:none}
+/* template picker */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.card{background:var(--panel);border:1px solid #ffffff14;border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;padding:0;color:#fff;display:flex;flex-direction:column}
+.card:hover{border-color:#dd2a7b88}
+.card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#0b0b0b}
+.card .meta{padding:8px 10px 10px}.card b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card span{font-size:12px;color:var(--mute)}
+/* template page: phone one column, desktop preview left (sticky) */
+.cols{display:grid;grid-template-columns:1fr;gap:18px}
+@media (min-width:900px){.cols{grid-template-columns:minmax(280px,360px) 1fr;align-items:start}.side{position:sticky;top:70px}}
+.side,.body{min-width:0}
+.box{background:var(--panel);border:1px solid #ffffff12;border-radius:18px;padding:14px}
+.vid{width:100%;max-height:62vh;border-radius:12px;background:#000;display:block}
+.seg{display:flex;background:#1c1c1c;border-radius:12px;padding:3px;gap:2px;margin:10px 0}
+.seg button{flex:1;border:0;background:transparent;color:#bbb;padding:7px 8px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.seg button.on{background:#fff;color:#000}.seg button:disabled{opacity:.35;cursor:default}
+.pair{display:flex;gap:4px}.pair video{flex:1;min-width:0;width:50%}
+.cta{width:100%;border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px;background:var(--grad);color:#fff;cursor:pointer;margin-top:10px}
+.btn{border:1px solid #333;background:#1d1d1d;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:600;font-size:14px;text-decoration:none;color:#fff;display:inline-block}
+.cta:disabled,.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog{margin-top:10px;display:none}.prog.on{display:block}
+.bar{height:8px;background:#262626;border-radius:6px;overflow:hidden}.bar div{height:100%;width:0;background:var(--grad);transition:width .3s}
+.st{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-top:4px}
+/* uploads */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed #3a3a3a;border-radius:16px;padding:18px;cursor:pointer;text-align:center;background:#0e0e0e}
+.drop.over{border-color:#dd2a7b;background:#dd2a7b14}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
+.clip{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:9/12}
+.clip img{width:100%;height:100%;object-fit:cover;display:block}
+.clip .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10.5px;background:linear-gradient(#0000,#000d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip .x{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;border:0;background:#000b;color:#fff;cursor:pointer;font-size:13px;line-height:24px;padding:0}
+.clip .used{position:absolute;left:4px;top:4px;font-size:10.5px;background:#000b;border-radius:8px;padding:2px 6px}
+textarea{width:100%;background:#0e0e0e;border:1px solid #333;border-radius:12px;padding:10px;resize:vertical}
+/* shots */
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.slot{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.slot.empty{border-color:#fbbf2455}.slot.swapsrc{border-color:#dd2a7b}.slot.target{cursor:pointer;border-color:#8134af}
+.slot .hd{display:flex;justify-content:space-between;font-size:12.5px;gap:4px}.slot .hd b{white-space:nowrap}
+.ims{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.ims figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:var(--ar,9/16)}
+.ims img{width:100%;height:100%;object-fit:cover;display:block}
+.ims figcaption{position:absolute;left:0;right:0;bottom:0;font-size:10px;padding:8px 4px 3px;background:linear-gradient(#0000,#000c);text-align:center}
+.ims .none{display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:var(--warn);text-align:center;padding:4px}
+.slot select{width:100%;background:#0e0e0e;border:1px solid #333;border-radius:9px;padding:6px;font-size:12.5px}
+.slot .acts{display:flex;gap:4px}.slot .acts button{flex:1;padding:6px;font-size:12.5px;border-radius:9px}
+.dec{font-size:12.5px;color:var(--mute);margin:6px 0 0;padding-left:18px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#7f1d1d;color:#fff;padding:10px 16px;border-radius:12px;max-width:92vw;z-index:50;display:none}
+.banner{background:#8134af33;border:1px solid #8134af88;border-radius:12px;padding:8px 12px;font-size:13.5px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<div class="top"><span class="logo" id="home">reelcopier ✦</span><span class="crumb" id="crumb">simple</span>
+  <a class="pill" id="fullLink" href="./">Full editor</a></div>
+<main>
+  <section id="picker">
+    <h1>Make a reel from a template</h1>
+    <p class="mute" style="margin:0">Pick a template, upload your videos, and we put them on the right shots. Swap anything, then Render.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="page" hidden></section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc=encodeURIComponent;
+let LIST=[], T=null, cur=null, busy=false, swapFrom=null, view="orig";
+async function api(u,o={}){const r=await fetch(u,o); let j; try{j=await r.json()}catch(e){j={error:`HTTP ${r.status}`}} if(!r.ok) throw new Error(j.error||r.status); return j}
+async function poll(job,onp){for(;;){const j=await api(`api/job/${job}`); onp&&onp(j); if(j.state!=="running") return j; await new Promise(r=>setTimeout(r,700))}}
+function toast(e){const t=$("#toast"); t.textContent=(e&&e.message)||String(e); t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display="none",6000)}
+const F=p=>`files/${enc(cur)}/${String(p).split("/").map(enc).join("/")}`;
+const nice=n=>String(n||"").replace(/ Template$/,"");
+const clean=n=>String(n||"").split("/").pop().replace(/^\d{10,}_/,"");
+// a fill's file as "media/<name>" (older auto runs stored absolute paths inside the template's media folder)
+const relOf=f=>{if(!f||!f.path) return null; const p=String(f.path); if(p.startsWith("media/")) return p; const i=p.lastIndexOf("/media/"); return i>=0?p.slice(i+1):null};
+const thumbURL=(file,t=0)=>`api/t/${enc(cur)}/thumb?file=${enc(file)}&t=${(+t||0).toFixed(1)}`;
+function sendFile(url,f,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest(); x.open("POST",url);
+  x.setRequestHeader("X-Filename",encodeURIComponent(f.name||"clip")); x.upload.onprogress=e=>e.lengthComputable&&onp&&onp(e.loaded/e.total);
+  x.onload=()=>{let j={}; try{j=JSON.parse(x.responseText)}catch(e){} x.status<300?res(j):rej(new Error(j.error||("upload failed: "+x.status)))};
+  x.onerror=()=>rej(new Error("network error while uploading "+f.name)); x.send(f)})}
+
+/* routing: ?t=<id> */
+function go(id,push=true){if(push) history.pushState({},"",id?`?t=${enc(id)}`:location.pathname); id?openT(id):showPicker()}
+window.onpopstate=()=>{const id=new URLSearchParams(location.search).get("t"); id?openT(id):showPicker()};
+$("#home").onclick=()=>go(null);
+
+/* 1. pick a template */
+async function showPicker(){
+  cur=null; T=null; $("#picker").hidden=false; $("#page").hidden=true; $("#crumb").textContent="simple"; $("#fullLink").href="./"; document.title="reelcopier ✦ simple";
+  try{ if(!LIST.length) LIST=await api("api/templates") }catch(e){return toast(e)}
+  $("#grid").innerHTML=LIST.map(t=>{const car=t.kind==="carousel";
+    return `<button class="card" data-id="${esc(t.id)}" data-car="${car?1:""}">${t.thumb?`<img loading="lazy" src="files/${enc(t.id)}/${esc(t.thumb)}" alt="">`:`<img alt="">`}
+      <div class="meta"><b>${esc(nice(t.name))}</b><span>${car?`photo carousel · ${t.slides} slides`:`${t.duration.toFixed(1)}s · ${t.slots} shots`}</span></div></button>`}).join("");
+  $$(".card",$("#grid")).forEach(c=>c.onclick=()=>c.dataset.car?location.href=`./?t=${enc(c.dataset.id)}`:go(c.dataset.id));
+}
+
+/* 2. the template: shots, your clips, assign, swap, render */
+async function openT(id){
+  try{ if(id!==cur){view="orig"; swapFrom=null} cur=id; T=await api(`api/t/${enc(id)}`) }catch(e){toast(e); return go(null)}
+  if(T.kind==="carousel"){location.href=`./?t=${enc(id)}`; return}
+  $("#picker").hidden=true; $("#page").hidden=false; $("#crumb").textContent=nice(T.name); $("#fullLink").href=`./?t=${enc(id)}`;
+  document.title=nice(T.name)+" · simple"; draw();
+}
+async function reload(){T=await api(`api/t/${enc(cur)}`); draw()}
+const clipsOf=()=>(T.media_files||[]).filter(f=>/\.(mp4|mov|m4v|webm|mkv|avi|jpe?g|png|webp|heic)$/i.test(f)).map(f=>"media/"+f);
+const footage=()=>(T.overlays||[]).filter(o=>o.kind!=="graphic"&&o.kind!=="text");
+function usedBy(file){return T.slots.filter(s=>relOf(s.fill)===file).length+footage().filter(o=>relOf(o.fill)===file).length}
+
+function draw(){
+  const p=$("#page"), clips=clipsOf(), n=T.slots.length, filled=T.slots.filter(s=>s.fill&&!s.fill.original).length, hasText=(T.text||[]).length>0;
+  p.innerHTML=`<div class="cols">
+   <div class="side"><div class="box">
+     <div class="seg" id="views"><button data-v="orig">Original</button><button data-v="yours">Yours</button><button data-v="sbs">Side by side</button></div>
+     <div id="stage"></div>
+     <div class="mute" style="font-size:12.5px;margin-top:8px">${T.w}×${T.h} · ${T.duration.toFixed(1)} s · ${n} shots${footage().length?` · ${footage().length} overlay clip${footage().length>1?"s":""}`:""}</div>
+     <button class="cta" id="renderBtn">Render my reel</button>
+     <div class="prog" id="prog"><div class="bar"><div id="rbar"></div></div><div class="st"><span id="rstat"></span><span id="rpct"></span></div></div>
+     <div id="result"></div>
+   </div></div>
+   <div class="body">
+     <h2><span class="n">1</span>Your videos</h2>
+     <div id="dropHere"></div>
+     <div class="clips" id="clips">${clips.map(f=>`<div class="clip" title="${esc(clean(f))}"><img loading="lazy" src="${thumbURL(f,1)}" alt="">
+        ${usedBy(f)?`<span class="used">on ${usedBy(f)}</span>`:""}<span class="nm">${esc(clean(f))}</span><button class="x" data-f="${esc(f)}" title="remove" aria-label="remove ${esc(clean(f))}">✕</button></div>`).join("")}</div>
+     ${hasText?`<h2 style="margin-top:16px"><span class="n">✎</span>Your words <span class="mute" style="font-weight:400;font-size:13px">(optional)</span></h2>
+       <textarea id="words" rows="3" placeholder="type your on-screen text, in order (the reel shows ${T.text.length} text items)">${esc(T.words_script||"")}</textarea>`:""}
+     <h2><span class="n">2</span>Put them on the shots</h2>
+     <div class="row"><button class="btn" id="assignBtn" ${clips.length?"":"disabled"}>✦ Auto-assign my videos</button>
+       <span class="mute" style="font-size:13px">${filled}/${n} shots have your clips</span></div>
+     <div id="decs"></div>
+     <h2><span class="n">3</span>Check the shots <span class="mute" style="font-weight:400;font-size:13px">change a clip, or swap two shots</span></h2>
+     ${swapFrom!=null?`<div class="banner"><span>Swap shot #${swapFrom}: tap the shot to trade with.</span><button class="btn" id="cancelSwap" style="padding:5px 10px">Cancel</button></div>`:""}
+     <div class="slots" id="slots" style="--ar:${T.w}/${T.h}"></div>
+     <div id="layers"></div>
+   </div></div>`;
+  // views
+  $$("#views button").forEach(b=>{b.classList.toggle("on",b.dataset.v===view); b.disabled=b.dataset.v!=="orig"&&!T.last_render; b.onclick=()=>{view=b.dataset.v; drawStage(); $$("#views button").forEach(x=>x.classList.toggle("on",x.dataset.v===view))}});
+  drawStage();
+  // uploads
+  const d=document.createElement("label"); d.className="drop";
+  d.innerHTML=`<div style="font-size:24px">＋</div><b>Upload videos &amp; photos</b><span class="mute" style="font-size:13px">any number · from your camera roll, or drop them here</span><input type="file" accept="video/*,image/*" multiple hidden>`;
+  d.ondragover=e=>{e.preventDefault();d.classList.add("over")}; d.ondragleave=()=>d.classList.remove("over");
+  d.ondrop=e=>{e.preventDefault();d.classList.remove("over"); uploadMany([...e.dataTransfer.files])};
+  $("input",d).onchange=e=>{const fs=[...e.target.files]; e.target.value=""; uploadMany(fs)};
+  $("#dropHere").appendChild(d);
+  $$("#clips .x").forEach(b=>b.onclick=()=>{if(confirm(`Remove ${clean(b.dataset.f)}?`)) act(`removemedia?file=${enc(b.dataset.f)}`)});
+  $("#assignBtn").onclick=doAssign; $("#renderBtn").onclick=doRender;
+  if($("#cancelSwap")) $("#cancelSwap").onclick=()=>{swapFrom=null; draw()};
+  if($("#words")) $("#words").onchange=e=>{T.words_script=e.target.value};
+  drawSlots(clips); drawLayers(clips); drawResult(); if(busy) setBusy(true);
+}
+function opts(clips,cur_){return `<option value="">${cur_?"— clear —":"— pick a clip —"}</option>`+clips.map(f=>`<option value="${esc(f)}" ${f===cur_?"selected":""}>${esc(clean(f))}</option>`).join("")}
+function drawSlots(clips){
+  $("#slots").innerHTML=T.slots.map(s=>{const f=s.fill, rel=relOf(f), mine=f&&!f.original;
+    const yours=f?(f.original?`<div class="none" style="color:#bbb">original clip</div>`:rel?`<img loading="lazy" src="${thumbURL(rel,(f.in||0)+Math.min(0.5,s.duration/2))}" alt="your clip">`:`<div class="none" style="color:#bbb">${esc(clean(f.path))}</div>`):`<div class="none">empty</div>`;
+    const cls=["slot",f?"":"empty",swapFrom===s.id?"swapsrc":"",swapFrom!=null&&swapFrom!==s.id?"target":""].join(" ");
+    return `<div class="${cls}" data-id="${s.id}"><div class="hd"><b>#${s.id}</b><span class="mute">${s.duration.toFixed(1)}s · ${esc(s.kind)}${s.group?" · "+esc(s.group):""}</span></div>
+      <div class="ims"><figure><img loading="lazy" src="${F(s.thumb)}" alt="original shot ${s.id}"><figcaption>original</figcaption></figure>
+        <figure>${yours}${mine&&rel?`<figcaption>${esc(clean(rel))}${f.in?` @${(+f.in).toFixed(1)}s`:""}</figcaption>`:""}</figure></div>
+      <select data-id="${s.id}" aria-label="clip for shot ${s.id}" ${clips.length?"":"disabled"}>${opts(clips,mine?rel:null)}</select>
+      <div class="acts"><button class="btn sw" data-id="${s.id}" ${T.slots.length>1?"":"disabled"}>⇄ Swap</button></div></div>`}).join("");
+  $$("#slots select").forEach(sel=>sel.onchange=()=>sel.value?act(`pick?kind=slot&id=${enc(sel.dataset.id)}&file=${enc(sel.value)}`,"picking the best part…"):act(`clear?slot=${enc(sel.dataset.id)}`));
+  $$("#slots .sw").forEach(b=>b.onclick=e=>{e.stopPropagation(); const id=+b.dataset.id;
+    if(swapFrom==null){swapFrom=id; draw()} else if(swapFrom===id){swapFrom=null; draw()} else doSwap(swapFrom,id)});
+  $$("#slots .slot").forEach(c=>c.onclick=e=>{if(swapFrom==null||e.target.closest("select,button")) return; const id=+c.dataset.id; if(id!==swapFrom) doSwap(swapFrom,id)});
+}
+function drawLayers(clips){
+  const L=footage(); if(!L.length){$("#layers").innerHTML=""; return}
+  $("#layers").innerHTML=`<h2 style="margin-top:18px"><span class="n">+</span>Overlay clips <span class="mute" style="font-weight:400;font-size:13px">windows / picture-in-picture over the shots</span></h2>
+   <div class="slots" style="--ar:${T.w}/${T.h}">${L.map(o=>{const f=o.fill, rel=relOf(f), mine=f&&!f.original;
+     return `<div class="slot ${f?"":"empty"}"><div class="hd"><b>${esc(o.label||("layer "+o.id))}</b><span class="mute">${((o.frame1-o.frame0)/(T.fps||30)).toFixed(1)}s</span></div>
+      <div class="ims" style="grid-template-columns:1fr"><figure style="aspect-ratio:16/10">${f?(f.original?`<div class="none" style="color:#bbb">original clip</div>`:rel?`<img loading="lazy" src="${thumbURL(rel,f.in||0)}" alt="">`:`<div class="none" style="color:#bbb">${esc(clean(f.path))}</div>`):`<div class="none">empty</div>`}</figure></div>
+      <select data-id="${o.id}" aria-label="clip for ${esc(o.label||"layer")}" ${clips.length?"":"disabled"}>${opts(clips,mine?rel:null)}</select></div>`}).join("")}</div>`;
+  $$("#layers select").forEach(sel=>sel.onchange=()=>sel.value?act(`pick?kind=overlay&id=${enc(sel.dataset.id)}&file=${enc(sel.value)}`,"picking the best part…"):act(`clear?kind=overlay&id=${enc(sel.dataset.id)}`));
+}
+function drawStage(){
+  const st=$("#stage"), has=!!T.last_render; if(!has&&view!=="orig") view="orig";
+  const ref=`ref/${enc(cur)}`, out=has?F(T.last_render)+`?v=${enc(T.last_render)}`:"";
+  if(view==="sbs"){st.innerHTML=`<div class="pair"><video class="vid" src="${ref}" controls muted playsinline loop preload="metadata"></video><video class="vid" src="${out}" muted playsinline loop preload="metadata"></video></div>`;
+    const [a,b]=$$("video",st); a.onplay=()=>{b.currentTime=a.currentTime; b.play().catch(()=>{})}; a.onpause=()=>b.pause(); a.onseeked=()=>{b.currentTime=a.currentTime}}
+  else st.innerHTML=`<video class="vid" src="${view==="yours"?out:ref}" controls playsinline loop preload="metadata" ${view==="yours"?"":"muted"}></video>`;
+}
+function drawResult(){
+  const r=$("#result"); if(!T.last_render){r.innerHTML=""; return}
+  r.innerHTML=`<div class="row" style="margin-top:10px"><a class="btn" href="${F(T.last_render)}" download>⬇ Download</a><span class="mute" style="font-size:12px">${esc(T.last_render.split("/").pop())}</span></div>`;
+}
+function prog(p,txt){const P=$("#prog"); if(!P) return; P.classList.add("on"); $("#rbar").style.width=Math.round(p*100)+"%"; $("#rpct").textContent=Math.round(p*100)+"%"; if(txt!=null) $("#rstat").textContent=txt}
+function setBusy(b,txt){busy=b; $$("#renderBtn,#assignBtn,#slots select,#slots button,#layers select,#clips .x").forEach(e=>e.disabled=b); if(b&&txt) prog(0,txt)}
+async function act(q,label){
+  setBusy(true,label||"saving…");
+  try{ await api(`api/t/${enc(cur)}/${q}`,{method:"POST"}); prog(1,"done") }catch(e){toast(e)}
+  setBusy(false); swapFrom=null; await reload().catch(toast);
+}
+async function uploadMany(files){
+  if(!files.length) return; setBusy(true,"uploading…"); let i=0;
+  try{ for(const f of files){ i++; await sendFile(`api/t/${enc(cur)}/upload?kind=media`,f,p=>prog((i-1+p)/files.length,`uploading ${i}/${files.length}: ${f.name}`)) }
+    prog(1,`added ${files.length} file${files.length>1?"s":""} · now tap Auto-assign`) }catch(e){toast(e)}
+  setBusy(false); await reload().catch(toast);
+}
+async function job(url,body,label){
+  setBusy(true,label); const t0=Date.now();
+  try{ const {job}=await api(url,{method:"POST",body:JSON.stringify(body||{})});
+    const j=await poll(job,j=>prog(j.progress||0,`${label} ${Math.round((Date.now()-t0)/1000)}s`));
+    setBusy(false); if(j.state!=="done"){ $("#rstat").innerHTML=`<span style="color:var(--bad)">failed: ${esc(j.error||j.state)}</span>`; return null} return j
+  }catch(e){setBusy(false); toast(e); return null}
+}
+const words=()=>($("#words")||{}).value||"";
+async function doAssign(){
+  const j=await job(`api/t/${enc(cur)}/assign`,{words:words()},"putting your clips on the shots…");
+  if(!j) return; await reload().catch(toast); prog(1,"assigned ✓ check the shots, then Render");
+  $("#decs").innerHTML=`<details><summary class="mute" style="cursor:pointer;font-size:13px">What went where (${j.report.length})</summary><ul class="dec">${j.report.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`;
+}
+async function doSwap(a,b){swapFrom=null; await act(`swap?a=${enc(a)}&b=${enc(b)}`,`swapping #${a} and #${b}…`)}
+async function doRender(){
+  const empty=T.slots.some(s=>!s.fill)||footage().some(o=>!o.fill);
+  if(!clipsOf().length&&empty) return toast("Upload your videos first (step 1).");
+  if(empty||words()!==(T.words_script||"")){ if(!await job(`api/t/${enc(cur)}/assign`,{words:words(),keep:true},"filling the empty shots…")) return; await reload() }
+  const j=await job(`api/t/${enc(cur)}/render`,null,"rendering…");
+  if(j){view="yours"; await reload(); prog(1,"rendered ✓")}
+}
+const id0=new URLSearchParams(location.search).get("t"); id0?openT(id0):showPicker();
+</script>
+</body>
+</html>

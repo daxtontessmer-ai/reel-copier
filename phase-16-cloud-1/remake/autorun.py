@@ -81,29 +81,7 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     else:
         report["decisions"].append("audio: the template's own copy of the original song")
     report["decisions"] += auto.plan(tpl, media, base=template_dir)
-    wpath = words or find_words(clips_dir)
-    user_edited = keep_fills and any(it.get("user_text") and it.get("text") for it in tpl.get("text", []))
-    if user_edited and not (words_text and words_text.strip()):
-        report["decisions"].append("words: the ones typed in the editor")
-        for it in tpl.get("text", []):
-            if not it.get("user_text"):
-                it["text"], it["hidden"] = "", True
-            it["auto_contrast"] = True
-    elif wpath:
-        ws, items = auto.read_words(wpath)
-        from . import textroles
-        if any("role" not in it for it in tpl.get("text", [])):
-            textroles.classify(tpl)             # templates made before text roles existed
-        used, unused = auto.apply_words(tpl, ws, items, base=template_dir)
-        report["decisions"].append(f"words: {used + len(items)} text items from {os.path.basename(wpath)}"
-                                   + (f" ({unused} words left over)" if unused else ""))
-    else:
-        auto.strip_original_words(tpl)
-        for it in tpl.get("text", []):
-            it["hidden"] = True
-        if tpl.get("text"):
-            report["decisions"].append(f"words: none given, so the template's {len(tpl['text'])} text items "
-                                       "stay empty (add a words.txt to the folder)")
+    apply_words_step(tpl, template_dir, words or find_words(clips_dir), words_text, keep_fills, report)
     if save_template:
         from . import template as tp
         disk = tp.load(template_dir)
@@ -175,6 +153,70 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         json.dump(report, f, indent=1, default=_plain)
     with open(os.path.join(out_dir, "report.md"), "w") as f:
         f.write(report_md(report))
+    return report
+
+
+def apply_words_step(tpl, template_dir, wpath, words_text, keep_fills, report):
+    """Step 3 (words), shared by `run` and `assign`: the words typed in the editor, a words file, or none
+    (every text item stays empty: the original reel's words are never drawn)."""
+    user_edited = keep_fills and any(it.get("user_text") and it.get("text") for it in tpl.get("text", []))
+    if user_edited and not (words_text and words_text.strip()):
+        report["decisions"].append("words: the ones typed in the editor")
+        for it in tpl.get("text", []):
+            if not it.get("user_text"):
+                it["text"], it["hidden"] = "", True
+            it["auto_contrast"] = True
+    elif wpath:
+        ws, items = auto.read_words(wpath)
+        from . import textroles
+        if any("role" not in it for it in tpl.get("text", [])):
+            textroles.classify(tpl)             # templates made before text roles existed
+        used, unused = auto.apply_words(tpl, ws, items, base=template_dir)
+        report["decisions"].append(f"words: {used + len(items)} text items from {os.path.basename(wpath)}"
+                                   + (f" ({unused} words left over)" if unused else ""))
+    else:
+        auto.strip_original_words(tpl)
+        for it in tpl.get("text", []):
+            it["hidden"] = True
+        if tpl.get("text"):
+            report["decisions"].append(f"words: none given, so the template's {len(tpl['text'])} text items "
+                                       "stay empty (add a words.txt to the folder)")
+
+
+def assign(template_dir, clips_dir, words_text=None, progress=None, keep=False):
+    """The simple page's "Auto-assign": every slot / footage layer the user did not pick by hand gets a clip
+    from clips_dir (same planner as `run`, steps 1-3), saved into template.json with paths relative to the
+    template; nothing is rendered, so the user can look, swap, then Render exactly what they see.
+    keep: every clip already on a shot stays (only empty shots are filled), e.g. before a render."""
+    from . import template as tp
+    from . import assets
+    if package.check(tp.load(template_dir), template_dir):
+        package.make(template_dir)
+    tpl = tp.load(template_dir)
+    for x in tpl["slots"] + tpl.get("overlays", []):
+        if x.get("fill") and (assets.is_original(template_dir, x["fill"]) or (x["fill"].get("auto") and not keep)) \
+                and x.get("kind") != "graphic":
+            x["fill"] = None
+    progress and progress(0.05)
+    media = md.scan(clips_dir, cache_dir=os.path.join(template_dir, ".cache"))
+    progress and progress(0.8)
+    report = {"decisions": []}
+    report["decisions"] += auto.plan(tpl, media, base=template_dir)
+    wfile = None
+    if words_text and words_text.strip():
+        wfile = os.path.join(template_dir, ".cache", "words.txt")
+        os.makedirs(os.path.dirname(wfile), exist_ok=True)
+        with open(wfile, "w", encoding="utf-8") as f:
+            f.write(words_text)
+        tpl["words_script"] = words_text
+    apply_words_step(tpl, template_dir, wfile, words_text, True, report)
+    root = os.path.realpath(template_dir) + os.sep
+    for x in tpl["slots"] + tpl.get("overlays", []):
+        f = x.get("fill")
+        if f and f.get("path") and os.path.realpath(f["path"]).startswith(root):
+            f["path"] = os.path.relpath(os.path.realpath(f["path"]), os.path.realpath(template_dir))
+    tp.save(tpl, template_dir)
+    progress and progress(1.0)
     return report
 
 

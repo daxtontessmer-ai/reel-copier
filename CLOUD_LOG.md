@@ -443,3 +443,19 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   (footage-limited).
 - DboT auto-proof re-rendered: all checks PASS; subject_layers 7/7, edge soft share 0.0 on every transition
   (was up to 0.016), hand-off IoU 0.53-0.93. Sabotage 55/55 (new: refined mask smoother than raw on C0128).
+
+## Cloud session 6, part 4 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 20: simple upload / replace-clips page (priority 3)
+- State on arrival: priorities 1 and 2 done in runs 16-19 (no newer ChatGPT review in reviews/), so priority 3.
+- New `/simple` (`web/simple.html`): template picker -> one page with the preview (Original / Yours / Side by side),
+  "Your videos" (multi-upload, thumbnails, remove), optional words, **Auto-assign**, every shot as original still |
+  your clip still with a clip menu and **Swap** (tap two shots), overlay clips, **Render** + download. Carousels open
+  the full editor. Linked from UI 3's top bar ("Simple"); `/` and `/classic` unchanged.
+- Server: `assign` job (`autorun.assign`: plan + words, saved, no render; `keep` fills only empty shots), `pick`,
+  `swap`, `removemedia`, `GET thumb` (cached JPGs, refuses paths outside media/). `run`'s words step moved into
+  `apply_words_step`, shared by both.
+- Checked: Playwright on DboT with Daxton's clips (upload 6, assign 19/19, swap #1/#2 traded, hand pick on #3 kept
+  through Render, render OK, phone 390 px wide with 0 px sideways overflow, no JS errors; `/` and `/classic` 200).
+  New `tests/test_simple_page.py --render` 15/15; sabotage 61/61; full `autorun.run` on DZ-In with user_clips: all
+  checks PASS. Screenshots: `phase-16-cloud-1/web/screenshot_simple_{desktop,phone}.jpg`. LESSONS 47.
