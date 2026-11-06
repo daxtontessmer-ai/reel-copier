@@ -433,9 +433,29 @@ def _cursor(it, f):
     return None if v is None or v < 0 else float(v)
 
 
-def _contrast(it, frame):
+def _contrast(it, frame, groups=None):
     """Text over the user's footage must stay readable: if the text colour is too close to what is behind it
-    (the first frame it shows), give it an outline in the opposite colour."""
+    (the first frame it shows), give it an outline in the opposite colour.
+    A build-up block (`contrast_group`, auto.apply_words) decides once for all its words, on the median of the whole
+    block's area: one look for the block, not white outlines on the words a passing hand happened to cover."""
+    g = it.get("contrast_group")
+    if g and groups is not None:
+        if g["id"] not in groups:
+            x0, y0, x1, y1 = [int(v) for v in g["box"]]
+            reg = frame[max(0, y0):y1, max(0, x0):x1]
+            ol = None
+            if reg.size:
+                lum = float(np.median(reg.astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)))
+                tl = float(np.dot(it.get("rgb", [255, 255, 255]), [0.299, 0.587, 0.114]))
+                if (tl >= 128 and tl - lum < 70) or (tl < 128 and lum - tl < 70):
+                    ol = {"width": 0.05, "rgb": [0, 0, 0] if tl >= 128 else [255, 255, 255], "auto": True}
+            groups[g["id"]] = ol
+        ol = groups[g["id"]]
+        if ol:
+            it["outline"] = dict(ol, width=max(2, int(round((it["box"][3] - it["box"][1]) * ol["width"]))))
+        else:
+            it["outline"] = None
+        return
     x0, y0, x1, y1 = [int(v) for v in it["box"]]
     H, W = frame.shape[:2]
     pad = max(4, (y1 - y0) // 3)
@@ -449,9 +469,13 @@ def _contrast(it, frame):
         bad = tl - bg_hi < 70
     else:
         bad = bg_lo - tl < 70
-    if bad:
-        it["outline"] = {"width": max(2, int(round((y1 - y0) * 0.07))),
-                         "rgb": [0, 0, 0] if tl >= 128 else [255, 255, 255], "auto": True}
+    if bad and tl >= 128:
+        # white words on a bright background: a soft dark halo, not a hard black outline (DfBga review: the
+        # original's captions are plain white; a 7 % outline read as a different, harder caption style)
+        it["shadow"] = {"blur": max(2.0, round((y1 - y0) * 0.09, 1)), "opacity": 0.95, "rgb": [0, 0, 0],
+                        "auto": True}
+    elif bad:
+        it["outline"] = {"width": max(2, int(round((y1 - y0) * 0.07))), "rgb": [255, 255, 255], "auto": True}
 
 
 def render(spec, out, base=None, crf=None, progress=None, info=None):
@@ -508,6 +532,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
         overlays.append(o)
     ov_src = {}
     sprites = {}
+    contrast_groups = {}                  # build-up block -> its one outline decision (_contrast)
     game_state = {}
     g_all = spec.get("grade") or {}
     exp = spec.get("export") or {}
@@ -635,7 +660,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             if it.get("hidden") or not it.get("text") or not (it["start"] <= t < it["end"]):
                 continue
             if it.get("auto_contrast") and "outline" not in it and "shadow" not in it:
-                _contrast(it, frame)
+                _contrast(it, frame, contrast_groups)
             key = (i, it["text"], it.get("size"), it.get("font"), tuple(it.get("rgb", [])), tuple(it["box"]),
                    it.get("lock_box", True), it.get("glyph"))
             if sprites.get(i, (None,))[0] != key:

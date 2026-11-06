@@ -14,6 +14,9 @@
                            same-scene test disabled the false cuts come back; real ones (DboT 154, De_Aq 439
                            under a phone UI) are still found.
 22. hand picks reserved: a clip picked by hand for one shot is not replayed by the planner on other shots.
+23. build-up text:         DfBga's 0-6 s quote filled with the user's words keeps each sentence in its block,
+                           little words little, the block's left margin and one outline decision; calm original
+                           shots ask for calm user footage (rank-only levels FAIL).
 7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -477,6 +480,57 @@ def _reuse22(reserve):
 r22g, r22b = _reuse22(True), _reuse22(False)
 expect(f"a hand-picked moment is not replayed on other shots ({r22g})", not r22g)
 expect(f"without reserving it, other shots replay it: FAILS ({r22b})", bool(r22b))
+
+# 23. build-up text (DfBga 0-6 s) filled with the user's words keeps the template's typography (LESSONS 49):
+# each block takes a whole sentence, little words stay little, the first line starts on the block's margin, and
+# the whole block makes one outline decision; calm original shots don't ask for the user's busiest footage.
+from remake import textroles as troles23, textrender as tr23  # noqa: E402
+D23 = os.path.join(HERE, "templates", "DfBga-4xuEQ")
+W23 = os.path.join(REPO, "auto-proof", "words_DfBga-4xuEQ.txt")
+tr23.add_font_dir(os.path.join(D23, "fonts"))
+
+
+def _intro23(blocks=True, tiers=True):
+    t = json.load(open(os.path.join(D23, "template.json")))
+    if any("role" not in it for it in t["text"]):
+        troles23.classify(t)
+    keep_b, keep_t = auto.buildup_blocks, auto._tier_sizes
+    if not blocks:
+        auto.buildup_blocks = lambda *k, **kw: []
+    if not tiers:
+        auto._tier_sizes = lambda *k, **kw: None
+    try:
+        ws, its = auto.read_words(W23)
+        auto.apply_words(t, ws, its, base=D23)
+    finally:
+        auto.buildup_blocks, auto._tier_sizes = keep_b, keep_t
+    shown = [it for it in t["text"] if it.get("text") and not it.get("hidden") and it["start"] < 148]
+    top = [it for it in shown if it["box"][3] < 540]
+    bottom = [it for it in shown if it["box"][1] >= 540]
+    sentence_kept = top and bottom and top[-1]["text"].endswith("?") and \
+        sorted(bottom, key=lambda i: i["start"])[0]["text"].lower() == "what"
+    fn = [it["size"] for it in top if auto.is_function_word(it["text"])]
+    ct = [it["size"] for it in top if not auto.is_function_word(it["text"])]
+    small_ok = bool(fn and ct and max(fn) < np.median(ct))
+    rows1 = sorted(top, key=lambda i: i["start"])[:3]
+    margin_ok = min(i["box"][0] for i in rows1) < 0.06 * 1080
+    one_look = len({(i.get("contrast_group") or {}).get("id") for i in top}) == 1 and top[0].get("contrast_group")
+    return sentence_kept, small_ok, margin_ok, one_look
+
+
+g23, nb23, nt23 = _intro23(), _intro23(blocks=False), _intro23(tiers=False)
+expect(f"build-up blocks keep the user's sentence, little words little, margin, one look {g23}", all(g23))
+expect("without build-up blocks the sentence spills into the next block: FAILS", not nb23[0])
+expect("without word-based size tiers a function word takes a hero slot's size: FAILS", not nt23[1])
+
+m23 = md22.scan(os.path.join(REPO, "user_clips"), cache_dir=os.path.join(tempfile.gettempdir(), "rc_sab22"))
+t23 = json.load(open(os.path.join(D23, "template.json")))
+lv_abs = auto._motion_levels(t23, auto.Planner(t23, m23))
+lv_rank = auto._motion_levels(t23)
+expect(f"calm original shots ask for calm user footage (max level {max(lv_abs.values()):.2f})",
+       max(lv_abs.values()) <= 0.6)
+expect(f"rank-only motion levels send the 'busiest' calm shot to the busiest footage: FAILS "
+       f"({max(lv_rank.values()):.2f})", not max(lv_rank.values()) <= 0.6)
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

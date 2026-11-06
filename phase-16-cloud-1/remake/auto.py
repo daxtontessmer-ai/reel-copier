@@ -142,12 +142,16 @@ class Planner:
         br = np.array([x["bright"] for x in w])
         med_m, med_s, med_b = np.median(mo), np.median(sh), np.median(br)
         swing = float(np.sum(mo > 3 * med_m + 0.03))
+        # a cut inside the clip (DfBga review 12.6 s: car group -> cap close-up) or a sudden reframing: one
+        # sample whose picture changes almost entirely, far beyond the window's own motion; costs more than a swing
+        hard = float(np.sum(mo[1:] > np.maximum(0.12, 5 * med_m))) if len(mo) > 1 else 0.0
         covered = float(np.sum((sh < med_s - 1.2) | (np.abs(br - med_b) > 45)))
-        return swing + covered
+        return swing + covered + 2 * hard
 
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
-                    no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0)):
+                    no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
+                    text_bands=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -196,6 +200,10 @@ class Planner:
                     # footage): a fast pass-by wants a busy window, a still wide shot a calm one
                     sc -= 0.45 * abs(self.motion_level(w_) - level)
                 sc -= 0.12 * self.disruptions(_window(m, t0, d))
+                if text_bands:
+                    # the template's words sit on this shot: black words want a light background behind them,
+                    # white words a dark one (DfBga 0-6 s: black quote over the sky, not over a car's dark roof)
+                    sc -= 0.4 * text_clash(_window(m, t0, d), text_bands)
                 if lateral >= 0.15:
                     # the original's shot moves sideways fast (a car passing): a window that moves sideways too
                     w2 = _window(m, t0, d)
@@ -279,9 +287,13 @@ def reel_grade(tpl, log=None):
         log.append(f"grade: the reel's muted colour (Lab spread {look['a_std']:.1f}/{look['b_std']:.1f}) applied to every clip")
 
 
-def _motion_levels(tpl):
+def _motion_levels(tpl, P=None):
     """Each slot's motion in the original as a rank among the reel's slots (0 = stillest, 1 = busiest), from
-    the template's per-frame picture change."""
+    the template's per-frame picture change.
+    With the user's footage (P), the rank is capped by where the original shot's motion sits in absolute terms
+    among the user's windows: DfBga's shots are all calm landscapes (0.9-1.4 grey levels a frame), so its
+    "busiest" ones must not ask for the user's busiest handheld car footage (review 2026-11-05, 0:12.6 and
+    0:36.4: whip pans in for a calm seated view)."""
     mo = tpl.get("motion") or []
     if not mo:
         return {}
@@ -291,7 +303,18 @@ def _motion_levels(tpl):
         if m:
             lv[s["index"]] = float(np.mean([x.get("diff", 0) for x in m]))
     order = sorted(lv, key=lv.get)
-    return {k: (i / max(1, len(order) - 1)) for i, k in enumerate(order)}
+    rank = {k: (i / max(1, len(order) - 1)) for i, k in enumerate(order)}
+    if P is None or not len(P.motion_sorted):
+        return rank
+    fps = float(tpl.get("fps") or 24.0)
+    out = {}
+    for k, v in lv.items():
+        # grey levels per frame -> the media samples' unit (0-1, change over 1 / SAMPLE_FPS s); motion adds up
+        # less than linearly over frames, so this is an upper estimate (it never makes a shot look calmer)
+        same_units = v * fps / md.SAMPLE_FPS / 255.0
+        pct = float(np.searchsorted(P.motion_sorted, same_units) / len(P.motion_sorted))
+        out[k] = min(rank[k], pct + 0.25)
+    return out
 
 
 def _lateral(tpl):
@@ -389,7 +412,7 @@ def plan(tpl, media, base=None):
     cut_to = _cutout_targets(tpl)
     hud = _hud_slots(tpl)
     roles = _game_roles(tpl)
-    levels = _motion_levels(tpl)
+    levels = _motion_levels(tpl, P)
     lateral = _lateral(tpl)
     cut_to |= {k for k, v in roles.items() if v == "arrive"}
     out = list(out_log)
@@ -489,7 +512,7 @@ def plan(tpl, media, base=None):
                        + (", slow push-in (the original shot moves a little)" if s.get("zoom") else ""))
             continue
         sb, sat = _subject_target(tpl, s)
-        b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
+        b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           subject_box=sb, subject_at=sat,
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
@@ -551,6 +574,34 @@ def plan(tpl, media, base=None):
         out.append(f"layer {o['id']} (video box {k['w']}x{k['h']}, {n:.2f} s): {_name(m['path'])} "
                    f"{t0:.2f} s")
     return out
+
+
+def text_bands(tpl, s):
+    """{third of the frame (0 top, 1 middle, 2 bottom): the luminance of the template's main words there} for the
+    words on screen for at least a third of slot s (one-word flashes don't count)."""
+    from .textroles import role_of
+    H = tpl["h"]
+    acc = {}
+    for it in tpl.get("text", []):
+        ov = min(it["end"], s["end"]) - max(it["start"], s["start"])
+        if ov < (s["end"] - s["start"]) / 3 or role_of(it) != "main" or not it.get("rgb"):
+            continue
+        b = it.get("original_box") or it["box"]
+        band = int(min(2, max(0, ((b[1] + b[3]) / 2) / H * 3)))
+        acc.setdefault(band, []).append(float(np.dot(it["rgb"], [0.299, 0.587, 0.114])))
+    return {k: float(np.median(v)) for k, v in acc.items() if len(v) >= 3}
+
+
+def text_clash(w, bands):
+    """Share of a window's samples where some third with words in it is too close in brightness to them."""
+    if not w or not bands:
+        return 0.0
+    bad = 0
+    for x in w:
+        bb = x.get("bands")
+        if bb and any(abs(bb[k] - tl) < 70 for k, tl in bands.items()):
+            bad += 1
+    return bad / len(w)
 
 
 def _name(p):
@@ -639,17 +690,29 @@ def apply_words(tpl, words, items=None, base=None):
         _relayout(tpl, W, base)
         return sum(len(x.split()) for x in lines), 0
     order = reading_order(tpl.get("text", []))
+    blocks = {} if items else {b[0]: b for b in buildup_blocks(tpl["text"], order)}
     wi = 0
     nrole = {}
+    fill = {}                                  # item index -> words planned by its build-up block
     for n, i in enumerate(order):
         it = tpl["text"][i]
         role = role_of(it)
+        if i in blocks and role == "main":
+            # a build-up block (DfBga's 0-6 s quote) is one sentence: it takes the user's sentence whole,
+            # never half of it with the rest spilling into the next block
+            k = _sentence_len(words, wi, len(blocks[i]))
+            parts = words[wi:wi + k]
+            for j, q in enumerate(blocks[i]):
+                fill[q] = parts[j] if j < len(blocks[i]) - 1 else " ".join(parts[j:])
+            wi += len(parts)
         if role in ("label", "ui"):
             # labels and footage text take only their own words (@label1, @ui1), never caption words
             nrole[role] = nrole.get(role, 0) + 1
             it["text"] = items_s.get(f"{role}{nrole[role]}", "")
         elif (n + 1) in items:
             it["text"] = items[n + 1]
+        elif i in fill:
+            it["text"] = fill[i]
         elif wi < len(words):
             it["text"] = words[wi]
             wi += 1
@@ -658,8 +721,120 @@ def apply_words(tpl, words, items=None, base=None):
         it["user_text"] = bool(it["text"])
         it["auto_contrast"] = True
         it["hidden"] = not it["text"]
+    for b in blocks.values():
+        _tier_sizes(tpl["text"], b)
     _relayout(tpl, W, base)
+    for first, b in blocks.items():
+        shown = [tpl["text"][q] for q in b if not tpl["text"][q].get("hidden")]
+        if shown:
+            box = [min(q["box"][0] for q in shown), min(q["box"][1] for q in shown),
+                   max(q["box"][2] for q in shown), max(q["box"][3] for q in shown)]
+            for q in shown:
+                q["contrast_group"] = {"id": f"block{first}", "box": box}
+                if not q.get("outline") or q["outline"].get("auto"):
+                    q.pop("outline", None)        # a measured outline stays; an earlier automatic one is redone
     return wi, max(0, len(words) - wi)
+
+
+# little words a build-up typesets small (DfBga: "if", "the", "you" at ~70 px next to ~115 px words)
+FUNCTION_WORDS = set("""a an the and or but nor so yet if as of at by for from in into on onto to up with over
+than then that this these those i you he she it we they me him her us my your his its our their what when who
+whom which where why how is am are was were be been do does did not no can will just""".split())
+
+
+def _bare(w):
+    return "".join(c for c in (w or "").lower() if c.isalnum() or c == "'")
+
+
+def is_function_word(w):
+    return _bare(w) in FUNCTION_WORDS
+
+
+def buildup_blocks(txt, order):
+    """Build-up text (track "stacked": words piling up over one shot) split into its blocks, each a list of item
+    indices in reading order. A block ends where the next word sits well below it (DfBga: the quote at the top,
+    y 37-416, then a second one at the bottom from y 788)."""
+    from .textroles import role_of
+    out = []
+    by_shot = {}
+    bx = lambda i: txt[i].get("original_box") or txt[i]["box"]  # noqa: E731
+    for i in order:
+        it = txt[i]
+        if it.get("track") == "stacked" and role_of(it) == "main":
+            by_shot.setdefault(it.get("shot_end", it["end"]), []).append(i)
+    for se, idx in by_shot.items():
+        lh = float(np.median([bx(i)[3] - bx(i)[1] for i in idx]))
+        # a word the build-up pass missed (DfBga's first "if", too small for it) but the generic pass read: same
+        # shot, same colour, inside the block's area -> part of the block (and its rows) too
+        x0 = min(bx(i)[0] for i in idx) - lh
+        y0 = min(bx(i)[1] for i in idx) - lh
+        x1 = max(bx(i)[2] for i in idx) + lh
+        y1 = max(bx(i)[3] for i in idx) + lh
+        cols = {txt[i].get("colour") for i in idx}
+        for i in order:
+            it, b = txt[i], bx(i)
+            if i not in idx and not it.get("track") and role_of(it) == "main" and it.get("colour") in cols and \
+                    it["end"] == se and it["start"] < se and b[0] >= x0 and b[1] >= y0 and b[2] <= x1 and b[3] <= y1:
+                it["track"] = "stacked"
+                idx.append(i)
+        idx.sort(key=order.index)
+        cur, bottom = [], None
+        for i in idx:
+            b = bx(i)
+            if cur and b[1] > bottom + 1.5 * lh:
+                out.append(cur)
+                cur = []
+            cur.append(i)
+            bottom = b[3] if len(cur) == 1 else max(bottom, b[3])
+        out.append(cur)
+    return [b for b in out if len(b) >= 3]
+
+
+def _sentence_len(words, wi, n):
+    """How many of the user's words (from wi) a block of n words takes: the sentence that ends nearest to n words
+    when one ends within a few words of n (a 13-word question into a 12-word block), else n."""
+    best = None
+    for j in range(wi, min(len(words), wi + n + max(2, n // 4) + 1)):
+        if words[j].rstrip("\"')”’").endswith((".", "?", "!")):
+            k = j - wi + 1
+            if abs(k - n) <= max(2, n // 4) and (best is None or abs(k - n) < abs(best - n)):
+                best = k
+    return best or n
+
+
+def _tier_sizes(txt, block):
+    """A build-up's size hierarchy belongs to the words, not the slots: where the original sets its little words
+    small (every small word a function word, measured on its own fitted sizes), a user's function word in a big
+    slot takes the block's small size and a content word in a small slot the block's middle size."""
+    its = [txt[i] for i in block]
+    sz = []
+    for it in its:
+        o = (it.get("original_text") or "").strip()
+        b = it.get("original_box") or it["box"]
+        if not o:
+            return
+        sz.append(tr.fit(o, b[2] - b[0], b[3] - b[1], _font_for(it))[0])
+    med = float(np.median(sz))
+    small = [k for k, s in enumerate(sz) if s < 0.8 * med]
+    big = [k for k, s in enumerate(sz) if s >= 0.8 * med]
+    if len(small) < 2 or not big:
+        return
+    fn_small = np.mean([is_function_word(its[k]["original_text"]) for k in small])
+    fn_big = np.mean([is_function_word(its[k]["original_text"]) for k in big])
+    if fn_small < 0.75 or fn_big > 0.25:
+        return                                   # this template's sizes don't follow the words: keep the slots'
+    s_small = float(np.median([sz[k] for k in small]))
+    s_mid = float(np.median([sz[k] for k in big if sz[k] < 1.3 * med] or [med]))
+    for k, it in enumerate(its):
+        it.pop("tier_scale", None)
+        words = (it.get("text") or "").split()
+        if not words:
+            continue
+        fn = all(is_function_word(w) for w in words)
+        if fn and k in big:
+            it["tier_scale"] = round(s_small / sz[k], 3)
+        elif not fn and k in small:
+            it["tier_scale"] = round(s_mid / sz[k], 3)
 
 
 def _merge_typeon(first, row, line, boxes):
@@ -819,6 +994,25 @@ def _relayout(tpl, W, base=None):
                 break
         else:
             rows.append([it])
+    # rows that overlap once complete are one row (DfBga "if somebody else": "else" sits in the middle of the tall
+    # "somebody" line but comes first by its bottom, before "somebody" joined "if")
+    merged = True
+    while merged:
+        merged = False
+        for a in range(len(rows)):
+            for b in range(a + 1, len(rows)):
+                ra, rb = rows[a], rows[b]
+                a0, a1 = min(o["original_box"][1] for o in ra), max(o["original_box"][3] for o in ra)
+                b0, b1 = min(o["original_box"][1] for o in rb), max(o["original_box"][3] for o in rb)
+                if min(a1, b1) - max(a0, b0) >= 0.8 * min(a1 - a0, b1 - b0) and \
+                        ra[0].get("track") == rb[0].get("track") == "stacked" and \
+                        any(o["start"] < p["end"] and p["start"] < o["end"] for o in ra for p in rb):
+                    rows[a] = ra + rb
+                    del rows[b]
+                    merged = True
+                    break
+            if merged:
+                break
     # items far apart on one line are separate lines (two labels under two pictures), not one row of words
     split = []
     for r in rows:
@@ -850,6 +1044,14 @@ def _relayout(tpl, W, base=None):
         hs = [i["original_box"][3] - i["original_box"][1] for i in r]
         gap = float(np.clip(np.median(gaps), 0.15 * np.median(hs), 0.6 * np.median(hs))) if gaps else 0.0
         centred = abs((ox0 + ox1) / 2 - W / 2) < 0.06 * W
+        if centred and r[0].get("track") == "stacked":
+            # a full-width line of a left-aligned build-up is not centred: it starts on the block's left margin
+            # like the other lines on screen with it (DfBga "if somebody else" at x 24 like "trained", "would")
+            lefts = [min(o["original_box"][0] for o in q) for q in rows if q is not r and
+                     q[0].get("track") == "stacked" and any(o["start"] < p["end"] and p["start"] < o["end"]
+                                                            for o in q for p in r)]
+            if sum(abs(lx - ox0) < 0.03 * W for lx in lefts) >= 2:
+                centred = False
         if any((i.get("animation") or {}).get("type") == "type-on" for i in r):
             centred = False                 # a typed line grows from its left edge: keep that edge
         lay = []
@@ -880,6 +1082,7 @@ def _relayout(tpl, W, base=None):
                 size *= min(1.0, (ob[2] - ob[0]) / max(1, w_at))
                 track = -0.02
             track = max(-0.05, min(0.1, track))
+            size *= it.get("tier_scale", 1.0)        # build-up hierarchy follows the user's words (_tier_sizes)
             ink = tr.draw_ink(it["text"], size, track, font)
             top_o, bot_o = _vbox(orig, size, font)
             baseline = ob[3] - bot_o * (ob[3] - ob[1]) / max(1, bot_o - top_o)

@@ -447,3 +447,26 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   only C0128: 5 shots (#5, #9, #10, #12, #13) replayed the hand-picked 11.5-16.5 s.
 - **Fix:** `Planner.reserve` registers every existing fill (its window, or a photo use) before planning.
 - **Guard:** sabotage 22: with reserve no shot overlaps the hand-picked window; with reserve disabled 5 do (FAIL).
+
+## 49. Build-up text is typography, not a list of word slots
+- **What happened:** ChatGPT review of the DfBga auto-proof (2026-11-05, 6.5/10, HIGH x4): the 0-6 s quote came out
+  scattered. Three root causes in `auto.apply_words` / `_relayout`: (1) user words filled the slots one by one, so a
+  13-word question in a 12-word block spilled "road?" into the second block; (2) sizes belonged to the slots, so
+  "if" took the hero size of "somebody" and "what" the little size of "if"; (3) rows were grouped in bottom-edge
+  order, so "else" (inside the tall "somebody" line) became its own row, and a full-width line was judged centred.
+  Plus the outline: `_contrast` decided word by word on the first frame each word shows, so a hand passing the lens
+  at 0 s gave some words white outlines and not others.
+- **Fix:** `auto.buildup_blocks` (stacked words of one shot split where the next word sits 1.5 lines below; adopts a
+  word the build-up pass missed but the generic pass read in the same area), `_sentence_len` (a block takes the
+  sentence ending nearest its size, within n/4), `_tier_sizes` (only where the template's own small words are all
+  function words: a function word in a big slot gets the block's small size, a content word in a small slot the
+  middle size), a row-merge pass and block-margin alignment in `_relayout`, and one outline decision per block on
+  the median of the block's area (`contrast_group`, `render._contrast`). Clip choice: `text_bands` / `text_clash`
+  (black words prefer footage that is light behind them; media samples now carry top/middle/bottom brightness,
+  media cache v7).
+- **Also:** motion matching was rank-only, so DfBga's calm landscape shots ranked "busiest" asked for the user's
+  busiest handheld footage (whip pans at 0:12.6, 0:36.4). `_motion_levels(tpl, P)` caps the rank by where the
+  original's absolute motion (grey levels/frame -> sample units) sits among the user's windows. Internal hard
+  changes (one sample changing far beyond the window) cost more in `disruptions`.
+- **Guard:** sabotage 23: the sentence stays in its block, function words smaller than the median content word,
+  first line on the margin, one contrast group; controls with blocks / tiers / absolute motion disabled FAIL.

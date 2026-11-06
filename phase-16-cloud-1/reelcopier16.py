@@ -114,6 +114,8 @@ def use_originals(tpl):
                 it.pop(k, None)
             if (it.get("outline") or {}).get("auto"):
                 it.pop("outline")
+            if (it.get("shadow") or {}).get("auto"):
+                it.pop("shadow")
     return tpl
 
 

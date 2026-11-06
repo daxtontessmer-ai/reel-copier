@@ -472,3 +472,14 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   itself uploads 5 files via the file input, Auto-assign 19/19 with every still loaded, tap-Swap #2/#3 traded on the
   server, clip menu on #6 (others unchanged), no script errors on /simple, / and /classic, phone 390 px no sideways
   scroll + Render reachable: 11/11 PASS in 51 s. Screenshots `ui3_shots/simple_browser_{desktop,phone}.png`.
+
+## Run 21 (branch claude, 2026-11-05 evening): DfBga ChatGPT review answered
+- Review (6.5/10) HIGH x4 = the 0-6 s build-up quote. Fixed in `auto.apply_words`/`_relayout`: build-up blocks take
+  whole sentences, size tiers follow the user's words (where the template's little words are all function words),
+  rows merge / block left margin, one outline decision per block (`render._contrast` contrast_group).
+- MED clip motion: rank-only motion matching sent calm original shots to the user's busiest footage; levels now capped
+  by absolute motion (max 1.00 -> 0.47). Internal hard changes cost more. Text-region brightness in media samples
+  (cache v7) steers black words onto light backgrounds. White captions on bright footage: soft halo, not a hard outline.
+- Rebutted with measurements: colour grade (shot-to-shot a* sd 6.4 = scenery, not a grade), static photo (0.137 grey
+  levels/frame = true still). Response: reviews/DfBga-4xuEQ_claude_response_2026-11-05.md. LESSONS 49.
+- Scores: DfBga auto-proof self-checks 12/12 PASS; sabotage 68/68 (new check 23 + 3 must-FAIL controls).

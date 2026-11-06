@@ -25,7 +25,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 6   # 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
+VERSION = 7   # 7: brightness of the top / middle / bottom thirds (text contrast); 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
 
 
 _CASCADES = {}
@@ -96,8 +96,9 @@ def _frame_stats(rgb, prev_gray=None):
             cx = float((col * np.arange(w)).sum() / col.sum() / w)
     if face:
         cx = face[1]
+    bands = [round(float(g[k * h // 3:(k + 1) * h // 3].mean()), 1) for k in range(3)]
     return g, {"bright": round(bright, 1), "sharp": round(sharp, 3), "motion": round(motion, 4),
-               "face": face, "cx": round(cx, 3), "pan": pan}
+               "face": face, "cx": round(cx, 3), "pan": pan, "bands": bands}
 
 
 def _people(f, box=False):
