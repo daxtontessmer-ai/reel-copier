@@ -221,6 +221,25 @@ class Planner:
         self.used.setdefault(m["path"], []).append((t0, t0 + dur))
         self.last_clip = m["path"]
 
+    def reserve(self, tpl, base=None):
+        """Clips already on shots / layers (picked by hand, or kept) count as used, so the empty ones are not
+        filled with the very same moment (LESSONS 48)."""
+        by = {os.path.realpath(m["path"]): m for m in self.videos + self.photos}
+        fps = tpl.get("fps") or tpl["fps_num"] / tpl["fps_den"]
+        for x in tpl["slots"] + tpl.get("overlays", []):
+            f = x.get("fill") or {}
+            if not f.get("path") or x.get("kind") == "graphic":
+                continue
+            p = f["path"] if os.path.isabs(f["path"]) or not base else os.path.join(base, f["path"])
+            m = by.get(os.path.realpath(p))
+            if not m:
+                continue
+            if m["kind"] == "photo":
+                self.photo_uses[m["path"]] = self.photo_uses.get(m["path"], 0) + 1
+            else:
+                dur = x.get("needs_seconds") or x.get("duration") or (x.get("frame1", 0) - x.get("frame0", 0)) / fps
+                self.used.setdefault(m["path"], []).append((f.get("in") or 0.0, (f.get("in") or 0.0) + dur))
+
     # -- photos -------------------------------------------------------------------------------------------
     def best_photo(self, aspect):
         if not self.photos:
@@ -376,6 +395,7 @@ def plan(tpl, media, base=None):
     out = list(out_log)
     if not P.videos and not P.photos:
         raise RuntimeError("no clips or photos found")
+    P.reserve(tpl, base)
     # 1. A-roll groups: the most talking-head-like clip
     done = set()
     for g in tpl.get("groups", []):

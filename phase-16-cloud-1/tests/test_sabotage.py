@@ -13,6 +13,7 @@
 8. hidden cuts:            someone passing the lens (DdttsZCqYA5) is not a cut hidden in motion; with the
                            same-scene test disabled the false cuts come back; real ones (DboT 154, De_Aq 439
                            under a phone UI) are still found.
+22. hand picks reserved: a clip picked by hand for one shot is not replayed by the planner on other shots.
 7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -446,6 +447,36 @@ def _vid21(backdrop):
 r21g, r21b = _vid21(True), _vid21(False)
 expect(f"a letterbox on black passes ({r21g['rows']})", r21g["pass"])
 expect(f"the letterbox without its black backdrop FAILS ({r21b['rows']})", not r21b["pass"])
+
+# 22. a clip picked by hand is reserved: auto-filling the other shots must not replay that same moment (LESSONS 48)
+from remake import media as md22  # noqa: E402
+import tempfile  # noqa: E402
+m22 = [x for x in md22.scan(os.path.join(REPO, "user_clips"), cache_dir=os.path.join(tempfile.gettempdir(), "rc_sab22"))
+       if x["path"].endswith("C0128.mp4")]
+
+
+def _reuse22(reserve):
+    t = json.loads(json.dumps(good))
+    for x in t["slots"] + t.get("overlays", []):
+        x["fill"] = None
+    s0 = t["slots"][0]
+    auto.fit_one(t, "slot", s0["id"], m22[0]["path"])
+    a = s0["fill"]["in"]
+    b = a + s0.get("needs_seconds", s0["duration"])
+    keep = auto.Planner.reserve
+    if not reserve:
+        auto.Planner.reserve = lambda *k, **kw: None
+    try:
+        auto.plan(t, m22)
+    finally:
+        auto.Planner.reserve = keep
+    return [s["id"] for s in t["slots"][1:] if s.get("fill") and s["fill"]["path"] == m22[0]["path"]
+            and s["fill"]["in"] < b and s["fill"]["in"] + s.get("needs_seconds", s["duration"]) > a]
+
+
+r22g, r22b = _reuse22(True), _reuse22(False)
+expect(f"a hand-picked moment is not replayed on other shots ({r22g})", not r22g)
+expect(f"without reserving it, other shots replay it: FAILS ({r22b})", bool(r22b))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

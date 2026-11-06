@@ -459,3 +459,9 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   through Render, render OK, phone 390 px wide with 0 px sideways overflow, no JS errors; `/` and `/classic` 200).
   New `tests/test_simple_page.py --render` 15/15; sabotage 61/61; full `autorun.run` on DZ-In with user_clips: all
   checks PASS. Screenshots: `phase-16-cloud-1/web/screenshot_simple_{desktop,phone}.jpg`. LESSONS 47.
+
+### Run 21: hand-picked clips are reserved when auto-filling the rest
+- Found while building /simple: `auto.plan` ignored clips already on shots, so empty shots got the same moment again
+  (DboT, one clip: 5 shots replayed a hand-picked window). `Planner.reserve` counts existing fills as used (all
+  templates; also UI 3's auto with kept fills). Sabotage 22 (63/63); simple-page test still 14/14 (no render).
+  LESSONS 48.

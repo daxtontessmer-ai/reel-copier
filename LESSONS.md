@@ -440,3 +440,10 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   (`apply_words_step`) so `run` and `assign` cannot drift apart.
 - **Guard:** `tests/test_simple_page.py` (15 checks incl. hand pick survives re-assign, keep leaves every fill,
   swap trades, removemedia empties, thumb refuses paths outside media/, optional real render).
+
+## 48. Clips already on shots count as used
+- **What happened:** with one shot picked by hand (simple page, UI 3's per-shot drop, or `assign keep`), the planner
+  started from an empty "used" list, so it filled other shots with the very same moment of that clip. DboT with
+  only C0128: 5 shots (#5, #9, #10, #12, #13) replayed the hand-picked 11.5-16.5 s.
+- **Fix:** `Planner.reserve` registers every existing fill (its window, or a photo use) before planning.
+- **Guard:** sabotage 22: with reserve no shot overlaps the hand-picked window; with reserve disabled 5 do (FAIL).
