@@ -242,28 +242,51 @@ def make_handler(troot):
             self.end_headers()
             self.wfile.write(body)
 
+        def handle(self):
+            # Closing or seeking a browser video can cancel an in-flight response.
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
         def _file(self, path):
             if not os.path.isfile(path):
                 return self._send(404, {"error": "not found"})
             size = os.path.getsize(path)
             ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
-            rng = self.headers.get("Range")
             start, end = 0, size - 1
-            if rng and rng.startswith("bytes="):
-                a, _, b = rng[6:].partition("-")
-                start = int(a) if a else max(0, size - int(b))
-                end = int(b) if a and b else size - 1
-                self.send_response(206)
+            partial = False
+            rng = self.headers.get("Range", "")
+            # Ignore malformed or multipart ranges and serve the complete resource.
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", rng)
+            if match and any(match.groups()):
+                a, b = match.groups()
+                partial = True
+                if a:
+                    start = int(a)
+                    end = min(int(b), size - 1) if b else size - 1
+                    valid = size > 0 and start < size and start <= end
+                else:
+                    suffix = int(b)
+                    start = max(0, size - suffix)
+                    end = size - 1
+                    valid = size > 0 and suffix > 0
+                if not valid:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            self.send_response(206 if partial else 200)
+            if partial:
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-            else:
-                self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Content-Length", str(max(0, end - start + 1)))
             self.end_headers()
             with open(path, "rb") as f:
                 f.seek(start)
-                left = end - start + 1
+                left = max(0, end - start + 1)
                 while left > 0:
                     chunk = f.read(min(1 << 20, left))
                     if not chunk:
