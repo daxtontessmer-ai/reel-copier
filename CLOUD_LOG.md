@@ -465,3 +465,10 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   (DboT, one clip: 5 shots replayed a hand-picked window). `Planner.reserve` counts existing fills as used (all
   templates; also UI 3's auto with kept fills). Sabotage 22 (63/63); simple-page test still 14/14 (no render).
   LESSONS 48.
+
+### Run 20b (parallel session): /simple checked in a real browser
+- A second session built a duplicate /simple at the same time; kept the pushed one (ab2d766), dropped the duplicate.
+- New permanent check `tests/test_simple_browser.py` (Playwright + Chrome, scratch DboT copy, Daxton's clips): the page
+  itself uploads 5 files via the file input, Auto-assign 19/19 with every still loaded, tap-Swap #2/#3 traded on the
+  server, clip menu on #6 (others unchanged), no script errors on /simple, / and /classic, phone 390 px no sideways
+  scroll + Render reachable: 11/11 PASS in 51 s. Screenshots `ui3_shots/simple_browser_{desktop,phone}.png`.
