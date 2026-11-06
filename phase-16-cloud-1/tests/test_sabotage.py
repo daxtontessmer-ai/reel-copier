@@ -21,7 +21,10 @@
                            to his frame, not his traced head; a layered reveal's person 3x the original's subject,
                            a person matte on an object reveal and a shape matte off the silhouette each FAIL; the planner
                            asks for no person on object reveals (forcing "person" puts them back: FAIL).
-7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
+25. inset breakout:        DboT 11.60 s (a PiP box with the next shot's person breaking out of it) is a layered
+                           reveal; the old plain-inset template FAILS the measured type; DZ-In's split screen
+                           stays an inset (a looser steadiness rule flips it: FAIL).
+7. reading order:         a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
 import json
@@ -601,6 +604,40 @@ finally:
     lyr24.transition_kind = _tk
 expect("forcing every reveal to 'person' puts the rock / tree slots back in the person set: FAILS",
        bool({13, 15} & forced))
+
+# 25. an inset box whose next-shot subject breaks out of it (LESSON 51, ChatGPT DboT 2026-11-05 MED 11.60 s: the
+# hooded man's legs below the box, his hair above it) is a layered reveal with the box as its band; the template
+# before this fix called it a plain inset, and the independent measurement now FAILS that type. DZ-In's split
+# screen (old shot's moving person flickering as slivers) stays an inset; a looser steadiness rule would flip it.
+from remake import analyze as an25  # noqa: E402
+T25 = next(t for t in good["transitions"] if t["start"] == 278)
+expect(f"DboT 11.60 s is a layered reveal of a person ({T25['type']}, {lyr24.transition_kind(T25)})",
+       T25["type"] == "layered" and lyr24.transition_kind(T25) == "person")
+r25 = {r["id"]: r for r in stc.transition_check(good, VIDEO, TPL)["transitions"]}
+expect(f"measured as layered, matching the template ({r25[8]['measured_type']})", r25[8]["pass"])
+old25 = json.loads(subprocess.run(["git", "show", "82d3615:phase-16-cloud-1/templates/DboTvwWBLWT/template.json"],
+                                  cwd=REPO, capture_output=True, text=True, check=True).stdout)
+o25 = {r["id"]: r for r in stc.transition_check(old25, VIDEO, TPL)["transitions"]}
+expect(f"the old template's plain inset at 11.60 s FAILS the type check ({o25[8]['template_type']} vs measured "
+       f"{o25[8]['measured_type']})", not o25[8]["pass"])
+
+
+def _bo25(v, start, **kw):
+    t = json.load(open(os.path.join(HERE, "templates", v, "template.json")))
+    vid = os.path.join(REPO, "targets", v + ".mp4")
+    inf = _probe(vid)
+    h_ = int(round(an25.MATTE_W * inf["h"] / inf["w"] / 2)) * 2
+    T = next(x for x in (t["transitions"] if v != "DboTvwWBLWT" else old25["transitions"]) if x["start"] == start)
+    k, e = T["start"], T["end"]
+    fr_ = stc._frames(vid, set(range(k - 1, e + 2)), an25.MATTE_W, h_)
+    raws = [cuts.clean_matte(cuts.matte_for(fr_[f["frame"]], fr_[k - 1], fr_[e + 1])) for f in T["frames"]]
+    return lyr24.breaks_out(raws, [f["rect"] for f in T["frames"]], **kw)
+
+
+expect("the analysis finds DboT 11.60 s's breakout on the inset", _bo25("DboTvwWBLWT", 278))
+expect("DZ-In 4.3 s split screen (flickering slivers of the old shot) is not a breakout", not _bo25("DZ-InDltsgq", 104))
+expect("with the steadiness rule loosened (40 % of frames) DZ-In would flip to a breakout: FAILS",
+       _bo25("DZ-InDltsgq", 104, steady=0.4))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

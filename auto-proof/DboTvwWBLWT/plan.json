@@ -95,7 +95,7 @@
    "t1": 12.346,
    "fill": {
     "path": "/workspace/rc-loop/user_clips/C0129.mp4",
-    "in": 13.25,
+    "in": 1.5,
     "auto": true
    }
   },
@@ -238,8 +238,8 @@
   },
   {
    "id": 8,
-   "type": "inset",
-   "matte": null
+   "type": "layered",
+   "matte": "shape"
   },
   {
    "id": 9,

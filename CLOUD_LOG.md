@@ -495,3 +495,13 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Scores: DboT auto-proof all self-checks PASS, subject_layers 7/7, box match mean 0.80. Sabotage 78/79 on the full run; the one failure (check 22: hand-picked window replayed after
   the picks moved) fixed at the root (`Planner.locked`, hard reservation) and both check 22 expectations re-run: hold.
   Response: reviews/DboTvwWBLWT_claude_response_2026-11-05_pm.md.
+
+## Run 23 (branch claude, 2026-11-06 early): DboT 11.60 s inset breakout (last MED of the PM review)
+- Root cause (LESSON 51): the analysis fitted a rect to every frame of the 11.60 s transition, so the subject split
+  never ran and the next shot's breakout (legs below / hair above the box, ~3 % of the frame) was dropped.
+- Fix: `layers.breaks_out` (solid pieces touching the box, >= 1 % on >= 60 % of frames) -> layered reveal with the
+  box as band; `boxed` person rule inside a measured box; `layers.find_box` for the independent measurement;
+  `remake.refit --layers --write` migration (DboT template migrated; no other template qualifies, DZ-In 4.3 s stays inset).
+- Scores: DboT auto-proof all 13 self-checks PASS, subject_layers 8/8 (#8 new: box match 0.90, band 1.0); structure
+  transition check PASS on all 8 templates, every type matching; sabotage 85/85 (new check 25).
+  Response: reviews/DboTvwWBLWT_claude_response_2026-11-06.md.

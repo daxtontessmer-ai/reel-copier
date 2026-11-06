@@ -12,7 +12,7 @@
   "slot 6 (video, needs 0.37 s): C0130.mp4 19.00-19.37 s (score 0.93), motion rank 0.44 in the original",
   "slot 7 (video, needs 0.54 s): C0128.mp4 4.00-4.54 s (score 0.99), a person at the start for the cut-out (subject box match 0.18 IoU with the original's), motion rank 0.78 in the original",
   "slot 8 (video, needs 1.08 s): C0132.mp4 7.75-8.83 s (score 0.65), motion rank 0.33 in the original",
-  "slot 9 (video, needs 0.46 s): C0129.mp4 13.25-13.71 s (score 0.80), motion rank 0.06 in the original",
+  "slot 9 (video, needs 0.46 s): C0129.mp4 1.50-1.96 s (score 1.13), a person at the start for the cut-out (subject box match 0.55 IoU with the original's), motion rank 0.06 in the original",
   "slot 10 (video, needs 0.83 s): C0133.mp4 8.00-8.83 s (score 0.83), motion rank 0.50 in the original",
   "slot 11 (video, needs 0.67 s): C0128.mp4 15.50-16.17 s (score 1.04), a person at the start for the cut-out (subject box match 0.58 IoU with the original's), motion rank 0.11 in the original",
   "slot 12 (video, needs 0.75 s): C0129.mp4 0.25-1.00 s (score 0.82), motion rank 0.56 in the original",
@@ -23,7 +23,7 @@
   "slot 17 (video, needs 0.54 s): C0128.mp4 17.25-17.79 s (score 0.88), a person at the start for the cut-out (subject box match 0.04 IoU with the original's), motion rank 0.67 in the original",
   "slot 18 (photo, 0.46 s): DAX09309.jpg",
   "slot 19 (video, needs 1.58 s): C0132.mp4 4.50-6.08 s (score 0.56), motion rank 0.61 in the original",
-  "cut-out transitions: #4 your subject cut out (person area 0.438 vs 0.115, box IoU 0.38), #6 the original's subject shape snapped to your shot (person box IoU 0.12 with the original's subject), #7 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #10 your subject cut out (person area 0.554 vs 0.329, box IoU 0.69), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #15 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #16 the original's subject shape snapped to your shot (person 0.207 of the frame vs the original's 0.055)"
+  "cut-out transitions: #4 your subject cut out (person area 0.438 vs 0.115, box IoU 0.38), #6 the original's subject shape snapped to your shot (person box IoU 0.12 with the original's subject), #7 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #8 the original's subject shape snapped to your shot (person 0.099 of the frame vs the original's 0.035), #10 your subject cut out (person area 0.553 vs 0.329, box IoU 0.69), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #15 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #16 the original's subject shape snapped to your shot (person 0.207 of the frame vs the original's 0.055)"
  ],
  "cover": {
   "path": "../auto-proof/DboTvwWBLWT/cover.jpg",
@@ -32,8 +32,8 @@
  "contact": "../auto-proof/DboTvwWBLWT/contact.jpg",
  "compare": "../auto-proof/DboTvwWBLWT/compare.mp4",
  "reel": "../auto-proof/DboTvwWBLWT/reel.mp4",
- "size_mb": 17.89,
- "seconds": 71.7,
+ "size_mb": 18.03,
+ "seconds": 75.6,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
@@ -110,6 +110,26 @@
    "pass": true
   },
   {
+   "id": 8,
+   "type": "layered",
+   "frames": [
+    278,
+    285
+   ],
+   "subject_frames": 7,
+   "kind": "person",
+   "mode": "shape",
+   "soft_share": 0.0,
+   "hard": true,
+   "box_fit": 0.902,
+   "shape_iou": 0.621,
+   "shape_fit": true,
+   "band_cover": 1.0,
+   "band": true,
+   "steady": true,
+   "pass": true
+  },
+  {
    "id": 10,
    "type": "cutout",
    "frames": [
@@ -122,7 +142,7 @@
    "soft_share": 0.0,
    "hard": true,
    "box_fit": 0.595,
-   "area_ratio": 1.75,
+   "area_ratio": 1.77,
    "handoff_iou": 0.861,
    "handoff": true,
    "steady": true,
@@ -142,7 +162,7 @@
    "hard": true,
    "box_fit": 1.0,
    "type_fit": true,
-   "shape_iou": 0.725,
+   "shape_iou": 0.718,
    "shape_fit": true,
    "steady": true,
    "pass": true
@@ -161,7 +181,7 @@
    "hard": true,
    "box_fit": 0.824,
    "type_fit": true,
-   "shape_iou": 0.633,
+   "shape_iou": 0.63,
    "shape_fit": true,
    "steady": true,
    "pass": true

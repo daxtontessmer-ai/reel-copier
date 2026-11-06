@@ -223,12 +223,13 @@ def _measure_fab(F, A, B):
     qs.sort(key=lambda q: q[:, 0].mean())
     # a layered reveal: a straight band of the next shot AND that shot's subject breaking out of it (pixels
     # outside the band that really match the next shot: DboT 246 legs below the sunset band, 444 the hiker)
-    from .layers import find_band, rect_mask
+    from .layers import find_band, find_box, rect_mask
     layered = False
     if not boxy and comps:
         # the band's own picture moves (a panning sky), so "unlike the old shot" finds it where "like the next
-        # frame" does not (DboT 444), as in the analysis
-        band = find_band(clean) or find_band(clean | cv2.morphologyEx(((da > 28) & (db < da)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool))
+        # frame" does not (DboT 444), as in the analysis; an inset box with a breakout is a band too (DboT 278)
+        band = find_band(clean) or find_band(clean | cv2.morphologyEx(((da > 28) & (db < da)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)) \
+            or find_box(clean)
         if band:
             bm = rect_mask(band, *clean.shape)
             strip = clean & bm

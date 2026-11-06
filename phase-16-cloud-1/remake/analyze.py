@@ -13,7 +13,7 @@ SMALL_W = 160
 MATTE_W = 480
 
 
-def _subject_layers(T, mid, mats, video, outdir, mdir):
+def _subject_layers(T, mid, mats, video, outdir, mdir, bands=None):
     """A silhouette transition, split into its layers (`layers.py`): the subject (traced: a person by the
     person model, an object by its cleaned matte), the band it may break out of, the side it comes from, and
     its outline. Each frame keeps the combined matte as `raster` (what a render with the original footage
@@ -23,7 +23,7 @@ def _subject_layers(T, mid, mats, video, outdir, mdir):
     k, e = T["start"], T["end"]
     n = len(mid)
     A, B = mid[k - 1], mid[min(n - 1, e + 1)]
-    typ, ds = layers.split_transition([mid[f] for f in range(k, e)], mats, A, B)
+    typ, ds = layers.split_transition([mid[f] for f in range(k, e)], mats, A, B, bands=bands)
     T["layer_type"] = typ
     T["side"] = "carry" if typ == "carry" else "next"
     for fr, d in zip(T["frames"], ds):
@@ -108,6 +108,12 @@ def analyze(video, outdir, do_text=True):
             T = {"type": "matte", "start": k, "end": e, "from_slot": to - 1, "to_slot": to, "frames": frames}
             if not panes and sum("raster" in x for x in frames) >= 0.4 * len(frames):
                 _subject_layers(T, mid, mats, video, outdir, mdir)
+            elif not panes and all("rect" in x for x in frames):
+                from . import layers
+                cl = [cutmod.clean_matte(m) for m in mats]
+                rects = [x["rect"] for x in frames]
+                if layers.breaks_out(cl, rects):          # the box's subject breaks out of it: layered
+                    _subject_layers(T, mid, mats, video, outdir, mdir, bands=rects)
             tlist.append(T)
         del mid
     spec["transitions"] = tlist

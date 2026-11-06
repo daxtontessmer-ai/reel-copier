@@ -91,6 +91,38 @@ def find_band(m, min_len=0.08, cover=0.6, mean_cover=0.8):
     return [round(a / w, 4), round(ys.min() / h, 4), round((b + 1) / w, 4), round((ys.max() + 1) / h, 4)]
 
 
+def find_box(m, fill=0.9, min_side=0.15):
+    """An inset BOX the matte is mostly made of (not a full-width band: DboT 11.60 s, a box 0.77 of the width
+    with the next shot's person breaking out above and below it): the span of columns / rows covered >= 3/4
+    of the box's plateau (a breakout or a horizon sliver beside the box covers far less), filled >= `fill`, each side >= min_side of the frame and short of the
+    whole frame, with sharp sides. Returns [x0, y0, x1, y1] fractions or None. A silhouette's bounding
+    box is never 90 % filled."""
+    h, w = m.shape
+    if m.sum() < 0.02 * m.size:
+        return None
+    cols, rows = m.mean(axis=0), m.mean(axis=1)
+    # the box's columns / rows share one coverage (its plateau: the median covered one); the breakout's columns
+    # cover more (box + legs + hair), the rows beside the box far less
+    xs = np.nonzero(cols > 0.75 * np.median(cols[cols > 0.05]))[0]
+    ys = np.nonzero(rows > 0.75 * np.median(rows[rows > 0.05]))[0]
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    if x1 - x0 < min_side * w or y1 - y0 < min_side * h or (x1 - x0 > 0.97 * w and y1 - y0 > 0.97 * h):
+        return None
+    if m[y0:y1, x0:x1].mean() < fill:
+        return None
+    # sharp sides: just inside each side is covered, just outside mostly not (a breakout crosses part of a side;
+    # the box's own dark pixels can look like the old shot, so inside is not always full)
+    d = max(2, int(0.012 * w))
+    for inside, outside in ((m[y0:y0 + d, x0:x1], m[max(0, y0 - 2 * d):y0 - d, x0:x1] if y0 >= 2 * d else None),
+                            (m[y1 - d:y1, x0:x1], m[y1 + d:y1 + 2 * d, x0:x1] if y1 + 2 * d <= h else None),
+                            (m[y0:y1, x0:x0 + d], m[y0:y1, max(0, x0 - 2 * d):x0 - d] if x0 >= 2 * d else None),
+                            (m[y0:y1, x1 - d:x1], m[y0:y1, x1 + d:x1 + 2 * d] if x1 + 2 * d <= w else None)):
+        o = float(outside.mean()) if outside is not None and outside.size else 0.0
+        if inside.mean() < 0.6 or o > 0.5 or inside.mean() - o < 0.35:     # DboT 278: in 0.66-1.0, out <= 0.29
+            return None
+    return [round(x0 / w, 4), round(y0 / h, 4), round(x1 / w, 4), round(y1 / h, 4)]
+
+
 def rect_mask(r, h, w):
     m = np.zeros((h, w), bool)
     if r:
@@ -128,9 +160,10 @@ def people(frame):
     return persons.person_prob(frame)
 
 
-def _person_layer(p, m, keep_in=None, u=None):
+def _person_layer(p, m, keep_in=None, u=None, boxed=False):
     """Person components (model p > 0.5) that are mostly inside the matte m (dilated): the people the matte
-    is made of. keep_in: extra area a person may also cover (the band)."""
+    is made of. keep_in: extra area a person may also cover (the band); boxed: keep_in is a measured inset box
+    (a PiP box the subject breaks out of), whose inside is the new shot's on every pixel."""
     if p is None:
         return None
     pm = p > 0.5
@@ -152,8 +185,12 @@ def _person_layer(p, m, keep_in=None, u=None):
         # mostly inside the matte (dilated), and really part of it: an old-shot person's moving edge is
         # "unlike" the old frame but not like the new shot (DboT 228: the left man's hair rim)
         thick = cv2.erode(comp.astype(np.uint8), np.ones((5, 5), np.uint8)).sum() >= 0.25 * comp.sum()
-        if thick and (comp & md).sum() >= 0.6 * comp.sum() and (comp & m).sum() >= 0.3 * comp.sum() \
-                and float(p[comp].mean()) >= 0.7:
+        # an inset box is the new shot on every pixel: a person standing in it with only legs and hair outside it
+        # (DboT 11.60 s: 25 % outside) is the new shot's, as long as some of them breaks out. Not for a found
+        # band (DboT 18.53 s keeps its object breakout: the band's own people stay in the band)
+        own = (comp & m).sum() >= 0.3 * comp.sum() or (boxed and (comp & m).sum() >= 0.1 * comp.sum()
+                                                        and (comp & (m | keep_in)).sum() >= 0.6 * comp.sum())
+        if thick and (comp & md).sum() >= 0.6 * comp.sum() and own and float(p[comp].mean()) >= 0.7:
             out |= comp
     return out
 
@@ -176,21 +213,24 @@ def grow(m, u, share=0.3):
     return m | np.isin(lab, keep)
 
 
-def decompose(F, raw, p=None, out_ref=None):
+def decompose(F, raw, p=None, out_ref=None, band=None):
     """One transition frame -> {band, subject (bool mask), kind, matte (bool, band | subject)}.
     raw: the "looks like the inside shot" matte (float 0-1) at F's size; p: person probability of F;
-    out_ref: the outside shot's last clean frame (its "unlike" mask finds a band whose content moved)."""
+    out_ref: the outside shot's last clean frame (its "unlike" mask finds a band whose content moved);
+    band: a box already measured (an inset's rect the next shot's subject breaks out of), else it is looked for."""
     m = raw > 0.5
     h, w = m.shape
     u = unlike(F, out_ref) if out_ref is not None else m
-    b1, b2 = find_band(m), find_band(m | u)
-    # the band of the matte or, when it holds that band, the band of "unlike the old shot" (the band's
-    # content moved: DboT 446-449, a sunset sky that pans)
-    band = b2 if b2 and (not b1 or (b2[1] <= b1[1] + 0.01 and b2[3] >= b1[3] - 0.01)) else b1
+    boxed = band is not None
+    if band is None:
+        b1, b2 = find_band(m), find_band(m | u)
+        # the band of the matte or, when it holds that band, the band of "unlike the old shot" (the band's
+        # content moved: DboT 446-449, a sunset sky that pans)
+        band = b2 if b2 and (not b1 or (b2[1] <= b1[1] + 0.01 and b2[3] >= b1[3] - 0.01)) else b1
     bm = rect_mask(band, h, w)
     spill = _clean(m & ~bm)
     persons_ = _person_layer(p, m & ~bm if band else m, keep_in=bm if band else None,
-                             u=u if out_ref is not None else None)
+                             u=u if out_ref is not None else None, boxed=boxed)
     kind = "object"
     is_person = persons_ is not None and persons_.sum() and spill.sum() and (persons_ & ~bm).sum() >= 0.4 * spill.sum()
     if not is_person and out_ref is not None:
@@ -252,16 +292,18 @@ def stroke_of(Ff, Af, Bf, subj, inside="B", max_w=14):
     return {"width": width, "rgb": [int(v) for v in np.median(np.array(cols), axis=0)]}
 
 
-def split_transition(frames, raws, A, B, people_fn=people):
+def split_transition(frames, raws, A, B, people_fn=people, bands=None):
     """A whole transition: per frame decompose; the transition's type is "layered" when a band shows on >= half
     of its frames and a subject breaks out of it, "carry" when the old shot's subject is kept over the new one,
-    else "cutout". Returns (type, per-frame dicts)."""
+    else "cutout". bands: per-frame boxes already measured (an inset with a breakout: never a carry).
+    Returns (type, per-frame dicts)."""
     sides = [side(F, A, B, r) for F, r in zip(frames, raws)]
-    carry = sides.count("carry") > 0.5 * len(sides)
+    carry = bands is None and sides.count("carry") > 0.5 * len(sides)
     out = []
-    for F, r in zip(frames, raws):
+    for i, (F, r) in enumerate(zip(frames, raws)):
         rr = (1 - r) if carry else r
-        out.append(decompose(F, rr, people_fn(F) if people_fn else None, out_ref=B if carry else A))
+        out.append(decompose(F, rr, people_fn(F) if people_fn else None, out_ref=B if carry else A,
+                             band=bands[i] if bands else None))
     # a subject that collapses on one frame (the model merged it with someone of the other shot: DboT 232) holds
     # the shape it had the frame before; the original's reveals keep their shape from frame to frame
     areas = [float(d["subject"].mean()) for d in out]
@@ -283,6 +325,32 @@ def split_transition(frames, raws, A, B, people_fn=people):
     else:
         typ = "cutout"
     return typ, out
+
+
+def breakout(raw, rect, min_comp=0.004):
+    """Share of the frame where the inside shot shows OUTSIDE an inset's box, in pieces touching the box: the next
+    shot's subject breaking out of its PiP box (DboT 11.60 s: the hooded man's legs below the box, his hair above
+    it). Specks, the box's own edge fuzz (< min_comp of the frame each) and thin slivers (the old shot's moving
+    person's edges look like the new shot: DZ-In 4.3 s, a split screen) do not count: pieces must be solid (an
+    opening 1/48 of the width wide)."""
+    m = raw > 0.5
+    h, w = m.shape
+    r = rect_mask(rect, h, w)
+    near = cv2.dilate(r.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    k = max(3, (w // 48) | 1)
+    solid = cv2.morphologyEx((m & ~r).astype(np.uint8), cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
+    near = cv2.dilate(near.astype(np.uint8), np.ones((k, k), np.uint8)) > 0     # the opening eats the contact rim
+    n, lab, st, _ = cv2.connectedComponentsWithStats(solid)
+    return float(sum(st[i, cv2.CC_STAT_AREA] for i in range(1, n)
+                     if st[i, cv2.CC_STAT_AREA] >= min_comp * m.size and near[lab == i].any()) / m.size)
+
+
+def breaks_out(raws, rects, share=0.01, steady=0.6):
+    """An inset whose subject breaks out of its box on >= `steady` of its frames (>= share of the frame each): a
+    layered reveal with the box as its band, not a plain PiP box (LESSON 51). A real breakout holds through the
+    reveal (DboT 11.60 s: 7/7 frames, 0.03 each); the old shot's moving person flickers in and out (DZ-In: 5/12)."""
+    hits = [breakout(r, b) >= share for r, b in zip(raws, rects)]
+    return bool(hits) and sum(hits) >= steady * len(hits)
 
 
 def transition_kind(T):

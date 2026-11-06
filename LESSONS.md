@@ -495,3 +495,24 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   person, other picks moved and two shots replayed the hand-picked C0128 window, which was only a soft reuse
   penalty. A hand-picked / kept moment is now a hard reservation (`Planner.locked`, `RESERVED_OVERLAP` 3.0): other
   shots take it only as a last resort. Check 22 passes again; its control (reserve off) still replays it.
+
+## 51. A PiP box can have a subject breaking out of it: that is a layered reveal, not a plain inset
+- **What happened:** ChatGPT review of the DboT auto-proof (2026-11-05 PM, MED 11.60 s): in the original the
+  next shot comes in as a box over the old one and its hooded man breaks out of the box (legs below it, hair
+  above it); the remake drew a plain box. Root cause: the analysis fitted a rectangle to the matte on every frame
+  (IoU >= 0.85 even with the breakout), so the transition never reached the subject split (`_subject_layers` ran
+  only when >= 40 % of frames stayed raster). The breakout pixels (3 % of the frame) were thrown away. A second
+  gap: `find_band` only knows full-width strips (mean row cover >= 0.8), so a 0.77-wide box was no band to it.
+- **Fix:** `layers.breakout` / `breaks_out`: solid pieces (opening 1/48 of the width) of the next shot outside
+  an inset's box, touching it, >= 1 % of the frame on >= 60 % of the frames -> the analysis runs the subject split
+  with the box as the band (`split_transition(bands=...)`), typed "layered". Inside a measured box every pixel
+  is the next shot, so a person standing in it with only 25 % outside is the next shot's person (`boxed` rule in
+  `_person_layer`; found bands keep the old 30 % rule: DboT 18.53 s unchanged). `layers.find_box` (plateau
+  coverage, >= 90 % filled, sharp sides) lets the independent measurement in `structure.py` see a box band.
+  `python -m remake.refit templates/<id> --layers --write` migrates existing templates (it also keeps the
+  timeline copy in sync).
+- **Not a breakout:** DZ-In 4.3 s (split screen; the old shot's moving man leaves slivers that look like the next
+  shot) hits on 5/12 frames and thin pieces only: stays an inset. All 8 templates' structure checks pass with
+  every transition type matching the measurement.
+- **Guard:** sabotage 25: DboT #8 layered/person and measured layered; the old template (82d3615, plain inset)
+  FAILS the type check; DZ-In stays an inset, and a looser steadiness rule (40 %) flips it (FAIL).

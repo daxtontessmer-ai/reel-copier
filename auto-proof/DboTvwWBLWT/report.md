@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
 Clips: `/workspace/rc-loop/user_clips`  
-Reel: `reel.mp4` (17.89 MB, made in 71.7 s, no one touched it)
+Reel: `reel.mp4` (18.03 MB, made in 75.6 s, no one touched it)
 
 ## What went where
 
@@ -14,7 +14,7 @@ Reel: `reel.mp4` (17.89 MB, made in 71.7 s, no one touched it)
 - slot 6 (video, needs 0.37 s): C0130.mp4 19.00-19.37 s (score 0.93), motion rank 0.44 in the original
 - slot 7 (video, needs 0.54 s): C0128.mp4 4.00-4.54 s (score 0.99), a person at the start for the cut-out (subject box match 0.18 IoU with the original's), motion rank 0.78 in the original
 - slot 8 (video, needs 1.08 s): C0132.mp4 7.75-8.83 s (score 0.65), motion rank 0.33 in the original
-- slot 9 (video, needs 0.46 s): C0129.mp4 13.25-13.71 s (score 0.80), motion rank 0.06 in the original
+- slot 9 (video, needs 0.46 s): C0129.mp4 1.50-1.96 s (score 1.13), a person at the start for the cut-out (subject box match 0.55 IoU with the original's), motion rank 0.06 in the original
 - slot 10 (video, needs 0.83 s): C0133.mp4 8.00-8.83 s (score 0.83), motion rank 0.50 in the original
 - slot 11 (video, needs 0.67 s): C0128.mp4 15.50-16.17 s (score 1.04), a person at the start for the cut-out (subject box match 0.58 IoU with the original's), motion rank 0.11 in the original
 - slot 12 (video, needs 0.75 s): C0129.mp4 0.25-1.00 s (score 0.82), motion rank 0.56 in the original
@@ -25,7 +25,7 @@ Reel: `reel.mp4` (17.89 MB, made in 71.7 s, no one touched it)
 - slot 17 (video, needs 0.54 s): C0128.mp4 17.25-17.79 s (score 0.88), a person at the start for the cut-out (subject box match 0.04 IoU with the original's), motion rank 0.67 in the original
 - slot 18 (photo, 0.46 s): DAX09309.jpg
 - slot 19 (video, needs 1.58 s): C0132.mp4 4.50-6.08 s (score 0.56), motion rank 0.61 in the original
-- cut-out transitions: #4 your subject cut out (person area 0.438 vs 0.115, box IoU 0.38), #6 the original's subject shape snapped to your shot (person box IoU 0.12 with the original's subject), #7 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #10 your subject cut out (person area 0.554 vs 0.329, box IoU 0.69), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #15 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #16 the original's subject shape snapped to your shot (person 0.207 of the frame vs the original's 0.055)
+- cut-out transitions: #4 your subject cut out (person area 0.438 vs 0.115, box IoU 0.38), #6 the original's subject shape snapped to your shot (person box IoU 0.12 with the original's subject), #7 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #8 the original's subject shape snapped to your shot (person 0.099 of the frame vs the original's 0.035), #10 your subject cut out (person area 0.553 vs 0.329, box IoU 0.69), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #15 the original's subject shape snapped to your shot (object subject: the original's silhouette on the user's frame), #16 the original's subject shape snapped to your shot (person 0.207 of the frame vs the original's 0.055)
 
 ## Checks
 
@@ -48,6 +48,7 @@ Reel: `reel.mp4` (17.89 MB, made in 71.7 s, no one touched it)
 - #4 cutout frames [177, 183]: subject on 6 frames, edge soft share 0.0, hand-off IoU 0.926, box match 0.393 -> PASS
 - #6 cutout frames [228, 233]: subject on 5 frames, edge soft share 0.0, box match 0.791 -> PASS
 - #7 layered frames [246, 252]: subject on 6 frames, edge soft share 0.0, band cover 1.0, box match 0.978 -> PASS
+- #8 layered frames [278, 285]: subject on 7 frames, edge soft share 0.0, band cover 1.0, box match 0.902 -> PASS
 - #10 cutout frames [328, 332]: subject on 4 frames, edge soft share 0.0, hand-off IoU 0.861, box match 0.595 -> PASS
 - #13 cutout frames [375, 381]: subject on 6 frames, edge soft share 0.0, box match 1.0 -> PASS
 - #15 cutout frames [426, 432]: subject on 6 frames, edge soft share 0.0, box match 0.824 -> PASS

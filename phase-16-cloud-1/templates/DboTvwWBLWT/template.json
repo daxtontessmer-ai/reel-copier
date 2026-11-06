@@ -1368,7 +1368,7 @@
    "t1": 10.511
   },
   {
-   "type": "inset",
+   "type": "layered",
    "start": 278,
    "end": 285,
    "from_slot": 7,
@@ -1376,81 +1376,147 @@
    "frames": [
     {
      "frame": 278,
-     "rect": [
+     "raster": "matte_00278/00278.png",
+     "subject": "matte_00278/s00278.png",
+     "band": [
       0.1333,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1167,
+      0.2111,
+      0.3562,
+      1.0
      ]
     },
     {
      "frame": 279,
-     "rect": [
+     "raster": "matte_00278/00279.png",
+     "subject": "matte_00278/s00279.png",
+     "band": [
       0.1271,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1125,
+      0.2185,
+      0.35,
+      1.0
      ]
     },
     {
      "frame": 280,
-     "rect": [
+     "raster": "matte_00278/00280.png",
+     "subject": "matte_00278/s00280.png",
+     "band": [
       0.125,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1104,
+      0.2185,
+      0.3458,
+      1.0
      ]
     },
     {
      "frame": 281,
-     "rect": [
+     "raster": "matte_00278/00281.png",
+     "subject": "matte_00278/s00281.png",
+     "band": [
       0.1229,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1104,
+      0.2185,
+      0.3417,
+      1.0
      ]
     },
     {
      "frame": 282,
-     "rect": [
+     "raster": "matte_00278/00282.png",
+     "subject": "matte_00278/s00282.png",
+     "band": [
       0.1188,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1167,
+      0.2222,
+      0.3375,
+      1.0
      ]
     },
     {
      "frame": 283,
-     "rect": [
+     "raster": "matte_00278/00283.png",
+     "subject": "matte_00278/s00283.png",
+     "band": [
       0.1146,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1125,
+      0.2296,
+      0.3312,
+      1.0
      ]
     },
     {
      "frame": 284,
-     "rect": [
+     "raster": "matte_00278/00284.png",
+     "subject": "matte_00278/s00284.png",
+     "band": [
       0.1104,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1104,
+      0.2333,
+      0.3292,
+      1.0
      ]
     }
    ],
    "layers": [
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
    ],
-   "label": "next clip inset in a box over the previous one (PiP reveal)",
+   "label": "a band of the next clip with its subject breaking out of it, over the previous one",
    "id": 8,
    "t0": 11.595,
-   "t1": 11.887
+   "t1": 11.887,
+   "layer_type": "layered",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "panels",
@@ -3204,7 +3270,7 @@
    "t1": 10.511
   },
   {
-   "type": "inset",
+   "type": "layered",
    "start": 278,
    "end": 285,
    "from_slot": 7,
@@ -3212,81 +3278,147 @@
    "frames": [
     {
      "frame": 278,
-     "rect": [
+     "raster": "matte_00278/00278.png",
+     "subject": "matte_00278/s00278.png",
+     "band": [
       0.1333,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1167,
+      0.2111,
+      0.3562,
+      1.0
      ]
     },
     {
      "frame": 279,
-     "rect": [
+     "raster": "matte_00278/00279.png",
+     "subject": "matte_00278/s00279.png",
+     "band": [
       0.1271,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1125,
+      0.2185,
+      0.35,
+      1.0
      ]
     },
     {
      "frame": 280,
-     "rect": [
+     "raster": "matte_00278/00280.png",
+     "subject": "matte_00278/s00280.png",
+     "band": [
       0.125,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1104,
+      0.2185,
+      0.3458,
+      1.0
      ]
     },
     {
      "frame": 281,
-     "rect": [
+     "raster": "matte_00278/00281.png",
+     "subject": "matte_00278/s00281.png",
+     "band": [
       0.1229,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1104,
+      0.2185,
+      0.3417,
+      1.0
      ]
     },
     {
      "frame": 282,
-     "rect": [
+     "raster": "matte_00278/00282.png",
+     "subject": "matte_00278/s00282.png",
+     "band": [
       0.1188,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1167,
+      0.2222,
+      0.3375,
+      1.0
      ]
     },
     {
      "frame": 283,
-     "rect": [
+     "raster": "matte_00278/00283.png",
+     "subject": "matte_00278/s00283.png",
+     "band": [
       0.1146,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1125,
+      0.2296,
+      0.3312,
+      1.0
      ]
     },
     {
      "frame": 284,
-     "rect": [
+     "raster": "matte_00278/00284.png",
+     "subject": "matte_00278/s00284.png",
+     "band": [
       0.1104,
       0.2296,
       0.8917,
       0.7704
+     ],
+     "subject_kind": "person",
+     "subject_box": [
+      0.1104,
+      0.2333,
+      0.3292,
+      1.0
      ]
     }
    ],
    "layers": [
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
    ],
-   "label": "next clip inset in a box over the previous one (PiP reveal)",
+   "label": "a band of the next clip with its subject breaking out of it, over the previous one",
    "id": 8,
    "t0": 11.595,
-   "t1": 11.887
+   "t1": 11.887,
+   "layer_type": "layered",
+   "side": "next",
+   "stroke": null
   },
   {
    "type": "panels",
