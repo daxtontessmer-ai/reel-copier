@@ -73,11 +73,14 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         tpl["audio"]["swap"] = os.path.abspath(song)
         tpl["audio"]["use_original"] = False
         report["decisions"].append(f"audio: {os.path.basename(song)} (the original song is not used)")
-        if snap:
+        from .skills import enabled
+        if snap and enabled(tpl, "music"):
             from . import beatgrid as beats
             moved = beats.snap_template(tpl, song)
             report["beats"] = moved
             report["decisions"].append(f"cuts snapped to the song's beats: {moved['summary']}")
+        elif not enabled(tpl, "music"):
+            report["decisions"].append("music sync: off (cuts stay on the template's frames)")
     else:
         report["decisions"].append("audio: the template's own copy of the original song")
     report["decisions"] += auto.plan(tpl, media, base=template_dir)
@@ -111,7 +114,11 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
             f"#{t['id']} " + say.get(t.get("_user_matte_mode"), str(t.get("_user_matte_mode")))
             + (f" ({t['_matte_why']})" if t.get("_matte_why") else "") for t in subj))
     from . import compare as cp
-    report["cover"] = cp.cover(out, os.path.join(out_dir, "cover.jpg"))
+    from .skills import enabled
+    if enabled(tpl, "cover"):
+        report["cover"] = cp.cover(out, os.path.join(out_dir, "cover.jpg"))
+    else:
+        report["decisions"].append("cover frame: off")
     if compare:
         try:
             ref = assets.reference(tpl)
@@ -242,6 +249,7 @@ def check(tpl, wd, out):
     from .frames import probe
     from . import assets
     from .layers import SUBJECT_TYPES
+    from .skills import enabled
     res = {}
     res["all_slots_filled"] = all(s.get("fill") for s in tpl["slots"])
     res["all_layers_filled"] = all(o.get("fill") for o in tpl.get("overlays", []))
@@ -249,53 +257,61 @@ def check(tpl, wd, out):
                                          tpl["slots"] + [o for o in tpl.get("overlays", []) if o.get("kind") != "graphic"])
     res["no_original_words"] = not any(
         it.get("text") and not it.get("hidden") and not it.get("user_text") for it in tpl.get("text", []))
-    res["captions_filled"] = captions_filled(tpl)["pass"]
-    if tpl.get("effects"):
+    if enabled(tpl, "captions"):
+        res["captions_filled"] = captions_filled(tpl)["pass"]
+    if tpl.get("effects") and enabled(tpl, "hud"):
         from . import game
         g = game.check_render(tpl, out)
         res["hud_drawn"] = bool(g["pass"])
-    td = text_drawn(tpl, out, wd)
-    if td is not None:
-        res["text_drawn"] = td >= 0.9
+    if enabled(tpl, "captions"):
+        td = text_drawn(tpl, out, wd)
+        if td is not None:
+            res["text_drawn"] = td >= 0.9
     p = probe(out)
     res["frames_ok"] = abs(p["duration"] - tpl["n_frames"] / tpl["fps"]) < 0.2
     # never invent a matte: every cut-out is the user's subject or degrades to a cut, nothing else
     # each cut-out traces the person in the user's frame: the matte used vs the person model on that frame
-    ious = []
-    for t in tpl.get("transitions", []):
-        if t.get("type") in SUBJECT_TYPES and t.get("_matte_sample") is not None \
-                and t.get("_user_matte_mode") == "segment":         # a "shape" matte is checked by subject_layers
-            from . import persons
-            fb, mt = t["_matte_sample"]
-            pm = persons.person_mask(fb)
-            if pm is not None:
-                a, b = mt > 0.5, pm > 0.5
-                ious.append(float((a & b).sum() / max(1, (a | b).sum())))
-            t.pop("_matte_sample", None)
-    res["cutouts_trace_person"] = all(v >= 0.6 for v in ious)
-    from . import layouts
-    lc = layouts.check(tpl, out)
-    if lc["rows"]:
-        res["layouts_drawn"] = lc["pass"]          # every layout window drawn where the layout puts it
-        tpl["_layout_rows"] = lc["rows"]
-    sj = subject_transitions(tpl, out)
-    if sj["rows"]:
-        res["subject_layers"] = sj["pass"]
-        tpl["_subject_rows"] = sj["rows"]
-    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "shape", "none")
-                                    for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES)
+    track_people = enabled(tpl, "people") and enabled(tpl, "overlays")
+    if track_people:
+        ious = []
+        for t in tpl.get("transitions", []):
+            if t.get("type") in SUBJECT_TYPES and t.get("_matte_sample") is not None \
+                    and t.get("_user_matte_mode") == "segment":         # a "shape" matte is checked by subject_layers
+                from . import persons
+                fb, mt = t["_matte_sample"]
+                pm = persons.person_mask(fb)
+                if pm is not None:
+                    a, b = mt > 0.5, pm > 0.5
+                    ious.append(float((a & b).sum() / max(1, (a | b).sum())))
+                t.pop("_matte_sample", None)
+        res["cutouts_trace_person"] = all(v >= 0.6 for v in ious)
+    if enabled(tpl, "layout"):
+        from . import layouts
+        lc = layouts.check(tpl, out)
+        if lc["rows"]:
+            res["layouts_drawn"] = lc["pass"]          # every layout window drawn where the layout puts it
+            tpl["_layout_rows"] = lc["rows"]
+    if track_people:
+        sj = subject_transitions(tpl, out)
+        if sj["rows"]:
+            res["subject_layers"] = sj["pass"]
+            tpl["_subject_rows"] = sj["rows"]
+        res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "shape", "none")
+                                        for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES)
     # layer count per frame of every pane / box transition is the template's (the render draws all of them)
     res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
                                     if t.get("type") not in SUBJECT_TYPES
                                     for f, n in zip(t["frames"], t.get("layers") or [len(f.get("polys", [1])) for f in t["frames"]]))
-    lt = layer_types(tpl, out)
-    if lt["layers"]:
-        res["layer_types"] = lt["pass"]          # ChatGPT round 2: geometry alone let photos stand in for cards
+    if enabled(tpl, "overlays") and enabled(tpl, "cards") and enabled(tpl, "social"):
+        lt = layer_types(tpl, out)
+        if lt["layers"]:
+            res["layer_types"] = lt["pass"]          # ChatGPT round 2: geometry alone let photos stand in for cards
     res["under_45mb"] = os.path.getsize(out) < MAX_MB * 1e6
-    from .verify import pane_report
-    panes = pane_report(tpl, out)
-    if panes:
-        res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
+    if enabled(tpl, "layout") and enabled(tpl, "overlays"):
+        from .verify import pane_report
+        panes = pane_report(tpl, out)
+        if panes:
+            res["panels_pane_count"] = all(x["pass"] for x in panes)   # e.g. DboT's three panes at 12.4 s
     res["pass"] = all(res.values())
     return res
 
@@ -567,6 +583,7 @@ def report_md(r):
                          + (f", hand-off frame under layout layer {x['handoff_hidden_by_layer']}"
                             if x.get("handoff_hidden_by_layer") else "")
                          + f" -> {'PASS' if x['pass'] else 'FAIL'}")
-    lines += ["", "Files: reel.mp4, cover.jpg" + (", compare.mp4 (original | this)" if r.get("compare") else "")
+    lines += ["", "Files: reel.mp4" + (", cover.jpg" if r.get("cover") else "")
+              + (", compare.mp4 (original | this)" if r.get("compare") else "")
               + (", contact.jpg" if r.get("contact") else "") + ", plan.json, report.json", ""]
     return "\n".join(lines)
