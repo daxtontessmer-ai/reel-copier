@@ -167,12 +167,23 @@ def _user_matte(T, f, fb, W, H, base, B, cache, fa=None, A=None):
         return None
     key = id(T)
     if key not in cache:
+        from .layers import transition_kind
         from .segment import UserMatte
-        cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
+        cache[key] = UserMatte(T, W, H, _raster_area(fr, base), kind=transition_kind(T))
     src = fa if carry else fb
-    m = cache[key].get(src)
-    if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
+    # the original's subject silhouette on this frame: the shape an object reveal (or an off-size person) takes
+    tm = None
+    if fr.get("subject") and os.path.exists(os.path.join(base, fr["subject"])):
+        tm = np.asarray(Image.open(os.path.join(base, fr["subject"])).convert("L")) > 127
+        if carry:
+            tm = None                      # a carried subject is the OLD shot's person, traced as before
+    band = rect_mask(fr["band"], H, W) if fr.get("band") else None
+    m = cache[key].get(src, tm=tm, band=band)
+    if T.get("_user_matte_mode") not in ("segment", "shape"):       # found on any frame -> the subject was cut out
         T["_user_matte_mode"] = cache[key].mode
+    T["_subject_kind"] = cache[key].kind
+    if cache[key].why:
+        T["_matte_why"] = cache[key].why
     if cache[key].sample is not None and "_matte_sample" not in T:
         T["_matte_sample"] = cache[key].sample
     T.setdefault("_drawn", {})[f] = {"subject": m > 0.5, "soft": m}

@@ -347,10 +347,11 @@ def _game_roles(tpl):
 
 
 def _cutout_targets(tpl):
-    """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
-    from .layers import SUBJECT_TYPES
+    """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them. An object reveal
+    (a rock, a tree: `layers.transition_kind`) needs no person (LESSON 50)."""
+    from .layers import SUBJECT_TYPES, transition_kind
     out = {t["from_slot"] if t.get("type") == "carry" else t["to_slot"] for t in tpl.get("transitions", [])
-           if t.get("type") in SUBJECT_TYPES}
+           if t.get("type") in SUBJECT_TYPES and (t.get("type") == "carry" or transition_kind(t) == "person")}
     for nt in (tpl.get("effects") or {}).get("people", []):
         for s in tpl["slots"]:
             if s["start"] < nt["end"] and nt["start"] < s["end"]:
@@ -358,13 +359,21 @@ def _cutout_targets(tpl):
     return out
 
 
+def _object_targets(tpl):
+    """Slots an object reveal shows (a rock with hikers, a tree): scenery is wanted there, not a close-up person
+    (ChatGPT DboT 2026-11-05, 17.77 s: a huge head instead of the rock)."""
+    from .layers import SUBJECT_TYPES, transition_kind
+    return {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES
+            and t.get("type") != "carry" and transition_kind(t) == "object"}
+
+
 def _subject_target(tpl, s):
     """The original's subject box for a slot whose subject a cut-out transition shows (the box on the
     transition's middle frame), and when in the slot's clip that frame comes (seconds from the window start;
     negative for a "next" subject, shown before the slot starts). (None, 0) for other slots."""
-    from .layers import SUBJECT_TYPES
+    from .layers import SUBJECT_TYPES, transition_kind
     for t in tpl.get("transitions", []):
-        if t.get("type") not in SUBJECT_TYPES:
+        if t.get("type") not in SUBJECT_TYPES or (t.get("type") != "carry" and transition_kind(t) == "object"):
             continue
         carry = t.get("type") == "carry"
         if (t["from_slot"] if carry else t["to_slot"]) != s["index"]:
@@ -410,6 +419,7 @@ def plan(tpl, media, base=None):
         slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
     reel_grade(tpl, out_log := [])
     cut_to = _cutout_targets(tpl)
+    obj_to = _object_targets(tpl) - cut_to
     hud = _hud_slots(tpl)
     roles = _game_roles(tpl)
     levels = _motion_levels(tpl, P)
@@ -514,7 +524,7 @@ def plan(tpl, media, base=None):
         sb, sat = _subject_target(tpl, s)
         b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           subject_box=sb, subject_at=sat,
-                          level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",
+                          level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:

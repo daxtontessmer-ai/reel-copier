@@ -17,6 +17,10 @@
 23. build-up text:         DfBga's 0-6 s quote filled with the user's words keeps each sentence in its block,
                            little words little, the block's left margin and one outline decision; calm original
                            shots ask for calm user footage (rank-only levels FAIL).
+24. subject type/size:      an object reveal (DboT 17.77 s rock) on Daxton's C0128 takes the original's shape snapped
+                           to his frame, not his traced head; a traced person 6x the original's subject, a person
+                           matte on an object reveal and a shape matte off the silhouette each FAIL; the planner
+                           asks for no person on object reveals (forcing "person" puts them back: FAIL).
 7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -531,6 +535,63 @@ expect(f"calm original shots ask for calm user footage (max level {max(lv_abs.va
        max(lv_abs.values()) <= 0.6)
 expect(f"rank-only motion levels send the 'busiest' calm shot to the busiest footage: FAILS "
        f"({max(lv_rank.values()):.2f})", not max(lv_rank.values()) <= 0.6)
+
+# 24. subject type and size (LESSON 50, ChatGPT DboT 2026-11-05): object reveals use the original's silhouette snapped
+# to the user's frame, a traced person must be near the original's subject size, the planner wants no person there
+from remake import layers as lyr24  # noqa: E402
+T24 = next(t for t in good["transitions"] if t["start"] == 426)
+expect(f"DboT 17.77 s is an object reveal ({lyr24.transition_kind(T24)})", lyr24.transition_kind(T24) == "object")
+_c24 = cv2.VideoCapture(os.path.join(REPO, "user_clips", "C0128.mp4"))
+_c24.set(cv2.CAP_PROP_POS_MSEC, 17050)
+_bgr24 = _c24.read()[1]
+fr24 = cv2.resize(cv2.cvtColor(_bgr24, cv2.COLOR_BGR2RGB), (960, 540))
+tm24 = cv2.imread(os.path.join(TPL, T24["frames"][2]["subject"]), cv2.IMREAD_GRAYSCALE) > 127
+um_obj = _sg.UserMatte(T24, 960, 540, 0.2, kind="object")
+m_obj = um_obj.get(fr24, tm=tm24) > 0.5
+t_big = cv2.resize(tm24.astype(np.uint8), (960, 540), interpolation=cv2.INTER_NEAREST) > 0
+iou24 = float((m_obj & t_big).sum() / max(1, (m_obj | t_big).sum()))
+expect(f"object reveal on C0128 17 s: the original's shape on his frame (mode {um_obj.mode}, IoU {iou24:.2f})",
+       um_obj.mode == "shape" and iou24 >= 0.6)
+um_old = _sg.UserMatte(T24, 960, 540, 0.2, kind="person")
+m_old = um_old.get(fr24) > 0.5                   # the old way: trace whatever person is there (his head)
+D24 = tempfile.mkdtemp(prefix="rc_sab24_")
+cv2.imwrite(os.path.join(D24, "s.png"), (t_big * 255).astype(np.uint8))
+
+
+def _sj24(mode, kind, masks):
+    T = {"id": 1, "type": "cutout", "start": 0, "end": 6, "from_slot": 0, "to_slot": 1, "_base": D24,
+         "_user_matte_mode": mode, "_subject_kind": kind,
+         "frames": [{"frame": k, "band": None, "subject": "s.png"} for k in range(6)],
+         "_drawn": {k: {"subject": masks, "soft": masks.astype(np.float32)} for k in range(6)}}
+    return aur.subject_transitions({"transitions": [T]}, None)["rows"][0]
+
+
+r_ok = _sj24("shape", "object", m_obj)
+r_head = _sj24("segment", "object", m_old)
+r_off = _sj24("shape", "object", np.roll(m_obj, 960 // 3, axis=1))
+expect(f"the shape matte passes subject_layers ({r_ok.get('shape_iou')})", r_ok["pass"])
+expect(f"his traced head on the object reveal FAILS (type_fit {r_head.get('type_fit')}, "
+       f"area x{r_head.get('area_ratio')})", not r_head["pass"])
+expect(f"a shape matte shifted off the silhouette FAILS ({r_off.get('shape_iou')})", not r_off["pass"])
+big24 = np.zeros((540, 960), bool)
+big24[60:, 150:800] = True                      # a car-interior close-up for a small hiker
+r_big = _sj24("segment", "person", big24)
+expect(f"a traced person far bigger than the original's subject FAILS (x{r_big.get('area_ratio')})",
+       not r_big["pass"])
+ok24, why24 = _sg.shape_gate(big24, t_big)
+expect(f"the render's gate sends that close-up to the shape path ({why24})", not ok24)
+obj_slots = auto._object_targets(good)
+cut_slots = auto._cutout_targets(good)
+expect(f"object reveals ask for no person (slots {sorted(obj_slots)}), not in the person set",
+       {13, 15} <= obj_slots and not (obj_slots & cut_slots))
+_tk = lyr24.transition_kind
+lyr24.transition_kind = lambda T: "person"
+try:
+    forced = auto._cutout_targets(good)
+finally:
+    lyr24.transition_kind = _tk
+expect("forcing every reveal to 'person' puts the rock / tree slots back in the person set: FAILS",
+       bool({13, 15} & forced))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

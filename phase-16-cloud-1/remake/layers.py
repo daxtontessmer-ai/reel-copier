@@ -285,6 +285,14 @@ def split_transition(frames, raws, A, B, people_fn=people):
     return typ, out
 
 
+def transition_kind(T):
+    """What a subject transition's subject is, over the whole transition: "object" (a rock with hikers, a tree:
+    DboT 15.64, 17.77 s) when most of its frames' subjects are objects, else "person" (a tie goes to person). One
+    answer per transition, so the user's matte does not switch method half way (LESSON 50)."""
+    ks = [f.get("subject_kind") for f in T.get("frames", []) if f.get("subject_kind")]
+    return "object" if ks and ks.count("object") > len(ks) / 2 else "person"
+
+
 def subject_box(m):
     """Bounding box (fractions) of a bool mask, or None."""
     ys, xs = np.nonzero(m)

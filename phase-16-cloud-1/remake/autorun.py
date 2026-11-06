@@ -103,11 +103,13 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         _render_atomic(tpl, out, template_dir, progress)
         mb = os.path.getsize(out) / 1e6
     from .layers import SUBJECT_TYPES
-    mattes = {t["id"]: t.get("_user_matte_mode") for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES}
-    if mattes:
+    subj = [t for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES]
+    if subj:
+        say = {"segment": "your subject cut out", "none": "no person in your shot -> hard cut (no invented shape)",
+               "shape": "the original's subject shape snapped to your shot"}
         report["decisions"].append("cut-out transitions: " + ", ".join(
-            f"#{k} " + {"segment": "your subject cut out", "none": "no person in your shot -> hard cut (no invented shape)"}.get(v, str(v))
-            for k, v in mattes.items()))
+            f"#{t['id']} " + say.get(t.get("_user_matte_mode"), str(t.get("_user_matte_mode")))
+            + (f" ({t['_matte_why']})" if t.get("_matte_why") else "") for t in subj))
     from . import compare as cp
     report["cover"] = cp.cover(out, os.path.join(out_dir, "cover.jpg"))
     if compare:
@@ -261,7 +263,8 @@ def check(tpl, wd, out):
     # each cut-out traces the person in the user's frame: the matte used vs the person model on that frame
     ious = []
     for t in tpl.get("transitions", []):
-        if t.get("type") in SUBJECT_TYPES and t.get("_matte_sample") is not None:
+        if t.get("type") in SUBJECT_TYPES and t.get("_matte_sample") is not None \
+                and t.get("_user_matte_mode") == "segment":         # a "shape" matte is checked by subject_layers
             from . import persons
             fb, mt = t["_matte_sample"]
             pm = persons.person_mask(fb)
@@ -279,7 +282,7 @@ def check(tpl, wd, out):
     if sj["rows"]:
         res["subject_layers"] = sj["pass"]
         tpl["_subject_rows"] = sj["rows"]
-    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "none")
+    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "shape", "none")
                                     for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES)
     # layer count per frame of every pane / box transition is the template's (the render draws all of them)
     res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
@@ -351,6 +354,17 @@ def frame_at(video, k):
     return None
 
 
+def _template_subject(t, f, shape):
+    """The original's subject silhouette of transition t on frame f (bool, `shape`), or None."""
+    fr = next((x for x in t["frames"] if x["frame"] == f), {})
+    p = fr.get("subject")
+    base = t.get("_base")
+    if not p or not base or not os.path.exists(os.path.join(base, p)):
+        return None
+    im = cv2.imread(os.path.join(base, p), cv2.IMREAD_GRAYSCALE)
+    return cv2.resize(im, (shape[1], shape[0]), interpolation=cv2.INTER_NEAREST) > 127
+
+
 def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.5):
     """Subject transitions drawn from the user's clips (cut-out / layered / carry, LESSONS 40-42), per
     transition, from what the render drew (`T["_drawn"]`) and the finished video:
@@ -360,7 +374,9 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
       next shot; DboT 10.27 / 18.53 s were drawn as a lone subject or nothing);
     - hand-off: the subject does not jump at the cut: the last drawn subject vs the person traced on the first
       frame after the transition in the video, IoU >= handoff_min;
-    - fit (information): IoU of the drawn subject's box with the original's subject box.
+    - fit (information): IoU of the drawn subject's box with the original's subject box;
+    - type / size / shape (LESSON 50): an object reveal is never a traced person; a traced person covers at most
+      3x the original's subject outside the band; a "shape" matte keeps IoU >= 0.6 with the original's silhouette.
     A transition whose shot had no person (hard cut, nothing drawn) is reported, not failed (never invent)."""
     from .layers import SUBJECT_TYPES, rect_mask, subject_box
     rows = []
@@ -377,6 +393,8 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
             r.update({"hidden_by_layer": cov, "pass": True})
             rows.append(r)
             continue
+        r["kind"] = t.get("_subject_kind")
+        r["mode"] = t.get("_user_matte_mode")
         if drawn:
             soft = []
             for k in drawn:
@@ -394,9 +412,35 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
                     from .auto import box_iou
                     fits.append(box_iou(subject_box(dr[k]["subject"]), fr["subject_box"]))
             r["box_fit"] = round(float(np.mean(fits)), 3) if fits else None
+            if r["mode"] == "segment" and t["type"] != "carry":
+                # the type and size of the original's subject (ChatGPT DboT 2026-11-05: a car-interior close-up
+                # for a small hiker, a hand for a centred torso): outside the band, the traced person covers at
+                # most 3x the original's subject, on every frame
+                ratios = []
+                for k in drawn:
+                    tm = _template_subject(t, k, dr[k]["subject"].shape)
+                    fr = next((x for x in t["frames"] if x["frame"] == k), {})
+                    if tm is None:
+                        continue
+                    bm = rect_mask(fr["band"], *tm.shape) if fr.get("band") else np.zeros_like(tm)
+                    ratios.append(float((dr[k]["subject"] & ~bm).mean()) / max(0.003, float((tm & ~bm).mean())))
+                r["area_ratio"] = round(max(ratios), 2) if ratios else None
+                r["size_fit"] = r["area_ratio"] is None or r["area_ratio"] <= 3.0 + 1e-6
+            if r["kind"] == "object":
+                r["type_fit"] = r["mode"] != "segment"        # an object reveal is never a traced person
             hid = covers(tpl, t["end"], t["end"] + 1)
             if hid:          # the frame after the transition is under a layout on a plain background
                 r["handoff_hidden_by_layer"] = hid
+            elif r["mode"] == "shape":
+                # the original's silhouette snapped to the user's frame: it keeps the original's shape and size
+                # (it is the B plate seen through it, so nothing jumps at the cut either)
+                ious = []
+                for k in drawn:
+                    tm = _template_subject(t, k, dr[k]["subject"].shape)
+                    if tm is not None:
+                        ious.append(float((tm & dr[k]["subject"]).sum() / max(1, (tm | dr[k]["subject"]).sum())))
+                r["shape_iou"] = round(min(ious), 3) if ious else None
+                r["shape_fit"] = r["shape_iou"] is None or r["shape_iou"] >= 0.6
             elif t["type"] != "carry" and video:
                 from . import persons
                 f1 = frame_at(video, t["end"])
@@ -420,7 +464,7 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
             r["band"] = bool(cov) and min(cov) >= band_min
         # once a subject is traced it is drawn on most of the transition, not flashed on its last frame
         r["steady"] = not drawn or len(drawn) >= 0.5 * len(ks)
-        r["pass"] = all(r.get(k, True) for k in ("hard", "handoff", "band", "steady"))
+        r["pass"] = all(r.get(k, True) for k in ("hard", "handoff", "band", "steady", "shape_fit", "size_fit", "type_fit"))
         rows.append(r)
     for t in tpl.get("transitions", []):
         t.pop("_drawn", None)

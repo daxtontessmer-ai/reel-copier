@@ -200,20 +200,114 @@ def ellipse(W, H, area, cx=0.5, cy=0.55):
     return cv2.GaussianBlur(m, (0, 0), 2)
 
 
-class UserMatte:
-    """Per cut-out transition: the matte of frame f from the incoming (B) frame."""
+def fit_shape(img, tm):
+    """The original's subject silhouette `tm` (bool, img's size) snapped to the user's frame: GrabCut seeded by it
+    (sure inside its eroded core, maybe-subject inside it, maybe-background in a ring around it, background beyond).
+    The shape's size and place are the template's, its edges follow the user's own picture. Used for object
+    reveals (a rock with hikers, a tree: a person model has nothing to find there) and when the user's person is
+    far off the original's subject (LESSON 50). Falls back to the silhouette itself when GrabCut wanders off it."""
+    h, w = tm.shape
+    t8 = tm.astype(np.uint8)
+    if t8.sum() < 0.002 * t8.size:
+        return None
+    k = max(3, w // 45)
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))
+    gm = np.full((h, w), cv2.GC_BGD, np.uint8)
+    gm[cv2.dilate(t8, disk, iterations=3) > 0] = cv2.GC_PR_BGD
+    gm[t8 > 0] = cv2.GC_PR_FGD
+    core = cv2.erode(t8, disk, iterations=2)
+    gm[core > 0] = cv2.GC_FGD
+    out = None
+    if (gm == cv2.GC_FGD).any() and (gm != cv2.GC_FGD).any():
+        bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+        try:
+            cv2.grabCut(cv2.cvtColor(np.ascontiguousarray(img), cv2.COLOR_RGB2BGR), gm, None, bg, fg, 3,
+                        cv2.GC_INIT_WITH_MASK)
+            out = (gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)
+        except cv2.error:
+            out = None
+    if out is None or (out & tm).sum() / max(1, (out | tm).sum()) < 0.6:
+        out = tm.copy()
+    return _solid(out).astype(np.float32)
 
-    def __init__(self, transition, W, H, base_area):
+
+def shape_gate(pm, tm, band=None, max_area=2.5, min_iou=0.2):
+    """Is the user's traced person a fair stand-in for the original's subject `tm`? Off when, outside the band
+    (a layered reveal's subject only shows where it breaks out), the person covers more than max_area x the
+    original's subject (DboT 18.53 s: a car-interior close-up flooding the band), or their boxes barely overlap
+    (13.67 s: a hand at the left edge for a centred torso). Returns (ok, why)."""
+    from .layers import subject_box
+    from .auto import box_iou
+    p = np.asarray(pm) > 0.5
+    t = np.asarray(tm) > 0.5
+    if band is not None:
+        p, t = p & ~band, t & ~band
+    ta, pa = float(t.mean()), float(p.mean())
+    if ta < 0.002:
+        return True, "no subject outside the band"
+    if pa > max_area * ta + 0.01:
+        return False, f"person {pa:.3f} of the frame vs the original's {ta:.3f}"
+    iou = box_iou(subject_box(p), subject_box(t)) if p.any() else 0.0
+    if iou < min_iou:
+        return False, f"person box IoU {iou:.2f} with the original's subject"
+    return True, f"person area {pa:.3f} vs {ta:.3f}, box IoU {iou:.2f}"
+
+
+class UserMatte:
+    """Per cut-out transition: the matte of frame f from the incoming (B) frame.
+
+    The method follows the template's subject (LESSON 50): a PERSON reveal traces the user's person (`subject`);
+    an OBJECT reveal, or a person reveal whose user person is far off the original's subject (`shape_gate`, decided
+    once per transition on the first traced frame), snaps the original's silhouette to the user's frame
+    (`fit_shape`). `mode` is "segment", "shape" or "none"."""
+
+    def __init__(self, transition, W, H, base_area, kind="person"):
         self.t, self.W, self.H = transition, W, H
         self.prev = None
         self.area = base_area
         self.mode = None
+        self.kind = kind
+        self.why = None
         self.centre = (0.5, 0.55)
         self.sample = None
 
-    def get(self, fb):
-        """The subject's matte, or None when the user's shot has no person to cut out: the transition then
-        plays as a hard cut at its end (A until then). An invented shape (an oval) is never drawn."""
+    def _hard(self, m, fb):
+        big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
+        out = np.clip(cv2.GaussianBlur(_solid(big > 0.5).astype(np.float32), (0, 0), 0.8), 0, 1)
+        if self.sample is None:
+            self.sample = (cv2.resize(fb, (240, int(240 * self.H / self.W))), cv2.resize(out, (240, int(240 * self.H / self.W))))
+        return out
+
+    def get(self, fb, tm=None, band=None):
+        """The subject's matte for the user's frame fb. tm: the original's subject silhouette on this frame (bool,
+        any size), band: the layered reveal's band (bool, W x H) or None. Without a template shape and with no
+        person in the user's shot the transition plays as a hard cut at its end (A until then)."""
+        if tm is not None and self.mode in (None, "shape"):
+            sw = SW * 2
+            sh = int(round(sw * self.H / self.W))
+            t_s = cv2.resize(tm.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
+            small = cv2.resize(fb, (sw, sh), interpolation=cv2.INTER_AREA)
+            use_shape = self.mode == "shape" or self.kind == "object"
+            if not use_shape:
+                m = subject(fb, self.prev)
+                if m is not None:
+                    b_s = cv2.resize(band.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0 \
+                        if band is not None else None
+                    ok, self.why = shape_gate(m, t_s, b_s)
+                    if ok:
+                        self.mode = "segment"
+                        self.prev = m
+                        return self._hard(m, fb)
+                    use_shape = True
+            if use_shape:
+                m = fit_shape(small, t_s)
+                if m is not None:
+                    if self.mode != "shape":
+                        self.why = self.why or "object subject: the original's silhouette on the user's frame"
+                    self.mode = "shape"
+                    return self._hard(m, fb)
+                if self.mode == "shape":
+                    return np.zeros((self.H, self.W), np.float32)
         m = subject(fb, self.prev)
         if m is None and self.prev is None:
             # not (yet) found: this frame stays the old shot; the next frames try again

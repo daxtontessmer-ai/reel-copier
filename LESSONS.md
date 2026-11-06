@@ -470,3 +470,21 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   changes (one sample changing far beyond the window) cost more in `disruptions`.
 - **Guard:** sabotage 23: the sentence stays in its block, function words smaller than the median content word,
   first line on the margin, one contrast group; controls with blocks / tiers / absolute motion disabled FAIL.
+
+## 50. A reveal's subject has a type and a size: the user's matte must keep both
+- **What happened:** ChatGPT review of the DboT auto-proof (2026-11-05 PM, 7/10, HIGH x3): at 17.77 s the original
+  reveals a rock platform with two tiny hikers, the remake a huge jagged head; at 18.53 s a car-interior close-up
+  flooded the band; 7.37 / 9.50 s people 4-6x the original's size. Root cause: the template already recorded the
+  subject's kind per frame (`subject_kind`: person / object) and its silhouette, but the render traced the user's
+  PERSON on every reveal and the planner asked for a person on every reveal, so object reveals got whoever was in
+  the car, at whatever size.
+- **Fix:** `layers.transition_kind` (one kind per transition, majority of frames). Planner: object reveals leave
+  the person set and ask for no people (`auto._object_targets`, `no_people`), no person-box fit. Render
+  (`segment.UserMatte`): an object reveal, or a person reveal whose traced person fails `segment.shape_gate`
+  (outside the band > 2.5x the original's subject area, or box IoU < 0.2; decided once per transition), uses
+  `segment.fit_shape`: the original's silhouette snapped to the user's own frame with GrabCut (sure core, maybe
+  inside, maybe-background ring). It is the B plate seen through it, so nothing jumps at the cut.
+- **Guard:** `autorun.subject_transitions` adds kind/mode, `type_fit` (an object reveal is never a traced person),
+  `size_fit` (traced person <= 3x the original's subject outside the band), `shape_fit` (shape matte IoU >= 0.6
+  with the silhouette). Sabotage 24: his head on the rock reveal, a 3.3x close-up, a shape matte shifted a third
+  of the width, and the planner with every reveal forced to "person" each FAIL.
