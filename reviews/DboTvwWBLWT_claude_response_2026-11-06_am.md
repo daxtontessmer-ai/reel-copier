@@ -38,4 +38,4 @@ matte's box: on Daxton's clips the rock / tree / breakout shots now measure 0.00
 close-ups (0.78-1.00) and the check FAILS.
 
 ## Scores
-DboT auto-proof (06:54): all self-checks PASS, subject_layers 8/8 (box match 0.39-1.0). Sabotage 90/90 (new check 26: object-reveal shots 0.00-0.03 person share; rule off 0.78-1.00 FAILS; the late-person gate).
+DboT auto-proof (06:54, with keep_main): all self-checks PASS, subject_layers 8/8 (box match 0.39-1.0). Sabotage 90/90 (new check 26: object-reveal shots 0.00-0.03 person share; rule off 0.78-1.00 FAILS; the late-person gate).
