@@ -28,6 +28,7 @@ from . import textrender as tr
 REUSE_SAME_CLIP_BACK_TO_BACK = 0.25
 REUSE_OVERLAP = 0.6
 REUSE_PER_USE = 0.04
+RESERVED_OVERLAP = 3.0          # a window overlapping a hand-picked / kept moment: last resort only
 TALKING_MIN = 0.3            # below this no clip is a talking head (ChatGPT round 2: 0.107 was used)
 
 
@@ -118,6 +119,7 @@ class Planner:
         self.photos = [m for m in media if m["kind"] == "photo"]
         self.audio = [m for m in media if m["kind"] == "audio"]
         self.used = {}              # path -> [(t0, t1)]
+        self.locked = {}            # path -> [(t0, t1)] picked by hand / kept (reserve): never replayed while others fit
         self.photo_uses = {}
         self.last_clip = None
         self.log = []
@@ -215,6 +217,8 @@ class Planner:
                     sc -= 0.3 * face_share(m, t0, d)
                 if m["path"] == self.last_clip:
                     sc -= REUSE_SAME_CLIP_BACK_TO_BACK
+                if any(_overlap(t0, t0 + d, a, b) > 0 for a, b in self.locked.get(m["path"], [])):
+                    sc -= RESERVED_OVERLAP
                 for a, b in self.used.get(m["path"], []):
                     ov_ = _overlap(t0, t0 + d, a, b)
                     sc -= REUSE_OVERLAP * ov_ + (0.6 if ov_ > 0.5 else 0)   # the same moment twice reads as a loop
@@ -247,6 +251,9 @@ class Planner:
             else:
                 dur = x.get("needs_seconds") or x.get("duration") or (x.get("frame1", 0) - x.get("frame0", 0)) / fps
                 self.used.setdefault(m["path"], []).append((f.get("in") or 0.0, (f.get("in") or 0.0) + dur))
+                # a moment the user put on a shot is theirs: other shots take it only when nothing else is left
+                # (the soft reuse penalty let it back in whenever the other picks moved: sabotage 22, run 22)
+                self.locked.setdefault(m["path"], []).append((f.get("in") or 0.0, (f.get("in") or 0.0) + dur))
 
     # -- photos -------------------------------------------------------------------------------------------
     def best_photo(self, aspect):

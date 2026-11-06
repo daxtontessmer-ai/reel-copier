@@ -481,10 +481,17 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 - **Fix:** `layers.transition_kind` (one kind per transition, majority of frames). Planner: object reveals leave
   the person set and ask for no people (`auto._object_targets`, `no_people`), no person-box fit. Render
   (`segment.UserMatte`): an object reveal, or a person reveal whose traced person fails `segment.shape_gate`
-  (outside the band > 2.5x the original's subject area, or box IoU < 0.2; decided once per transition), uses
+  (box IoU < 0.2 with the original's subject, or in a layered reveal > 2.5x its area outside the band; decided
+  once per transition), uses
   `segment.fit_shape`: the original's silhouette snapped to the user's own frame with GrabCut (sure core, maybe
   inside, maybe-background ring). It is the B plate seen through it, so nothing jumps at the cut.
+  Tried and dropped: the area rule on plain cut-outs too. On Daxton's car close-ups the original's two-hiker
+  silhouette (7.37 / 9.50 s) became an unreadable car-coloured hole; a real oversized person reads better.
 - **Guard:** `autorun.subject_transitions` adds kind/mode, `type_fit` (an object reveal is never a traced person),
-  `size_fit` (traced person <= 3x the original's subject outside the band), `shape_fit` (shape matte IoU >= 0.6
-  with the silhouette). Sabotage 24: his head on the rock reveal, a 3.3x close-up, a shape matte shifted a third
+  `size_fit` (layered: traced person <= 3x the original's subject outside the band), `shape_fit` (shape matte IoU >= 0.6
+  with the silhouette). Sabotage 24: his head on the rock reveal, a 3.3x close-up in a layered reveal, a shape matte shifted a third
   of the width, and the planner with every reveal forced to "person" each FAIL.
+- **Also (run 22):** the full sabotage run caught check 22 regressing: once the object reveals stopped asking for a
+  person, other picks moved and two shots replayed the hand-picked C0128 window, which was only a soft reuse
+  penalty. A hand-picked / kept moment is now a hard reservation (`Planner.locked`, `RESERVED_OVERLAP` 3.0): other
+  shots take it only as a last resort. Check 22 passes again; its control (reserve off) still replays it.

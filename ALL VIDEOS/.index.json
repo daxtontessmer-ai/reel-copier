@@ -170,14 +170,14 @@
   "sha": "bce145ce506b83dbfe2fc8d5c72354b97c8b845e696f75914c5d0b332d55bd68",
   "source": "../../../tmp/claude-0/-home-user-reel-copier/f71c7352-6d2c-5bf4-a0ac-479fc7c6cc2f/scratchpad/lay2_out/reel.mp4"
  },
- "NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1341).mp4": {
-  "added": "2026-11-05 13:41",
+ "NEWEST - REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 2125).mp4": {
+  "added": "2026-11-05 21:25",
   "desc": "remake of DboTvwWBLWT with user_clips",
   "kind": "REMAKE",
   "label": "auto, user_clips",
   "reel": "DboTvwWBLWT",
-  "sha": "7791c3426fcc083bda17e26b4c97532769bebd5b9a1b2a98126f1d94275aa8e0",
-  "source": "../../tmp/rcout/dbo/reel.mp4"
+  "sha": "88db5798914052d2eae2935d21a322f55ad52aec93bac6e19d828a52ad74027e",
+  "source": "auto-proof/DboTvwWBLWT/reel.mp4"
  },
  "NEWEST - REMAKE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 1721).mp4": {
   "added": "2026-11-04 17:21",
@@ -260,14 +260,14 @@
   "sha": "1ea5c4a1493b61e25f075b189a2b2ce0b267eaddec9956a77d7e17bf7e7dde7d",
   "source": "../../../tmp/claude-0/-home-user-reel-copier/f71c7352-6d2c-5bf4-a0ac-479fc7c6cc2f/scratchpad/lay2_out/compare.mp4"
  },
- "NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1341).mp4": {
-  "added": "2026-11-05 13:41",
+ "NEWEST - SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 2125).mp4": {
+  "added": "2026-11-05 21:25",
   "desc": "original | remake, DboTvwWBLWT",
   "kind": "SIDE BY SIDE",
   "label": "auto, user_clips",
   "reel": "DboTvwWBLWT",
-  "sha": "492a63934ad8ad5bc69b96b3325b4cb81fd80ee754281888ad55c34d83d34f3b",
-  "source": "../../tmp/rcout/dbo/compare.mp4"
+  "sha": "e65e99556fd42d62016e25efb02b1dec65c570ea21258e032470aa029d19d023",
+  "source": "auto-proof/DboTvwWBLWT/compare.mp4"
  },
  "NEWEST - SIDE BY SIDE - DdTe6VgI2Zh - auto, user_clips (2026-11-04 1721).mp4": {
   "added": "2026-11-04 17:21",
@@ -476,6 +476,15 @@
   "sha": "4ba6cc163425f99969e9f1e0c2c57178c25c8be1ebde6286886d78af6f83e30a",
   "source": "auto-proof/DboTvwWBLWT/reel.mp4"
  },
+ "REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1341).mp4": {
+  "added": "2026-11-05 13:41",
+  "desc": "remake of DboTvwWBLWT with user_clips",
+  "kind": "REMAKE",
+  "label": "auto, user_clips",
+  "reel": "DboTvwWBLWT",
+  "sha": "7791c3426fcc083bda17e26b4c97532769bebd5b9a1b2a98126f1d94275aa8e0",
+  "source": "../../tmp/rcout/dbo/reel.mp4"
+ },
  "REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4": {
   "added": "2026-11-05 14:36",
   "desc": "remake of DboTvwWBLWT with user_clips",
@@ -483,6 +492,15 @@
   "label": "auto, user_clips",
   "reel": "DboTvwWBLWT",
   "sha": "5efdf7b1733a8801bfd1ba7f8987e58a059307e6afbd69c89d1b69f6f4166e80",
+  "source": "auto-proof/DboTvwWBLWT/reel.mp4"
+ },
+ "REMAKE - DboTvwWBLWT - auto, user_clips (2026-11-05 2122).mp4": {
+  "added": "2026-11-05 21:22",
+  "desc": "remake of DboTvwWBLWT with user_clips",
+  "kind": "REMAKE",
+  "label": "auto, user_clips",
+  "reel": "DboTvwWBLWT",
+  "sha": "44480d2b1aac35552ebd6a26425b51473df9184a9e6a2e990d1ebb315d2c94f2",
   "source": "auto-proof/DboTvwWBLWT/reel.mp4"
  },
  "REMAKE - DboTvwWBLWT - auto, user_clips.mp4": {
@@ -863,6 +881,15 @@
   "sha": "50668e088a928e2f64a8950b219225631d7d86b0b9efaae342506531d37e81e1",
   "source": "auto-proof/DboTvwWBLWT/compare.mp4"
  },
+ "SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1341).mp4": {
+  "added": "2026-11-05 13:41",
+  "desc": "original | remake, DboTvwWBLWT",
+  "kind": "SIDE BY SIDE",
+  "label": "auto, user_clips",
+  "reel": "DboTvwWBLWT",
+  "sha": "492a63934ad8ad5bc69b96b3325b4cb81fd80ee754281888ad55c34d83d34f3b",
+  "source": "../../tmp/rcout/dbo/compare.mp4"
+ },
  "SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 1436).mp4": {
   "added": "2026-11-05 14:36",
   "desc": "original | remake, DboTvwWBLWT",
@@ -870,6 +897,15 @@
   "label": "auto, user_clips",
   "reel": "DboTvwWBLWT",
   "sha": "cccc77d16cb5b7e544c9d7e3971f29df36ce748e7ebb9bdb7acfad550275e45f",
+  "source": "auto-proof/DboTvwWBLWT/compare.mp4"
+ },
+ "SIDE BY SIDE - DboTvwWBLWT - auto, user_clips (2026-11-05 2122).mp4": {
+  "added": "2026-11-05 21:22",
+  "desc": "original | remake, DboTvwWBLWT",
+  "kind": "SIDE BY SIDE",
+  "label": "auto, user_clips",
+  "reel": "DboTvwWBLWT",
+  "sha": "3b133d33c86871cf06ee839b64ad9094c9adf232af2c5506e82cb2422b87dc81",
   "source": "auto-proof/DboTvwWBLWT/compare.mp4"
  },
  "SIDE BY SIDE - DboTvwWBLWT - auto, user_clips.mp4": {

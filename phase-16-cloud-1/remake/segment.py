@@ -232,10 +232,12 @@ def fit_shape(img, tm):
 
 
 def shape_gate(pm, tm, band=None, max_area=2.5, min_iou=0.2):
-    """Is the user's traced person a fair stand-in for the original's subject `tm`? Off when, outside the band
-    (a layered reveal's subject only shows where it breaks out), the person covers more than max_area x the
-    original's subject (DboT 18.53 s: a car-interior close-up flooding the band), or their boxes barely overlap
-    (13.67 s: a hand at the left edge for a centred torso). Returns (ok, why)."""
+    """Is the user's traced person a fair stand-in for the original's subject `tm`? Off when their boxes barely
+    overlap (13.67 s: a hand at the left edge for a centred torso), or, in a layered reveal (band given: its
+    subject only shows where it breaks out of the band), the person covers more than max_area x the original's
+    subject outside the band (DboT 18.53 s: a car-interior close-up flooding the band and hiding the old shot).
+    A plain cut-out keeps an oversized real person: the original's two-hiker silhouette cut from a car close-up
+    read as a glitch, not a person (DboT 7.37 / 9.50 s on Daxton's clips, LESSON 50). Returns (ok, why)."""
     from .layers import subject_box
     from .auto import box_iou
     p = np.asarray(pm) > 0.5
@@ -245,7 +247,7 @@ def shape_gate(pm, tm, band=None, max_area=2.5, min_iou=0.2):
     ta, pa = float(t.mean()), float(p.mean())
     if ta < 0.002:
         return True, "no subject outside the band"
-    if pa > max_area * ta + 0.01:
+    if band is not None and pa > max_area * ta + 0.01:
         return False, f"person {pa:.3f} of the frame vs the original's {ta:.3f}"
     iou = box_iou(subject_box(p), subject_box(t)) if p.any() else 0.0
     if iou < min_iou:

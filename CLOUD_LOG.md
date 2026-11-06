@@ -483,3 +483,15 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Rebutted with measurements: colour grade (shot-to-shot a* sd 6.4 = scenery, not a grade), static photo (0.137 grey
   levels/frame = true still). Response: reviews/DfBga-4xuEQ_claude_response_2026-11-05.md. LESSONS 49.
 - Scores: DfBga auto-proof self-checks 12/12 PASS; sabotage 68/68 (new check 23 + 3 must-FAIL controls).
+
+## Run 22 (branch claude, 2026-11-05 night): DboT ChatGPT PM review (7/10) answered
+- Root cause: reveals ignored the template's own subject TYPE (person/object) and size; every reveal traced the
+  user's person. Fix (LESSON 50): `layers.transition_kind`; planner asks for no person on object reveals; render uses
+  `segment.fit_shape` (original's silhouette snapped to the user's frame with GrabCut) for object reveals and for
+  person reveals that fail `shape_gate` (box IoU < 0.2, or layered and > 2.5x the original's area outside the band).
+- 17.77 s: rock + hikers (his photo) in the rock shape, no traced head; 18.53 s band kept distinct; 13.67 s centred
+  torso (box IoU 0.69). 7.37 s keeps an oversized real person (rebuttal: the silhouette on car close-ups read as a hole).
+- New checks: subject_layers type_fit / size_fit (layered) / shape_fit; sabotage 24 (11 expectations).
+- Scores: DboT auto-proof all self-checks PASS, subject_layers 7/7, box match mean 0.80. Sabotage 78/79 on the full run; the one failure (check 22: hand-picked window replayed after
+  the picks moved) fixed at the root (`Planner.locked`, hard reservation) and both check 22 expectations re-run: hold.
+  Response: reviews/DboTvwWBLWT_claude_response_2026-11-05_pm.md.

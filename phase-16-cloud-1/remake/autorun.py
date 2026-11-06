@@ -375,8 +375,8 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
     - hand-off: the subject does not jump at the cut: the last drawn subject vs the person traced on the first
       frame after the transition in the video, IoU >= handoff_min;
     - fit (information): IoU of the drawn subject's box with the original's subject box;
-    - type / size / shape (LESSON 50): an object reveal is never a traced person; a traced person covers at most
-      3x the original's subject outside the band; a "shape" matte keeps IoU >= 0.6 with the original's silhouette.
+    - type / size / shape (LESSON 50): an object reveal is never a traced person; in a layered reveal a traced person
+      covers at most 3x the original's subject outside the band; a "shape" matte keeps IoU >= 0.6 with the original's silhouette.
     A transition whose shot had no person (hard cut, nothing drawn) is reported, not failed (never invent)."""
     from .layers import SUBJECT_TYPES, rect_mask, subject_box
     rows = []
@@ -413,9 +413,10 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
                     fits.append(box_iou(subject_box(dr[k]["subject"]), fr["subject_box"]))
             r["box_fit"] = round(float(np.mean(fits)), 3) if fits else None
             if r["mode"] == "segment" and t["type"] != "carry":
-                # the type and size of the original's subject (ChatGPT DboT 2026-11-05: a car-interior close-up
-                # for a small hiker, a hand for a centred torso): outside the band, the traced person covers at
-                # most 3x the original's subject, on every frame
+                # the size of the original's subject (ChatGPT DboT 2026-11-05, 18.53 s: a car-interior close-up
+                # flooding the band): outside the band, the traced person covers at most 3x the original's subject
+                # on every frame of a layered reveal; on a plain cut-out the ratio is reported (a real person,
+                # even oversized, reads better than a silhouette cut from the wrong footage)
                 ratios = []
                 for k in drawn:
                     tm = _template_subject(t, k, dr[k]["subject"].shape)
@@ -425,7 +426,8 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
                     bm = rect_mask(fr["band"], *tm.shape) if fr.get("band") else np.zeros_like(tm)
                     ratios.append(float((dr[k]["subject"] & ~bm).mean()) / max(0.003, float((tm & ~bm).mean())))
                 r["area_ratio"] = round(max(ratios), 2) if ratios else None
-                r["size_fit"] = r["area_ratio"] is None or r["area_ratio"] <= 3.0 + 1e-6
+                if t["type"] == "layered":
+                    r["size_fit"] = r["area_ratio"] is None or r["area_ratio"] <= 3.0 + 1e-6
             if r["kind"] == "object":
                 r["type_fit"] = r["mode"] != "segment"        # an object reveal is never a traced person
             hid = covers(tpl, t["end"], t["end"] + 1)

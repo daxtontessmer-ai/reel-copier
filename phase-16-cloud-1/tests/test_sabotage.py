@@ -18,8 +18,8 @@
                            little words little, the block's left margin and one outline decision; calm original
                            shots ask for calm user footage (rank-only levels FAIL).
 24. subject type/size:      an object reveal (DboT 17.77 s rock) on Daxton's C0128 takes the original's shape snapped
-                           to his frame, not his traced head; a traced person 6x the original's subject, a person
-                           matte on an object reveal and a shape matte off the silhouette each FAIL; the planner
+                           to his frame, not his traced head; a layered reveal's person 3x the original's subject,
+                           a person matte on an object reveal and a shape matte off the silhouette each FAIL; the planner
                            asks for no person on object reveals (forcing "person" puts them back: FAIL).
 7. reading order:          a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
@@ -558,10 +558,11 @@ D24 = tempfile.mkdtemp(prefix="rc_sab24_")
 cv2.imwrite(os.path.join(D24, "s.png"), (t_big * 255).astype(np.uint8))
 
 
-def _sj24(mode, kind, masks):
-    T = {"id": 1, "type": "cutout", "start": 0, "end": 6, "from_slot": 0, "to_slot": 1, "_base": D24,
+def _sj24(mode, kind, masks, typ="cutout"):
+    T = {"id": 1, "type": typ, "start": 0, "end": 6, "from_slot": 0, "to_slot": 1, "_base": D24,
          "_user_matte_mode": mode, "_subject_kind": kind,
-         "frames": [{"frame": k, "band": None, "subject": "s.png"} for k in range(6)],
+         "frames": [{"frame": k, "band": [0, 0, 1, 0.05] if typ == "layered" else None, "subject": "s.png"}
+                    for k in range(6)],
          "_drawn": {k: {"subject": masks, "soft": masks.astype(np.float32)} for k in range(6)}}
     return aur.subject_transitions({"transitions": [T]}, None)["rows"][0]
 
@@ -575,11 +576,19 @@ expect(f"his traced head on the object reveal FAILS (type_fit {r_head.get('type_
 expect(f"a shape matte shifted off the silhouette FAILS ({r_off.get('shape_iou')})", not r_off["pass"])
 big24 = np.zeros((540, 960), bool)
 big24[60:, 150:800] = True                      # a car-interior close-up for a small hiker
-r_big = _sj24("segment", "person", big24)
-expect(f"a traced person far bigger than the original's subject FAILS (x{r_big.get('area_ratio')})",
-       not r_big["pass"])
-ok24, why24 = _sg.shape_gate(big24, t_big)
-expect(f"the render's gate sends that close-up to the shape path ({why24})", not ok24)
+big24[:28] = True                               # (the thin band itself)
+r_big = _sj24("segment", "person", big24, typ="layered")
+expect(f"a traced person far bigger than the original's subject in a layered reveal FAILS "
+       f"(x{r_big.get('area_ratio')})", not r_big["pass"])
+band24 = np.zeros_like(big24)
+band24[:27] = True
+ok24, why24 = _sg.shape_gate(big24, t_big, band24)
+expect(f"the render's gate sends that close-up to the shape path in a layered reveal ({why24})", not ok24)
+ok24c, _w = _sg.shape_gate(big24, t_big)
+expect("a plain cut-out keeps the real (oversized) person", ok24c)
+hand24 = np.zeros_like(big24)
+hand24[300:540, 900:960] = True                 # a hand at the right edge
+expect("a person whose box misses the original's subject goes to the shape path", not _sg.shape_gate(hand24, t_big)[0])
 obj_slots = auto._object_targets(good)
 cut_slots = auto._cutout_targets(good)
 expect(f"object reveals ask for no person (slots {sorted(obj_slots)}), not in the person set",
