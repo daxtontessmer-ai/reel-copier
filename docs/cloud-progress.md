@@ -16,6 +16,7 @@
 - Preserved the unrelated untracked `integration-backup/` directory in the local checkout.
 - Added atomic browser preview generation that preserves camera originals, outputs H.264/yuv420p video with AAC 48 kHz audio and fast-start metadata, and validates the result.
 - Wired preview generation into video upload before the media is assigned; failed conversions remove the incomplete upload and return an explicit HTTP 422 error.
+- Fixed both fresh reel analysis and render asset preparation so AAC/ALAC can be stream-copied while Sony PCM and other incompatible codecs are transcoded to 192 kbps AAC at 48 kHz in an atomic `.m4a` write.
 
 ## Tests and evidence
 
@@ -28,6 +29,9 @@
 - `python3 -m py_compile remake/browser_preview.py remake/server.py`: PASS in the local current-source runtime copy.
 - Current remote `server.py` after integration compiled independently with `python3 -m py_compile`: PASS.
 - Preview commits: `a467745aee704efd0a6f2cb1f5ca820c8801bf2a`, `42c69467377bdda62158f045491e15353a960510`, `92dc3b7b74ddb9ebbc53ddd3a8b9fa5237a83bf1`.
+- Full synthetic PCM workflow using the project environment: PASS for upload → automatic preview → 206 byte-range read → assign selected in-points → save → render; output is exactly 90 frames / 6 seconds and contains non-silent AAC audio.
+- PCM render commits: `65401765b5f72bcc59735031f3b642b6190e74f6`, `b0ab363eaa79077f3b677fde163d0da142a1c3e2`, `53bee2d440d1649026ff9033773d54b3b642ef10`.
+- Remote `browser_preview.py`, `assets.py`, `template.py`, and `server.py` all pass `python3 -m py_compile` after integration.
 - No iPhone hardware testing performed.
 
 ## Blockers and limitations
@@ -38,4 +42,4 @@
 
 ## Exact next step
 
-Add HTTP integration coverage for upload-generated preview URLs and byte ranges, then run upload → assign → trim → save → render with the PCM fixture and verify rendered duration and audible output.
+Run the existing trim, HTTP media, render-action, and editor suites against the remote-integrated source, then start iPhone playback/seeking/audio-control fixes without claiming hardware validation.
