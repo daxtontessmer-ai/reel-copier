@@ -417,14 +417,28 @@ def make_handler(troot):
                     return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
                 if act == "verify":
                     return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
+                uploaded = None
+                if act == "upload":
+                    md = os.path.join(d, "media")
+                    os.makedirs(md, exist_ok=True)
+                    fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
+                    source = os.path.join(md, fn)
+                    with open(source, "wb") as f:
+                        f.write(self._body())
+                    try:
+                        from .browser_preview import ensure_browser_preview
+                        preview = ensure_browser_preview(d, source)
+                    except Exception:
+                        try:
+                            os.remove(source)
+                        except FileNotFoundError:
+                            pass
+                        raise
+                    uploaded = {"fn": fn, "preview": preview}
                 with LOCK:
                     tpl = tp.load(d)
                     if act == "upload":
-                        md = os.path.join(d, "media")
-                        os.makedirs(md, exist_ok=True)
-                        fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
-                        with open(os.path.join(md, fn), "wb") as f:
-                            f.write(self._body())
+                        fn = uploaded["fn"]
                         rel = "media/" + fn
                         kind = q.get("kind", "slot")
                         if kind == "audio":
@@ -513,6 +527,11 @@ def make_handler(troot):
                 return self._send(404, {"error": f"no template {e}"})
             except (KeyError, StopIteration) as e:
                 return self._send(400, {"error": f"bad request {e}"})
+            except Exception as e:
+                from .browser_preview import PreviewError
+                if isinstance(e, PreviewError):
+                    return self._send(422, {"error": str(e)})
+                raise
 
     return H
 
