@@ -21,6 +21,9 @@
 - Fixed both fresh reel analysis and render asset preparation so AAC/ALAC can be stream-copied while Sony PCM and other incompatible codecs are transcoded to 192 kbps AAC at 48 kHz in an atomic `.m4a` write.
 - Stabilized phone playback by cancelling stale asynchronous starts, queueing only the latest pre-metadata seek, invalidating seeks on source changes, keeping audio controls synchronized across `muted`, `defaultMuted`, and `volume`, and giving iOS users an explicit tap-to-retry message.
 - Added `viewport-fit=cover`, safe-area top handling, and `visualViewport` height updates for iPhone Safari toolbar, orientation, and keyboard changes.
+- Added whole-scene deletion with total-frame preservation: interior time splits evenly with odd frames assigned to the previous scene; first/last time goes entirely to the sole neighbor; deleting the final scene is blocked.
+- Scene deletion keeps stable scene IDs, rebuilds indices/frame/time fields, remaps groups and surviving transition references, removes transitions attached to the deleted scene, preserves absolute-time effects, and supports undo.
+- Extended filled neighbors are marked `needs_retrim`; both the editor and server reject rendering until the user selects enough source footage and retrims.
 
 ## Tests and evidence
 
@@ -40,6 +43,10 @@
 - `node tests/test_phone_playback.cjs`: PASS for queued seek, playback cancellation, independent audio state, safe-area viewport, and visual viewport resizing.
 - `python tests/test_browser_preview.py`: PASS directly after fixing its project import path.
 - Phone editor commits: `a84a07e874b177d1dbdaeb02934edc414a0d9b16`, `08c59b173a86ea08e5bfe27997b1b1352879828f`, `409bfcb24f5e0981d1e51310e54d906738a35231`.
+- `node tests/test_scene_delete.cjs`: PASS for first/interior/last allocation, odd frames, total duration, stable IDs, groups, transition remapping, effect anchors, save conflicts, and undo.
+- `python tests/test_retrim_render_guard.py`: PASS; direct API render is rejected for filled scenes requiring retrim.
+- Scene deletion commits: `baf786726988e956e8accf49ee7a91589f8fc05f`, `fda97d480927cbc7f9274d50fc8bc9a5b24430ee`, `0ce38c37c1b81af2dba2cbbbeb88a626cc534864`, `371ca1669ea9fe4f5ae8aac1bc78895fdd0cfe89`.
+- Scene deletion rendered-duration integration remains unverified; template-state duration preservation and the earlier 90-frame / 6-second PCM render are verified separately.
 - No iPhone hardware testing performed.
 
 ## Blockers and limitations
@@ -50,4 +57,4 @@
 
 ## Exact next step
 
-Implement scene deletion as an atomic, undoable frame operation that preserves total duration, splits interior time between neighbors with odd frames assigned to the previous scene, handles first/last scenes, and flags insufficient source footage before save/render.
+Add labeled synthetic quick-cut versus shake/transition fixtures, inspect the current cut detector, and implement artifact classification that preserves intentional fast cuts while merging shake/transition fragments into neighboring base shots.
