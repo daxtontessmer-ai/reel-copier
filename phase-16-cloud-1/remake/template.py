@@ -378,7 +378,8 @@ def build(video, workdir, name=None, do_text=True):
     adir = os.path.join(workdir, "audio")
     os.makedirs(adir, exist_ok=True)
     apath = os.path.join(adir, "original.m4a")
-    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", video, "-vn", "-c:a", "copy", apath])
+    from .assets import extract_m4a
+    extract_m4a(video, apath)
     tpl["audio"] = {"original": "audio/original.m4a", "use_original": True, "swap": None, "offset": 0.0,
                     "gain_db": 0.0, "source": os.path.abspath(video)}
     tpl["grade"] = {"brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "temperature": 0.0,
