@@ -113,6 +113,9 @@ def make_handler(troot):
         from . import assets
         with LOCK:
             tpl = tp.load(d)
+            retrim = [s.get("id") for s in tpl.get("slots", []) if s.get("needs_retrim") and s.get("fill")]
+            if retrim:
+                raise RuntimeError("retrim extended scenes before rendering: " + ", ".join(map(str, retrim)))
             # a fresh checkout: rebuild the audio / graphics (and the plates if an original fill is used)
             if assets.ensure(tpl, d, plates=any(assets.is_original(d, x.get("fill"))
                                                 for x in tpl["slots"] + (tpl.get("overlays") or []))):
