@@ -19,6 +19,8 @@
 - Added atomic browser preview generation that preserves camera originals, outputs H.264/yuv420p video with AAC 48 kHz audio and fast-start metadata, and validates the result.
 - Wired preview generation into video upload before the media is assigned; failed conversions remove the incomplete upload and return an explicit HTTP 422 error.
 - Fixed both fresh reel analysis and render asset preparation so AAC/ALAC can be stream-copied while Sony PCM and other incompatible codecs are transcoded to 192 kbps AAC at 48 kHz in an atomic `.m4a` write.
+- Stabilized phone playback by cancelling stale asynchronous starts, queueing only the latest pre-metadata seek, invalidating seeks on source changes, keeping audio controls synchronized across `muted`, `defaultMuted`, and `volume`, and giving iOS users an explicit tap-to-retry message.
+- Added `viewport-fit=cover`, safe-area top handling, and `visualViewport` height updates for iPhone Safari toolbar, orientation, and keyboard changes.
 
 ## Tests and evidence
 
@@ -34,6 +36,10 @@
 - Full synthetic PCM workflow using the project environment: PASS for upload → automatic preview → 206 byte-range read → assign selected in-points → save → render; output is exactly 90 frames / 6 seconds and contains non-silent AAC audio.
 - PCM render commits: `65401765b5f72bcc59735031f3b642b6190e74f6`, `b0ab363eaa79077f3b677fde163d0da142a1c3e2`, `53bee2d440d1649026ff9033773d54b3b642ef10`.
 - Remote `browser_preview.py`, `assets.py`, `template.py`, and `server.py` all pass `python3 -m py_compile` after integration.
+- `node tests/test_trim_editor.cjs`: PASS.
+- `node tests/test_phone_playback.cjs`: PASS for queued seek, playback cancellation, independent audio state, safe-area viewport, and visual viewport resizing.
+- `python tests/test_browser_preview.py`: PASS directly after fixing its project import path.
+- Phone editor commits: `a84a07e874b177d1dbdaeb02934edc414a0d9b16`, `08c59b173a86ea08e5bfe27997b1b1352879828f`, `409bfcb24f5e0981d1e51310e54d906738a35231`.
 - No iPhone hardware testing performed.
 
 ## Blockers and limitations
@@ -44,4 +50,4 @@
 
 ## Exact next step
 
-Run the existing trim, HTTP media, render-action, and editor suites against the remote-integrated source, then start iPhone playback/seeking/audio-control fixes without claiming hardware validation.
+Implement scene deletion as an atomic, undoable frame operation that preserves total duration, splits interior time between neighbors with odd frames assigned to the previous scene, handles first/last scenes, and flags insufficient source footage before save/render.
