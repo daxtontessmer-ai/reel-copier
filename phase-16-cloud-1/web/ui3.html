@@ -155,6 +155,7 @@ label.ck{display:inline-flex;gap:8px;align-items:center}
   <button class="pill ghost" id="backBtn" hidden>← Templates</button>
   <button class="pill" id="newBtn">＋ New</button>
   <a id="trimEditorLink" class="pill ghost" href="simple" target="_blank" rel="noopener" title="Trim long videos and compare original and replacement timelines">Trim First Editor</a>
+  <a id="phoneEditorLink" class="pill ghost" href="simple?view=phone" target="_blank" rel="noopener">Phone Editor</a>
   <a class="pill ghost hide-phone" href="classic" title="The previous editor (all the same controls, older look)">Classic UI</a>
 </div>
 <main>
@@ -279,7 +280,7 @@ function showPicker(){cur=null;T=null; $("#picker").hidden=false; $("#editor").h
 async function openT(id){
   try{ if(id!==cur){view="orig"; sel=0} cur=id; T=await api(`api/t/${enc(id)}`); }catch(e){toast(e); return showPicker()}
   $("#picker").hidden=true; $("#editor").hidden=false; $("#backBtn").hidden=false; $("#crumb").textContent=nice(T.name); document.title=nice(T.name)+" · reelcopier";
-  $("#trimEditorLink").href="simple?t="+enc(id); draw(); window.scrollTo(0,0)
+  $("#trimEditorLink").href="simple?t="+enc(id); $("#phoneEditorLink").href="simple?view=phone&t="+enc(id); draw(); window.scrollTo(0,0)
 }
 async function reload(){T=await api(`api/t/${enc(cur)}`); draw()}
 function draw(){ T.kind==="carousel"?drawCarousel():drawVideo() }
