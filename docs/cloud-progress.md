@@ -24,6 +24,8 @@
 - Added whole-scene deletion with total-frame preservation: interior time splits evenly with odd frames assigned to the previous scene; first/last time goes entirely to the sole neighbor; deleting the final scene is blocked.
 - Scene deletion keeps stable scene IDs, rebuilds indices/frame/time fields, remaps groups and surviving transition references, removes transitions attached to the deleted scene, preserves absolute-time effects, and supports undo.
 - Extended filled neighbors are marked `needs_retrim`; both the editor and server reject rendering until the user selects enough source footage and retrims.
+- Fixed mixed-orientation rendering: each user clip stays upright and fully visible inside the reel canvas, while a blurred enlarged copy of the same frame fills unused sides or top/bottom without stretching the foreground.
+- Fixed phone display-rotation handling so FFmpeg-decoded frames use displayed dimensions rather than encoded sensor dimensions.
 
 ## Tests and evidence
 
@@ -47,6 +49,12 @@
 - `python tests/test_retrim_render_guard.py`: PASS; direct API render is rejected for filled scenes requiring retrim.
 - Scene deletion commits: `baf786726988e956e8accf49ee7a91589f8fc05f`, `fda97d480927cbc7f9274d50fc8bc9a5b24430ee`, `0ce38c37c1b81af2dba2cbbbeb88a626cc534864`, `371ca1669ea9fe4f5ae8aac1bc78895fdd0cfe89`.
 - Scene deletion rendered-duration integration remains unverified; template-state duration preservation and the earlier 90-frame / 6-second PCM render are verified separately.
+- Mixed-orientation synthetic render tests: PASS for portrait and landscape canvases, portrait/landscape source pairs, blurred non-black surround, sharp contained foreground, unchanged 20-frame timing, and 90-degree display-rotation metadata.
+- `python -m py_compile remake/render.py remake/frames.py`: PASS.
+- `python -m unittest tests.test_orientation_blur`: PASS (3 tests).
+- Existing synthetic PCM upload → trim → render integration re-run: PASS; 90 frames / 6 seconds with audible AAC audio.
+- Existing `node tests/test_phone_playback.cjs` and `node tests/test_trim_editor.cjs`: PASS after renderer changes.
+- Orientation commits: `d3b23ac76041ca70b6c0dc0fabbfea59234cacba`, `94785da7c6ff278ecdb4017d541f997544a82bb2`, `05e74677424a93139f8b55000b4cb6ee7bb92616`.
 - No iPhone hardware testing performed.
 
 ## Blockers and limitations
@@ -54,6 +62,7 @@
 - Hourly cloud continuation while the laptop is off is unsupported in the current setup because no runnable Codex Cloud environment is configured.
 - The local `ReelCopier-chatgpt` checkout is stale and terminal GitHub authentication currently fails with `Device not configured`. Remote inspection and writes are therefore using the connected GitHub integration.
 - No automation was scheduled because doing so would create a local-dependent job, contrary to the request.
+- The editor preview remains a single contained video layer for reliable iPhone playback; the blurred fill is applied to the actual rendered reel. Existing template zoom/pan can intentionally crop the composed result afterward.
 
 ## Exact next step
 
