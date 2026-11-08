@@ -2,8 +2,8 @@
 
 ## Work window
 
-- UTC start: 2026-11-07T00:42:00Z
-- UTC deadline: 2026-11-09T00:42:00Z
+- UTC start: 2026-11-07T00:48:00Z
+- UTC deadline: 2026-11-09T00:48:00Z
 - Branch: `chatgpt` only
 - Repository: `daxtontessmer-ai/reel-copier`
 
