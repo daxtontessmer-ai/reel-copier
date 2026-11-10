@@ -25,7 +25,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 8   # 8: mean Lab colour (object reveals match the original shot's colour); 7: brightness of the top / middle / bottom thirds (text contrast); 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
+VERSION = 9   # 9: person mask area (parea: a flooded trace is no match for the original's subject); 8: mean Lab colour (object reveals match the original shot's colour); 7: brightness of the top / middle / bottom thirds (text contrast); 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
 
 
 _CASCADES = {}
@@ -105,12 +105,12 @@ def _frame_stats(rgb, prev_gray=None):
 def _people(f, box=False):
     """How many whole-ish people are in view (person-model components with the head inside the frame); with
     box=True also the box (fractions [x0, y0, x1, y1]) around every confident person pixel, or None: the size and
-    place of the subject a cut-out transition would trace in this frame."""
+    place of the subject a cut-out transition would trace in this frame, and that person's area (share of the frame)."""
     try:
         from . import persons
         p = persons.person_prob(f)
     except Exception:
-        return (0, None) if box else 0
+        return (0, None, 0.0) if box else 0
     m = (p > 0.5).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     c = 0
@@ -127,7 +127,7 @@ def _people(f, box=False):
     h, w = m.shape
     pb = [round(xs.min() / w, 3), round(ys.min() / h, 3), round((xs.max() + 1) / w, 3), round((ys.max() + 1) / h, 3)] \
         if len(xs) else None
-    return c, pb
+    return c, pb, round(float(keep.mean()), 4)
 
 
 def score(s):
@@ -158,7 +158,7 @@ def _sample_video(path):
     for i, f in enumerate(arr):
         prev, st = _frame_stats(f, prev)
         # every sample: a person walking in shows up 0.25 s later, and cut-outs need the exact moment
-        st["people"], st["pbox"] = _people(f, box=True)
+        st["people"], st["pbox"], st["parea"] = _people(f, box=True)
         st["t"] = round(i / SAMPLE_FPS, 3)
         st["score"] = score(st)
         samples.append(st)

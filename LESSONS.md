@@ -588,3 +588,22 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   1.4 s before): with 6 photos for this many photo/reveal slots something has to repeat; footage-limited trade-off.
 - **Guard:** sabotage 28 (band is a scenery photo / colour rule off -> car window FAILS; no photo within 3 s / nearby-reuse
   cost off -> DAX09418 at 15.89 + 18.02 s FAILS).
+
+## LESSON 56: a cut-out's person must match the original subject's SIZE, not only its box; reveals that lose their window to another reveal get the photo search again
+- **Symptom (ChatGPT DboT 2026-11-06 AM, 13.67 s, open since LESSON 53):** the cut-out of Daxton's C0128 2.75 s was the
+  front passenger, the back-seat passenger's head and the seats as one blob (traced area 0.77 vs the original's 0.33).
+  `keep_main` cannot split it: it is ONE piece, and the front passenger looks down, so no face seeds a split.
+- **Root cause:** the planner scored cut-out windows by person BOX IoU only. A flooded mask has a box like a real
+  person's (0.55), so the window looked fine. Better windows existed (C0131 5.0 s: box 0.89, area 0.41).
+- **Fix (every template):** media cache v9 stores each sample's confident person area (`parea`). `auto.subject_area`
+  reads the original subject's area from the plain cut-out's middle silhouette (not layered: that is only the breakout);
+  `best_window(subject_area=)` subtracts `AREA_W` (0.5) x (1 - `area_match`) (smaller/larger area ratio).
+  Side effect found on the first render: the earlier reveal (7.37 s) now took the window that 9.50 s's photo check had
+  probed, so 9.50 s kept a 0.15 box match and no photo. `plan` now re-runs once (`_plan(..., force)`) with every person
+  reveal whose final window misses the subject (< `VIDEO_FIT_POOR`) eligible for a reframed photo.
+- **Result on Daxton's clips:** 13.67 s traces C0133 16.75 s (area 0.44 vs 0.33, box 0.57; was 0.77 / 0.55);
+  9.50 s keeps the reframed photographer photo (box 0.73); 7.37 s traced area 0.08 vs 0.12 (was 0.45 vs 0.12).
+  11.60 s now draws the original's silhouette on a car shot (traced person 0.099 vs 0.035 failed the band gate);
+  before it traced a hand. All car interiors: footage-limited either way.
+- **Guard:** sabotage 29 (area term off -> flooded C0128 2.75 s FAILS; re-plan off -> 9.50 s box 0.15, no photo FAILS).
+  Check 27's look-rule sabotage now turns all three object-footage rules off together (each has its own check).

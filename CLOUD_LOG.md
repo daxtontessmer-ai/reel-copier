@@ -544,3 +544,7 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - DboT auto-proof 13/13 self-checks PASS, subject transitions 8/8; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms);
   sabotage 103/103 (check 28); De_Aq + DfBga auto re-rendered, all self-checks PASS.
 - Open: 13.67 s merged passenger head; 17.77 s rock shape now shows the bison field (6 photos for this many slots).
+- Same run, LESSON 56: cut-out windows scored by person AREA too (cache v9 `parea`, `AREA_W` 0.5), and `plan` re-runs once
+  for person reveals whose window lost to an earlier reveal. DboT 13.67 s: traced area 0.44 vs the original's 0.33 (was 0.77,
+  the merged passenger + seats); 7.37 s 0.08 vs 0.12 (was 0.45). Auto-proof 13/13 PASS, transitions 8/8; regress PASS
+  (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 107/107 (check 29); De_Aq 13/13, DfBga 12/12; simple page 14/14.

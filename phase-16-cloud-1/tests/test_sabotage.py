@@ -769,13 +769,14 @@ expect(f"each reframed photo used once ({used27})", len(used27) == len(set(used2
 tree_slot = next(t["to_slot"] for t in good["transitions"] if t["start"] == 375)
 expect("15.63 s tree shot: a scenery photo, not the dark car window",
        bool(t27p["slots"][tree_slot]["fill"].get("object_photo")))
-_olg = auto.OBJECT_LOOK_GAP
-auto.OBJECT_LOOK_GAP = 999
+# (the person and colour rules of checks 26 / 28 catch some of the same windows; all three off together)
+_olg, _ohg27, _opm27 = auto.OBJECT_LOOK_GAP, auto.OBJECT_HUE_GAP, auto.OBJECT_PERSON_MAX
+auto.OBJECT_LOOK_GAP = auto.OBJECT_HUE_GAP = auto.OBJECT_PERSON_MAX = 999
 try:
     t27q = _plan27()
 finally:
-    auto.OBJECT_LOOK_GAP = _olg
-expect(f"with the look rule off the tree shows a car window ({os.path.basename(t27q['slots'][tree_slot]['fill']['path'])}: "
+    auto.OBJECT_LOOK_GAP, auto.OBJECT_HUE_GAP, auto.OBJECT_PERSON_MAX = _olg, _ohg27, _opm27
+expect(f"with the object-footage rules off the tree shows a car window ({os.path.basename(t27q['slots'][tree_slot]['fill']['path'])}: "
        f"FAILS)", not t27q["slots"][tree_slot]["fill"].get("object_photo"))
 
 # 28. object reveals match the original shot's colour, and a photo is not shown twice a few seconds apart (LESSON 55):
@@ -811,6 +812,42 @@ for s_ in t28r["slots"]:
         at28r.setdefault(os.path.basename(s_["fill"]["path"]), []).append(s_["t0"])
 near28r = [(k, v) for k, v in at28r.items() if any(0 < b - a < _nrs for a in v for b in v)]
 expect(f"with the nearby-reuse cost off a photo repeats two shots apart ({near28r}: FAILS)", bool(near28r))
+
+# 29. a cut-out shot's person must be about the original subject's SIZE, not only in its box; a person reveal whose
+# window lost to another reveal gets the photo search again (LESSON 56). DboT 13.67 s on C0128 2.75 s: the person
+# model flooded front passenger + back-seat passenger + seats (area 0.74 vs the original's 0.33, box match 0.55)
+slot29 = next(t["to_slot"] for t in good["transitions"] if t["start"] == 328)
+sl29 = good["slots"][slot29]
+sb29, sat29 = auto._subject_target(good, sl29)
+ar29 = auto.subject_area(good, sl29, TPL)
+by29 = {x["path"]: x for x in m26}
+f29 = t27p["slots"][slot29]["fill"]
+am29 = auto.area_match(by29[f29["path"]], f29["in"] + sat29[0], ar29, sat29[1])
+c128 = next(x for x in m26 if x["path"].endswith("C0128.mp4"))
+am29b = auto.area_match(c128, 2.75 + sat29[0], ar29, sat29[1])
+expect(f"13.67 s window's person area matches the original's {ar29:.2f} at {am29:.2f} (the flooded C0128 2.75 s: "
+       f"{am29b:.2f})", am29 >= 0.75 and am29b < 0.7)
+_aw = auto.AREA_W
+auto.AREA_W = 0.0
+try:
+    t29q = _plan27()
+finally:
+    auto.AREA_W = _aw
+f29q = t29q["slots"][slot29]["fill"]
+expect(f"with the area term off 13.67 s takes the flooded window ({os.path.basename(f29q['path'])} {f29q['in']}: FAILS)",
+       auto.area_match(by29[f29q["path"]], f29q["in"] + sat29[0], ar29, sat29[1]) < 0.7)
+slot29b = next(t["to_slot"] for t in good["transitions"] if t["start"] == 228)
+expect("9.50 s: a reframed photo after the re-plan (its best window went to an earlier reveal)",
+       bool(t27p["slots"][slot29b]["fill"].get("subject_photo")))
+t29r = json.loads(json.dumps(good))
+for x in t29r["slots"] + t29r.get("overlays", []):
+    x["fill"] = None
+auto._plan(t29r, [dict(x) for x in m26], TPL, None)
+f29r = t29r["slots"][slot29b]["fill"]
+sb29b, sat29b = auto._subject_target(good, good["slots"][slot29b])
+fit29r = auto.subject_fit(by29[f29r["path"]], f29r["in"] + sat29b[0], sb29b, sat29b[1]) if f29r["path"] in by29 else 1.0
+expect(f"without the re-plan 9.50 s keeps a window missing the subject (box match {fit29r:.2f}: FAILS)",
+       not f29r.get("subject_photo") and fit29r < auto.VIDEO_FIT_POOR)
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

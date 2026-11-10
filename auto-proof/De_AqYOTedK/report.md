@@ -1,7 +1,7 @@
 # Auto render: De_AqYOTedK Template
 
 Clips: `/workspace/rc-loop/user_clips`  
-Reel: `reel.mp4` (34.98 MB, made in 126.4 s, no one touched it)
+Reel: `reel.mp4` (34.98 MB, made in 120.5 s, no one touched it)
 
 ## What went where
 

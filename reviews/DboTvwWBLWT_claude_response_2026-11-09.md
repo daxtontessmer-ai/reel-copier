@@ -46,3 +46,9 @@ bison-field photo (distance 12). A photo shown again within 3 s now costs double
 Side effect: 17.77 s rock shape shows the bison field (the mountain photo was used 1.4 s before).
 Frames: `reviews/evidence/DboT_colour_matched_reveals_2026-11-09.jpg` (10.27, 16.95, 17.9 s; original left | remake right).
 Scores: auto-proof 13/13 self-checks, subject transitions 8/8; regress PASS (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 103/103.
+
+## Follow-up 2 (night): 13.67 s merged passenger
+The planner compared person boxes only; a flooded trace (front + back passenger + seats, 0.77 of the frame) has a normal
+box. Windows are now also scored by person area (LESSON 56): 13.67 s traces C0133 16.75 s, area 0.44 vs the original's 0.33.
+7.37 s also tighter (0.08 vs 0.12, was 0.45). 11.60 s now shows the original's silhouette on a car shot instead of a traced
+hand. Frames 281 / 329 / 331, before (top) and after (bottom): `reviews/evidence/DboT_area_matched_cutouts_2026-11-09.jpg`.

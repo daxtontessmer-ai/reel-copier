@@ -71,6 +71,18 @@ def subject_fit(m, t, box, span=0.0):
     return float(np.mean([box_iou(x["pbox"], box) if x.get("pbox") else 0.0 for x in xs]))
 
 
+def area_match(m, t, area, span=0.0):
+    """0-1: how close the clip's person AREA is to the original subject's (smaller / larger, mean over the samples
+    from t to t + span); 1 where unknown. Boxes alone miss a flooded trace: DboT 13.67 s on Daxton's C0128, the
+    person model took the front passenger, the back-seat one and the seats as one person (box match 0.55, area 0.74
+    of the frame vs the original's 0.33; LESSON 56)."""
+    ss = m.get("samples") or []
+    xs = [x for x in ss if t - 0.13 <= x.get("t", 0) <= t + span + 0.13 and x.get("parea") is not None]
+    if not area or not xs:
+        return 1.0
+    return float(np.mean([min(x["parea"], area) / max(x["parea"], area) if x["parea"] > 0 else 0.0 for x in xs]))
+
+
 def subject_cover(m, t, span=0.0):
     """Share of the clip's samples from t to t + span with a person in view."""
     ss = m.get("samples") or []
@@ -154,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None):
+                    text_bands=None, subject_area=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -181,6 +193,8 @@ class Planner:
                         sc += 0.6 * subject_fit(m, t0 + subject_at[0], subject_box, subject_at[1]) - 0.3
                         # the person must be there for the whole transition, not walk in during it
                         sc -= 0.6 * (1 - subject_cover(m, t0 + subject_at[0], subject_at[1]))
+                        # ... and about as big: a person flooding the frame is a trace of seats and passengers
+                        sc -= AREA_W * (1 - area_match(m, t0 + subject_at[0], subject_area, subject_at[1]))
                         if t0 + subject_at[0] < 0:
                             sc -= 0.3             # the subject frames would be the clip's frozen first frame
                 if people:
@@ -511,7 +525,7 @@ def photo_person_area(m):
             im = ImageOps.exif_transpose(Image.open(m["path"])).convert("RGB")
             w, h = im.size
             im = im.resize((AW, max(2, int(AW * h / w))) if w >= h else (max(2, int(AW * w / h)), AW))
-            _n, box = _people(np.asarray(im), box=True)
+            _n, box, _a = _people(np.asarray(im), box=True)
         except Exception:
             box, _n = None, 0
         m["_pbox"] = [float(v) for v in box] if box else None
@@ -549,6 +563,28 @@ def _subject_target(tpl, s):
         # (the render takes those frames from just before the chosen window), a "carry" one after it
         return mid, ((t["start"] - s["start"]) / tpl["fps"], (t["end"] - t["start"]) / tpl["fps"])
     return None, (0.0, 0.0)
+
+
+AREA_W = 0.5        # a cut-out shot's score loses this x (1 - person area match with the original's subject)
+
+
+def subject_area(tpl, s, base):
+    """The original subject's area (share of the frame) on the middle frame of the plain cut-out that reveals slot s,
+    from its silhouette; None for other slots, layered reveals (the silhouette is only the breakout) or no file."""
+    from .layers import SUBJECT_TYPES, transition_kind
+    for t in tpl.get("transitions", []):
+        if t.get("type") not in SUBJECT_TYPES or t.get("type") == "carry" or t["to_slot"] != s["index"] \
+                or transition_kind(t) == "object":
+            continue
+        frs = [f for f in t["frames"] if f.get("subject")]
+        if not frs or any(f.get("band") for f in frs) or not base:
+            return None
+        p = os.path.join(base, frs[len(frs) // 2]["subject"])
+        if not os.path.isfile(p):
+            return None
+        from PIL import Image
+        return float((np.asarray(Image.open(p).convert("L")) > 127).mean())
+    return None
 
 
 DRIFT_PX = 1.5      # net picture shift over a "still" slot: DZ0du's night bridge 4.2 px; real stills <= 0.75 px
@@ -601,14 +637,15 @@ def _subject_pieces(tpl, s, base):
     return 1
 
 
-def subject_photos(tpl, P, cut_to, roles, aspect, base=None):
+def subject_photos(tpl, P, cut_to, roles, aspect, base=None, force=None):
     """Person reveals no video window can serve, each given a photo of a person reframed onto the original's whole
     subject (`reframe`): {slot index: (box IoU, photo, crop, video window's match, its name)}. A slot qualifies when
     its best video window's person box matches the original's below VIDEO_FIT_POOR (DboT on Daxton's car interiors:
     9.50 s a dark fragment at 0.15, 18.53 s a hand close-up at 0.02) and a photo reaches SUBJECT_PHOTO_MIN, at least
     SUBJECT_PHOTO_GAIN better. Each photo goes to one slot; slots and photos are paired for the largest total gain
     (two reveals wanting the same standing-person photo: LESSON 54). A photo with another number of people than the
-    original's subject costs PEOPLE_MISMATCH (18.53 s is one standing man, not two photographers)."""
+    original's subject costs PEOPLE_MISMATCH (18.53 s is one standing man, not two photographers). `force`:
+    {slot index: the box match its window really got} from a first plan (`plan` re-runs with it, LESSON 56)."""
     if not P.photos:
         return {}
     rows = []
@@ -618,8 +655,11 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None):
         sb, sat = _subject_target(tpl, s)
         if not sb:
             continue
-        b = P.best_window(s.get("needs_seconds", s["duration"]), prefer_person=True, subject_box=sb, subject_at=sat)
+        b = P.best_window(s.get("needs_seconds", s["duration"]), prefer_person=True, subject_box=sb, subject_at=sat,
+                          subject_area=subject_area(tpl, s, base))
         vfit = subject_fit(b[1], b[2] + sat[0], sb, sat[1]) if b else 0.0
+        if force and s["index"] in force:
+            vfit = min(vfit, force[s["index"]])
         if vfit >= VIDEO_FIT_POOR:
             continue
         opts = {}
@@ -649,8 +689,32 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None):
     return out
 
 
-def plan(tpl, media, base=None):
-    """Fill tpl's slots and footage overlays in place. Returns a list of human-readable decisions."""
+def plan(tpl, media, base=None, _force=None):
+    """Fill tpl's slots and footage overlays in place. Returns a list of human-readable decisions.
+    A person reveal whose window lost to another reveal (the planner looked for a photo against the best window on
+    its own, then an earlier reveal took that window: DboT 9.50 s left with box match 0.15) gets the photo search
+    again: the plan is re-run once with those slots' real matches (LESSON 56)."""
+    snap = json.loads(json.dumps(tpl)) if _force is None else None
+    out = _plan(tpl, media, base, _force)
+    if snap is None:
+        return out
+    by = {m["path"]: m for m in media}
+    poor = {}
+    for s in tpl["slots"]:
+        f = s.get("fill") or {}
+        sb, sat = _subject_target(tpl, s)
+        if sb and f.get("path") in by and by[f["path"]]["kind"] == "video" and not f.get("subject_photo"):
+            fit = subject_fit(by[f["path"]], f.get("in", 0.0) + sat[0], sb, sat[1])
+            if fit < VIDEO_FIT_POOR:
+                poor[s["index"]] = fit
+    if not poor:
+        return out
+    tpl.clear()
+    tpl.update(snap)
+    return _plan(tpl, media, base, poor)
+
+
+def _plan(tpl, media, base, force):
     P = Planner(tpl, media)
     tdir = base                       # (the A-roll search below reuses the name `base`)
     W, H = tpl["w"], tpl["h"]
@@ -740,7 +804,7 @@ def plan(tpl, media, base=None):
     # where the original's subject is, or scenery), plain photo slots last (any photo will do there): DboT's plain
     # photo slot at 17.27 s took the only rock-with-hikers photo before the rock reveal at 17.77 s was planned
     seg0 = len(out)
-    pre = subject_photos(tpl, P, cut_to, roles, slot_aspect, tdir)
+    pre = subject_photos(tpl, P, cut_to, roles, slot_aspect, tdir, force)
     reveal = cut_to | obj_to
     order = sorted(tpl["slots"], key=lambda s: (0 if s["index"] in reveal else 2 if s.get("kind") == "photo" else 1))
     for s in order:
@@ -779,7 +843,7 @@ def plan(tpl, media, base=None):
             continue
         sb, sat = _subject_target(tpl, s)
         b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
-                          subject_box=sb, subject_at=sat,
+                          subject_box=sb, subject_at=sat, subject_area=subject_area(tpl, s, tdir),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
