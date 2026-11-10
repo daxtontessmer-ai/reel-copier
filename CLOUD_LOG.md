@@ -594,3 +594,10 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   tool never invents or reuses the original's words. The proof folder has no words.txt, so `--words` was passed.
 - Cold De_Aq took 104 min on this box (media cache done in 7 min, the rest under memory pressure from other
   sessions' browsers, 13/15 GB used); the same run warm took 7.7 min, no other cache written. Not a code bug.
+
+### Run 31 (2026-11-10): the one command works from the pinned venv (LESSON 61)
+- No new ChatGPT review. Health check under `/workspace/venv-rc16` found it carries OpenCV 5.0: sabotage segfaulted
+  (exit 139) and `auto` had no face finder. `reelcopier16.py` now checks its Python (OpenCV 4, numpy, scipy, Pillow)
+  and re-runs itself under `setup_env.sh`'s Python when it can't; README says any Python starts it.
+- Proof: `/workspace/venv-rc16/bin/python reelcopier16.py auto DfBga-4xuEQ /workspace/rc-examples/media` -> 12/12
+  self-checks PASS (4.5 min). Sabotage 117/117 (check 34), simple page 14/14. Renders unchanged (no render code touched).

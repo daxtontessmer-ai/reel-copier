@@ -695,3 +695,14 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   sample at the tracer's width (2 * SW): #4 0.72, all five cut-outs now measured; report.md lists every IoU.
 - **Guard:** sabotage 33 (rotated clip and EXIF photo through `render.Source` match ffmpeg's / PIL's upright decode,
   error 0.0 / 0.4; with rotation ignored 51 / 63: FAIL). Proof: `auto-proof/DboTvwWBLWT_rc_examples/`.
+
+## LESSON 61: the one command must refuse a Python it cannot run on, not crash in it
+- **Symptom (run 31):** `tests/test_sabotage.py` under the pinned `/workspace/venv-rc16` died with a segfault (exit 139);
+  `auto` there had no face finder ("no face detector in this OpenCV (5.0.0)"). That venv carries opencv-python-headless
+  5.0 (pulled in by rapidocr). Earlier runs had silently used `phase-16-cloud-1/.venv` (OpenCV 4.14), so it went unseen.
+- **Root cause:** only `setup_env.sh` knew OpenCV 5 is unusable; `reelcopier16.py` ran under whatever Python started it.
+- **Fix (every command, UI server too):** `reelcopier16._usable_env()` (numpy/scipy/Pillow + OpenCV 4 with
+  CascadeClassifier); when it fails, the CLI runs `setup_env.sh` (reuses the caller's Python if it passes the full
+  check, else makes/repairs `.venv`) and re-execs itself there (`RC_REEXEC` stops loops). `venv-rc16 python
+  reelcopier16.py auto DfBga-4xuEQ /workspace/rc-examples/media ...`: 12/12 self-checks PASS in 4.5 min.
+- **Guard:** sabotage 34 (OpenCV 4 accepted, a fake OpenCV 5 refused; an import-only check accepts it: FAIL).

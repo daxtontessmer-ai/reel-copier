@@ -59,6 +59,10 @@ python3 reelcopier16.py auto DfBga-4xuEQ ../user_clips -o out/dfb --words my_wor
 python3 regress.py                       # every shipped template, original clips + words: cuts, SSIM, audio, OCR, layers
 ```
 
+Any Python works to start it (`python3`, `/workspace/venv-rc16/bin/python`, ...): when that Python lacks the
+packages or has OpenCV 5 (which segfaults on the person model), the CLI runs `setup_env.sh` and re-runs itself in the
+copier's own `.venv` (made on first use from `requirements.txt`).
+
 `auto` takes a template (id or folder) and a folder of the user's videos/photos (and optionally a song and a
 `words.txt`) and writes `reel.mp4`, `cover.jpg`, `compare.mp4` (original | yours), `contact.jpg`, `plan.json`
 and `report.md` (what went where and why, plus self-checks). Nobody picks anything:

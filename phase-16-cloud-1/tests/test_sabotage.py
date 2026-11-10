@@ -33,6 +33,9 @@
 33. phone orientation:    a portrait phone clip stored landscape with a display-rotation flag, and a photo with an EXIF
                            rotation, reach the render upright and match ffmpeg's / PIL's upright decode; with the
                            rotation ignored the clip decodes to scrambled rows and the photo lies sideways (FAIL).
+34. pinned env:           a Python whose cv2 is OpenCV 5 (the pinned /workspace/venv-rc16 segfaulted in this test)
+                           is refused by reelcopier16's env check, which re-runs under setup_env.sh's Python; the
+                           same check without the version test accepts it (FAIL).
 7. reading order:         a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -1008,6 +1011,28 @@ finally:
     _fr33.rotation, _rd33.ImageOps.exif_transpose = _rot33, _tr33
 expect(f"phone clip + EXIF photo upright in the render (mean error {ok33}); rotation ignored: {bad33} FAILS",
        max(ok33) < 6 and (len(bad33) == 1 or min(bad33) > 30))
+
+# 34. the CLI refuses a Python whose OpenCV is 5 and re-runs under setup_env.sh's (LESSON 61): /workspace/venv-rc16
+# carries opencv-python-headless 5.0 (pulled in by rapidocr); this test segfaulted there
+import types as _ty34  # noqa: E402
+import importlib.util as _iu34  # noqa: E402
+_sp34 = _iu34.spec_from_file_location("rc16_cli34", os.path.join(HERE, "reelcopier16.py"))
+_cli34 = _iu34.module_from_spec(_sp34)
+_sp34.loader.exec_module(_cli34)
+_real34 = sys.modules["cv2"]
+_fake34 = _ty34.SimpleNamespace(__version__="5.0.0")        # OpenCV 5: no CascadeClassifier
+ok34 = _cli34._usable_env()
+sys.modules["cv2"] = _fake34
+try:
+    refused34 = not _cli34._usable_env()
+    _src34 = _cli34._usable_env
+    _cli34._usable_env = lambda: __import__("cv2") is not None   # sabotage: only check that cv2 imports
+    bad34 = _cli34._usable_env()
+    _cli34._usable_env = _src34
+finally:
+    sys.modules["cv2"] = _real34
+expect(f"CLI env check: OpenCV 4 here accepted ({ok34}), OpenCV 5 refused ({refused34}); import-only check accepts it "
+       f"({bad34}) FAILS", ok34 and refused34 and bad34)
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
