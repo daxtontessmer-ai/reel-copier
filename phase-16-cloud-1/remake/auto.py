@@ -257,18 +257,31 @@ class Planner:
 
     # -- photos -------------------------------------------------------------------------------------------
     def scenery_photo(self, aspect):
-        """The best photo with little person in it (<= OBJECT_PERSON_MAX of the frame), unused ones first, for an
-        object reveal; None when there is none."""
-        ok = [m for m in self.photos if photo_person_area(m) <= OBJECT_PERSON_MAX]
-        if not ok:
+        """The best photo with little person in it, unused ones first, for an object reveal: (photo, crop, in-view
+        person area), or None when there is none. The person is measured in the part of the photo the slot SHOWS
+        (the crop), by area (<= OBJECT_PERSON_MAX) and height (<= OBJECT_PERSON_H): DboT is landscape, so a
+        portrait photo's middle third was shown and its small standing man (0.03 of the whole photo) filled 70 % of
+        the frame's height in the rock reveal (ChatGPT DboT 2026-11-06 AM, 17.77 s; LESSON 54)."""
+        cands = []
+        for m in self.photos:
+            c = crop_for(m, 0, 0, aspect)
+            vb = view_box(photo_person_box(m), c)
+            pa = (vb[2] - vb[0]) * (vb[3] - vb[1]) if vb else 0.0
+            if pa <= OBJECT_PERSON_MAX and (not vb or vb[3] - vb[1] <= OBJECT_PERSON_H):
+                cands.append((m, c, pa))
+        if not cands:
             return None
-        def key(m):
+        def key(x):
+            m, _c, pa = x
             sa = m["w"] / m["h"]
             fit = 1 - min(1.0, abs(np.log(sa / aspect)) / 1.5)
-            return m["quality"] + 0.25 * fit - 0.5 * self.photo_uses.get(m["path"], 0) - m["_person_area"]
-        m = max(ok, key=key)
+            return m["quality"] + 0.25 * fit - 0.5 * self.photo_uses.get(m["path"], 0) - pa
+        best = max(cands, key=key)
+        self.photo_uses[best[0]["path"]] = self.photo_uses.get(best[0]["path"], 0) + 1
+        return best
+
+    def use_photo(self, m):
         self.photo_uses[m["path"]] = self.photo_uses.get(m["path"], 0) + 1
-        return m
 
     def best_photo(self, aspect):
         if not self.photos:
@@ -394,6 +407,75 @@ def person_area(m, a, b):
     return best
 
 
+OBJECT_LOOK_GAP = 40         # an object reveal's window this much darker (grey 0-255) than the original's shot
+OBJECT_PERSON_H = 0.45       # height share a person may take in the part of a photo an object reveal shows
+SUBJECT_PHOTO_MIN = 0.4      # a reframed photo stands in for a person reveal's shot from this box IoU ...
+SUBJECT_PHOTO_GAIN = 0.2     # ... and when it beats the best video window's box match by this much
+PEOPLE_MISMATCH = 0.25       # a reframed photo with another number of people than the original's subject
+VIDEO_FIT_POOR = 0.2         # ... and only when that window misses the subject (a moving shot beats a still)
+MAX_REFRAME_ZOOM = 2.5       # how far past its cover crop a photo may be zoomed to place its person
+
+
+def view_box(pb, crop):
+    """A person box (fractions of the source) in the view a crop [x0, y0, x1, y1] shows (None crop: whole
+    source); None when the person is not in view."""
+    if not pb:
+        return None
+    if not crop:
+        return list(pb)
+    x0, y0, x1, y1 = crop
+    cw, ch = max(1e-6, x1 - x0), max(1e-6, y1 - y0)
+    b = [min(1.0, max(0.0, v)) for v in ((pb[0] - x0) / cw, (pb[1] - y0) / ch, (pb[2] - x0) / cw, (pb[3] - y0) / ch)]
+    return b if b[2] > b[0] and b[3] > b[1] else None
+
+
+def _area(b):
+    return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1]) if b else 0.0
+
+
+def _unclipped(pb, crop):
+    x0, y0, x1, y1 = crop
+    cw, ch = max(1e-6, x1 - x0), max(1e-6, y1 - y0)
+    return [(pb[0] - x0) / cw, (pb[1] - y0) / ch, (pb[2] - x0) / cw, (pb[3] - y0) / ch]
+
+
+def _tb_vis(tb):
+    """How much of the original's subject is likely in view: one that reaches the frame's bottom edge is cut there
+    (a standing man seen to the knees); allow a person shown down to 70 %."""
+    return 0.7 if tb[3] >= 0.98 else 1.0
+
+
+def reframe(m, aspect, pb, tb):
+    """The crop of a photo (fractions [x0, y0, x1, y1], of aspect w/h `aspect` once shown) that best puts its person
+    box pb on the target box tb (the original's subject), and the box IoU it reaches. Tries zooms from the plain
+    cover crop up to MAX_REFRAME_ZOOM and, per zoom, the person's centre or its top on the target's."""
+    sa = m["w"] / m["h"]
+    fw0, fh0 = (aspect / sa, 1.0) if sa > aspect else (1.0, sa / aspect)
+    best = (None, -1.0)
+    for z in np.linspace(1.0, MAX_REFRAME_ZOOM, 13):
+        fw, fh = fw0 / z, fh0 / z
+        xs = [(pb[0] + pb[2]) / 2 - fw * (tb[0] + tb[2]) / 2]
+        ys = [(pb[1] + pb[3]) / 2 - fh * (tb[1] + tb[3]) / 2, pb[1] - fh * tb[1]]
+        for x0 in xs:
+            for y0 in ys:
+                x0c, y0c = float(np.clip(x0, 0, 1 - fw)), float(np.clip(y0, 0, 1 - fh))
+                c = [round(x0c, 4), round(y0c, 4), round(x0c + fw, 4), round(y0c + fh, 4)]
+                vb = view_box(pb, c)
+                # the box is clipped to the view: a man cut off at the frame's bottom (head and shoulders only)
+                # matched a small whole hiker at 0.99 (DboT 9.50 s). The share of the person in view counts too
+                vis = _area(vb) / max(1e-6, _area(_unclipped(pb, c))) if vb else 0.0
+                iou = box_iou(vb, tb) * min(1.0, vis / max(1e-6, _tb_vis(tb))) ** 0.5 if vb and vis >= 0.5 else 0.0
+                if iou > best[1] + 1e-6:
+                    best = (c, iou)
+    return best[0], round(best[1], 3)
+
+
+def photo_person_box(m):
+    """A photo's person box (fractions of the photo), or None; measured once with `photo_person_area`."""
+    photo_person_area(m)
+    return m.get("_pbox")
+
+
 def photo_person_area(m):
     """A photo's person box share, measured once (photos are not run through the person model when sampled)."""
     if "_person_area" not in m:
@@ -405,7 +487,9 @@ def photo_person_area(m):
             im = im.resize((AW, max(2, int(AW * h / w))) if w >= h else (max(2, int(AW * w / h)), AW))
             _n, box = _people(np.asarray(im), box=True)
         except Exception:
-            box = None
+            box, _n = None, 0
+        m["_pbox"] = [float(v) for v in box] if box else None
+        m["_npeople"] = int(_n) if box else 0
         m["_person_area"] = round((box[2] - box[0]) * (box[3] - box[1]), 4) if box else 0.0
     return m["_person_area"]
 
@@ -429,7 +513,9 @@ def _subject_target(tpl, s):
         carry = t.get("type") == "carry"
         if (t["from_slot"] if carry else t["to_slot"]) != s["index"]:
             continue
-        boxes = [f.get("subject_box") for f in t["frames"] if f.get("subject_box")]
+        # a layered reveal's silhouette is only the breakout below/above its band; the whole person (measured on
+        # the original, `layers.person_box`) is what the user's shot must match (LESSON 54)
+        boxes = [f.get("person_box") or f.get("subject_box") for f in t["frames"] if f.get("subject_box")]
         if not boxes:
             continue
         mid = boxes[len(boxes) // 2]
@@ -460,9 +546,87 @@ def slot_drift(tpl, s, base):
     return s["drift_px"]
 
 
+def traceable(m, crop, aspect):
+    """Does the render's tracer (`segment.subject`) find a person in this view of a photo? The person box comes from
+    the whole photo; a reframe that shows only a head at the frame's edge has no one to cut out (DboT 9.50 s:
+    the reveal fell back to a hard cut)."""
+    from PIL import Image, ImageOps
+    from .render import cover
+    from .segment import subject
+    try:
+        im = np.asarray(ImageOps.exif_transpose(Image.open(m["path"])).convert("RGB"))
+        w = 640
+        return subject(cover(im, w, int(round(w / aspect)), crop)) is not None
+    except Exception:
+        return False
+
+
+def _subject_pieces(tpl, s, base):
+    """How many separate people the original's subject is on the middle frame of the reveal showing slot s
+    (`segment.pieces` of its silhouette), 1 when unknown."""
+    from .layers import SUBJECT_TYPES
+    for t in tpl.get("transitions", []):
+        if t.get("type") in SUBJECT_TYPES and t.get("type") != "carry" and t["to_slot"] == s["index"]:
+            frs = [f for f in t["frames"] if f.get("subject")]
+            if frs and base and os.path.exists(os.path.join(base, frs[len(frs) // 2]["subject"])):
+                from PIL import Image
+                from .segment import pieces
+                return pieces(np.asarray(Image.open(os.path.join(base, frs[len(frs) // 2]["subject"])).convert("L")) > 127)
+    return 1
+
+
+def subject_photos(tpl, P, cut_to, roles, aspect, base=None):
+    """Person reveals no video window can serve, each given a photo of a person reframed onto the original's whole
+    subject (`reframe`): {slot index: (box IoU, photo, crop, video window's match, its name)}. A slot qualifies when
+    its best video window's person box matches the original's below VIDEO_FIT_POOR (DboT on Daxton's car interiors:
+    9.50 s a dark fragment at 0.15, 18.53 s a hand close-up at 0.02) and a photo reaches SUBJECT_PHOTO_MIN, at least
+    SUBJECT_PHOTO_GAIN better. Each photo goes to one slot; slots and photos are paired for the largest total gain
+    (two reveals wanting the same standing-person photo: LESSON 54). A photo with another number of people than the
+    original's subject costs PEOPLE_MISMATCH (18.53 s is one standing man, not two photographers)."""
+    if not P.photos:
+        return {}
+    rows = []
+    for s in tpl["slots"]:
+        if s.get("fill") or s.get("kind") == "photo" or s["index"] not in cut_to or roles.get(s["index"]) == "arrive":
+            continue
+        sb, sat = _subject_target(tpl, s)
+        if not sb:
+            continue
+        b = P.best_window(s.get("needs_seconds", s["duration"]), prefer_person=True, subject_box=sb, subject_at=sat)
+        vfit = subject_fit(b[1], b[2] + sat[0], sb, sat[1]) if b else 0.0
+        if vfit >= VIDEO_FIT_POOR:
+            continue
+        opts = {}
+        n_want = _subject_pieces(tpl, s, base)
+        for j, m in enumerate(P.photos):
+            pb = photo_person_box(m)
+            if pb:
+                c, iou = reframe(m, aspect, pb, sb)
+                if iou >= SUBJECT_PHOTO_MIN and iou >= vfit + SUBJECT_PHOTO_GAIN and traceable(m, c, aspect):
+                    opts[j] = (iou, c, PEOPLE_MISMATCH * (m.get("_npeople", 1) != n_want))
+        if opts:
+            rows.append((s["index"], vfit, f"{_name(b[1]['path'])} {b[2]:.2f} s" if b else "none", opts))
+    if not rows:
+        return {}
+    from scipy.optimize import linear_sum_assignment
+    G = np.full((len(rows), len(P.photos)), -1e3)
+    for i, (_si, vfit, _n, opts) in enumerate(rows):
+        for j, (iou, _c, miss) in opts.items():
+            G[i, j] = iou - vfit - miss - 0.3 * P.photo_uses.get(P.photos[j]["path"], 0)
+    out = {}
+    for i, j in zip(*linear_sum_assignment(-G)):
+        if G[i, j] <= -1e2:
+            continue
+        si, vfit, vname, opts = rows[i]
+        out[si] = (opts[j][0], P.photos[j], opts[j][1], vfit, vname)
+        P.use_photo(P.photos[j])
+    return out
+
+
 def plan(tpl, media, base=None):
     """Fill tpl's slots and footage overlays in place. Returns a list of human-readable decisions."""
     P = Planner(tpl, media)
+    tdir = base                       # (the A-roll search below reuses the name `base`)
     W, H = tpl["w"], tpl["h"]
     slot_aspect = W / H
     cb = (tpl.get("canvas") or {}).get("box")            # slots play inside a box (letterbox / video on a card)
@@ -546,8 +710,14 @@ def plan(tpl, media, base=None):
                        f"so each slot gets its own best part")
         done.add(m["path"])
         P.last_clip = None
-    # 2. base slots
-    for s in tpl["slots"]:
+    # 2. base slots. The shots a subject reveal shows go first (they need a particular kind of picture: a person
+    # where the original's subject is, or scenery), plain photo slots last (any photo will do there): DboT's plain
+    # photo slot at 17.27 s took the only rock-with-hikers photo before the rock reveal at 17.77 s was planned
+    seg0 = len(out)
+    pre = subject_photos(tpl, P, cut_to, roles, slot_aspect, tdir)
+    reveal = cut_to | obj_to
+    order = sorted(tpl["slots"], key=lambda s: (0 if s["index"] in reveal else 2 if s.get("kind") == "photo" else 1))
+    for s in order:
         if s.get("fill"):
             continue
         if s.get("kind") == "card":
@@ -572,6 +742,15 @@ def plan(tpl, media, base=None):
             out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}"
                        + (", slow push-in (the original shot moves a little)" if s.get("zoom") else ""))
             continue
+        if s["index"] in pre:
+            iou, pm, c, vfit, vname = pre[s["index"]]
+            s["fill"] = {"path": pm["path"], "in": 0.0, "auto": True, "crop": c, "subject_photo": True}
+            if not s.get("zoom"):
+                s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.03}]
+            out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): photo {_name(pm['path'])} reframed so its "
+                       f"person lands on the original's subject (box match {iou:.2f}; the best video window, {vname}, "
+                       f"matches {vfit:.2f}), slow push-in")
+            continue
         sb, sat = _subject_target(tpl, s)
         b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           subject_box=sb, subject_at=sat,
@@ -590,10 +769,15 @@ def plan(tpl, media, base=None):
             # DboT 17.77 s, a sleeve in the tree's at 15.63 s) reads as an intrusion, not an object: a scenery photo
             # reads as the reveal (ChatGPT DboT 2026-11-06, LESSON 52)
             pa = person_area(m, t0 - 0.5, t0 + 0.5)
-            ph = P.scenery_photo(slot_aspect) if pa > OBJECT_PERSON_MAX else None
+            # ... and a window far darker than the original's shot is no open scenery either (DboT 15.63 s: a
+            # person-free car-roof window, brightness 72, through the tree shape of a bright meadow, Lab L 149,
+            # read as a car, not a tree; LESSON 54)
+            w_ = _window(m, t0, need)
+            gap = (s["look"]["mean"][0] - float(np.mean([x["bright"] for x in w_]))) if s.get("look") and w_ else 0.0
+            ph = P.scenery_photo(slot_aspect) if pa > OBJECT_PERSON_MAX or gap > OBJECT_LOOK_GAP else None
             if ph is not None:
+                ph, c, ppa = ph
                 s["fill"] = {"path": ph["path"], "in": 0.0, "auto": True}
-                c = crop_for(ph, 0, 0, slot_aspect)
                 if c:
                     s["fill"]["crop"] = c
                 if not s.get("zoom"):
@@ -601,7 +785,8 @@ def plan(tpl, media, base=None):
                 s["fill"]["object_photo"] = True
                 out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): scenery photo {_name(ph['path'])} for "
                            f"the object reveal (the best video window, {_name(m['path'])} {t0:.2f} s, is "
-                           f"{pa:.2f} person; a photo with {ph['_person_area']:.2f}), slow push-in")
+                           f"{pa:.2f} person, {gap:.0f} darker than the original's shot; a photo with {ppa:.2f} person in view), "
+                           f"slow push-in")
                 continue
         _set(s, m, round(t0, 3), need, slot_aspect, P)
         if s.get("pan"):
@@ -618,6 +803,9 @@ def plan(tpl, media, base=None):
                    + (", people at the start for the teleport arrival" if roles.get(s["index"]) == "arrive" else "")
                    + (", an empty spot for the pearls to land" if roles.get(s["index"]) == "land" else "")
                    + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else ""))
+    seg = out[seg0:]
+    out[seg0:] = sorted(seg, key=lambda x: int(x.split()[1].rstrip(":")) if x.startswith("slot ") and
+                        x.split()[1].rstrip(":").isdigit() else 10 ** 6)
     # 3. footage layers (graphics stay)
     for o in tpl.get("overlays", []):
         if o.get("kind") == "card":

@@ -1,7 +1,8 @@
 """Re-measure a template's shape transitions (inset / panels) from its reference video with the current
 cuts.fit_shape, without re-running the whole analysis. Raster (cut-out) frames are left alone.
 Usage: python -m remake.refit templates/<id> [--write] [--layers]   (--layers: only turn insets whose subject
-breaks out of the box into layered reveals, `relayer`)"""
+breaks out of the box into layered reveals, `relayer`)
+       python -m remake.refit templates/<id> --person-boxes [--write]   (whole-person boxes of layered reveals)"""
 import json
 import os
 import sys
@@ -81,6 +82,53 @@ def relayer(t, tdir, mid, write=False):
     return rows
 
 
+def person_boxes(tdir, write=False):
+    """Adds `person_box` (the whole person a layered reveal's breakout belongs to, `layers.person_box`) to the
+    layered frames of a template made before it was measured (LESSON 54). Returns change rows."""
+    import numpy as np
+    from PIL import Image
+    from . import layers
+    from .assets import reference
+    p = os.path.join(tdir, "template.json")
+    t = json.load(open(p))
+    W = an.MATTE_W
+    H = int(round(W * t["h"] / t["w"] / 2)) * 2
+    todo = {fr["frame"] for T in t.get("transitions", []) for fr in T.get("frames", [])
+            if fr.get("band") and fr.get("subject")}
+    if not todo:
+        return []
+    from .frames import read_frames
+    got = {}
+    for i, f in enumerate(read_frames(reference(t), w=W, h=H)):
+        if i in todo:
+            got[i] = f
+        if i >= max(todo):
+            break
+    rows = []
+    for T in t["transitions"]:
+        for fr in T.get("frames", []):
+            if fr["frame"] not in got:
+                continue
+            s = np.asarray(Image.open(os.path.join(tdir, fr["subject"])).convert("L").resize((W, H), Image.NEAREST)) > 127
+            pb = layers.person_box(got[fr["frame"]], s)
+            if pb != fr.get("person_box"):
+                rows.append((T["id"], fr["frame"], fr.get("subject_box"), pb))
+                if pb:
+                    fr["person_box"] = pb
+                else:
+                    fr.pop("person_box", None)
+    for T in t["transitions"]:
+        t["timeline"] = [T if (x.get("id") == T["id"] and x.get("start") == T["start"]) else x
+                         for x in t.get("timeline", [])]
+    if write and rows:
+        json.dump(t, open(p, "w"), indent=1)
+    return rows
+
+
 if __name__ == "__main__":
+    if "--person-boxes" in sys.argv:
+        for row in person_boxes(sys.argv[1], "--write" in sys.argv):
+            print(row)
+        sys.exit(0)
     for row in refit(sys.argv[1], "--write" in sys.argv, "--layers" in sys.argv):
         print(row)

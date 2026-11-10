@@ -200,6 +200,9 @@ def ellipse(W, H, area, cx=0.5, cy=0.55):
     return cv2.GaussianBlur(m, (0, 0), 2)
 
 
+SNAP_KEEP_IOU = 0.9           # fit_shape: a snapped silhouette must keep this much of the template's shape
+
+
 def fit_shape(img, tm):
     """The original's subject silhouette `tm` (bool, img's size) snapped to the user's frame: GrabCut seeded by it
     (sure inside its eroded core, maybe-subject inside it, maybe-background in a ring around it, background beyond).
@@ -226,7 +229,11 @@ def fit_shape(img, tm):
             out = (gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)
         except cv2.error:
             out = None
-    if out is None or (out & tm).sum() / max(1, (out | tm).sum()) < 0.6:
+    # the snapped shape may only refine the silhouette's edges, never redraw it: on a picture with nothing like the
+    # object in it GrabCut follows whatever edge is there (DboT 15.63 s on Daxton's mountain photo: the trunk dropped
+    # and the leafy crown became the ridge line, IoU 0.76, read as "a broad irregular shape, not a tree"; 9.50 s: a
+    # jagged fragment instead of the backpacker). Below SNAP_KEEP_IOU the template's own silhouette is used (LESSON 54)
+    if out is None or (out & tm).sum() / max(1, (out | tm).sum()) < SNAP_KEEP_IOU:
         out = tm.copy()
     return _solid(out).astype(np.float32)
 

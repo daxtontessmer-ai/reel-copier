@@ -541,3 +541,34 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   kept for a two-piece one).
 - **Still open:** at 13.67 s on Daxton's C0128 the model MERGES the passenger's head into his mask through his raised
   hand (one piece at 15.2 s), so the head stays. Splitting merged people needs a per-person model, not a size rule.
+
+## 54. Measure the subject where it will be SHOWN, and match the whole subject
+- **Symptom (ChatGPT DboT 2026-11-06 AM, 7.5/10, HIGH x3):** 17.77 s a large shirtless man in the rock reveal; 15.63 s
+  "a broad irregular shape, not tree-like"; 18.53 s huge hands in the band instead of a standing man. All self-checks PASSED.
+- **Root causes (four, all general):**
+  1. DboT is landscape. A portrait photo (DAX09268) was cropped to its middle third for the rock slot, and its small
+     standing man (0.03 of the WHOLE photo, so "scenery") filled 70 % of the shown frame's height. Person share was
+     measured on the photo, not on the view the slot shows.
+  2. A layered reveal's stored `subject_box` is only the part breaking OUT of the band (18.53 s: y 0.86-1.0). The
+     planner matched footage against that sliver, so no clip "fit" and the standing-person photo in the folder was
+     never considered (my 11-06 claim "footage-limited, best photo 0.04" was wrong: that was un-reframed IoU vs the sliver).
+  3. `segment.fit_shape` accepted a GrabCut result at IoU 0.6 with the template's silhouette. On a picture with nothing
+     tree-like in it GrabCut follows the ridge line: the trunk vanished (IoU 0.76, accepted).
+  4. The object-reveal footage rule only looked for people: a person-free, dark car-roof window took the bright tree shot.
+- **Fix (every template):** `auto.view_box` / `crop_for`: person size measured in the crop, by area and height
+  (`OBJECT_PERSON_H` 0.45). `layers.person_box` measures the whole original person per layered frame (made at analysis
+  time; `python -m remake.refit templates/<id> --person-boxes --write` migrates old templates; only DboT has layered
+  frames). `auto.reframe` zooms (<= 2.5x past the cover crop) and moves a photo so its person lands on that box, scored by
+  box IoU x the share of the person in view (a head at the bottom edge is not a hiker). `auto.subject_photos` gives such a
+  photo to a person reveal only when the best video window misses the subject (< 0.2), the photo reaches 0.4 and
+  0.2 more, and the render's tracer finds a person in the reframed view (`traceable`); photos are paired with slots by
+  `linear_sum_assignment`, each used once, with a penalty for another number of people than the original's subject.
+  Reveal slots are planned before the others, plain photo slots last. `SNAP_KEEP_IOU` 0.9: a snapped silhouette may only
+  refine edges. `OBJECT_LOOK_GAP` 40: an object reveal's window that much darker than the original's shot (slot `look`)
+  takes a scenery photo.
+- **Result on Daxton's clips:** 18.53 s DAX09268 (one man, from behind, centred; traced area 0.050 vs the original's 0.055,
+  hand-off IoU 0.895); 9.50 s the photographer-with-backpack photo, cut out (box match 0.73); 15.63 s meadow photo through
+  the tree's own shape (box match 1.0); 17.77 s mountain photo through the rock shape, no man.
+- **Guard:** sabotage 27 (each piece with a sabotaged variant that FAILS).
+- **Open:** 10.27 s band now gets a person-free car window (brightness close to the original's sunset band, so no gap):
+  colour, not only brightness, should count. Needs Lab means per media sample.

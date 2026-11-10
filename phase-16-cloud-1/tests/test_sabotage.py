@@ -26,6 +26,10 @@
                            stays an inset (a looser steadiness rule flips it: FAIL).
 26. object reveal footage:  DboT's rock / tree / breakout shots get scenery photos on car-interior clips (rule off:
                            car close-ups FAIL); the render's gate runs when the person only shows on a later frame.
+27. reframed subjects:     a photo's person is measured in the view the slot shows (DAX09268's man fills 70 % of the
+                           landscape rock shot); 18.53 s matches the whole standing man, not the breakout sliver; the
+                           tree silhouette keeps its shape on an unrelated photo; a head-only reframe is refused; the
+                           dark car window loses the tree shot to a scenery photo. Each with a sabotaged variant FAILING.
 7. reading order:         a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -700,6 +704,79 @@ k1, k2 = _sg.keep_main(two26, 1), _sg.keep_main(two26, 2)
 expect(f"one-piece original: the back-seat head is dropped ({int(k1[40:110, 360:420].sum())} px left)",
        not k1[40:110, 360:420].any() and k1[60:270, 150:300].all())
 expect("two-piece original (DboT 7.37 s, two hikers): both kept", k2[40:110, 360:420].all())
+
+# 27. reframed subjects (LESSON 54, ChatGPT DboT 2026-11-06 AM, 7.5/10): a photo's person is measured in the part the
+# slot shows; a layered reveal matches the WHOLE person (its silhouette is only the breakout); the snapped silhouette
+# keeps the template's shape on unrelated footage; a reframe nobody can be traced in is refused; an object reveal's
+# window far darker than the original's shot takes a scenery photo
+from PIL import Image as _Im27  # noqa: E402
+from remake.render import cover as _cover27  # noqa: E402
+ph27 = {os.path.basename(x["path"]): x for x in m26 if x["kind"] == "photo"}
+asp27 = good["w"] / good["h"]
+p268 = dict(ph27["DAX09268.jpg"])
+vb27 = auto.view_box(auto.photo_person_box(p268), auto.crop_for(p268, 0, 0, asp27))
+expect(f"portrait photo in the landscape rock slot: the man's height in view {vb27[3] - vb27[1]:.2f} is over "
+       f"{auto.OBJECT_PERSON_H} (whole-photo share {auto.photo_person_area(p268):.2f} would let him in: FAILS)",
+       vb27[3] - vb27[1] > auto.OBJECT_PERSON_H and auto.photo_person_area(p268) <= auto.OBJECT_PERSON_MAX)
+T27 = next(t for t in good["transitions"] if t["start"] == 444)
+fr27 = next(f for f in T27["frames"] if f["frame"] == 447)
+expect(f"18.53 s whole person {fr27.get('person_box')} reaches into the band (breakout only: {fr27['subject_box']})",
+       bool(fr27.get("person_box")) and fr27["person_box"][1] < 0.5 < fr27["subject_box"][1])
+c_ok, iou_ok = auto.reframe(p268, asp27, auto.photo_person_box(p268), fr27["person_box"])
+c_bad, iou_bad = auto.reframe(p268, asp27, auto.photo_person_box(p268), fr27["subject_box"])
+pb27 = auto.photo_person_box(p268)
+miss27 = auto.box_iou(auto.view_box(pb27, c_bad) or [0, 0, 0, 0], fr27["person_box"])
+expect(f"DAX09268 reframed onto the whole person ({iou_ok}) is traceable; matched to the breakout sliver only, the "
+       f"man lands off the original's figure (box IoU {miss27:.2f}: FAILS)",
+       iou_ok >= 0.8 and auto.traceable(p268, c_ok, asp27) and miss27 < 0.5)
+c309 = [0.0, 0.0545, 0.6154, 0.6696]          # the 9.50 s reframe before the in-view guard: the hiker's head at the edge
+expect("a head-only reframe of DAX09309 has nobody to trace (refused)", not auto.traceable(dict(ph27["DAX09309.jpg"]), c309, asp27))
+tree27 = cv2.imread(os.path.join(TPL, "matte_00375", "s00378.png"), cv2.IMREAD_GRAYSCALE) > 127
+img27 = _cover27(np.asarray(_Im27.open(ph27["DAX09418.jpg"]["path"]).convert("RGB")), 540, 304)
+t27 = cv2.resize(tree27.astype(np.uint8), (540, 304), interpolation=cv2.INTER_NEAREST) > 0
+
+
+def _fit27():
+    m = _sg.fit_shape(img27, t27) > 0.5
+    return round(float((m & t27).sum() / max(1, (m | t27).sum())), 3)
+
+
+i27 = _fit27()
+_ski = _sg.SNAP_KEEP_IOU
+_sg.SNAP_KEEP_IOU = 0.6
+try:
+    i27b = _fit27()
+finally:
+    _sg.SNAP_KEEP_IOU = _ski
+expect(f"tree silhouette on the mountain photo keeps its shape (IoU {i27}); the old 0.6 tolerance redraws it "
+       f"({i27b}: FAILS)", i27 >= 0.9 and i27b < 0.9)
+
+
+def _plan27():
+    t = json.loads(json.dumps(good))
+    for x in t["slots"] + t.get("overlays", []):
+        x["fill"] = None
+    auto.plan(t, [dict(x) for x in m26], base=TPL)
+    return t
+
+
+t27p = _plan27()
+s17 = t27p["slots"][16]["fill"]
+expect(f"18.53 s shot: a reframed photo of one standing person ({os.path.basename(s17['path'])})",
+       bool(s17.get("subject_photo")) and os.path.basename(s17["path"]) == "DAX09268.jpg")
+used27 = [os.path.basename(s_["fill"]["path"]) for s_ in t27p["slots"] if (s_["fill"] or {}).get("subject_photo")]
+expect(f"each reframed photo used once ({used27})", len(used27) == len(set(used27)))
+tree_slot = next(t["to_slot"] for t in good["transitions"] if t["start"] == 375)
+expect("15.63 s tree shot: a scenery photo, not the dark car window",
+       bool(t27p["slots"][tree_slot]["fill"].get("object_photo")))
+_olg = auto.OBJECT_LOOK_GAP
+auto.OBJECT_LOOK_GAP = 999
+try:
+    t27q = _plan27()
+finally:
+    auto.OBJECT_LOOK_GAP = _olg
+expect(f"with the look rule off the tree shows a car window ({os.path.basename(t27q['slots'][tree_slot]['fill']['path'])}: "
+       f"FAILS)", not t27q["slots"][tree_slot]["fill"].get("object_photo"))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

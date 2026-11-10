@@ -36,6 +36,10 @@ def _subject_layers(T, mid, mats, video, outdir, mdir, bands=None):
         Image.fromarray(d["subject"].astype(np.uint8) * 255).save(sp)
         fr.update(raster=os.path.relpath(p, outdir), subject=os.path.relpath(sp, outdir), band=d["band"],
                   subject_kind=d["kind"], subject_box=layers.subject_box(d["subject"]))
+        if d["band"] and d["subject"].any():
+            pb = layers.person_box(mid[f], d["subject"])
+            if pb:
+                fr["person_box"] = pb
     # the outline, at full size on the middle frame
     want = {k - 1, (k + e) // 2, min(n - 1, e + 1)}
     full = {}

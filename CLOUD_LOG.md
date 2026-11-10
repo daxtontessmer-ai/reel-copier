@@ -528,3 +528,11 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - `segment.keep_main` / `pieces`: the user's traced people trimmed to the original subject's piece count (LESSON 53).
   On DboT 13.67 s the passenger's head is MERGED into Daxton's mask through his hand, so it stays (stated as open).
 - DboT auto-proof re-rendered (06:5x code + keep_main): all self-checks PASS, subject_layers 8/8. Sabotage 90/90.
+
+### Run 2026-11-09 (claude) — ChatGPT DboT 11-06 AM review (7.5/10): reframed subjects
+- LESSON 54: person size measured in the shown crop; whole-person boxes for layered reveals (`layers.person_box`,
+  `refit --person-boxes`); `auto.reframe` / `subject_photos` (traceable, one photo per slot, assignment);
+  `SNAP_KEEP_IOU` 0.9; `OBJECT_LOOK_GAP` 40; reveal slots planned first.
+- DboT auto-proof: 13/13 self-checks PASS, subject transitions 8/8 (18.53 s: a standing man, traced, area 0.050 vs 0.055).
+  Regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms). Sabotage 99/99 (check 27). De_Aq / DfBga auto: all self-checks PASS.
+- Open: 10.27 s band gets a car window (needs a colour match); 13.67 s merged head; 17.77 s no small-hiker photo left.

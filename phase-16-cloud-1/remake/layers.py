@@ -361,6 +361,31 @@ def transition_kind(T):
     return "object" if ks and ks.count("object") > len(ks) / 2 else "person"
 
 
+def person_box(frame, subj):
+    """The whole person a subject silhouette belongs to (fractions [x0, y0, x1, y1]), or None: the person model's
+    pieces on the original frame that hold at least a third of the silhouette. A layered reveal's silhouette is only
+    the part breaking OUT of the band (DboT 18.53 s: the man's legs below it, y 0.86-1.0); the person stands on in
+    the band (y 0.39-1.0), and that whole figure is what the user's shot must match (LESSON 54)."""
+    import cv2
+    from . import persons
+    s = np.asarray(subj) > 0
+    if not s.any():
+        return None
+    try:
+        p = persons.person_prob(np.ascontiguousarray(frame)) > 0.5
+    except Exception:
+        return None
+    if p.shape != s.shape:
+        s = cv2.resize(s.astype(np.uint8), (p.shape[1], p.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+    n, lab, _st, _ = cv2.connectedComponentsWithStats(p.astype(np.uint8))
+    keep = np.zeros(p.shape, bool)
+    for i in range(1, n):
+        c = lab == i
+        if (c & s).sum() >= max(1, s.sum()) / 3:
+            keep |= c
+    return subject_box(keep | s) if keep.any() else None
+
+
 def subject_box(m):
     """Bounding box (fractions) of a bool mask, or None."""
     ys, xs = np.nonzero(m)
