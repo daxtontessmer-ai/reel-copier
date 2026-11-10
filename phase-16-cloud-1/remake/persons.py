@@ -99,14 +99,26 @@ def thing_mask(frame, min_area=0.01, min_conf=0.75):
     the sizable components the model is sure about; None when there is none. Used for object reveals: the
     incoming shot's own object is traced instead of the original's (a tree's crown punched into a mountain photo
     read as ragged blobs, DboT 15.63 s; a rock outline cut a bison in half, 17.77 s; LESSON 58). People are not
-    an object reveal's object: his head traced in a car close-up for the rock reveal was the glitch of LESSON 50."""
+    an object reveal's object: his head traced in a car close-up for the rock reveal was the glitch of LESSON 50.
+    Nor are the surroundings: a piece cut by two or more frame edges is a corner of the scene or the space the camera
+    is in, not a figure (Daxton's car clips: the cabin read as "aeroplane", C0129 frame 118, 0.43 of the frame cut by
+    3 edges; his hands holding the lottery ticket as "dining table", C0131 frame 767, 2 edges; the bison, a real
+    object, touches no edge; LESSON 59)."""
     p = _tiled(frame, _thing)
     m = (p > 0.5).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
-    keep = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= min_area * m.size and float(p[lab == i].mean()) >= min_conf]
+    H, W = m.shape
+    keep = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= min_area * m.size and float(p[lab == i].mean()) >= min_conf
+            and frame_edges(st[i], W, H) < 2]
     if not keep:
         return None
     return np.isin(lab, keep)
+
+
+def frame_edges(stat, W, H):
+    """How many frame edges a connected component (cv2 stats row: x, y, w, h, area) touches."""
+    x, y, w, h = (int(v) for v in stat[:4])
+    return (x == 0) + (y == 0) + (x + w >= W) + (y + h >= H)
 
 
 def self_test(video=None):

@@ -566,3 +566,10 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   0.894 / 0.895; #13 smoothed tree, shape IoU 0.93). Regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0 ms).
   Sabotage 113/113 (check 31). Other templates have no object reveals: unchanged.
   Evidence: `reviews/evidence/DboT_own_object_reveals_2026-11-09.jpg` (original | before | after).
+
+### Run 28 (2026-11-10): objects must be figures, planner replays the object gate (LESSON 59)
+- `persons.thing_mask` drops components cut by >= 2 frame edges (car cabin "aeroplane" 0.43, hands+ticket "dining
+  table" 0.47 on Daxton's clips; the bison touches none). `auto.object_gate` replays the render's object decision;
+  `scenery_photo` gives photos with their own object +0.3 (under one reuse).
+- Scores: DboT auto (Daxton's clips) 13/13 self-checks PASS, same fills as run 27; regress DboT PASS (cuts 0 fr, SSIM
+  0.988 / p5 0.956, audio 0 ms, transitions 10/10); sabotage 115/115 (check 32).

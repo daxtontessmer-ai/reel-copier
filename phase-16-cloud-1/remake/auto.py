@@ -283,13 +283,15 @@ class Planner:
         if t is not None:
             self.photo_at.setdefault(path, []).append(t)
 
-    def scenery_photo(self, aspect, look=None, t=None):
+    def scenery_photo(self, aspect, look=None, t=None, own=None):
         """The best photo with little person in it, unused ones first, for an object reveal: (photo, crop, in-view
         person area), or None when there is none. The person is measured in the part of the photo the slot SHOWS
         (the crop), by area (<= OBJECT_PERSON_MAX) and height (<= OBJECT_PERSON_H): DboT is landscape, so a
         portrait photo's middle third was shown and its small standing man (0.03 of the whole photo) filled 70 % of
         the frame's height in the rock reveal (ChatGPT DboT 2026-11-06 AM, 17.77 s; LESSON 54). With the slot's
-        `look`, a photo nearer the original shot's colour wins (a warm field for a sunset band; LESSON 55)."""
+        `look`, a photo nearer the original shot's colour wins (a warm field for a sunset band; LESSON 55). With
+        `own` ((photo, crop) -> `object_gate` mode), a photo whose own object the render will trace, or that holds the
+        original's object, gains OWN_OBJECT_BONUS over one that only shows the original's outline (LESSON 59)."""
         cands = []
         for m in self.photos:
             c = crop_for(m, 0, 0, aspect)
@@ -304,7 +306,8 @@ class Planner:
             sa = m["w"] / m["h"]
             fit = 1 - min(1.0, abs(np.log(sa / aspect)) / 1.5)
             return (m["quality"] + 0.25 * fit - self.reuse_pen(m["path"], t) - pa
-                    - HUE_WEIGHT * hue_gap(look, m["samples"]))
+                    - HUE_WEIGHT * hue_gap(look, m["samples"])
+                    + (OWN_OBJECT_BONUS if own is not None and own(m, _c) in ("object", "shape") else 0.0))
         best = max(cands, key=key)
         self._use(best[0]["path"], t)
         return best
@@ -439,6 +442,8 @@ def person_area(m, a, b):
 OBJECT_LOOK_GAP = 40         # an object reveal's window this much darker (grey 0-255) than the original's shot
 NEAR_REUSE_S = 3.0           # a photo shown again within this many seconds pays the reuse cost twice
 OBJECT_HUE_GAP = 25          # ... or this far in colour (Lab a/b distance, 0-255 scale) from the original's shot
+OWN_OBJECT_BONUS = 0.3      # an object reveal's photo with an object of its own (less than one reuse, 0.5: his bison
+                             # is not worth a third showing within 3 s; LESSON 59)
 HUE_WEIGHT = 0.01            # a scenery photo's score loses this per unit of a/b distance from the slot's look
 
 
@@ -675,6 +680,37 @@ def band_gate(tpl, s, fill, base):
         b_s = cv2.resize(rect_mask(fr["band"], H, W).astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
         return shape_gate(keep_main(m, pieces(t_s)), t_s, b_s)
     return True, "no person traced"
+
+
+def object_gate(tpl, s, photo, crop, base):
+    """What the render's object reveal showing slot s will do with this photo (`segment.UserMatte._object` on the
+    first silhouette frame): "shape" (the original's object found in it), "object" (its own object traced, his bison),
+    "clean" (neither: the original's outline punched into it, a tree-shaped window of a mountain range at DboT
+    15.63 s), or None when no object reveal shows slot s (LESSON 59)."""
+    from .layers import SUBJECT_TYPES, rect_mask, transition_kind
+    T = next((t for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES and t.get("type") != "carry"
+              and t.get("to_slot") == s["index"] and transition_kind(t) == "object"), None)
+    if T is None or not base:
+        return None
+    fr = next((f for f in T["frames"] if f.get("subject") and os.path.exists(os.path.join(base, f["subject"]))), None)
+    if fr is None:
+        return None
+    import cv2
+    from PIL import Image, ImageOps
+    from .render import cover
+    from .segment import SW, fit_shape, own_object
+    W, H = tpl["w"], tpl["h"]
+    sw = SW * 2
+    sh = int(round(sw * H / W))
+    im = cover(np.asarray(ImageOps.exif_transpose(Image.open(photo)).convert("RGB")), W, H, crop)
+    small = cv2.resize(im, (sw, sh), interpolation=cv2.INTER_AREA)
+    tm = np.asarray(Image.open(os.path.join(base, fr["subject"])).convert("L")) > 127
+    t_s = cv2.resize(tm.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
+    b_s = cv2.resize(rect_mask(fr["band"], H, W).astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0 \
+        if fr.get("band") else None
+    if fit_shape(small, t_s, fallback=False) is not None:
+        return "shape"
+    return "object" if own_object(small, t_s, band=b_s) is not None else "clean"
 
 
 def _subject_pieces(tpl, s, base):
@@ -926,7 +962,8 @@ def _plan(tpl, media, base, force):
             # sunset (139/146), passed the brightness rule (ChatGPT DboT 2026-11-06 AM; LESSON 55)
             hg = hue_gap(s.get("look"), w_)
             off = pa > OBJECT_PERSON_MAX or gap > OBJECT_LOOK_GAP or hg > OBJECT_HUE_GAP
-            ph = P.scenery_photo(slot_aspect, s.get("look"), s.get("t0")) if off else None
+            ph = P.scenery_photo(slot_aspect, s.get("look"), s.get("t0"),
+                                 own=lambda pm, pc: object_gate(tpl, s, pm["path"], pc, tdir)) if off else None
             if ph is not None:
                 ph, c, ppa = ph
                 s["fill"] = {"path": ph["path"], "in": 0.0, "auto": True}

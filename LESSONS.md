@@ -653,3 +653,26 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   next step if a folder has one.
 - **Guard:** sabotage 31 (bison inside the matte 0.93 vs 0.29 with `own_object` off; tree smoothed 1.36 vs 2.07 with
   RAGGED_CLEAN off; jumper's legs kept IoU 1.00).
+
+## LESSON 59: an object is a figure in the frame, not the surroundings; the planner prefers photos with their own object
+- **Symptom (my own check of LESSON 58's open limit, no review pending):** surveying `thing_mask` on Daxton's car
+  clips (one frame a second, RGB as the render feeds it) found confident "objects" (>= 0.75) that are the space the
+  camera is in: the cabin as "aeroplane" (C0129 frame 118, 0.43 of the frame), his hands holding the lottery ticket
+  as "dining table" (C0131 frame 767, 0.47), more on C0128/C0129. Any of them would have been traced as an object
+  reveal's own object and checked as its hand-off. And the planner picked an object reveal's scenery photo without
+  asking whether the render would find an object in it (17.77 s: DAX09418, no object, scored 0.903 vs the bison 0.877
+  before reuse costs).
+- **Root cause:** `thing_mask` kept every large confident component, including ones the frame cuts on two or more
+  sides (a corner of the scene, the walls around the camera). The planner had no replay of the render's object
+  decision (the gap LESSON 57 closed for layered person reveals).
+- **Fix (every template):** `persons.frame_edges`; `thing_mask` drops components touching >= 2 frame edges (the bison
+  touches 0; an object cut by one edge, legs in grass, stays). `auto.object_gate` replays `UserMatte._object` on a
+  photo as the slot shows it ("shape" / "object" / "clean"); `scenery_photo(own=...)` adds OWN_OBJECT_BONUS 0.3 for
+  "object"/"shape", less than one reuse (0.5) so his bison is never shown a third time within 3 s.
+- **Result:** DboT on Daxton's folder unchanged (same fills in every slot, 13/13 self-checks): the bison already wins
+  10.27 and 17.77 s through reuse costs, and at 15.63 s it is too small for the tree (gate "clean"), so the tree window
+  stays, footage-limited. Regress DboT PASS (cuts 0 fr, SSIM 0.988, audio 0 ms).
+- **Mistake on the way:** my first survey read frames with cv2.imread (BGR) and blamed a scree slope on DAX09309; in
+  RGB the model sees nothing there. Feed the model RGB in every probe, as the render does.
+- **Guard:** sabotage 32 (cabin and hands+ticket rejected, 0.42/0.47 without the edge rule; slot 15 picks the bison
+  only with the bonus, DAX09418 without, and not when the bison was shown 1 s earlier).

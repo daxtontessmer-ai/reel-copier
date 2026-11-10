@@ -915,6 +915,54 @@ cj31 = _sg.clean_shape(jump31) > 0.5
 ij31 = float((cj31 & jump31).sum() / max(1, (cj31 | jump31).sum()))
 expect(f"the 10.27 s jumper's thin legs are not smoothed away (IoU {ij31:.2f})", ij31 >= 0.9)
 
+# 32. an object is a figure in the frame, not the surroundings the frame cuts (LESSON 59): on Daxton's car clips the
+# model calls the cabin "aeroplane" (C0129 frame 118, cut by 3 frame edges) and his hands holding the lottery ticket
+# "dining table" (C0131 frame 767, 2 edges); the bison touches no edge. And an object reveal's scenery photo prefers
+# one whose own object the render will trace, never at the cost of a near repeat
+def _frame32(name, k, w=720):
+    cap = cv2.VideoCapture(os.path.join(REPO, "user_clips", name))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, k)
+    ok, im = cap.read()
+    cap.release()
+    im = cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
+    return cv2.resize(im, (w, int(round(w * im.shape[0] / im.shape[1]))), interpolation=cv2.INTER_AREA)
+
+
+def _area32(m):
+    return None if m is None else round(float(m.mean()), 3)
+
+
+fr32 = [_frame32("C0129.mp4", 118), _frame32("C0131.mp4", 767)]
+tm32 = [_pr31.thing_mask(f) for f in fr32]
+_fe32 = _pr31.frame_edges
+_pr31.frame_edges = lambda *a: 0
+try:
+    tm32b = [_pr31.thing_mask(f) for f in fr32]
+finally:
+    _pr31.frame_edges = _fe32
+expect(f"car cabin and hands+ticket are no objects ({[_area32(m) for m in tm32]}), the bison is "
+       f"({_area32(bison31)}); without the edge rule they are ({[_area32(m) for m in tm32b]}: FAILS)",
+       all(m is None for m in tm32) and bison31 is not None and all(m is not None for m in tm32b))
+asp32 = good["w"] / good["h"]
+
+
+def _pick32(s, own=None, used_at=None):
+    P = auto.Planner(good, m26)
+    if used_at is not None:
+        P.use_photo(ph27["DAX09571.jpg"], used_at)
+    return os.path.basename(P.scenery_photo(asp32, s.get("look"), s["start"] / good["fps"], own=own)[0]["path"])
+
+
+sl32 = next(s for s in good["slots"] if s["index"] in auto._object_targets(good)
+            and auto.object_gate(good, s, ph27["DAX09571.jpg"]["path"], None, TPL) == "object"
+            and _pick32(s) != "DAX09571.jpg")
+own32 = lambda pm, pc: auto.object_gate(good, sl32, pm["path"], pc, TPL)  # noqa: E731
+plain32, pick32 = _pick32(sl32), _pick32(sl32, own32)
+near32 = _pick32(sl32, own32, sl32["start"] / good["fps"] - 1.0)
+expect(f"slot {sl32['index']} object reveal: with the own-object bonus the bison photo wins ({pick32}; without it "
+       f"{plain32}: FAILS), but not when it was shown 1 s earlier ({near32})",
+       pick32 == "DAX09571.jpg" and near32 != "DAX09571.jpg")
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)
