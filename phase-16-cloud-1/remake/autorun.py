@@ -106,7 +106,8 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     subj = [t for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES]
     if subj:
         say = {"segment": "your subject cut out", "none": "no person in your shot -> hard cut (no invented shape)",
-               "shape": "the original's subject shape snapped to your shot"}
+               "shape": "the original's subject shape snapped to your shot",
+               "object": "your shot's own object cut out"}
         report["decisions"].append("cut-out transitions: " + ", ".join(
             f"#{t['id']} " + say.get(t.get("_user_matte_mode"), str(t.get("_user_matte_mode")))
             + (f" ({t['_matte_why']})" if t.get("_matte_why") else "") for t in subj))
@@ -282,7 +283,7 @@ def check(tpl, wd, out):
     if sj["rows"]:
         res["subject_layers"] = sj["pass"]
         tpl["_subject_rows"] = sj["rows"]
-    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "shape", "none")
+    res["no_invented_mattes"] = all(t.get("_user_matte_mode") in (None, "segment", "shape", "object", "none")
                                     for t in tpl.get("transitions", []) if t.get("type") in SUBJECT_TYPES)
     # layer count per frame of every pane / box transition is the template's (the render draws all of them)
     res["layers_as_template"] = all(len(f.get("polys", [1])) == n for t in tpl.get("transitions", [])
@@ -377,6 +378,8 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
     - fit (information): IoU of the drawn subject's box with the original's subject box;
     - type / size / shape (LESSON 50): an object reveal is never a traced person; in a layered reveal a traced person
       covers at most 3x the original's subject outside the band; a "shape" matte keeps IoU >= 0.6 with the original's silhouette.
+    - own object (LESSON 58): an object reveal traced from the user's own object ("object" mode) covers
+      OBJECT_AREA x the original's object and hands off to the same object on the frame after (handoff_iou).
     A transition whose shot had no person (hard cut, nothing drawn) is reported, not failed (never invent)."""
     from .layers import SUBJECT_TYPES, rect_mask, subject_box
     rows = []
@@ -430,6 +433,21 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
                     r["size_fit"] = r["area_ratio"] is None or r["area_ratio"] <= 3.0 + 1e-6
             if r["kind"] == "object":
                 r["type_fit"] = r["mode"] != "segment"        # an object reveal is never a traced person
+            if r["mode"] == "object":
+                from .segment import OBJECT_AREA
+                ratios = []
+                for k in drawn:
+                    tm = _template_subject(t, k, dr[k]["subject"].shape)
+                    fr = next((x for x in t["frames"] if x["frame"] == k), {})
+                    bm = rect_mask(fr["band"], *tm.shape) if tm is not None and fr.get("band") else None
+                    if bm is not None:      # a layered reveal: only the breakout, as segment.own_object measures it
+                        pa, ta = float((dr[k]["subject"] & ~bm).mean()), float((tm & ~bm).mean())
+                        ratios.append((pa - 0.01) / max(1e-4, ta) if pa > 2.5 * ta + 0.01 else pa / max(1e-4, ta))
+                    elif tm is not None and tm.any():
+                        ratios.append(float(dr[k]["subject"].mean()) / float(tm.mean()))
+                r["area_ratio"] = round(float(np.median(ratios)), 2) if ratios else None
+                lim = (OBJECT_AREA[0], 2.5) if t["type"] == "layered" else OBJECT_AREA
+                r["size_fit"] = r["area_ratio"] is None or lim[0] <= r["area_ratio"] <= lim[1] + 1e-6
             hid = covers(tpl, t["end"], t["end"] + 1)
             if hid:          # the frame after the transition is under a layout on a plain background
                 r["handoff_hidden_by_layer"] = hid
@@ -446,7 +464,15 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
             elif t["type"] != "carry" and video:
                 from . import persons
                 f1 = frame_at(video, t["end"])
-                pm = persons.person_mask(f1) if f1 is not None else None
+                # the hand-off: the drawn subject vs what the frame after shows; an object reveal's own object is
+                # any of the model's things (his bison), not a person (LESSON 58)
+                if f1 is None:
+                    pm = None
+                elif r["mode"] == "object":
+                    pm = persons.thing_mask(f1)
+                    pm = None if pm is None else pm.astype(np.float32)
+                else:
+                    pm = persons.person_mask(f1)
                 last = dr[drawn[-1]]["subject"]
                 if pm is not None:
                     pb = cv2.resize((pm > 0.5).astype(np.uint8), (last.shape[1], last.shape[0])) > 0

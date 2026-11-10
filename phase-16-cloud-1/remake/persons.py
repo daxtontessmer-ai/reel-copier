@@ -40,8 +40,8 @@ def available():
         return False
 
 
-def _forward(tile):
-    """Person probability on one square RGB tile (257x257 model input, scaled to [-1, 1])."""
+def _classes(tile):
+    """All 21 class probabilities (257 x 257 x 21) on one square RGB tile (model input scaled to [-1, 1])."""
     S = 257
     x = cv2.resize(np.ascontiguousarray(tile), (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 127.5 - 1
     it = _litert()
@@ -49,18 +49,29 @@ def _forward(tile):
         it.set_tensor(it.get_input_details()[0]["index"], x[None])
         it.invoke()
         lg = it.get_tensor(it.get_output_details()[0]["index"])[0]          # 257 x 257 x 21
-        e = np.exp(lg - lg.max(axis=-1, keepdims=True))
-        return (e[..., PERSON] / e.sum(axis=-1)).astype(np.float32)
-    net = _net()
-    net.setInput(x.transpose(2, 0, 1)[None])
-    lg = net.forward()[0]
-    e = np.exp(lg - lg.max(axis=0, keepdims=True))
-    return (e[PERSON] / e.sum(axis=0)).astype(np.float32)
+    else:
+        net = _net()
+        net.setInput(x.transpose(2, 0, 1)[None])
+        lg = net.forward()[0].transpose(1, 2, 0)
+    e = np.exp(lg - lg.max(axis=-1, keepdims=True))
+    return (e / e.sum(axis=-1, keepdims=True)).astype(np.float32)
 
 
-def person_prob(frame):
-    """Person probability (0-1, float32) for an RGB frame, at the frame's size. A tall/wide frame is run as
-    overlapping square tiles so a person keeps their proportions."""
+def _forward(tile):
+    """Person probability on one square RGB tile."""
+    return _classes(tile)[..., PERSON]
+
+
+def _thing(tile):
+    """Probability of one of the model's things other than a person (animal, vehicle, ...): not background, not
+    a person."""
+    c = _classes(tile)
+    return 1.0 - c[..., 0] - c[..., PERSON]
+
+
+def _tiled(frame, fwd):
+    """fwd (square tile -> probability map) over a frame of any shape: a tall/wide frame is run as overlapping
+    square tiles so a subject keeps its proportions. Returns float32 at the frame's size."""
     H, W = frame.shape[:2]
     side = min(H, W)
     starts = [0] if max(H, W) == side else list(np.linspace(0, max(H, W) - side, int(np.ceil(max(H, W) / side)) + 1).astype(int))
@@ -68,7 +79,7 @@ def person_prob(frame):
     cnt = np.zeros((H, W), np.float32)
     for st in starts:
         tile = frame[:, st:st + side] if W >= H else frame[st:st + side]
-        p = cv2.resize(_forward(tile), (side, side), interpolation=cv2.INTER_LINEAR)
+        p = cv2.resize(fwd(tile), (side, side), interpolation=cv2.INTER_LINEAR)
         if W >= H:
             acc[:, st:st + side] += p
             cnt[:, st:st + side] += 1
@@ -76,6 +87,26 @@ def person_prob(frame):
             acc[st:st + side] += p
             cnt[st:st + side] += 1
     return acc / np.maximum(cnt, 1)
+
+
+def person_prob(frame):
+    """Person probability (0-1, float32) for an RGB frame, at the frame's size."""
+    return _tiled(frame, _forward)
+
+
+def thing_mask(frame, min_area=0.01, min_conf=0.75):
+    """The frame's own things (the model's classes other than person: a bison, a horse, a car), as a bool mask of
+    the sizable components the model is sure about; None when there is none. Used for object reveals: the
+    incoming shot's own object is traced instead of the original's (a tree's crown punched into a mountain photo
+    read as ragged blobs, DboT 15.63 s; a rock outline cut a bison in half, 17.77 s; LESSON 58). People are not
+    an object reveal's object: his head traced in a car close-up for the rock reveal was the glitch of LESSON 50."""
+    p = _tiled(frame, _thing)
+    m = (p > 0.5).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] >= min_area * m.size and float(p[lab == i].mean()) >= min_conf]
+    if not keep:
+        return None
+    return np.isin(lab, keep)
 
 
 def self_test(video=None):

@@ -557,3 +557,12 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms, structure all PASS); sabotage 110/110 (check 30). Only DboT has layered reveals.
 - Open: 13.67 s head cut flat at a camo beanie (person model, footage-limited); 7.37 s oversized; 17.77 s rock shows bison field.
   Evidence: `reviews/evidence/DboT_band_gate_2026-11-09.jpg` (original | before | after at 11.62, 11.75, 13.70 s).
+
+### Run 27 (2026-11-09): object reveals show the user's own object (LESSON 58)
+- My own frame check (no new review): DboT 15.63 s tree crown punched into his mountain photo as ragged blobs; 17.77 s rock
+  outline sliced his bison in half. Object reveals now trace the user's own non-person object (`persons.thing_mask`,
+  `segment.own_object`, mode "object"); the original's outline is the fallback, smoothed only when ragged (`clean_shape`).
+- DboT auto-proof: 13/13 self-checks PASS, subject transitions 8/8 (#7 10.27 s and #15 17.77 s his bison traced, hand-off
+  0.894 / 0.895; #13 smoothed tree, shape IoU 0.93). Regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0 ms).
+  Sabotage 113/113 (check 31). Other templates have no object reveals: unchanged.
+  Evidence: `reviews/evidence/DboT_own_object_reveals_2026-11-09.jpg` (original | before | after).

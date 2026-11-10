@@ -61,3 +61,14 @@ area 0.068 vs 0.035). Side effect: 13.67 s is one centred driver (box 0.73, area
 his camo beanie is cut off at the rim by the person model (footage-limited, tried and documented).
 Frames (original | before | after at 11.62, 11.75, 13.70 s): `reviews/evidence/DboT_band_gate_2026-11-09.jpg`.
 Scores: auto-proof 13/13, transitions 8/8; regress PASS (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 110/110.
+
+## Follow-up 4 (late): object reveals show his own object
+My own frame check found the object reveals still reading as glitches: 15.63 s cut the original tree's leafy crown into his
+mountain photo (dark blobs and pale specks), and 17.77 s cut the original rock outline through his bison (half a bison).
+Object reveals now trace the incoming shot's OWN non-person object with the local DeepLab model (LESSON 58). The original's
+outline is only the fallback, and it is smoothed when ragged.
+- 17.77 s: his bison arrives first over the hikers-on-rock shot, whole (0.93 of it inside the matte, was 0.29).
+- 10.27 s: the bison stands in the sunset band and its legs break out of it over the waterfall shot (was the jumper's outline filled with grass).
+- 15.63 s: the tree outline, smoothed (ragged 1.36, was 2.07). This is still footage-limited: his folder has no other non-person object that big.
+Frames (original | before | after at 10.35, 15.65, 17.85 s): `reviews/evidence/DboT_own_object_reveals_2026-11-09.jpg`.
+Scores: auto-proof 13/13, transitions 8/8; regress PASS (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 113/113.

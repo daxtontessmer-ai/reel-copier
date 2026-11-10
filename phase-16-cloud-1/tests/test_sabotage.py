@@ -871,6 +871,50 @@ ok30q, why30q = auto.band_gate(good, sl30, f30q, TPL)
 expect(f"with the band gate off 11.60 s takes a window the render rejects ({os.path.basename(f30q['path'])} "
        f"{f30q.get('in')}: {why30q}: FAILS)", not ok30q)
 
+# 31. object reveals trace the user's OWN object; the original's object outline is the fallback, smoothed only when
+# ragged (LESSON 58). DboT 17.77 s: the rock outline sliced his bison in half; 15.63 s: the tree crown's leaf fringe
+# punched into his mountain photo read as a scatter of blobs
+from remake import persons as _pr31  # noqa: E402
+img31 = _cover27(np.asarray(_Im27.open(ph27["DAX09571.jpg"]["path"]).convert("RGB")), 540, 304)
+rock31 = cv2.resize((cv2.imread(os.path.join(TPL, "matte_00426", "s00429.png"), cv2.IMREAD_GRAYSCALE) > 127)
+                    .astype(np.uint8), (540, 304), interpolation=cv2.INTER_NEAREST) > 0
+bison31 = _pr31.thing_mask(img31)
+
+
+def _matte31(img, tm):
+    um = _sg.UserMatte({}, 540, 304, 0.1, kind="object")
+    return um.get(img, tm=tm) > 0.5, um.mode
+
+
+m31, mode31 = _matte31(img31, rock31)
+in31 = float((m31 & bison31).sum() / max(1, bison31.sum()))
+_oo31 = _sg.own_object
+_sg.own_object = lambda *a, **k: None
+try:
+    m31b, mode31b = _matte31(img31, rock31)
+finally:
+    _sg.own_object = _oo31
+in31b = float((m31b & bison31).sum() / max(1, bison31.sum()))
+expect(f"rock reveal on the bison photo traces the bison ({mode31}, {in31:.2f} of it inside); without own_object the "
+       f"rock outline cuts it ({mode31b}, {in31b:.2f}: FAILS)", mode31 == "object" and in31 >= 0.9 and in31b < 0.8)
+m31t, mode31t = _matte31(img27, t27)
+rg31 = _sg.ragged(m31t)
+iou31t = float((m31t & t27).sum() / max(1, (m31t | t27).sum()))
+_rc31 = _sg.RAGGED_CLEAN
+_sg.RAGGED_CLEAN = 99.0
+try:
+    rg31b = _sg.ragged(_matte31(img27, t27)[0])
+finally:
+    _sg.RAGGED_CLEAN = _rc31
+expect(f"tree reveal on the mountain photo (no object of its own): smoothed outline {rg31:.2f}, still the tree "
+       f"(IoU {iou31t:.2f}); unsmoothed {rg31b:.2f} (FAILS)",
+       mode31t == "shape" and rg31 < _sg.RAGGED_CLEAN and iou31t >= 0.6 and rg31b >= _sg.RAGGED_CLEAN)
+jump31 = cv2.resize((cv2.imread(os.path.join(TPL, "matte_00246", "s00249.png"), cv2.IMREAD_GRAYSCALE) > 127)
+                    .astype(np.uint8), (540, 304), interpolation=cv2.INTER_NEAREST) > 0
+cj31 = _sg.clean_shape(jump31) > 0.5
+ij31 = float((cj31 & jump31).sum() / max(1, (cj31 | jump31).sum()))
+expect(f"the 10.27 s jumper's thin legs are not smoothed away (IoU {ij31:.2f})", ij31 >= 0.9)
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

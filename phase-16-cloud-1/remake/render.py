@@ -179,7 +179,7 @@ def _user_matte(T, f, fb, W, H, base, B, cache, fa=None, A=None):
             tm = None                      # a carried subject is the OLD shot's person, traced as before
     band = rect_mask(fr["band"], H, W) if fr.get("band") else None
     m = cache[key].get(src, tm=tm, band=band)
-    if T.get("_user_matte_mode") not in ("segment", "shape"):       # found on any frame -> the subject was cut out
+    if T.get("_user_matte_mode") not in ("segment", "shape", "object"):       # found on any frame -> the subject was cut out
         T["_user_matte_mode"] = cache[key].mode
     T["_subject_kind"] = cache[key].kind
     if cache[key].why:

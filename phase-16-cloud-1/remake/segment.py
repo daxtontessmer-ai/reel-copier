@@ -203,7 +203,7 @@ def ellipse(W, H, area, cx=0.5, cy=0.55):
 SNAP_KEEP_IOU = 0.9           # fit_shape: a snapped silhouette must keep this much of the template's shape
 
 
-def fit_shape(img, tm):
+def fit_shape(img, tm, fallback=True):
     """The original's subject silhouette `tm` (bool, img's size) snapped to the user's frame: GrabCut seeded by it
     (sure inside its eroded core, maybe-subject inside it, maybe-background in a ring around it, background beyond).
     The shape's size and place are the template's, its edges follow the user's own picture. Used for object
@@ -234,8 +234,62 @@ def fit_shape(img, tm):
     # and the leafy crown became the ridge line, IoU 0.76, read as "a broad irregular shape, not a tree"; 9.50 s: a
     # jagged fragment instead of the backpacker). Below SNAP_KEEP_IOU the template's own silhouette is used (LESSON 54)
     if out is None or (out & tm).sum() / max(1, (out | tm).sum()) < SNAP_KEEP_IOU:
+        if not fallback:
+            return None
         out = tm.copy()
     return _solid(out).astype(np.float32)
+
+
+OBJECT_AREA = (0.3, 3.0)      # own_object: the user's object covers this x the original's object's area
+
+
+def own_object(img, tm, prev=None, band=None):
+    """The incoming shot's OWN object for an object reveal (LESSON 58): what the person model's 20 classes see
+    in the user's frame other than people (his bison, a horse, a car), as many pieces as the original's object, edges
+    snapped to the picture. The original's tree or rock outline punched into a different picture reads as ragged
+    blobs (DboT 15.63 s: a leafy crown cut into a mountain range) or slices the user's object (17.77 s: the rock
+    line through his bison). None when the frame has no thing, or one far off the original's size
+    (OBJECT_AREA); `prev` keeps the last shape for a frame the model loses it on. In a layered reveal (`band`, bool
+    at img's size) only what breaks out of the band counts, as for a traced person (`shape_gate`): it must break
+    out, and by at most 2.5x the original's breakout (+ 0.01 of the frame)."""
+    from . import persons
+    if not persons.available():
+        return None
+    m = persons.thing_mask(img)
+    if m is None:
+        return prev
+    m = keep_main(m, pieces(tm))
+    if prev is None:
+        t = np.asarray(tm) > 0.5
+        if band is not None:
+            pa, ta = float((m & ~band).mean()), float((t & ~band).mean())
+            if pa < max(0.002, OBJECT_AREA[0] * ta) or pa > 2.5 * ta + 0.01:
+                return None
+        elif not OBJECT_AREA[0] <= float(m.mean()) / max(1e-4, float(t.mean())) <= OBJECT_AREA[1]:
+            return None
+    return _solid(refine(img, m.astype(np.float32)) > 0.5).astype(np.float32)
+
+
+RAGGED_CLEAN = 1.6            # clean_shape: only an outline this ragged (perimeter / hull perimeter) is smoothed
+
+
+def clean_shape(tm):
+    """The original's object silhouette without its ragged bits (a tree crown's leaf fringe, stray specks), for an
+    object reveal whose user shot has neither that object nor one of its own: an outline more ragged than
+    RAGGED_CLEAN (DboT's tree 2.07; people and rocks 1.15-1.44) gets a closing and opening in step with the
+    object's size (at most 2 % of the width), small pieces dropped, holes filled; others only lose specks and holes
+    (a 2 % opening cut the 10.27 s jumper's legs off: IoU 0.58 with the original). Seen through a different picture the leaf fringe was a
+    scatter of dark blobs (DboT 15.63 s on Daxton's mountain photo, LESSON 58)."""
+    t = np.asarray(tm).astype(np.uint8)
+    rg = ragged(t)
+    if rg is None or rg < RAGGED_CLEAN:
+        return _solid(t > 0).astype(np.float32)      # a plain outline (a jumper's thin legs) stays as it is
+    k = int(np.clip(0.06 * np.sqrt(t.sum()), 1, t.shape[1] // 50))     # in step with the object's size
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))
+    out = cv2.morphologyEx(cv2.morphologyEx(t, cv2.MORPH_CLOSE, disk), cv2.MORPH_OPEN, disk)
+    if out.sum() < 0.5 * t.sum():
+        out = t
+    return _solid(out > 0).astype(np.float32)
 
 
 def keep_main(m, n_keep=1, rel=0.5, min_frac=0.003):
@@ -302,6 +356,29 @@ class UserMatte:
         self.centre = (0.5, 0.55)
         self.sample = None
         self.n_keep = None
+        self.clean = False
+
+    def _object(self, small, t_s, b_s=None):
+        """An object reveal, decided on its first frame (LESSON 58): the original's silhouette when the user's frame
+        holds that very object (the snap keeps SNAP_KEEP_IOU of it) -> "shape"; else the user's own object, traced
+        on every frame -> "object"; else the original's silhouette, cleaned (`clean_shape`) -> "shape"."""
+        if self.mode is None:
+            m = fit_shape(small, t_s, fallback=False)
+            if m is not None:
+                self.mode, self.why = "shape", "object subject: the original's object found in your shot"
+                return m
+            m = own_object(small, t_s, band=b_s)
+            if m is not None:
+                self.mode = "object"
+                self.why = f"your shot's own object traced (area {float(m.mean()):.3f} vs the original's {float(t_s.mean()):.3f})"
+                self.prev = m
+                return m
+            self.mode, self.clean = "shape", True
+            self.why = "object subject: the original's silhouette (cleaned) on your shot, which has no object of its own"
+            return clean_shape(t_s)
+        m = own_object(small, t_s, prev=self.prev)
+        self.prev = m if m is not None else self.prev
+        return self.prev
 
     def _hard(self, m, fb):
         big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
@@ -317,11 +394,23 @@ class UserMatte:
         # "none" (no person found on the earlier frames) still goes through the gate: the first frame a person
         # turns up on decides, as the first frame would have (DboT 18.53 s: a person found from the 2nd frame on
         # skipped the gate, box match 0.06; LESSON 52)
+        if self.mode == "object":                        # the user's own object, traced on every frame
+            sw = SW * 2
+            sh = int(round(sw * self.H / self.W))
+            m = own_object(cv2.resize(fb, (sw, sh), interpolation=cv2.INTER_AREA), self.prev, prev=self.prev)
+            self.prev = m if m is not None else self.prev
+            return self._hard(self.prev, fb)
         if tm is not None and self.mode in (None, "none", "shape"):
             sw = SW * 2
             sh = int(round(sw * self.H / self.W))
             t_s = cv2.resize(tm.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
             small = cv2.resize(fb, (sw, sh), interpolation=cv2.INTER_AREA)
+            if self.kind == "object" and self.mode in (None, "object"):
+                b_s = cv2.resize(band.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0 \
+                    if band is not None else None
+                m = self._object(small, t_s, b_s)
+                if m is not None:
+                    return self._hard(m, fb)
             use_shape = self.mode == "shape" or self.kind == "object"
             if not use_shape:
                 m = subject(fb, self.prev)
@@ -342,7 +431,7 @@ class UserMatte:
                     self.mode = self.mode or "none"
                     return np.zeros((self.H, self.W), np.float32)
             if use_shape:
-                m = fit_shape(small, t_s)
+                m = clean_shape(t_s) if self.clean else fit_shape(small, t_s)
                 if m is not None:
                     if self.mode != "shape":
                         self.why = self.why or "object subject: the original's silhouette on the user's frame"

@@ -627,3 +627,29 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   dome that tall would paint a fake helmet on bare heads. Dropped; footage-limited (dark caps, LESSON 46).
 - **Guard:** sabotage 30 (gate replays the render on C0129 1.5 s -> rejected; planned 11.60 s fill passes; with `band_gate`
   off the plan takes C0129 again and the real gate FAILS it).
+
+## LESSON 58: an object reveal shows the user's OWN object; the original's outline is only the fallback, smoothed when ragged
+- **Symptom (DboT on Daxton's clips, my own frame check of the 11-09 late render, no review pending):** 15.63 s cut the
+  original's tree crown (a leaf fringe, ragged 2.07) into his mountain photo: a scatter of dark blobs with pale specks
+  over the previous shot. 17.77 s cut the original's rock outline through his bison photo: half a bison plus jagged
+  grass edges. 10.27 s showed the original jumper's outline as a tan, field-filled cut-out above the band.
+- **Root cause:** object reveals (LESSON 50) always took the original's silhouette snapped to the user's frame, and
+  the snap falls back to the silhouette itself when the user's picture has no such object (LESSON 54). The incoming
+  shot's own object, when it has one, was never looked for: the person model's other 19 classes went unused.
+- **Fix (every template):** `persons.thing_mask` (DeepLab classes other than background and person: animals, vehicles,
+  ...). `segment.UserMatte._object` decides once per object reveal: the original's object found in the user's frame
+  (snap IoU >= SNAP_KEEP_IOU) -> "shape"; else `segment.own_object`, the user's own object traced on every frame
+  (OBJECT_AREA 0.3-3x the original's; in a layered reveal only the breakout counts, at most 2.5x + 0.01 like a traced
+  person) -> new mode "object"; else `segment.clean_shape`: the original's outline, smoothed only above RAGGED_CLEAN 1.6
+  (kernel in step with the object's size; people/rocks 1.15-1.44 stay as they are). People are never an object
+  reveal's object (his head in a car close-up as the rock: LESSON 50; check 24 caught it on the first try).
+  Checks: `subject_layers` size_fit and hand-off for "object" mode (hand-off vs `thing_mask` on the frame after).
+- **Result:** 17.77 s his bison arrives first over the hikers-on-rock shot, whole (0.93 of it inside the matte, was 0.29),
+  hand-off IoU 0.895; 10.27 s the bison stands in the band and its legs break out over the previous shot (area 0.79x
+  the jumper's breakout, hand-off 0.894); 15.63 s the tree outline, smoothed (ragged 1.36, IoU 0.93 with the original).
+  First try had a fixed 2 % opening: it cut the jumper's legs off (shape IoU 0.58 FAIL) -> raggedness gate.
+- **Limit:** 15.63 s is still a tree-shaped window onto a mountain photo; his folder has no second photo with a
+  non-person object of the tree's size (0.49 of the frame). A planner bonus for photos with an own object is the
+  next step if a folder has one.
+- **Guard:** sabotage 31 (bison inside the matte 0.93 vs 0.29 with `own_object` off; tree smoothed 1.36 vs 2.07 with
+  RAGGED_CLEAN off; jumper's legs kept IoU 1.00).

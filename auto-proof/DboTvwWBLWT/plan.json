@@ -258,7 +258,7 @@
   {
    "id": 7,
    "type": "layered",
-   "matte": "shape"
+   "matte": "object"
   },
   {
    "id": 8,
@@ -288,7 +288,7 @@
   {
    "id": 15,
    "type": "cutout",
-   "matte": "shape"
+   "matte": "object"
   },
   {
    "id": 16,
