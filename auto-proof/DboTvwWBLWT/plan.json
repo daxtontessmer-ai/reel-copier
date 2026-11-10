@@ -61,8 +61,8 @@
    "t0": 8.759,
    "t1": 9.51,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
-    "in": 7.25,
+    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
+    "in": 19.0,
     "auto": true
    }
   },
@@ -90,9 +90,10 @@
    "t0": 10.511,
    "t1": 11.595,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/C0130.mp4",
-    "in": 18.25,
-    "auto": true
+    "path": "/workspace/rc-loop/user_clips/DAX09571.jpg",
+    "in": 0.0,
+    "auto": true,
+    "object_photo": true
    }
   },
   {
@@ -112,8 +113,8 @@
    "t0": 12.846,
    "t1": 13.68,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
-    "in": 8.0,
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
+    "in": 0.25,
     "auto": true
    }
   },
@@ -134,8 +135,8 @@
    "t0": 14.515,
    "t1": 15.265,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
-    "in": 0.25,
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
+    "in": 5.25,
     "auto": true
    }
   },
@@ -156,7 +157,7 @@
    "t0": 15.891,
    "t1": 16.892,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/DAX09571.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09418.jpg",
     "in": 0.0,
     "auto": true,
     "object_photo": true
@@ -179,7 +180,7 @@
    "t0": 18.018,
    "t1": 18.519,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/DAX09418.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09571.jpg",
     "in": 0.0,
     "auto": true,
     "object_photo": true
@@ -220,8 +221,8 @@
    "t0": 19.77,
    "t1": 21.355,
    "fill": {
-    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
-    "in": 9.25,
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
+    "in": 14.75,
     "auto": true
    }
   }

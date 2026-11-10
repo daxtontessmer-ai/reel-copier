@@ -536,3 +536,11 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - DboT auto-proof: 13/13 self-checks PASS, subject transitions 8/8 (18.53 s: a standing man, traced, area 0.050 vs 0.055).
   Regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms). Sabotage 99/99 (check 27). De_Aq / DfBga auto: all self-checks PASS.
 - Open: 10.27 s band gets a car window (needs a colour match); 13.67 s merged head; 17.77 s no small-hiker photo left.
+
+### Run 2026-11-09 night (claude): colour-matched object reveals (10.27 s open item)
+- LESSON 55: media cache v8 stores each sample's Lab colour; an object reveal's window far off the original shot's colour
+  (`OBJECT_HUE_GAP` 25) takes the nearest-colour scenery photo; a photo shown again within 3 s pays its reuse cost twice.
+- DboT 10.27 s band: bison-field photo (a/b gap 12) instead of the grey car window (gap 35). No photo repeats within 3 s.
+- DboT auto-proof 13/13 self-checks PASS, subject transitions 8/8; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms);
+  sabotage 103/103 (check 28); De_Aq + DfBga auto re-rendered, all self-checks PASS.
+- Open: 13.67 s merged passenger head; 17.77 s rock shape now shows the bison field (6 photos for this many slots).

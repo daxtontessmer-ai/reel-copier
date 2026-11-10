@@ -38,3 +38,11 @@ The folder HAS the shot: DAX09268 is one man standing centre-frame, seen from be
 DboT auto-proof: all 13 self-checks PASS, subject transitions 8/8 (subject traced on every frame of all 8).
 Regression with the original clips: PASS (cuts 9/9 at 0 frames, SSIM 0.988, audio lag 0.0 ms).
 Sabotage 99/99 (new check 27: each fix with a sabotaged variant that FAILS). De_Aq and DfBga auto renders still pass all self-checks.
+
+## Follow-up, same day (night): 10.27 s fixed
+Colour now counts (LESSON 55). The 10.27 s sunset band showed a grey car window (Lab a/b distance 35 from the
+sunset); object reveals now reject windows more than 25 off and take the nearest-colour scenery photo: his warm
+bison-field photo (distance 12). A photo shown again within 3 s now costs double, so no photo repeats two shots apart.
+Side effect: 17.77 s rock shape shows the bison field (the mountain photo was used 1.4 s before).
+Frames: `reviews/evidence/DboT_colour_matched_reveals_2026-11-09.jpg` (10.27, 16.95, 17.9 s; original left | remake right).
+Scores: auto-proof 13/13 self-checks, subject transitions 8/8; regress PASS (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 103/103.

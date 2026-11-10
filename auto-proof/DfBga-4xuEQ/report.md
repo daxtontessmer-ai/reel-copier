@@ -1,7 +1,7 @@
 # Auto render: DfBga-4xuEQ Template
 
 Clips: `/workspace/rc-loop/user_clips`  
-Reel: `reel.mp4` (29.94 MB, made in 72.3 s, no one touched it)
+Reel: `reel.mp4` (29.94 MB, made in 103.8 s, no one touched it)
 
 ## What went where
 

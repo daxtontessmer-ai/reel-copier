@@ -121,6 +121,7 @@ class Planner:
         self.used = {}              # path -> [(t0, t1)]
         self.locked = {}            # path -> [(t0, t1)] picked by hand / kept (reserve): never replayed while others fit
         self.photo_uses = {}
+        self.photo_at = {}          # path -> [times (s) in the reel where the photo is shown]
         self.last_clip = None
         self.log = []
         mv = sorted(x["motion"] for m in self.videos for x in m["samples"][1:])
@@ -256,12 +257,25 @@ class Planner:
                 self.locked.setdefault(m["path"], []).append((f.get("in") or 0.0, (f.get("in") or 0.0) + dur))
 
     # -- photos -------------------------------------------------------------------------------------------
-    def scenery_photo(self, aspect):
+    def reuse_pen(self, path, t=None):
+        """What showing a photo again costs: per earlier use, plus as much again for each use within NEAR_REUSE_S of
+        t (the same photo twice two shots apart reads as a glitch: DboT 16.89 s and 18.27 s; LESSON 55)."""
+        n = self.photo_uses.get(path, 0)
+        near = sum(1 for u in self.photo_at.get(path, []) if t is not None and abs(u - t) < NEAR_REUSE_S)
+        return 0.5 * n + 0.5 * near
+
+    def _use(self, path, t=None):
+        self.photo_uses[path] = self.photo_uses.get(path, 0) + 1
+        if t is not None:
+            self.photo_at.setdefault(path, []).append(t)
+
+    def scenery_photo(self, aspect, look=None, t=None):
         """The best photo with little person in it, unused ones first, for an object reveal: (photo, crop, in-view
         person area), or None when there is none. The person is measured in the part of the photo the slot SHOWS
         (the crop), by area (<= OBJECT_PERSON_MAX) and height (<= OBJECT_PERSON_H): DboT is landscape, so a
         portrait photo's middle third was shown and its small standing man (0.03 of the whole photo) filled 70 % of
-        the frame's height in the rock reveal (ChatGPT DboT 2026-11-06 AM, 17.77 s; LESSON 54)."""
+        the frame's height in the rock reveal (ChatGPT DboT 2026-11-06 AM, 17.77 s; LESSON 54). With the slot's
+        `look`, a photo nearer the original shot's colour wins (a warm field for a sunset band; LESSON 55)."""
         cands = []
         for m in self.photos:
             c = crop_for(m, 0, 0, aspect)
@@ -275,23 +289,24 @@ class Planner:
             m, _c, pa = x
             sa = m["w"] / m["h"]
             fit = 1 - min(1.0, abs(np.log(sa / aspect)) / 1.5)
-            return m["quality"] + 0.25 * fit - 0.5 * self.photo_uses.get(m["path"], 0) - pa
+            return (m["quality"] + 0.25 * fit - self.reuse_pen(m["path"], t) - pa
+                    - HUE_WEIGHT * hue_gap(look, m["samples"]))
         best = max(cands, key=key)
-        self.photo_uses[best[0]["path"]] = self.photo_uses.get(best[0]["path"], 0) + 1
+        self._use(best[0]["path"], t)
         return best
 
-    def use_photo(self, m):
-        self.photo_uses[m["path"]] = self.photo_uses.get(m["path"], 0) + 1
+    def use_photo(self, m, t=None):
+        self._use(m["path"], t)
 
-    def best_photo(self, aspect):
+    def best_photo(self, aspect, t=None):
         if not self.photos:
             return None
         def key(m):
             sa = m["w"] / m["h"]
             fit = 1 - min(1.0, abs(np.log(sa / aspect)) / 1.5)          # less cropping is better
-            return m["quality"] + 0.25 * fit - 0.5 * self.photo_uses.get(m["path"], 0)
+            return m["quality"] + 0.25 * fit - self.reuse_pen(m["path"], t)
         m = max(self.photos, key=key)
-        self.photo_uses[m["path"]] = self.photo_uses.get(m["path"], 0) + 1
+        self._use(m["path"], t)
         return m
 
 
@@ -408,6 +423,17 @@ def person_area(m, a, b):
 
 
 OBJECT_LOOK_GAP = 40         # an object reveal's window this much darker (grey 0-255) than the original's shot
+NEAR_REUSE_S = 3.0           # a photo shown again within this many seconds pays the reuse cost twice
+OBJECT_HUE_GAP = 25          # ... or this far in colour (Lab a/b distance, 0-255 scale) from the original's shot
+HUE_WEIGHT = 0.01            # a scenery photo's score loses this per unit of a/b distance from the slot's look
+
+
+def hue_gap(look, xs):
+    """Lab a/b distance between a slot's original look and samples' mean colour (0 when either is unknown)."""
+    ab = [x["lab"][1:] for x in xs if x.get("lab")]
+    if not look or not ab:
+        return 0.0
+    return float(np.hypot(*(np.mean(ab, 0) - np.array(look["mean"][1:]))))
 OBJECT_PERSON_H = 0.45       # height share a person may take in the part of a photo an object reveal shows
 SUBJECT_PHOTO_MIN = 0.4      # a reframed photo stands in for a person reveal's shot from this box IoU ...
 SUBJECT_PHOTO_GAIN = 0.2     # ... and when it beats the best video window's box match by this much
@@ -619,7 +645,7 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None):
             continue
         si, vfit, vname, opts = rows[i]
         out[si] = (opts[j][0], P.photos[j], opts[j][1], vfit, vname)
-        P.use_photo(P.photos[j])
+        P.use_photo(P.photos[j], next(x.get("t0") for x in tpl["slots"] if x["index"] == si))
     return out
 
 
@@ -727,7 +753,7 @@ def plan(tpl, media, base=None):
             continue
         need = s.get("needs_seconds", s["duration"])
         if s.get("kind") == "photo" and P.photos:
-            m = P.best_photo(slot_aspect)
+            m = P.best_photo(slot_aspect, s.get("t0"))
             s["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
             c = crop_for(m, 0, 0, slot_aspect)
             if c:
@@ -758,7 +784,7 @@ def plan(tpl, media, base=None):
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
-            m = P.best_photo(slot_aspect)
+            m = P.best_photo(slot_aspect, s.get("t0"))
             s["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
             out.append(f"slot {s['id']}: no video left, photo {_name(m['path'])}")
             continue
@@ -774,7 +800,11 @@ def plan(tpl, media, base=None):
             # read as a car, not a tree; LESSON 54)
             w_ = _window(m, t0, need)
             gap = (s["look"]["mean"][0] - float(np.mean([x["bright"] for x in w_]))) if s.get("look") and w_ else 0.0
-            ph = P.scenery_photo(slot_aspect) if pa > OBJECT_PERSON_MAX or gap > OBJECT_LOOK_GAP else None
+            # ... nor one far off in colour: a grey car window (Lab a/b 127/113) as the band of DboT 10.27 s, a warm
+            # sunset (139/146), passed the brightness rule (ChatGPT DboT 2026-11-06 AM; LESSON 55)
+            hg = hue_gap(s.get("look"), w_)
+            off = pa > OBJECT_PERSON_MAX or gap > OBJECT_LOOK_GAP or hg > OBJECT_HUE_GAP
+            ph = P.scenery_photo(slot_aspect, s.get("look"), s.get("t0")) if off else None
             if ph is not None:
                 ph, c, ppa = ph
                 s["fill"] = {"path": ph["path"], "in": 0.0, "auto": True}
@@ -785,7 +815,7 @@ def plan(tpl, media, base=None):
                 s["fill"]["object_photo"] = True
                 out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): scenery photo {_name(ph['path'])} for "
                            f"the object reveal (the best video window, {_name(m['path'])} {t0:.2f} s, is "
-                           f"{pa:.2f} person, {gap:.0f} darker than the original's shot; a photo with {ppa:.2f} person in view), "
+                           f"{pa:.2f} person, {gap:.0f} darker and {hg:.0f} off in colour from the original's shot; a photo with {ppa:.2f} person in view), "
                            f"slow push-in")
                 continue
         _set(s, m, round(t0, 3), need, slot_aspect, P)

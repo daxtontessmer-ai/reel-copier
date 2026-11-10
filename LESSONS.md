@@ -572,3 +572,19 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 - **Guard:** sabotage 27 (each piece with a sabotaged variant that FAILS).
 - **Open:** 10.27 s band now gets a person-free car window (brightness close to the original's sunset band, so no gap):
   colour, not only brightness, should count. Needs Lab means per media sample.
+
+## LESSON 55: an object reveal's footage must match the original shot's colour, not only its brightness; and a photo is not shown twice a few seconds apart
+- **Symptom (own response to ChatGPT DboT 2026-11-06 AM, 10.27 s):** after LESSON 54 the sunset band of the layered reveal
+  showed a grey car window with hands in it. The brightness rule (`OBJECT_LOOK_GAP`) passed it: the window (grey 94) was
+  about as bright as the sunset (Lab L 98). Its colour was far off: Lab a/b 127/113 vs the sunset's 139/146 (distance 35).
+- **Root cause:** media samples stored only grey brightness, so the planner could not see colour at all.
+- **Fix (every template):** media cache v8 stores each sample's mean Lab (same scale as a slot's `look`). `auto.hue_gap`;
+  an object reveal's window more than `OBJECT_HUE_GAP` (25) off in a/b takes a scenery photo, and `scenery_photo(look=)`
+  prefers the photo nearest the original's colour (`HUE_WEIGHT` 0.01 per unit). Fixing that moved photos around and put
+  DAX09418 at both 15.89 s and 18.02 s: `Planner.reuse_pen` now charges a photo's reuse twice when it was already shown
+  within `NEAR_REUSE_S` (3 s); every photo pick passes its slot time.
+- **Result on Daxton's clips:** 10.27 s band is his warm bison-field photo (DAX09571, a/b gap 12), not the car window.
+  No photo repeats within 3 s. 17.77 s now gets the bison field through the rock shape (the mountain photo was shown
+  1.4 s before): with 6 photos for this many photo/reveal slots something has to repeat; footage-limited trade-off.
+- **Guard:** sabotage 28 (band is a scenery photo / colour rule off -> car window FAILS; no photo within 3 s / nearby-reuse
+  cost off -> DAX09418 at 15.89 + 18.02 s FAILS).

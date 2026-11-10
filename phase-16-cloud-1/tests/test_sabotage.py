@@ -778,6 +778,40 @@ finally:
 expect(f"with the look rule off the tree shows a car window ({os.path.basename(t27q['slots'][tree_slot]['fill']['path'])}: "
        f"FAILS)", not t27q["slots"][tree_slot]["fill"].get("object_photo"))
 
+# 28. object reveals match the original shot's colour, and a photo is not shown twice a few seconds apart (LESSON 55):
+# DboT 10.27 s, a warm sunset band, showed a grey car window as bright as the sunset (brightness rule passed)
+band_slot = next(t["to_slot"] for t in good["transitions"] if t["start"] == 246)
+f28 = t27p["slots"][band_slot]["fill"]
+expect(f"10.27 s sunset band: a scenery photo, not the grey car window ({os.path.basename(f28['path'])})",
+       bool(f28.get("object_photo")))
+fps28 = good.get("fps") or good["fps_num"] / good["fps_den"]
+at28 = {}
+for s_ in t27p["slots"]:
+    if (s_["fill"] or {}).get("path") and os.path.splitext(s_["fill"]["path"])[1].lower() == ".jpg":
+        at28.setdefault(os.path.basename(s_["fill"]["path"]), []).append(s_["t0"])
+near28 = [(k, v) for k, v in at28.items() if any(0 < b - a < auto.NEAR_REUSE_S for a in v for b in v)]
+expect(f"no photo shown twice within {auto.NEAR_REUSE_S} s ({near28 or 'none'})", not near28)
+_ohg, _nrs = auto.OBJECT_HUE_GAP, auto.NEAR_REUSE_S
+auto.OBJECT_HUE_GAP, auto.NEAR_REUSE_S = 999, 0.0
+try:
+    t28q = _plan27()
+finally:
+    auto.OBJECT_HUE_GAP, auto.NEAR_REUSE_S = _ohg, _nrs
+f28q = t28q["slots"][band_slot]["fill"]
+expect(f"with the colour rule off the band shows the car window ({os.path.basename(f28q['path'])}: FAILS)",
+       not f28q.get("object_photo"))
+auto.NEAR_REUSE_S = 0.0
+try:
+    t28r = _plan27()
+finally:
+    auto.NEAR_REUSE_S = _nrs
+at28r = {}
+for s_ in t28r["slots"]:
+    if (s_["fill"] or {}).get("path") and os.path.splitext(s_["fill"]["path"])[1].lower() == ".jpg":
+        at28r.setdefault(os.path.basename(s_["fill"]["path"]), []).append(s_["t0"])
+near28r = [(k, v) for k, v in at28r.items() if any(0 < b - a < _nrs for a in v for b in v)]
+expect(f"with the nearby-reuse cost off a photo repeats two shots apart ({near28r}: FAILS)", bool(near28r))
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

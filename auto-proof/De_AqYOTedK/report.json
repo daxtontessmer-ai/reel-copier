@@ -25,12 +25,13 @@
  "compare": "../auto-proof/De_AqYOTedK/compare.mp4",
  "reel": "../auto-proof/De_AqYOTedK/reel.mp4",
  "size_mb": 34.98,
- "seconds": 1552.9,
+ "seconds": 126.4,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
   "no_original_footage": true,
   "no_original_words": true,
+  "captions_filled": true,
   "text_drawn": true,
   "frames_ok": true,
   "cutouts_trace_person": true,
@@ -40,5 +41,7 @@
   "under_45mb": true,
   "pass": true,
   "in_all_videos": true
- }
+ },
+ "subject_transitions": [],
+ "layouts": []
 }
