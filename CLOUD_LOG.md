@@ -584,3 +584,13 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Scores: DboT auto on rc-examples 13/13 self-checks PASS (`auto-proof/DboTvwWBLWT_rc_examples/`, was 12/13 at HEAD);
   DboT auto on user_clips all PASS; regress DboT PASS (cuts 0 fr, SSIM 0.988 / p5 0.956, audio 0 ms); sabotage
   116/116 (check 33). Evidence: `reviews/evidence/DboT_phone_orientation_2026-11-10.jpg`.
+
+### Run 30 (2026-11-10): all three templates on the brief's phone-media folder
+- No new ChatGPT review. Ran the one command for De_Aq and DfBga on `/workspace/rc-examples/media` (run 29's open item,
+  phone media with rotation flags / EXIF). Proofs: `auto-proof/De_AqYOTedK_rc_examples/`, `auto-proof/DfBga-4xuEQ_rc_examples/`.
+- Scores: De_Aq 13/13 self-checks PASS (461 s warm; layers his photos/videos upright, cards with his stats/profile);
+  DfBga 12/12 PASS (139 s; 196 text items from his words); DboT 13/13 (run 29). All reels < 45 MB.
+- Without a words file De_Aq honestly FAILs captions_filled (59 items empty, report says to add words.txt): the
+  tool never invents or reuses the original's words. The proof folder has no words.txt, so `--words` was passed.
+- Cold De_Aq took 104 min on this box (media cache done in 7 min, the rest under memory pressure from other
+  sessions' browsers, 13/15 GB used); the same run warm took 7.7 min, no other cache written. Not a code bug.
