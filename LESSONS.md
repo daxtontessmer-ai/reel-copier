@@ -679,7 +679,7 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
 
 ## LESSON 60: phone media is upright only after its rotation flag; a check must look at the size the tracer used
 - **Symptom:** run on `/workspace/rc-examples/media` (the folder the brief names), not the hand-rotated `user_clips`
-  copies. 23 of Daxton's camera photos (`DAX*.JPG`) carry EXIF orientation 6/8 and phones store portrait video
+  copies. 13 of Daxton's 27 camera photos (`DAX*.JPG`) carry EXIF orientation 6/8 and phones store portrait video
   landscape with a display-rotation flag. A synthetic rotated clip decoded through `frames.read_frames` came out as
   scrambled stripes; the planner looked at photos upright (`exif_transpose` in media/auto) but `render.Source` drew
   them as stored, sideways, with a crop measured on the upright view. At HEAD the 18.53 s layered reveal on that folder
