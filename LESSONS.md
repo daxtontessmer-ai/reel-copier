@@ -607,3 +607,23 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   before it traced a hand. All car interiors: footage-limited either way.
 - **Guard:** sabotage 29 (area term off -> flooded C0128 2.75 s FAILS; re-plan off -> 9.50 s box 0.15, no photo FAILS).
   Check 27's look-rule sabotage now turns all three object-footage rules off together (each has its own check).
+
+## LESSON 57: a layered reveal's window must pass the render's own band gate, not only match the subject's box
+- **Symptom (DboT 11.60 s on Daxton's clips, my own frame check of the 11-09 night render):** the subject breaking out of
+  the band was the original's purple-hoodie silhouette cut out of a car interior: a person-shaped hole of seats.
+- **Root cause:** two decisions disagreed. The planner picked C0129 1.5 s because its person BOX matched the original's
+  (0.55); the render's `segment.shape_gate` then measured the traced person OUTSIDE the band (0.099 of the frame vs the
+  original's 0.035, limit 2.5x) and fell back to the original's silhouette on the user's frame. The planner never saw that
+  number (layered reveals have no `subject_area`: their silhouette is only the breakout), so no photo was searched.
+- **Fix (every template):** `auto.band_gate(tpl, slot, fill, base)` replays the render's exact decision (the frames the fill
+  plays there, `segment.subject` + `keep_main` + `shape_gate` with the band) on the planned fill. `plan` treats a failing
+  layered person reveal as "no match" (re-plan with force 0.0), and `subject_photos` only offers photos that pass it.
+  Prediction matches the render to 3 decimals (0.099 vs 0.035).
+- **Result:** 11.60 s is his hiker photo DAX09309 (box 0.56), the man in the black jacket breaking out below the band,
+  traced (area 0.068 vs 0.035, hand-off IoU 0.906). Side effect of the re-plan: 13.67 s now traces C0128 17.25 s, one
+  centred driver (box 0.73, area 0.27 vs 0.33; was C0133's merged passenger 0.44), but the person model stops at his camo
+  beanie, so the head is cut flat at the beanie's rim. Tried seeding the skull above the Haar face as (maybe-)person for
+  GrabCut: the beanie is ~1.2 face heights tall and the same colour as the car roof, GrabCut still drops it, and a sure
+  dome that tall would paint a fake helmet on bare heads. Dropped; footage-limited (dark caps, LESSON 46).
+- **Guard:** sabotage 30 (gate replays the render on C0129 1.5 s -> rejected; planned 11.60 s fill passes; with `band_gate`
+  off the plan takes C0129 again and the real gate FAILS it).

@@ -548,3 +548,12 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   for person reveals whose window lost to an earlier reveal. DboT 13.67 s: traced area 0.44 vs the original's 0.33 (was 0.77,
   the merged passenger + seats); 7.37 s 0.08 vs 0.12 (was 0.45). Auto-proof 13/13 PASS, transitions 8/8; regress PASS
   (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 107/107 (check 29); De_Aq 13/13, DfBga 12/12; simple page 14/14.
+
+### Run 2026-11-09 late (claude, run 26): layered reveals pass the render's band gate (11.60 s)
+- No new ChatGPT review. Frame check of the latest DboT auto-proof: 11.60 s breakout was the original's silhouette cut
+  out of a car interior. LESSON 57: `auto.band_gate` replays the render's gate in the planner; failing windows re-plan to a
+  reframed photo. 11.60 s is now his hiker photo, traced, breaking out below the band.
+- DboT auto-proof 13/13 self-checks PASS, subject transitions 8/8 (#8 box 0.54, hand-off IoU 0.906); regress DboT PASS
+  (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms, structure all PASS); sabotage 110/110 (check 30). Only DboT has layered reveals.
+- Open: 13.67 s head cut flat at a camo beanie (person model, footage-limited); 7.37 s oversized; 17.77 s rock shows bison field.
+  Evidence: `reviews/evidence/DboT_band_gate_2026-11-09.jpg` (original | before | after at 11.62, 11.75, 13.70 s).

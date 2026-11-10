@@ -623,6 +623,60 @@ def traceable(m, crop, aspect):
         return False
 
 
+def _layered_reveal(tpl, s):
+    """The layered PERSON reveal (band + subject breaking out of it) that shows slot s, or None."""
+    from .layers import transition_kind
+    for t in tpl.get("transitions", []):
+        if t.get("type") == "layered" and t.get("to_slot") == s["index"] and transition_kind(t) == "person" \
+                and any(f.get("band") and f.get("subject") for f in t.get("frames", [])):
+            return t
+    return None
+
+
+def band_gate(tpl, s, fill, base):
+    """Will the render's tracer keep the user's person in the layered reveal that shows slot s (`segment.shape_gate`
+    with the band: the person outside the band at most 2.5 x the original's breakout)? Replays the render's own
+    decision (first frame a person is traced on) on the frames the fill really plays there. A box match alone missed
+    it: DboT 11.60 s on Daxton's C0129, an arm by the car door matched the original's purple-hoodie box (0.55) but
+    covered 0.099 of the frame outside the band vs 0.035, so the render fell back to the original's silhouette cut
+    from the car interior, a person-shaped hole of seats (LESSON 57). (True, why) when there is no such reveal."""
+    T = _layered_reveal(tpl, s)
+    if T is None or not fill or not base:
+        return True, "no layered person reveal"
+    import cv2
+    from PIL import Image, ImageOps
+    from .frames import probe, read_frames
+    from .layers import rect_mask
+    from .render import IMG_EXT, cover
+    from .segment import SW, keep_main, pieces, shape_gate, subject
+    W, H, fps = tpl["w"], tpl["h"], tpl["fps"]
+    frs = [f for f in T["frames"] if f.get("band") and f.get("subject")
+           and os.path.exists(os.path.join(base, f["subject"]))]
+    if not frs:
+        return True, "no silhouette"
+    p, crop = fill["path"], fill.get("crop")
+    if p.lower().endswith(IMG_EXT):
+        im = cover(np.asarray(ImageOps.exif_transpose(Image.open(p)).convert("RGB")), W, H, crop)
+        views = [im] * len(frs)
+    else:
+        t0 = max(0.0, float(fill.get("in", 0.0)) + (frs[0]["frame"] - s["start"]) / fps)
+        n = int(round((frs[-1]["frame"] - frs[0]["frame"]) * probe(p)["fps"] / fps)) + 1
+        views = [cover(f, W, H, crop) for f in read_frames(p, start=t0, count=n)]
+        views = [views[min(len(views) - 1, int(round(i * (len(views) - 1) / max(1, len(frs) - 1))))]
+                 for i in range(len(frs))] if views else []
+    sw = SW * 2
+    sh = int(round(sw * H / W))
+    for fr, v in zip(frs, views):
+        m = subject(v)
+        if m is None:
+            continue
+        tm = np.asarray(Image.open(os.path.join(base, fr["subject"])).convert("L")) > 127
+        t_s = cv2.resize(tm.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
+        b_s = cv2.resize(rect_mask(fr["band"], H, W).astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
+        return shape_gate(keep_main(m, pieces(t_s)), t_s, b_s)
+    return True, "no person traced"
+
+
 def _subject_pieces(tpl, s, base):
     """How many separate people the original's subject is on the middle frame of the reveal showing slot s
     (`segment.pieces` of its silhouette), 1 when unknown."""
@@ -668,7 +722,8 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None, force=None):
             pb = photo_person_box(m)
             if pb:
                 c, iou = reframe(m, aspect, pb, sb)
-                if iou >= SUBJECT_PHOTO_MIN and iou >= vfit + SUBJECT_PHOTO_GAIN and traceable(m, c, aspect):
+                if iou >= SUBJECT_PHOTO_MIN and iou >= vfit + SUBJECT_PHOTO_GAIN and traceable(m, c, aspect) \
+                        and band_gate(tpl, s, {"path": m["path"], "crop": c}, base)[0]:
                     opts[j] = (iou, c, PEOPLE_MISMATCH * (m.get("_npeople", 1) != n_want))
         if opts:
             rows.append((s["index"], vfit, f"{_name(b[1]['path'])} {b[2]:.2f} s" if b else "none", opts))
@@ -693,7 +748,8 @@ def plan(tpl, media, base=None, _force=None):
     """Fill tpl's slots and footage overlays in place. Returns a list of human-readable decisions.
     A person reveal whose window lost to another reveal (the planner looked for a photo against the best window on
     its own, then an earlier reveal took that window: DboT 9.50 s left with box match 0.15) gets the photo search
-    again: the plan is re-run once with those slots' real matches (LESSON 56)."""
+    again: the plan is re-run once with those slots' real matches (LESSON 56). So does a layered person reveal whose
+    window's person the render would reject (`band_gate`: it floods past the band, LESSON 57)."""
     snap = json.loads(json.dumps(tpl)) if _force is None else None
     out = _plan(tpl, media, base, _force)
     if snap is None:
@@ -707,6 +763,8 @@ def plan(tpl, media, base=None, _force=None):
             fit = subject_fit(by[f["path"]], f.get("in", 0.0) + sat[0], sb, sat[1])
             if fit < VIDEO_FIT_POOR:
                 poor[s["index"]] = fit
+            elif not band_gate(tpl, s, f, base)[0]:
+                poor[s["index"]] = 0.0          # the render would drop its person: no match at all (LESSON 57)
     if not poor:
         return out
     tpl.clear()

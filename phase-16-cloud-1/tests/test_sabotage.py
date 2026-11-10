@@ -849,6 +849,28 @@ fit29r = auto.subject_fit(by29[f29r["path"]], f29r["in"] + sat29b[0], sb29b, sat
 expect(f"without the re-plan 9.50 s keeps a window missing the subject (box match {fit29r:.2f}: FAILS)",
        not f29r.get("subject_photo") and fit29r < auto.VIDEO_FIT_POOR)
 
+# 30. a layered person reveal's window must pass the render's own band gate, not only match the subject's box
+# (LESSON 57). DboT 11.60 s on C0129 1.5 s: an arm by the car door matched the purple hoodie's box (0.55) but covered
+# 0.099 of the frame outside the band vs the original's 0.035; the render dropped it and cut the original's
+# silhouette out of the car interior (a person-shaped hole of seats)
+slot30 = next(t["to_slot"] for t in good["transitions"] if t["start"] == 278)
+sl30 = good["slots"][slot30]
+ok30b, why30b = auto.band_gate(good, sl30, {"path": c128["path"].replace("C0128", "C0129"), "in": 1.5}, TPL)
+expect(f"the band gate replays the render's decision on C0129 1.5 s ({why30b}: rejected)", not ok30b)
+f30 = t27p["slots"][slot30]["fill"]
+ok30, why30 = auto.band_gate(good, sl30, f30, TPL)
+expect(f"11.60 s: its window keeps its traced person ({os.path.basename(f30['path'])}: {why30})", ok30)
+_bg30 = auto.band_gate
+auto.band_gate = lambda *a, **k: (True, "off")
+try:
+    t30q = _plan27()
+finally:
+    auto.band_gate = _bg30
+f30q = t30q["slots"][slot30]["fill"]
+ok30q, why30q = auto.band_gate(good, sl30, f30q, TPL)
+expect(f"with the band gate off 11.60 s takes a window the render rejects ({os.path.basename(f30q['path'])} "
+       f"{f30q.get('in')}: {why30q}: FAILS)", not ok30q)
+
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")
 sys.exit(1 if bad_n else 0)

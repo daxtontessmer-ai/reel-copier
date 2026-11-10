@@ -52,3 +52,12 @@ The planner compared person boxes only; a flooded trace (front + back passenger 
 box. Windows are now also scored by person area (LESSON 56): 13.67 s traces C0133 16.75 s, area 0.44 vs the original's 0.33.
 7.37 s also tighter (0.08 vs 0.12, was 0.45). 11.60 s now shows the original's silhouette on a car shot instead of a traced
 hand. Frames 281 / 329 / 331, before (top) and after (bottom): `reviews/evidence/DboT_area_matched_cutouts_2026-11-09.jpg`.
+
+## Follow-up 3 (late): 11.60 s breakout is a real person again
+The 11.60 s breakout was the original's hoodie silhouette cut out of a car interior (planner matched the box, the render's
+band gate then rejected the traced arm: 0.099 of the frame outside the band vs 0.035). The planner now replays that gate
+(LESSON 57) and re-plans: his photo DAX09309, a hiker in a black jacket, traced, breaking out below the band (box 0.56,
+area 0.068 vs 0.035). Side effect: 13.67 s is one centred driver (box 0.73, area 0.27 vs 0.33, no merged passenger), but
+his camo beanie is cut off at the rim by the person model (footage-limited, tried and documented).
+Frames (original | before | after at 11.62, 11.75, 13.70 s): `reviews/evidence/DboT_band_gate_2026-11-09.jpg`.
+Scores: auto-proof 13/13, transitions 8/8; regress PASS (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 110/110.
