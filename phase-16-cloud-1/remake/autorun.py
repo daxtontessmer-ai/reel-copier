@@ -143,6 +143,7 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     report["checks"]["pass"] = all(v for k, v in report["checks"].items() if k != "pass")
     report["subject_transitions"] = tpl.pop("_subject_rows", [])
     report["layouts"] = tpl.pop("_layout_rows", [])
+    report["trace_ious"] = tpl.pop("_trace_ious", {})   # cut-out matte vs the person model, per transition
     plan = {"slots": [{"id": s["id"], "kind": s["kind"], "t0": s["t0"], "t1": s["t1"], "fill": s.get("fill")}
                       for s in tpl["slots"]],
             "overlays": [{"id": o["id"], "kind": o["kind"], "fill": o.get("fill")} for o in tpl.get("overlays", [])],
@@ -272,6 +273,7 @@ def check(tpl, wd, out):
             if pm is not None:
                 a, b = mt > 0.5, pm > 0.5
                 ious.append(float((a & b).sum() / max(1, (a | b).sum())))
+                tpl.setdefault("_trace_ious", {})[t["id"]] = round(ious[-1], 3)
             t.pop("_matte_sample", None)
     res["cutouts_trace_person"] = all(v >= 0.6 for v in ious)
     from . import layouts
@@ -576,6 +578,9 @@ def report_md(r):
     lines += [f"- {d}" for d in r["decisions"]]
     lines += ["", "## Checks", ""]
     lines += [f"- {k}: {'PASS' if v else 'FAIL'}" for k, v in r["checks"].items() if k != "pass"]
+    if r.get("trace_ious"):
+        lines.append("  (cut-out matte vs person model IoU, needs 0.6: "
+                     + ", ".join(f"#{k} {v}" for k, v in r["trace_ious"].items()) + ")")
     if r.get("layouts"):
         lines += ["", "## Layouts (overlay windows)", ""]
         lines += [f"- layer {x['id']} {x['layout']}: edge contrast {x['edge_contrast_min']}"

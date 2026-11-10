@@ -1,7 +1,7 @@
 # Auto render: DboTvwWBLWT Template
 
 Clips: `/workspace/rc-loop/user_clips`  
-Reel: `reel.mp4` (17.17 MB, made in 64.0 s, no one touched it)
+Reel: `reel.mp4` (17.18 MB, made in 81.8 s, no one touched it)
 
 ## What went where
 
@@ -25,7 +25,7 @@ Reel: `reel.mp4` (17.17 MB, made in 64.0 s, no one touched it)
 - slot 17 (video, needs 0.54 s): photo DAX09268.jpg reframed so its person lands on the original's subject (box match 0.94; the best video window, C0133.mp4 16.00 s, matches 0.12), slow push-in
 - slot 18 (photo, 0.46 s): DAX09630.jpg
 - slot 19 (video, needs 1.58 s): C0128.mp4 14.75-16.33 s (score 0.60), motion rank 0.61 in the original
-- cut-out transitions: #4 your subject cut out (person area 0.079 vs 0.116, box IoU 0.38), #6 your subject cut out (person area 0.120 vs 0.068, box IoU 0.70), #7 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.018)), #8 your subject cut out (person area 0.068 vs 0.035, box IoU 0.25), #10 your subject cut out (person area 0.271 vs 0.329, box IoU 0.76), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette (cleaned) on your shot, which has no object of its own), #15 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.175)), #16 your subject cut out (person area 0.050 vs 0.055, box IoU 0.35)
+- cut-out transitions: #4 your subject cut out (person area 0.079 vs 0.116, box IoU 0.38), #6 your subject cut out (person area 0.120 vs 0.068, box IoU 0.70), #7 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.018)), #8 your subject cut out (person area 0.068 vs 0.035, box IoU 0.25), #10 your subject cut out (person area 0.272 vs 0.329, box IoU 0.76), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette (cleaned) on your shot, which has no object of its own), #15 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.175)), #16 your subject cut out (person area 0.050 vs 0.055, box IoU 0.35)
 
 ## Checks
 
@@ -42,16 +42,17 @@ Reel: `reel.mp4` (17.17 MB, made in 64.0 s, no one touched it)
 - under_45mb: PASS
 - panels_pane_count: PASS
 - in_all_videos: PASS
+  (cut-out matte vs person model IoU, needs 0.6: #4 0.861, #6 0.901, #8 0.912, #10 0.864, #16 0.894)
 
 ## Subject transitions (cut-out / layered / carry)
 
-- #4 cutout frames [177, 183]: subject on 4 frames, edge soft share 0.0, hand-off IoU 0.855, box match 0.323 -> PASS
-- #6 cutout frames [228, 233]: subject on 5 frames, edge soft share 0.0, hand-off IoU 0.898, box match 0.736 -> PASS
-- #7 layered frames [246, 252]: subject on 6 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.894, box match 0.0 -> PASS
-- #8 layered frames [278, 285]: subject on 7 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.899, box match 0.541 -> PASS
-- #10 cutout frames [328, 332]: subject on 4 frames, edge soft share 0.0, hand-off IoU 0.809, box match 0.734 -> PASS
+- #4 cutout frames [177, 183]: subject on 4 frames, edge soft share 0.0, hand-off IoU 0.849, box match 0.323 -> PASS
+- #6 cutout frames [228, 233]: subject on 5 frames, edge soft share 0.0, hand-off IoU 0.898, box match 0.733 -> PASS
+- #7 layered frames [246, 252]: subject on 6 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.896, box match 0.0 -> PASS
+- #8 layered frames [278, 285]: subject on 7 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.907, box match 0.543 -> PASS
+- #10 cutout frames [328, 332]: subject on 4 frames, edge soft share 0.0, hand-off IoU 0.811, box match 0.734 -> PASS
 - #13 cutout frames [375, 381]: subject on 6 frames, edge soft share 0.0, box match 1.0 -> PASS
-- #15 cutout frames [426, 432]: subject on 6 frames, edge soft share 0.0, hand-off IoU 0.895, box match 0.272 -> PASS
-- #16 layered frames [444, 450]: subject on 6 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.896, box match 0.386 -> PASS
+- #15 cutout frames [426, 432]: subject on 6 frames, edge soft share 0.0, hand-off IoU 0.894, box match 0.272 -> PASS
+- #16 layered frames [444, 450]: subject on 6 frames, edge soft share 0.0, band cover 1.0, hand-off IoU 0.895, box match 0.386 -> PASS
 
 Files: reel.mp4, cover.jpg, compare.mp4 (original | this), contact.jpg, plan.json, report.json

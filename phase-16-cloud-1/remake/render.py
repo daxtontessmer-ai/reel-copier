@@ -9,7 +9,7 @@ import os
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from . import textrender as tr
 from .frames import Writer, probe, read_frames
@@ -62,7 +62,7 @@ class Source:
         self.pretimed = bool(fill.get("pretimed"))
         self.inp = float(fill.get("in", 0.0))
         if p.lower().endswith(IMG_EXT):
-            im = Image.open(p)
+            im = ImageOps.exif_transpose(Image.open(p))     # a phone photo shown upright, as the planner saw it
             if im.mode in ("RGBA", "LA") or "transparency" in im.info:
                 rgba = cover(np.asarray(im.convert("RGBA")), W, H, self.crop)
                 self.still, self.alpha = np.ascontiguousarray(rgba[..., :3]), rgba[..., 3].astype(np.float32) / 255

@@ -30,6 +30,9 @@
                            landscape rock shot); 18.53 s matches the whole standing man, not the breakout sliver; the
                            tree silhouette keeps its shape on an unrelated photo; a head-only reframe is refused; the
                            dark car window loses the tree shot to a scenery photo. Each with a sabotaged variant FAILING.
+33. phone orientation:    a portrait phone clip stored landscape with a display-rotation flag, and a photo with an EXIF
+                           rotation, reach the render upright and match ffmpeg's / PIL's upright decode; with the
+                           rotation ignored the clip decodes to scrambled rows and the photo lies sideways (FAIL).
 7. reading order:         a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -962,6 +965,49 @@ near32 = _pick32(sl32, own32, sl32["start"] / good["fps"] - 1.0)
 expect(f"slot {sl32['index']} object reveal: with the own-object bonus the bison photo wins ({pick32}; without it "
        f"{plain32}: FAILS), but not when it was shown 1 s earlier ({near32})",
        pick32 == "DAX09571.jpg" and near32 != "DAX09571.jpg")
+
+
+# 33. phone orientation: display-rotated clip + EXIF-rotated photo reach the render upright
+import tempfile  # noqa: E402
+
+from PIL import Image as _Im33  # noqa: E402
+
+from remake import frames as _fr33, render as _rd33  # noqa: E402
+
+_d33 = tempfile.mkdtemp(prefix="sab33_")
+_land33, _clip33 = os.path.join(_d33, "land.mp4"), os.path.join(_d33, "phone.mp4")
+subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=30",
+                "-t", "0.5", "-c:v", "libx264", "-pix_fmt", "yuv420p", _land33], check=True)
+subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-display_rotation", "90", "-i", _land33, "-c", "copy",
+                _clip33], check=True)
+_ref33 = np.frombuffer(subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", _clip33, "-frames:v", "1",
+                                       "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True,
+                                      check=True).stdout, np.uint8).reshape(320, 180, 3).astype(np.float32)
+_up33 = np.zeros((320, 180, 3), np.uint8)
+_up33[:160] = (230, 40, 40)
+_up33[160:] = (40, 40, 230)
+_ph33 = os.path.join(_d33, "phone.jpg")
+_ex33 = _Im33.Image().getexif()
+_ex33[0x0112] = 6                                    # stored 90 degrees off, shown upright by the phone
+_Im33.fromarray(np.ascontiguousarray(np.rot90(_up33, 1))).save(_ph33, exif=_ex33, quality=95)
+
+
+def _err33(path, ref):
+    f = _rd33.Source({"path": path}, 180, 320, 30, _d33, "x").get(0).astype(np.float32)
+    return round(float(np.abs(f - ref).mean()), 1)
+
+
+ok33 = (_err33(_clip33, _ref33), _err33(_ph33, _up33))
+_rot33, _tr33 = _fr33.rotation, _rd33.ImageOps.exif_transpose
+_fr33.rotation, _rd33.ImageOps.exif_transpose = (lambda v: 0), (lambda im: im)
+try:
+    bad33 = (_err33(_clip33, _ref33), _err33(_ph33, _up33))
+except Exception as e:                               # a sideways photo/clip may not even fit the slot
+    bad33 = (repr(e)[:40],)
+finally:
+    _fr33.rotation, _rd33.ImageOps.exif_transpose = _rot33, _tr33
+expect(f"phone clip + EXIF photo upright in the render (mean error {ok33}); rotation ignored: {bad33} FAILS",
+       max(ok33) < 6 and (len(bad33) == 1 or min(bad33) > 30))
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

@@ -143,10 +143,7 @@ def score(s):
 
 def _sample_video(path):
     info = probe(path)
-    w, h = info["w"], info["h"]
-    rot = _rotation(path)
-    if rot in (90, 270):
-        w, h = h, w
+    w, h = info["w"], info["h"]          # probe reports the upright (display-rotated) size
     aw = AW if w >= h else int(AW * w / h) // 2 * 2
     ah = int(round(aw * h / w / 2)) * 2
     cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-an", "-vf",
@@ -163,19 +160,6 @@ def _sample_video(path):
         st["score"] = score(st)
         samples.append(st)
     return {"w": w, "h": h, "fps": info["fps"], "duration": info["duration"], "samples": samples}
-
-
-def _rotation(path):
-    try:
-        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                              "stream_side_data=rotation:stream_tags=rotate", "-of", "json", path],
-                             capture_output=True, text=True).stdout
-        d = json.loads(out).get("streams", [{}])[0]
-        r = d.get("tags", {}).get("rotate") or next((x.get("rotation") for x in d.get("side_data_list", [])
-                                                      if "rotation" in x), 0)
-        return abs(int(float(r))) % 360
-    except Exception:
-        return 0
 
 
 def _photo(path):

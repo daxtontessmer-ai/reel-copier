@@ -573,3 +573,14 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   `scenery_photo` gives photos with their own object +0.3 (under one reuse).
 - Scores: DboT auto (Daxton's clips) 13/13 self-checks PASS, same fills as run 27; regress DboT PASS (cuts 0 fr, SSIM
   0.988 / p5 0.956, audio 0 ms, transitions 10/10); sabotage 115/115 (check 32).
+
+### Run 29 (2026-11-10): phone orientation + a trace check at the tracer's size (LESSON 60)
+- No new ChatGPT review. Ran the one command on `/workspace/rc-examples/media` (the brief's proof folder) instead of
+  the pre-rotated `user_clips`: phone media with rotation flags. `frames.probe` now reports the displayed size (a
+  rotated clip had decoded to stripes), `render.Source`/`cards` apply EXIF orientation (photos were drawn sideways).
+  18.53 s on that folder: his standing man DAX09268 traced (was the original's shape on a sideways photo).
+- `cutouts_trace_person` compared at the tracer's 540 px, not a 240 px thumbnail (it failed a good 7.37 s matte, 0.43,
+  and skipped #6/#10): rc-examples #4 0.72 #6 0.85 #8 0.92 #10 0.94 #16 0.90; user_clips 0.86-0.91. IoUs in report.md.
+- Scores: DboT auto on rc-examples 13/13 self-checks PASS (`auto-proof/DboTvwWBLWT_rc_examples/`, was 12/13 at HEAD);
+  DboT auto on user_clips all PASS; regress DboT PASS (cuts 0 fr, SSIM 0.988 / p5 0.956, audio 0 ms); sabotage
+  116/116 (check 33). Evidence: `reviews/evidence/DboT_phone_orientation_2026-11-10.jpg`.

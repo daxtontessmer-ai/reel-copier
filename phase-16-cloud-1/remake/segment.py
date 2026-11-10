@@ -338,6 +338,13 @@ def shape_gate(pm, tm, band=None, max_area=2.5, min_iou=0.2):
     return True, f"person area {pa:.3f} vs {ta:.3f}, box IoU {iou:.2f}"
 
 
+def _sample(fb, out):
+    """Frame + matte kept for the render check, at the tracer's own width (2 * SW): on a 240 px thumbnail the
+    person model loses dark sleeves the tracer found and the check failed a good matte (DboT 7.37 s, LESSON 60)."""
+    sz = (2 * SW, int(round(2 * SW * fb.shape[0] / fb.shape[1])))
+    return cv2.resize(fb, sz, interpolation=cv2.INTER_AREA), cv2.resize(out, sz)
+
+
 class UserMatte:
     """Per cut-out transition: the matte of frame f from the incoming (B) frame.
 
@@ -384,7 +391,7 @@ class UserMatte:
         big = cv2.resize(m.astype(np.float32), (self.W, self.H), interpolation=cv2.INTER_LINEAR)
         out = np.clip(cv2.GaussianBlur(_solid(big > 0.5).astype(np.float32), (0, 0), 0.8), 0, 1)
         if self.sample is None:
-            self.sample = (cv2.resize(fb, (240, int(240 * self.H / self.W))), cv2.resize(out, (240, int(240 * self.H / self.W))))
+            self.sample = _sample(fb, out)
         return out
 
     def get(self, fb, tm=None, band=None):
@@ -456,5 +463,5 @@ class UserMatte:
         # model's soft edge made a see-through hand at DboT 13.67 s); a 1 px anti-aliased edge only
         out = np.clip(cv2.GaussianBlur(_solid(big > 0.5).astype(np.float32), (0, 0), 0.8), 0, 1)
         if self.sample is None:                          # kept for the render check (matte vs person)
-            self.sample = (cv2.resize(fb, (240, int(240 * self.H / self.W))), cv2.resize(out, (240, int(240 * self.H / self.W))))
+            self.sample = _sample(fb, out)
         return out

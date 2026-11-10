@@ -23,7 +23,7 @@
   "slot 17 (video, needs 0.54 s): photo DAX09268.jpg reframed so its person lands on the original's subject (box match 0.94; the best video window, C0133.mp4 16.00 s, matches 0.12), slow push-in",
   "slot 18 (photo, 0.46 s): DAX09630.jpg",
   "slot 19 (video, needs 1.58 s): C0128.mp4 14.75-16.33 s (score 0.60), motion rank 0.61 in the original",
-  "cut-out transitions: #4 your subject cut out (person area 0.079 vs 0.116, box IoU 0.38), #6 your subject cut out (person area 0.120 vs 0.068, box IoU 0.70), #7 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.018)), #8 your subject cut out (person area 0.068 vs 0.035, box IoU 0.25), #10 your subject cut out (person area 0.271 vs 0.329, box IoU 0.76), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette (cleaned) on your shot, which has no object of its own), #15 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.175)), #16 your subject cut out (person area 0.050 vs 0.055, box IoU 0.35)"
+  "cut-out transitions: #4 your subject cut out (person area 0.079 vs 0.116, box IoU 0.38), #6 your subject cut out (person area 0.120 vs 0.068, box IoU 0.70), #7 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.018)), #8 your subject cut out (person area 0.068 vs 0.035, box IoU 0.25), #10 your subject cut out (person area 0.272 vs 0.329, box IoU 0.76), #13 the original's subject shape snapped to your shot (object subject: the original's silhouette (cleaned) on your shot, which has no object of its own), #15 your shot's own object cut out (your shot's own object traced (area 0.102 vs the original's 0.175)), #16 your subject cut out (person area 0.050 vs 0.055, box IoU 0.35)"
  ],
  "cover": {
   "path": "../auto-proof/DboTvwWBLWT/cover.jpg",
@@ -32,8 +32,8 @@
  "contact": "../auto-proof/DboTvwWBLWT/contact.jpg",
  "compare": "../auto-proof/DboTvwWBLWT/compare.mp4",
  "reel": "../auto-proof/DboTvwWBLWT/reel.mp4",
- "size_mb": 17.17,
- "seconds": 64.0,
+ "size_mb": 17.18,
+ "seconds": 81.8,
  "checks": {
   "all_slots_filled": true,
   "all_layers_filled": true,
@@ -65,7 +65,7 @@
    "hard": true,
    "box_fit": 0.323,
    "area_ratio": 0.78,
-   "handoff_iou": 0.855,
+   "handoff_iou": 0.849,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -82,7 +82,7 @@
    "mode": "segment",
    "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.736,
+   "box_fit": 0.733,
    "area_ratio": 2.06,
    "handoff_iou": 0.898,
    "handoff": true,
@@ -105,7 +105,7 @@
    "type_fit": true,
    "area_ratio": 0.78,
    "size_fit": true,
-   "handoff_iou": 0.894,
+   "handoff_iou": 0.896,
    "handoff": true,
    "band_cover": 1.0,
    "band": true,
@@ -124,10 +124,10 @@
    "mode": "segment",
    "soft_share": 0.0,
    "hard": true,
-   "box_fit": 0.541,
+   "box_fit": 0.543,
    "area_ratio": 2.36,
    "size_fit": true,
-   "handoff_iou": 0.899,
+   "handoff_iou": 0.907,
    "handoff": true,
    "band_cover": 1.0,
    "band": true,
@@ -148,7 +148,7 @@
    "hard": true,
    "box_fit": 0.734,
    "area_ratio": 1.28,
-   "handoff_iou": 0.809,
+   "handoff_iou": 0.811,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -188,7 +188,7 @@
    "type_fit": true,
    "area_ratio": 0.55,
    "size_fit": true,
-   "handoff_iou": 0.895,
+   "handoff_iou": 0.894,
    "handoff": true,
    "steady": true,
    "pass": true
@@ -208,7 +208,7 @@
    "box_fit": 0.386,
    "area_ratio": 1.07,
    "size_fit": true,
-   "handoff_iou": 0.896,
+   "handoff_iou": 0.895,
    "handoff": true,
    "band_cover": 1.0,
    "band": true,
@@ -216,5 +216,12 @@
    "pass": true
   }
  ],
- "layouts": []
+ "layouts": [],
+ "trace_ious": {
+  "4": 0.861,
+  "6": 0.901,
+  "8": 0.912,
+  "10": 0.864,
+  "16": 0.894
+ }
 }

@@ -676,3 +676,22 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   RGB the model sees nothing there. Feed the model RGB in every probe, as the render does.
 - **Guard:** sabotage 32 (cabin and hands+ticket rejected, 0.42/0.47 without the edge rule; slot 15 picks the bison
   only with the bonus, DAX09418 without, and not when the bison was shown 1 s earlier).
+
+## LESSON 60: phone media is upright only after its rotation flag; a check must look at the size the tracer used
+- **Symptom:** run on `/workspace/rc-examples/media` (the folder the brief names), not the hand-rotated `user_clips`
+  copies. 23 of Daxton's camera photos (`DAX*.JPG`) carry EXIF orientation 6/8 and phones store portrait video
+  landscape with a display-rotation flag. A synthetic rotated clip decoded through `frames.read_frames` came out as
+  scrambled stripes; the planner looked at photos upright (`exif_transpose` in media/auto) but `render.Source` drew
+  them as stored, sideways, with a crop measured on the upright view. At HEAD the 18.53 s layered reveal on that folder
+  fell back to the original's shape (sideways DAX09268 had no traceable man); now his standing man is traced (0.889).
+- **Root cause:** `frames.probe` reported the coded size while ffmpeg decodes upright, so rawvideo rows were cut at the
+  wrong width; `media._sample_video` patched this locally with its own `_rotation`, which hid the bug from every other
+  reader. Photos: one `Image.open` without `exif_transpose` in the render (and in `cards`).
+- **Fix (every template):** `frames.rotation(stream)`; `probe` returns the displayed size (all readers fixed at once;
+  media's private swap removed). `render.Source` and `cards` transpose EXIF.
+- **Second fix, a check that failed a good matte:** `cutouts_trace_person` re-ran the person model on a 240 px thumbnail
+  of the matte frame. There it missed the driver's dark sleeve the 540 px tracer had found (DboT 7.37 s: IoU 0.43 FAIL
+  on a clean cut-out) and found nobody at all in #6 / #10, which were then silently skipped. `segment._sample` keeps the
+  sample at the tracer's width (2 * SW): #4 0.72, all five cut-outs now measured; report.md lists every IoU.
+- **Guard:** sabotage 33 (rotated clip and EXIF photo through `render.Source` match ffmpeg's / PIL's upright decode,
+  error 0.0 / 0.4; with rotation ignored 51 / 63: FAIL). Proof: `auto-proof/DboTvwWBLWT_rc_examples/`.
