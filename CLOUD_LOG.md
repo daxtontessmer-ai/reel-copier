@@ -601,3 +601,11 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   and re-runs itself under `setup_env.sh`'s Python when it can't; README says any Python starts it.
 - Proof: `/workspace/venv-rc16/bin/python reelcopier16.py auto DfBga-4xuEQ /workspace/rc-examples/media` -> 12/12
   self-checks PASS (4.5 min). Sabotage 117/117 (check 34), simple page 14/14. Renders unchanged (no render code touched).
+
+### Run 32 (2026-11-10): reframed reveal spans the original's height (LESSON 62)
+- No new ChatGPT review. Took the 11-06 AM review's open MED (11.60 s breakout "below rather than above"): `auto.reframes`
+  ranks photo crops by box IoU x height-span IoU and `subject_photos` takes the first the gates accept; `band_gate`
+  replays the render check on every reveal frame (`segment.LAYERED_AREA_MAX`). 11.60 s head 0.44 -> 0.37, breakout
+  box IoU 0.25 -> 0.40. Sabotage 19/20 fixtures moved off the auto-proof reel to fixed clip files.
+- Scores: DboT auto 13/13 (user_clips and rc-examples), transitions 8/8; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988,
+  audio 0 ms); sabotage 120/120 (check 35); simple page 14/14. Response: `reviews/DboTvwWBLWT_claude_response_2026-11-10.md`.

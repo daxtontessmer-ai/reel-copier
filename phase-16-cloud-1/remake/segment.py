@@ -314,6 +314,10 @@ def pieces(tm, min_frac=0.003):
     return max(1, int(sum(st[i, cv2.CC_STAT_AREA] >= min_frac * t.size for i in range(1, n))))
 
 
+LAYERED_AREA_MAX = 3.0        # a layered reveal's traced person, outside the band, on every frame: at most this x the
+                              # original's (render check `subject_transitions`; the planner's `band_gate` replays it)
+
+
 def shape_gate(pm, tm, band=None, max_area=2.5, min_iou=0.2):
     """Is the user's traced person a fair stand-in for the original's subject `tm`? Off when their boxes barely
     overlap (13.67 s: a hand at the left edge for a centred torso), or, in a layered reveal (band given: its

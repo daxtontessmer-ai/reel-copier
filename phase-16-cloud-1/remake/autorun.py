@@ -432,7 +432,8 @@ def subject_transitions(tpl, video, soft_max=0.04, band_min=0.97, handoff_min=0.
                     ratios.append(float((dr[k]["subject"] & ~bm).mean()) / max(0.003, float((tm & ~bm).mean())))
                 r["area_ratio"] = round(max(ratios), 2) if ratios else None
                 if t["type"] == "layered":
-                    r["size_fit"] = r["area_ratio"] is None or r["area_ratio"] <= 3.0 + 1e-6
+                    from .segment import LAYERED_AREA_MAX
+                    r["size_fit"] = r["area_ratio"] is None or r["area_ratio"] <= LAYERED_AREA_MAX + 1e-6
             if r["kind"] == "object":
                 r["type_fit"] = r["mode"] != "segment"        # an object reveal is never a traced person
             if r["mode"] == "object":

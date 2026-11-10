@@ -706,3 +706,26 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   check, else makes/repairs `.venv`) and re-execs itself there (`RC_REEXEC` stops loops). `venv-rc16 python
   reelcopier16.py auto DfBga-4xuEQ /workspace/rc-examples/media ...`: 12/12 self-checks PASS in 4.5 min.
 - **Guard:** sabotage 34 (OpenCV 4 accepted, a fake OpenCV 5 refused; an import-only check accepts it: FAIL).
+
+## LESSON 62: a reframed person must span the original's height, and the planner's gate must replay every frame
+- **Symptom (ChatGPT DboT 2026-11-06 AM, 11.60 s MED, still open):** the breakout "protrudes below rather than above".
+  His hiker photo DAX09309 was shown at its plain crop: head at 0.44 of the frame, mid-band, while the original's
+  purple-hoodie man spans 0.22-1.0 and his head reaches the band's top.
+- **Root cause 1:** `auto.reframe` ranked crops by box IoU alone. A torso shot from behind is wider than a standing
+  man (box 0.32 x 0.56 vs 0.23 x 0.78), so zooming it to the original's height cost width IoU (0.56 plain vs 0.55
+  zoomed) and the plain crop won.
+- **Root cause 2 (found by the first fix):** the planner's `band_gate` replayed only the render's first-frame decision
+  (2.5 x the original's breakout + 0.01), but the render check holds every reveal frame to 3 x, and the original's
+  breakout shrinks as the band closes (0.035 -> 0.029). A zoomed crop passed the planner and failed the check
+  (3.2 x on frame 284).
+- **Fix (every template with person reveals):** `auto.reframes` ranks crops by box IoU x sqrt(height-span IoU);
+  `subject_photos` tries the ranked crops (REFRAME_TRIES 6, plus the best-box-IoU crop last so no photo is lost)
+  until the tracer and band gate accept one. `band_gate` also replays the check's per-frame rule; both use
+  `segment.LAYERED_AREA_MAX`. Other reveals' top crops are unchanged (checked for every slot x person photo).
+- **Result:** 11.60 s zoom 1.13, head 0.37 (was 0.44), breaks out left and below the band like the original; breakout
+  silhouette box IoU 0.40 (was 0.25). DboT auto 13/13 on user_clips and rc-examples; regress PASS.
+- **Also:** sabotage checks 19/20 used frame 300 of the auto-proof reel as fixture content (itself a panes composite
+  over slot 9), so this planner change moved them (edge contrast 1.53 -> 1.12, already marginal). They now use fixed
+  clip files (C0133 16.1 s, DAX09418): 6.80 vs 0.71. Don't build a check's fixture from a render the planner changes.
+- **Guard:** sabotage 35 (top crop lifts the head 0.44 -> 0.24, box IoU alone keeps 0.44: FAIL; a stand-in person
+  2.73 x on the first frame is rejected at 3.2 x on frame 284, first frame only accepts it: FAIL).

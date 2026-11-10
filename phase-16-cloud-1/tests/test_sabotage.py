@@ -36,6 +36,10 @@
 34. pinned env:           a Python whose cv2 is OpenCV 5 (the pinned /workspace/venv-rc16 segfaulted in this test)
                            is refused by reelcopier16's env check, which re-runs under setup_env.sh's Python; the
                            same check without the version test accepts it (FAIL).
+35. reveal height + gate:  DboT 11.60 s: his hiker photo is zoomed so the person spans the original's height (ranked by
+                           box IoU x height-span IoU; by box IoU alone the plain crop wins, head mid-band: FAIL); the
+                           planner's band gate holds every reveal frame to the render check's limit (first frame only
+                           accepts a crop 3.2 x on frame 284: FAIL).
 7. reading order:         a row whose words' tops differ by 1 px reads left to right (the old top-pixel
                            sort scrambled the user's caption).
 """
@@ -397,8 +401,13 @@ from remake import layouts as lay  # noqa: E402
 L19 = lay.get(os.path.join(HERE, "templates"), "panes-DboTv-300")
 t19 = {"w": 1916, "h": 1078, "overlays": []}
 o19 = lay.apply(t19, L19, 0, 10)[0]
-base19 = aur.frame_at(proof, 40)
-clip19 = aur.frame_at(proof, 300)
+# fixed clip files, not frames of the auto-proof reel: its frame 300 is itself a panes composite over whatever the
+# planner put in slot 9, so a planner change moved this check (1.53 -> 1.12 when 11.60 s's photo was reframed, LESSON 62)
+_c19 = cv2.VideoCapture(os.path.join(REPO, "user_clips", "C0133.mp4"))
+_c19.set(cv2.CAP_PROP_POS_MSEC, 16100)
+base19 = cv2.resize(_c19.read()[1], (1916, 1078))
+_c19.release()
+clip19 = cv2.imread(os.path.join(REPO, "user_clips", "DAX09418.jpg"))
 k19 = o19["keys"][0]
 x, y, w, h = k19["x"], k19["y"], k19["w"], k19["h"]
 sub19 = cv2.resize(clip19, (w, h))
@@ -1033,6 +1042,58 @@ finally:
     sys.modules["cv2"] = _real34
 expect(f"CLI env check: OpenCV 4 here accepted ({ok34}), OpenCV 5 refused ({refused34}); import-only check accepts it "
        f"({bad34}) FAILS", ok34 and refused34 and bad34)
+
+# 35. a reframed person spans the original's height, and the planner's band gate replays the render check on every
+# reveal frame (LESSON 62, ChatGPT DboT 2026-11-06 AM 11.60 s: "protrudes below rather than above")
+import remake.segment as _seg35  # noqa: E402
+sl35 = good["slots"][slot30]
+tb35, _ = auto._subject_target(good, sl35)
+p35 = dict(ph27["DAX09309.jpg"])
+pb35 = auto.photo_person_box(p35)
+o35 = auto.reframes(p35, asp27, pb35, tb35)
+by_iou35 = max(o35, key=lambda o: o[2])[1]
+top35 = lambda c: auto.view_box(pb35, c)[1]                                    # noqa: E731
+expect(f"11.60 s: the top-ranked crop lifts his hiker's head to {top35(o35[0][1]):.2f} of the frame (original "
+       f"{tb35[1]:.2f}); ranked by box IoU alone it stays at {top35(by_iou35):.2f} (FAILS)",
+       top35(o35[0][1]) < top35(by_iou35) - 0.1 and top35(by_iou35) > 0.4)
+f35 = next(c for _r, c, _i in o35 if auto.band_gate(good, sl35, {"path": p35["path"], "crop": c}, TPL)[0])
+expect(f"11.60 s: the first crop the band gate accepts is still a zoom (head at {top35(f35):.2f}, plain crop "
+       f"{top35(by_iou35):.2f})", top35(f35) < top35(by_iou35) - 0.05)
+# the gate's per-frame rule, with a stand-in tracer (the real one varies a little between runs, and the crop the planner
+# once took sat on the first-frame limit): a person ~2.75 x the original's breakout on the first frame (the render's
+# own decision allows 2.5 x + 0.01 of the frame) grows past LAYERED_AREA_MAX on later frames as the band closes
+from remake.layers import rect_mask as _rm35  # noqa: E402
+T35 = next(t for t in good["transitions"] if t["start"] == 278)
+fr35 = next(f for f in T35["frames"] if f.get("band") and f.get("subject"))
+sw35 = _seg35.SW * 2
+sh35 = int(round(sw35 * good["h"] / good["w"]))
+t35 = cv2.resize((cv2.imread(os.path.join(TPL, fr35["subject"]), cv2.IMREAD_GRAYSCALE) > 127).astype(np.uint8),
+                 (sw35, sh35), interpolation=cv2.INTER_NEAREST) > 0
+b35 = cv2.resize(_rm35(fr35["band"], good["h"], good["w"]).astype(np.uint8), (sw35, sh35),
+                 interpolation=cv2.INTER_NEAREST) > 0
+ta35 = float((t35 & ~b35).mean())
+# his hiker sat mostly BELOW the band (the original's silhouette plus a block under the band there): that part keeps its
+# size while the original's breakout shrinks (0.035 -> 0.029 by frame 284)
+yb35 = int(np.where(b35.any(axis=1))[0].max()) + 1
+xs35 = np.where(t35[yb35:].any(axis=0))[0]
+M35 = t35
+for k_ in range(1, sw35):
+    M35 = t35.copy()
+    M35[yb35:, max(0, xs35.min() - k_):xs35.max() + 1 + k_] = True
+    if float((M35 & ~b35).mean()) >= 2.72 * ta35:
+        break
+r35 = float((M35 & ~b35).mean()) / ta35
+_subj35 = _seg35.subject
+_seg35.subject = lambda v, prev=None: M35
+try:
+    ok35, why35 = auto.band_gate(good, sl35, {"path": p35["path"]}, TPL)
+    _seg35.LAYERED_AREA_MAX = 99.0             # sabotage: the first frame only (the gate before LESSON 62)
+    ok35q, why35q = auto.band_gate(good, sl35, {"path": p35["path"]}, TPL)
+finally:
+    _seg35.LAYERED_AREA_MAX = 3.0
+    _seg35.subject = _subj35
+expect(f"band gate replays every reveal frame: a person {r35:.2f} x the breakout on the first frame is rejected "
+       f"({why35}); first frame only accepts it ({why35q}: FAILS)", 2.5 < r35 <= 2.78 and not ok35 and ok35q)
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

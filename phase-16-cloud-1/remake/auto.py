@@ -459,6 +459,7 @@ SUBJECT_PHOTO_GAIN = 0.2     # ... and when it beats the best video window's box
 PEOPLE_MISMATCH = 0.25       # a reframed photo with another number of people than the original's subject
 VIDEO_FIT_POOR = 0.2         # ... and only when that window misses the subject (a moving shot beats a still)
 MAX_REFRAME_ZOOM = 2.5       # how far past its cover crop a photo may be zoomed to place its person
+REFRAME_TRIES = 6            # ranked crops of one photo tried against the render's gates (each runs the tracer)
 
 
 def view_box(pb, crop):
@@ -490,13 +491,27 @@ def _tb_vis(tb):
     return 0.7 if tb[3] >= 0.98 else 1.0
 
 
+def _span_iou(a0, a1, b0, b1):
+    return max(0.0, min(a1, b1) - max(a0, b0)) / max(1e-6, max(a1, b1) - min(a0, b0))
+
+
 def reframe(m, aspect, pb, tb):
     """The crop of a photo (fractions [x0, y0, x1, y1], of aspect w/h `aspect` once shown) that best puts its person
-    box pb on the target box tb (the original's subject), and the box IoU it reaches. Tries zooms from the plain
-    cover crop up to MAX_REFRAME_ZOOM and, per zoom, the person's centre or its top on the target's."""
+    box pb on the target box tb (the original's subject), and the box IoU it reaches (`reframes`' first)."""
+    opts = reframes(m, aspect, pb, tb)
+    return (opts[0][1], opts[0][2]) if opts else (None, -1.0)
+
+
+def reframes(m, aspect, pb, tb):
+    """Crops of a photo putting its person box pb on the target box tb, best first: [(rank, crop, box IoU)]. Tries
+    zooms from the plain cover crop up to MAX_REFRAME_ZOOM and, per zoom, the person's centre or its top on the
+    target's. Ranked by box IoU x sqrt(height-span IoU): a wide torso shot from behind (his hiker DAX09309, box
+    0.32 x 0.56) kept its plain crop by box IoU (0.56 vs 0.55 zoomed), head mid-band, where the original's
+    purple-hoodie man reaches the band's top (DboT 11.60 s, ChatGPT 2026-11-06: "protrudes below rather than
+    above"; LESSON 62). The caller takes the first crop the render's gates accept."""
     sa = m["w"] / m["h"]
     fw0, fh0 = (aspect / sa, 1.0) if sa > aspect else (1.0, sa / aspect)
-    best = (None, -1.0)
+    out = {}
     for z in np.linspace(1.0, MAX_REFRAME_ZOOM, 13):
         fw, fh = fw0 / z, fh0 / z
         xs = [(pb[0] + pb[2]) / 2 - fw * (tb[0] + tb[2]) / 2]
@@ -510,9 +525,10 @@ def reframe(m, aspect, pb, tb):
                 # matched a small whole hiker at 0.99 (DboT 9.50 s). The share of the person in view counts too
                 vis = _area(vb) / max(1e-6, _area(_unclipped(pb, c))) if vb else 0.0
                 iou = box_iou(vb, tb) * min(1.0, vis / max(1e-6, _tb_vis(tb))) ** 0.5 if vb and vis >= 0.5 else 0.0
-                if iou > best[1] + 1e-6:
-                    best = (c, iou)
-    return best[0], round(best[1], 3)
+                rank = iou * _span_iou(vb[1], vb[3], tb[1], tb[3]) ** 0.5 if iou > 0 else 0.0
+                if tuple(c) not in out or rank > out[tuple(c)][0] + 1e-6:
+                    out[tuple(c)] = (rank, c, round(iou, 3))
+    return sorted(out.values(), key=lambda o: -o[0])
 
 
 def photo_person_box(m):
@@ -653,7 +669,7 @@ def band_gate(tpl, s, fill, base):
     from .frames import probe, read_frames
     from .layers import rect_mask
     from .render import IMG_EXT, cover
-    from .segment import SW, keep_main, pieces, shape_gate, subject
+    from .segment import LAYERED_AREA_MAX, SW, keep_main, pieces, shape_gate, subject
     W, H, fps = tpl["w"], tpl["h"], tpl["fps"]
     frs = [f for f in T["frames"] if f.get("band") and f.get("subject")
            and os.path.exists(os.path.join(base, f["subject"]))]
@@ -671,15 +687,32 @@ def band_gate(tpl, s, fill, base):
                  for i in range(len(frs))] if views else []
     sw = SW * 2
     sh = int(round(sw * H / W))
+    # the render decides on the first frame a person is traced on (`shape_gate`); its check then holds EVERY frame to
+    # LAYERED_AREA_MAX x the original's breakout, which shrinks as the band closes: DboT 11.60 s, his hiker zoomed
+    # onto the band's top passed the first frame (2.5 x) and failed frame 284 (3.2 x), LESSON 62. Both replayed.
+    first, worst, traced = None, (0.0, None), {}
     for fr, v in zip(frs, views):
-        m = subject(v)
+        key = id(v) if p.lower().endswith(IMG_EXT) else fr["frame"]       # a photo is traced once
+        if key not in traced:
+            traced[key] = subject(v)
+        m = traced[key]
         if m is None:
             continue
         tm = np.asarray(Image.open(os.path.join(base, fr["subject"])).convert("L")) > 127
         t_s = cv2.resize(tm.astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
         b_s = cv2.resize(rect_mask(fr["band"], H, W).astype(np.uint8), (sw, sh), interpolation=cv2.INTER_NEAREST) > 0
-        return shape_gate(keep_main(m, pieces(t_s)), t_s, b_s)
-    return True, "no person traced"
+        mk = keep_main(m, pieces(t_s))
+        if first is None:
+            first = shape_gate(mk, t_s, b_s)
+            if not first[0]:
+                return first
+        r = float(((np.asarray(mk) > 0.5) & ~b_s).mean()) / max(0.003, float((t_s & ~b_s).mean()))
+        worst = max(worst, (r, fr["frame"]), key=lambda x: x[0])
+    if first is None:
+        return True, "no person traced"
+    if worst[0] > LAYERED_AREA_MAX + 1e-6:
+        return False, f"person {worst[0]:.1f} x the original's breakout on frame {worst[1]}"
+    return first
 
 
 def object_gate(tpl, s, photo, crop, base):
@@ -757,10 +790,16 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None, force=None):
         for j, m in enumerate(P.photos):
             pb = photo_person_box(m)
             if pb:
-                c, iou = reframe(m, aspect, pb, sb)
-                if iou >= SUBJECT_PHOTO_MIN and iou >= vfit + SUBJECT_PHOTO_GAIN and traceable(m, c, aspect) \
-                        and band_gate(tpl, s, {"path": m["path"], "crop": c}, base)[0]:
-                    opts[j] = (iou, c, PEOPLE_MISMATCH * (m.get("_npeople", 1) != n_want))
+                # ranked crops (`reframes`), the first the render's tracer and band gate accept (a zoom that puts
+                # his hiker's head on the band's top can flood past the band: DboT 11.60 s, LESSON 62)
+                ok = [(iou, c) for _r, c, iou in reframes(m, aspect, pb, sb)
+                      if iou >= SUBJECT_PHOTO_MIN and iou >= vfit + SUBJECT_PHOTO_GAIN]
+                # ... and, last, the best box match (the crop chosen before LESSON 62), so no photo is lost
+                ok = ok[:REFRAME_TRIES - 1] + [max(ok, key=lambda o: o[0])] if ok else []
+                for iou, c in ok:
+                    if traceable(m, c, aspect) and band_gate(tpl, s, {"path": m["path"], "crop": c}, base)[0]:
+                        opts[j] = (iou, c, PEOPLE_MISMATCH * (m.get("_npeople", 1) != n_want))
+                        break
         if opts:
             rows.append((s["index"], vfit, f"{_name(b[1]['path'])} {b[2]:.2f} s" if b else "none", opts))
     if not rows:
