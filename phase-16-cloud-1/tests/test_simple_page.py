@@ -54,7 +54,7 @@ def main(render=False):
             time.sleep(0.5)
 
     try:
-        for p in ("/", "/classic", "/simple"):
+        for p in ("/", "/classic", "/simple", "/quick"):
             st, ct, b = req(p, raw=True)
             expect(f"page {p} loads", st == 200 and b"<html" in b[:400].lower())
         for f in CLIPS:

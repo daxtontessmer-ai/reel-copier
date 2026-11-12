@@ -490,6 +490,8 @@ def _contrast(it, frame, groups=None):
 
 
 def render(spec, out, base=None, crf=None, progress=None, info=None):
+    from . import skills
+    spec = skills.prepare(spec)          # pills left off are omitted; all-on is the same object
     base = base or os.path.dirname(os.path.abspath(out))
     tr.add_font_dir(os.path.join(base, "fonts"))
     au = spec.get("audio") or {}

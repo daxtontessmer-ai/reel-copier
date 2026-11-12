@@ -7,14 +7,25 @@ import numpy as np
 
 def probe(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
-                          "stream=codec_type,width,height,r_frame_rate,nb_frames,sample_rate",
+                          "stream=codec_type,width,height,r_frame_rate,nb_frames,sample_rate:stream_tags=rotate:stream_side_data=rotation",
                           "-show_entries", "format=duration", "-of", "json", path],
                          capture_output=True, text=True, check=True).stdout
     d = json.loads(out)
     v = next(s for s in d["streams"] if s["codec_type"] == "video")
     a = next((s for s in d["streams"] if s["codec_type"] == "audio"), None)
     num, den = (int(x) for x in v["r_frame_rate"].split("/"))
-    return {"w": int(v["width"]), "h": int(v["height"]), "fps_num": num, "fps_den": den,
+    # ffmpeg applies display rotation while decoding. Match the rawvideo frame
+    # size to the displayed dimensions, not the encoded sensor dimensions.
+    rotation = next((x.get("rotation") for x in v.get("side_data_list", []) if x.get("rotation") is not None),
+                    (v.get("tags") or {}).get("rotate", 0))
+    try:
+        rotated = round(float(rotation)) % 180 == 90
+    except (TypeError, ValueError):
+        rotated = False
+    width, height = int(v["width"]), int(v["height"])
+    if rotated:
+        width, height = height, width
+    return {"w": width, "h": height, "fps_num": num, "fps_den": den,
             "fps": num / den, "nb_frames": int(v.get("nb_frames") or 0),
             "duration": float(d["format"]["duration"]),
             "audio_rate": int(a["sample_rate"]) if a else None}

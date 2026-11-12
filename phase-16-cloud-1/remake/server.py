@@ -1,7 +1,8 @@
 """Web UI for edit templates (stdlib http.server; binds 127.0.0.1 unless --host is given).
 
 / is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html);
-/simple is the upload/replace-clips page (web/simple.html: pick, upload, auto-assign, swap, render).
+/simple is the Trim First editor (web/simple.html: trim each clip, phone view, delete scene).
+/quick is the upload/replace-clips page (web/quick.html: pick, upload, auto-assign, swap, render).
 
 Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
 """
@@ -113,6 +114,9 @@ def make_handler(troot):
         from . import assets
         with LOCK:
             tpl = tp.load(d)
+            retrim = [s.get("id") for s in tpl.get("slots", []) if s.get("needs_retrim") and s.get("fill")]
+            if retrim:
+                raise RuntimeError("retrim extended scenes before rendering: " + ", ".join(map(str, retrim)))
             # a fresh checkout: rebuild the audio / graphics (and the plates if an original fill is used)
             if assets.ensure(tpl, d, plates=any(assets.is_original(d, x.get("fill"))
                                                 for x in tpl["slots"] + (tpl.get("overlays") or []))):
@@ -242,28 +246,51 @@ def make_handler(troot):
             self.end_headers()
             self.wfile.write(body)
 
+        def handle(self):
+            # Closing or seeking a browser video can cancel an in-flight response.
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
         def _file(self, path):
             if not os.path.isfile(path):
                 return self._send(404, {"error": "not found"})
             size = os.path.getsize(path)
             ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
-            rng = self.headers.get("Range")
             start, end = 0, size - 1
-            if rng and rng.startswith("bytes="):
-                a, _, b = rng[6:].partition("-")
-                start = int(a) if a else max(0, size - int(b))
-                end = int(b) if a and b else size - 1
-                self.send_response(206)
+            partial = False
+            rng = self.headers.get("Range", "")
+            # Ignore malformed or multipart ranges and serve the complete resource.
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", rng)
+            if match and any(match.groups()):
+                a, b = match.groups()
+                partial = True
+                if a:
+                    start = int(a)
+                    end = min(int(b), size - 1) if b else size - 1
+                    valid = size > 0 and start < size and start <= end
+                else:
+                    suffix = int(b)
+                    start = max(0, size - suffix)
+                    end = size - 1
+                    valid = size > 0 and suffix > 0
+                if not valid:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            self.send_response(206 if partial else 200)
+            if partial:
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-            else:
-                self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Content-Length", str(max(0, end - start + 1)))
             self.end_headers()
             with open(path, "rb") as f:
                 f.seek(start)
-                left = end - start + 1
+                left = max(0, end - start + 1)
                 while left > 0:
                     chunk = f.read(min(1 << 20, left))
                     if not chunk:
@@ -282,7 +309,9 @@ def make_handler(troot):
                 if p in ("/", "/index.html"):
                     return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
                 if p in ("/simple", "/simple/"):
-                    return self._file(os.path.join(WEB, "simple.html"))    # pick, upload, auto-assign, swap, render
+                    return self._file(os.path.join(WEB, "simple.html"))    # Trim First editor (trim, phone view, delete scene)
+                if p in ("/quick", "/quick/"):
+                    return self._file(os.path.join(WEB, "quick.html"))     # pick, upload, auto-assign, swap, render
                 if p in ("/classic", "/classic/"):
                     return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
                 if p == "/api/templates":
@@ -394,14 +423,28 @@ def make_handler(troot):
                     return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
                 if act == "verify":
                     return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
+                uploaded = None
+                if act == "upload":
+                    md = os.path.join(d, "media")
+                    os.makedirs(md, exist_ok=True)
+                    fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
+                    source = os.path.join(md, fn)
+                    with open(source, "wb") as f:
+                        f.write(self._body())
+                    try:
+                        from .browser_preview import ensure_browser_preview
+                        preview = ensure_browser_preview(d, source)
+                    except Exception:
+                        try:
+                            os.remove(source)
+                        except FileNotFoundError:
+                            pass
+                        raise
+                    uploaded = {"fn": fn, "preview": preview}
                 with LOCK:
                     tpl = tp.load(d)
                     if act == "upload":
-                        md = os.path.join(d, "media")
-                        os.makedirs(md, exist_ok=True)
-                        fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
-                        with open(os.path.join(md, fn), "wb") as f:
-                            f.write(self._body())
+                        fn = uploaded["fn"]
                         rel = "media/" + fn
                         kind = q.get("kind", "slot")
                         if kind == "audio":
@@ -490,6 +533,11 @@ def make_handler(troot):
                 return self._send(404, {"error": f"no template {e}"})
             except (KeyError, StopIteration) as e:
                 return self._send(400, {"error": f"bad request {e}"})
+            except Exception as e:
+                from .browser_preview import PreviewError
+                if isinstance(e, PreviewError):
+                    return self._send(422, {"error": str(e)})
+                raise
 
     return H
 

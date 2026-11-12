@@ -848,12 +848,13 @@ def plan(tpl, media, base=None, _force=None):
 
 
 def _plan(tpl, media, base, force):
+    from .skills import enabled
     P = Planner(tpl, media)
     tdir = base                       # (the A-roll search below reuses the name `base`)
     W, H = tpl["w"], tpl["h"]
     slot_aspect = W / H
     cb = (tpl.get("canvas") or {}).get("box")            # slots play inside a box (letterbox / video on a card)
-    if cb:
+    if cb and enabled(tpl, "layout"):
         slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
     reel_grade(tpl, out_log := [])
     cut_to = _cutout_targets(tpl)
@@ -864,12 +865,18 @@ def _plan(tpl, media, base, force):
     lateral = _lateral(tpl)
     cut_to |= {k for k, v in roles.items() if v == "arrive"}
     out = list(out_log)
+    if not enabled(tpl, "photo_video"):
+        out.append("photo and video mix: off (photo shots take video; stills are not pulled from clips)")
     if not P.videos and not P.photos:
         raise RuntimeError("no clips or photos found")
     P.reserve(tpl, base)
     # 1. A-roll groups: the most talking-head-like clip
     done = set()
-    for g in tpl.get("groups", []):
+    groups = tpl.get("groups") or []
+    if not enabled(tpl, "aroll"):
+        groups = []
+        out.append("A-roll: off (returning shots are filled one by one)")
+    for g in groups:
         mem = [s for s in tpl["slots"] if s["index"] in g["slots"]]
         cands = sorted(P.videos, key=lambda m: (-m["talking"], -m["quality"]))
         cands = [m for m in cands if not any(m["path"] in u for u in [x for x in done])] or cands
@@ -949,7 +956,7 @@ def _plan(tpl, media, base, force):
             out.append(f"slot {s['id']} (plain card, {s['duration']:.2f} s): the card's own colour")
             continue
         need = s.get("needs_seconds", s["duration"])
-        if s.get("kind") == "photo" and P.photos:
+        if s.get("kind") == "photo" and P.photos and enabled(tpl, "photo_video"):
             m = P.best_photo(slot_aspect, s.get("t0"))
             s["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
             c = crop_for(m, 0, 0, slot_aspect)
@@ -1050,7 +1057,7 @@ def _plan(tpl, media, base, force):
         k = o["keys"][0]
         asp = k["w"] / max(1, k["h"])
         n = sum(b - a for a, b in (o.get("appear") or [[o["frame0"], o["frame1"]]])) / tpl["fps"]
-        if o.get("kind") == "photo" and P.photos:
+        if o.get("kind") == "photo" and P.photos and enabled(tpl, "photo_video"):
             m = P.best_photo(asp)
             o["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
             c = crop_for(m, 0, 0, asp)

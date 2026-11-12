@@ -115,6 +115,14 @@ td input,td select{padding:4px 6px;border-radius:7px}
 input[type=range]{accent-color:#dd2a7b}
 input[type=checkbox]{accent-color:#dd2a7b;width:18px;height:18px;vertical-align:middle}
 label.ck{display:inline-flex;gap:8px;align-items:center}
+/* Editing Skills: toggle pills. On = included in the next render. */
+.skills{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+.skill{appearance:none;-webkit-appearance:none;background:#1c1c1c;border:1px solid #3a3a3a;border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;line-height:1.3;color:#ddd;cursor:pointer;text-align:left;max-width:100%}
+.skill.on{color:#fff;background:var(--tag);border-color:var(--tagb)}
+.skill:hover{border-color:#dd2a7b88}
+.skill:focus-visible{outline:2px solid #f9a8d4;outline-offset:2px}
+#skillsHeading{text-transform:none;letter-spacing:0;font-size:15px;color:#fff}
+.skills-note{font-size:12.5px;margin:8px 0 0}
 /* desktop: wide two-column layout, preview left (sticky), controls right */
 @media (min-width:900px){
   main{padding:22px 28px}
@@ -126,6 +134,7 @@ label.ck{display:inline-flex;gap:8px;align-items:center}
   .sheet{padding:20px 22px 26px}
 }
 @media (max-width:899px){
+  .top{flex-wrap:wrap;row-gap:8px}
   main{padding:12px 12px calc(24px + var(--safe-b))}
   .hero h1{font-size:23px}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -135,6 +144,7 @@ label.ck{display:inline-flex;gap:8px;align-items:center}
   .hide-phone{display:none!important}
   .btn{padding:11px 14px}
   .cta{padding:17px}
+  .skill{flex:1 1 100%;padding:11px 14px}
 }
 </style>
 </head>
@@ -144,7 +154,9 @@ label.ck{display:inline-flex;gap:8px;align-items:center}
   <span class="crumb" id="crumb"></span>
   <button class="pill ghost" id="backBtn" hidden>← Templates</button>
   <button class="pill" id="newBtn">＋ New</button>
-  <a class="pill ghost" href="simple" title="Pick a template, upload your videos, auto-assign, swap, Render">Simple</a>
+  <a id="quickLink" class="pill ghost" href="quick" target="_blank" rel="noopener" title="Upload clips, auto-assign, swap shots, render">Quick Fill</a>
+  <a id="trimEditorLink" class="pill ghost" href="simple" target="_blank" rel="noopener" title="Trim long videos and compare original and replacement timelines">Trim First Editor</a>
+  <a id="phoneEditorLink" class="pill ghost" href="simple?view=phone" target="_blank" rel="noopener">Phone Editor</a>
   <a class="pill ghost hide-phone" href="classic" title="The previous editor (all the same controls, older look)">Classic UI</a>
 </div>
 <main>
@@ -175,6 +187,53 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let LIST=[], T=null, cur=null, fonts=[], saveTimer=null, view="orig", sel=0, busy=false;
 const COLS=["#3b6fd8","#2e9e6b","#c0573c","#7b55c7","#b08a1e","#1f8fa8","#c0396f"];
+/* Keep in lockstep with remake/skills.py CATALOG. A missing id is on. */
+const EDITING_SKILLS = [
+  {"id": "cuts", "label": "Copy clip timing and cuts"},
+  {"id": "audio", "label": "Capture audio"},
+  {"id": "captions", "label": "On-screen words / captions"},
+  {"id": "overlays", "label": "All overlays (picture-in-picture, multi-pane, rectangles, cut-outs)"},
+  {"id": "people", "label": "Track people in frame (subject cut-outs, outlines, carrying subjects into the next clip)"},
+  {"id": "zoom", "label": "Zoom (push-in and pull-back)"},
+  {"id": "pan", "label": "Pan across the frame"},
+  {"id": "speed", "label": "Speed ramps"},
+  {"id": "fades", "label": "Fade vs cut detection"},
+  {"id": "whip", "label": "Whip pans"},
+  {"id": "flash", "label": "Flash transitions"},
+  {"id": "music", "label": "Music sync (snap cuts to the beat)"},
+  {"id": "photo_video", "label": "Photo and video mix"},
+  {"id": "carousel", "label": "Photo carousel"},
+  {"id": "layout", "label": "Layout detection (panes, split screen, letterbox, collage)"},
+  {"id": "color", "label": "Color match and grade"},
+  {"id": "text_anim", "label": "Text animation (pop, fade, slide, typewriter)"},
+  {"id": "hud", "label": "Game HUD (hearts, pearls, nametags)"},
+  {"id": "cards", "label": "Graphic cards"},
+  {"id": "social", "label": "Social post frame"},
+  {"id": "cover", "label": "Cover frame"},
+  {"id": "aroll", "label": "A-roll (one clip returns across shots)"}
+];
+function skillOn(id){
+  const sk=T&&T.editing_skills;
+  if(!sk||!Object.prototype.hasOwnProperty.call(sk,id)) return true;
+  return !!sk[id];
+}
+function fillSkills(){
+  const box=$("#skills"); if(!box||!T) return;
+  box.replaceChildren();
+  for(const sk of EDITING_SKILLS){
+    const on=skillOn(sk.id), b=document.createElement("button");
+    b.type="button"; b.className="skill"+(on?" on":""); b.dataset.skill=sk.id;
+    b.setAttribute("aria-pressed", on?"true":"false"); b.textContent=sk.label;
+    b.onclick=()=>{
+      const next=b.getAttribute("aria-pressed")!=="true", map={};
+      for(const s of EDITING_SKILLS) map[s.id]=skillOn(s.id);
+      map[sk.id]=next; T.editing_skills=map;
+      b.classList.toggle("on", next); b.setAttribute("aria-pressed", next?"true":"false");
+      save();
+    };
+    box.appendChild(b);
+  }
+}
 
 /* ---------- API (relative paths only) ---------- */
 async function api(u,o={}){const r=await fetch(u,o); let j; try{j=await r.json()}catch(e){j={error:`HTTP ${r.status}`}} if(!r.ok) throw new Error(j.error||r.status); return j}
@@ -222,7 +281,7 @@ function showPicker(){cur=null;T=null; $("#picker").hidden=false; $("#editor").h
 async function openT(id){
   try{ if(id!==cur){view="orig"; sel=0} cur=id; T=await api(`api/t/${enc(id)}`); }catch(e){toast(e); return showPicker()}
   $("#picker").hidden=true; $("#editor").hidden=false; $("#backBtn").hidden=false; $("#crumb").textContent=nice(T.name); document.title=nice(T.name)+" · reelcopier";
-  draw(); window.scrollTo(0,0)
+  $("#quickLink").href="quick?t="+enc(id); $("#trimEditorLink").href="simple?t="+enc(id); $("#phoneEditorLink").href="simple?view=phone&t="+enc(id); draw(); window.scrollTo(0,0)
 }
 async function reload(){T=await api(`api/t/${enc(cur)}`); draw()}
 function draw(){ T.kind==="carousel"?drawCarousel():drawVideo() }
@@ -241,6 +300,11 @@ function drawVideo(){
      <input class="tname" id="tname" value="${esc(T.name)}" aria-label="Template name">
      <div class="mute" style="font-size:13px;margin-bottom:6px">${T.w}×${T.h} · ${T.fps} fps · ${T.duration.toFixed(2)} s</div>
      <h4>The formula</h4><div class="row" id="tags"></div>
+     <div data-section="editing-skills">
+       <h4 id="skillsHeading">Editing Skills</h4>
+       <div class="skills" id="skills" role="group" aria-labelledby="skillsHeading"></div>
+       <p class="mute skills-note">Each skill starts on. A render uses only the skills that are on. Uploading and replacing clips stays on the Quick Fill and Trim First pages.</p>
+     </div>
      <h4>This shot</h4><div id="shot"></div>
      <h4>1 · Your clips &amp; photos</h4><div id="mediaDrop"></div><div class="files" id="mediaList"></div>
      <h4>2 · Your words</h4>
@@ -266,7 +330,7 @@ function drawVideo(){
   $("#script").onchange=e=>{T.words_script=e.target.value; save()};
   $("#autoBtn").onclick=doAuto; $("#renderBtn").onclick=doRender; $("#origBtn").onclick=()=>act("originals");
   $$("#views button").forEach(b=>b.onclick=()=>{view=b.dataset.v; drawStage()});
-  drawFormula(); drawStrip(); drawTimeline(); drawMedia(); drawResult(); drawStage(); pick(sel);
+  drawFormula(); fillSkills(); drawStrip(); drawTimeline(); drawMedia(); drawResult(); drawStage(); pick(sel);
   drawAudio(); drawWords(); drawClips(); drawEdit(); drawColor(); drawExport(); drawVerify();
   if(busy) setBusy(true);
 }
@@ -509,6 +573,11 @@ function drawCarousel(){
      <h4>The formula</h4><div class="row">${[`${T.slides.length} slides`,`${T.slides.reduce((a,s)=>a+s.boxes.length,0)} photo panels`,
         ...Object.entries(T.slides.reduce((a,s)=>(a[s.layout]=(a[s.layout]||0)+1,a),{})).map(([k,v])=>`${v}× ${k}`),
         `${T.slides.filter(s=>s.label).length} labelled`].map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</div>
+     <div data-section="editing-skills">
+       <h4 id="skillsHeading">Editing Skills</h4>
+       <div class="skills" id="skills" role="group" aria-labelledby="skillsHeading"></div>
+       <p class="mute skills-note">Each skill starts on. A render uses only the skills that are on. Uploading and replacing clips stays on the Quick Fill and Trim First pages.</p>
+     </div>
      <h4>This slide</h4><div id="shot"></div>
      <h4>1 · Your photos &amp; clips</h4><div id="mediaDrop"></div><div class="files" id="mediaList"></div>
      <h4>2 · Your labels <span style="text-transform:none;font-weight:400">(one line per slide)</span></h4>
@@ -523,6 +592,7 @@ function drawCarousel(){
      <details class="ft" style="margin-top:14px"><summary>Clips folder on the server</summary><input id="clipFolder" placeholder="/path/to/photos" value="${esc(T.auto_clips||"")}" style="width:100%;margin-top:6px"></details>
    </div></div></div>`;
   setAR(3,4);
+  fillSkills();
   $("#tname").onchange=e=>{T.name=e.target.value; $("#crumb").textContent=nice(T.name); save(); LIST=[]};
   $("#clipFolder").onchange=e=>{T.auto_clips=e.target.value; save()};
   $("#script").onchange=e=>{T.words_script=e.target.value; save()};
@@ -530,7 +600,8 @@ function drawCarousel(){
   $("#strip").innerHTML=T.slides.map((s,i)=>`<div class="chip" data-i="${i}" style="width:48px;background-image:linear-gradient(180deg,#0000 50%,#000c),url('${F(s.thumb)}')">${s.boxes.some(b=>b.fill)?'<span class="dot"></span>':""}${s.id}</div>`).join("");
   $$("#strip .chip").forEach(c=>c.onclick=()=>{sel=+c.dataset.i; carPick()});
   drawMedia(); carPick();
-  $("#carBtn").onclick=async()=>{ if(!(T.media_files||[]).length&&!T.auto_clips) return toast("Add your photos & clips first (step 1).");
+  $("#carBtn").onclick=async()=>{ if(!skillOn("carousel")) return toast("Turn on Photo carousel under Editing Skills to export.");
+    if(!(T.media_files||[]).length&&!T.auto_clips) return toast("Add your photos & clips first (step 1).");
     T.words_script=$("#script").value; await flush().catch(toast);
     const j=await runJob(`api/t/${enc(cur)}/carousel`,{clips:T.auto_clips||"",words:T.words_script||""},"filling and exporting…");
     if(j){view="sbs"; await reload(); prog(1,"exported ✓")}};
@@ -573,3 +644,4 @@ $("#copyBtn").onclick=async()=>{const v=$("#reelPick").value; if(!v) return; try
 </script>
 </body>
 </html>
+

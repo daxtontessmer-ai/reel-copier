@@ -6,9 +6,37 @@ plates, the graphic PNGs) are not always there: a fresh clone, or a template cop
 missing and rebuilds whatever derived file is missing. Nothing here needs OCR.
 """
 import os
+import json
 import subprocess
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def extract_m4a(source, target):
+    """Extract compatible audio by copy, transcoding PCM/other codecs to AAC."""
+    info = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+        "stream=codec_name", "-of", "json", source,
+    ]))
+    streams = info.get("streams") or []
+    if not streams:
+        raise RuntimeError(f"no audio stream in {os.path.basename(source)}")
+    codec = streams[0].get("codec_name")
+    audio_args = ["-c:a", "copy"] if codec in {"aac", "alac"} else [
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000"
+    ]
+    partial = target + ".partial.m4a"
+    try:
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-v", "error", "-y", "-i", source,
+            "-vn", *audio_args, "-movflags", "+faststart", partial,
+        ], check=True)
+        os.replace(partial, target)
+    finally:
+        try:
+            os.remove(partial)
+        except FileNotFoundError:
+            pass
 
 
 def reference(tpl):
@@ -42,7 +70,7 @@ def ensure(tpl, wd, plates=True):
     apath = os.path.join(wd, au.get("original") or "audio/original.m4a")
     if not os.path.isfile(apath):
         os.makedirs(os.path.dirname(apath), exist_ok=True)
-        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", ref, "-vn", "-c:a", "copy", apath], check=True)
+        extract_m4a(ref, apath)
         au["original"] = os.path.relpath(apath, wd)
         done.append("audio")
     ovs = tpl.get("overlays") or []

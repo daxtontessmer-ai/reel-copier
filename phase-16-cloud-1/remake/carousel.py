@@ -315,8 +315,12 @@ def _stills(media, k_per_video=4):
 
 def fill(tpl, media):
     from .auto import crop_for
+    from .skills import enabled
     photos = [dict(m, kind="photo") for m in media if m["kind"] == "photo"]
-    pool = sorted(photos, key=lambda m: -m["quality"]) + sorted(_stills(media), key=lambda m: -m["quality"])
+    stills = _stills(media) if enabled(tpl, "photo_video") else []
+    pool = sorted(photos, key=lambda m: -m["quality"]) + sorted(stills, key=lambda m: -m["quality"])
+    if not pool and not enabled(tpl, "photo_video"):
+        raise RuntimeError("Photo and video mix is off, and there are no photos to fill this carousel")
     uses = {}
     decisions = []
     for s in tpl["slides"]:
@@ -543,6 +547,9 @@ def auto(tpl_dir, clips, out_dir, words=None, log=print, keep=None):
     numbered JPGs + a contact sheet + report."""
     from . import media as md
     tpl = json.load(open(os.path.join(tpl_dir, "template.json")))
+    from .skills import enabled
+    if not enabled(tpl, "carousel"):
+        raise RuntimeError("Photo carousel is turned off under Editing Skills")
     tr.add_font_dir(os.path.join(tpl_dir, "fonts"))
     for s in tpl["slides"]:
         for i, b in enumerate(s["boxes"]):
