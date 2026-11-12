@@ -609,3 +609,26 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   box IoU 0.25 -> 0.40. Sabotage 19/20 fixtures moved off the auto-proof reel to fixed clip files.
 - Scores: DboT auto 13/13 (user_clips and rc-examples), transitions 8/8; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988,
   audio 0 ms); sabotage 120/120 (check 35); simple page 14/14. Response: `reviews/DboTvwWBLWT_claude_response_2026-11-10.md`.
+
+## Cloud session 7 (branch claude, 2026-11-12): ChatGPT branch merged; hook library
+
+### Run 29: merge origin/chatgpt into claude
+- Conflicts in `auto.py` and `autorun.py` only: kept claude's planner and checks, put ChatGPT's `skills.enabled()`
+  switches inside them. ChatGPT's Trim First editor (trim, phone view, delete scene with undo) stays at `/simple`;
+  claude's auto-assign / swap page is back at `/quick` (`web/quick.html`, "Quick Fill" in UI 3).
+- Merged code: sabotage 120/120, simple page 15/15, /quick in Chrome 11/11, editing skills 57/57 (its `/simple`
+  selector fixed), browser preview / HTTP media 13/13 / retrim guard / trim + PCM trim renders / 4 node editor tests
+  PASS; DboT auto with user_clips 13/13.
+
+### Run 30: hooks (Daxton: "focus on the hooks ... a little library that stores good hooks")
+- `remake/hooks.py` + `hooks/` at the repo root: 42 starter word hooks in 9 styles (travel / discomfort /
+  connection), each template's own opening words as reference lines, and `hooks/video/index.json`: every template's
+  opening measured from its analysis (cuts in 3 s, first cut, text-first, words/s, reveals, ramps, effects, A-roll,
+  motion vs the reel) with labels and tips.
+- On a render: `auto --hook "<line>|<id>"` (line from frame 0, reading time 3.3 words/s, 1.5-4 s, white + black
+  outline, top band or middle clear of the template's words, out of the app's bottom 22 %); `auto --hook-video <tpl>`
+  (that template's opening, `hooks.extract`, rendered with the same clips and joined in front at the reel's size and
+  frame rate, 0.12 s audio crossfade). CLI `hooks list/add/remove/build/analyze/extract`. LESSON 63.
+- Checks: `hook_drawn`, `hook_readable`, `hook_joined` in every render's report. DboT + DZ-In video hook + "Would you
+  sleep here?": all checks PASS (24.1 s = 2.77 + 21.35); De_Aq opening + 3-line hook over its captions: PASS.
+  `tests/test_hooks.py` 28/28. `ALL VIDEOS` filing can be turned off (`--no-publish`, RC_NO_PUBLISH=1) for scratch runs.

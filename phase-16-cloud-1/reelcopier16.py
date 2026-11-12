@@ -182,6 +182,13 @@ def main(argv=None):
     au.add_argument("-o", "--out"); au.add_argument("--words"); au.add_argument("--song")
     au.add_argument("--no-snap", action="store_true"); au.add_argument("--no-compare", action="store_true")
     au.add_argument("--crf", type=int)
+    au.add_argument("--hook", help="hook line, or a word-hook id from hooks/words.json, on screen from frame 0")
+    au.add_argument("--hook-video", help="template whose opening is rendered with your clips and put in front")
+    au.add_argument("--no-publish", action="store_true", help="do not file the render in ALL VIDEOS")
+    hk = sub.add_parser("hooks", help="the hook library: list / add / remove / build / analyze / extract")
+    hk.add_argument("action", choices=["list", "add", "remove", "build", "analyze", "extract"])
+    hk.add_argument("arg", nargs="?"); hk.add_argument("--style", default="curiosity"); hk.add_argument("--why", default="")
+    hk.add_argument("-o", "--out"); hk.add_argument("--seconds", type=float)
     cc = sub.add_parser("carousel-copy"); cc.add_argument("folder"); cc.add_argument("--name")
     ca = sub.add_parser("carousel"); ca.add_argument("template"); ca.add_argument("clips"); ca.add_argument("-o", "--out")
     ca.add_argument("--words")
@@ -254,9 +261,29 @@ def main(argv=None):
         wd = args.template if os.path.isdir(args.template) else os.path.join(TEMPLATES, args.template)
         out = args.out or os.path.join("renders", "auto_" + os.path.basename(os.path.normpath(wd)))
         rep = autorun.run(wd, args.clips, out, words=args.words, song=args.song, snap=not args.no_snap,
-                          compare=not args.no_compare, crf=args.crf)
+                          compare=not args.no_compare, crf=args.crf, hook=args.hook, hook_video=args.hook_video,
+                          publish=False if args.no_publish else None)
         print(autorun.report_md(rep))
         return 0 if rep["checks"]["pass"] else 1
+    if args.cmd == "hooks":
+        from remake import hooks
+        if args.action == "list":
+            print(hooks.summary_text())
+        elif args.action == "add":
+            print(json.dumps(hooks.add_words(args.arg, args.style, args.why), indent=1))
+        elif args.action == "remove":
+            print("removed" if hooks.remove_words(args.arg) else "no such hook")
+        elif args.action == "build":
+            idx = hooks.build_video_index()
+            print(f"{len(idx['hooks'])} video hooks measured -> hooks/video/index.json")
+        elif args.action == "analyze":
+            wd = args.arg if os.path.isdir(args.arg) else os.path.join(TEMPLATES, args.arg)
+            print(json.dumps(hooks.analyze(json.load(open(os.path.join(wd, "template.json")))), indent=1))
+        elif args.action == "extract":
+            wd = args.arg if os.path.isdir(args.arg) else os.path.join(TEMPLATES, args.arg)
+            out = args.out or os.path.join("renders", "hook_" + os.path.basename(os.path.normpath(wd)))
+            print(hooks.extract(wd, out, args.seconds))
+        return 0
     if args.cmd in ("carousel-copy", "carousel", "carousel-regress"):
         from remake import carousel
         if args.cmd == "carousel-copy":

@@ -1,0 +1,545 @@
+{
+ "version": 1,
+ "lines": [
+  {
+   "id": "nobody-told-me-this-part-about-traveling-alone",
+   "text": "Nobody told me this part about traveling alone",
+   "style": "curiosity",
+   "why": "opens a gap: what part?",
+   "tags": [
+    "travel",
+    "solo"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-almost-didn-t-post-this-one",
+   "text": "I almost didn't post this one",
+   "style": "curiosity",
+   "why": "implies risk or honesty; people stay to see why",
+   "tags": [
+    "honest"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "this-stranger-changed-how-i-see-my-whole-trip",
+   "text": "This stranger changed how I see my whole trip",
+   "style": "curiosity",
+   "why": "a person + a payoff they have to wait for",
+   "tags": [
+    "connection",
+    "stranger"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "watch-what-happens-when-you-just-say-yes",
+   "text": "Watch what happens when you just say yes",
+   "style": "curiosity",
+   "why": "promise of an outcome on screen",
+   "tags": [
+    "discomfort",
+    "yes"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "the-best-night-of-the-trip-started-with-a-wrong-",
+   "text": "The best night of the trip started with a wrong turn",
+   "style": "curiosity",
+   "why": "contrast: bad start, best result",
+   "tags": [
+    "travel",
+    "story"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-asked-a-stranger-one-question-and-it-went-here",
+   "text": "I asked a stranger one question and it went here",
+   "style": "curiosity",
+   "why": "a small act with an unknown outcome",
+   "tags": [
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "wait-for-the-view",
+   "text": "Wait for the view",
+   "style": "curiosity",
+   "why": "tells the viewer there is a reward; works on visual-first openings",
+   "tags": [
+    "visual",
+    "payoff"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "day-3-with-no-plan-and-no-phone-signal",
+   "text": "Day 3 with no plan and no phone signal",
+   "style": "story",
+   "why": "in medias res: a situation, not a summary",
+   "tags": [
+    "travel",
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "we-had-40-dollars-and-a-full-tank",
+   "text": "We had 40 dollars and a full tank",
+   "style": "story",
+   "why": "specific numbers feel real",
+   "tags": [
+    "roadtrip",
+    "story"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "5-strangers-1-truck-zero-plan",
+   "text": "5 strangers, 1 truck, zero plan",
+   "style": "story",
+   "why": "a list of tension in 6 words",
+   "tags": [
+    "roadtrip",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "this-is-where-it-stopped-being-a-vacation",
+   "text": "This is where it stopped being a vacation",
+   "style": "story",
+   "why": "marks a turning point; viewer waits for what changed",
+   "tags": [
+    "travel",
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-said-yes-to-a-stranger-s-invite-here-s-what-ha",
+   "text": "I said yes to a stranger's invite. Here's what happened",
+   "style": "story",
+   "why": "the classic story promise",
+   "tags": [
+    "connection",
+    "yes"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "most-people-will-never-do-this-and-that-s-the-po",
+   "text": "Most people will never do this, and that's the point",
+   "style": "stakes",
+   "why": "exclusivity + a challenge",
+   "tags": [
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "you-get-one-shot-at-a-moment-like-this",
+   "text": "You get one shot at a moment like this",
+   "style": "stakes",
+   "why": "urgency without hype",
+   "tags": [
+    "moment"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "if-i-d-stayed-in-the-car-i-d-have-missed-all-of-",
+   "text": "If I'd stayed in the car I'd have missed all of it",
+   "style": "stakes",
+   "why": "regret avoided: the payoff is shown",
+   "tags": [
+    "discomfort",
+    "outdoors"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-was-terrified-the-whole-time",
+   "text": "I was terrified the whole time",
+   "style": "stakes",
+   "why": "emotion first, explanation later",
+   "tags": [
+    "discomfort",
+    "fear"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "stop-planning-your-trips",
+   "text": "Stop planning your trips",
+   "style": "contrarian",
+   "why": "short, against common advice; people stay to argue or agree",
+   "tags": [
+    "travel",
+    "plan"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "comfort-is-ruining-your-travel",
+   "text": "Comfort is ruining your travel",
+   "style": "contrarian",
+   "why": "names a villain the viewer recognizes",
+   "tags": [
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "the-photos-are-the-least-important-part",
+   "text": "The photos are the least important part",
+   "style": "contrarian",
+   "why": "against the obvious goal of travel content",
+   "tags": [
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "you-don-t-need-more-money-to-travel-you-need-thi",
+   "text": "You don't need more money to travel. You need this",
+   "style": "contrarian",
+   "why": "removes the excuse, opens a gap",
+   "tags": [
+    "travel"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "talking-to-strangers-is-not-dangerous-being-lone",
+   "text": "Talking to strangers is not dangerous. Being lonely is",
+   "style": "contrarian",
+   "why": "a reversal with a twist",
+   "tags": [
+    "connection",
+    "strangers"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "pov-you-finally-said-yes-to-the-trip",
+   "text": "POV: you finally said yes to the trip",
+   "style": "pov",
+   "why": "viewer becomes the subject",
+   "tags": [
+    "pov",
+    "travel"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "pov-the-stranger-next-to-you-becomes-your-best-f",
+   "text": "POV: the stranger next to you becomes your best friend",
+   "style": "pov",
+   "why": "aspiration + connection",
+   "tags": [
+    "pov",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "pov-you-have-no-idea-where-you-re-sleeping-tonig",
+   "text": "POV: you have no idea where you're sleeping tonight",
+   "style": "pov",
+   "why": "discomfort as adventure",
+   "tags": [
+    "pov",
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "pov-it-s-5-am-and-the-view-was-worth-it",
+   "text": "POV: it's 5 am and the view was worth it",
+   "style": "pov",
+   "why": "payoff in the line itself, paired with the view",
+   "tags": [
+    "pov",
+    "visual"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "would-you-sleep-here",
+   "text": "Would you sleep here?",
+   "style": "question",
+   "why": "yes/no question + a striking place: comments and replays",
+   "tags": [
+    "question",
+    "place"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "when-did-you-last-talk-to-a-stranger",
+   "text": "When did you last talk to a stranger?",
+   "style": "question",
+   "why": "personal, uncomfortable, easy to answer",
+   "tags": [
+    "question",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "what-would-you-do-with-one-free-week",
+   "text": "What would you do with one free week?",
+   "style": "question",
+   "why": "invites imagining; they watch for your answer",
+   "tags": [
+    "question"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "would-you-do-this-with-people-you-just-met",
+   "text": "Would you do this with people you just met?",
+   "style": "question",
+   "why": "stakes + connection in one line",
+   "tags": [
+    "question",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "how-far-would-you-drive-for-this",
+   "text": "How far would you drive for this?",
+   "style": "question",
+   "why": "pairs with a view or a road",
+   "tags": [
+    "question",
+    "roadtrip"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "try-this-on-your-next-trip",
+   "text": "Try this on your next trip",
+   "style": "challenge",
+   "why": "promise of a usable takeaway",
+   "tags": [
+    "tip"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "say-yes-to-the-next-weird-invite-i-dare-you",
+   "text": "Say yes to the next weird invite. I dare you",
+   "style": "challenge",
+   "why": "direct dare; ends on a call to act",
+   "tags": [
+    "discomfort",
+    "yes"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "do-one-thing-that-scares-you-this-week",
+   "text": "Do one thing that scares you this week",
+   "style": "challenge",
+   "why": "simple, universal",
+   "tags": [
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "put-your-phone-down-for-24-hours-and-watch-what-",
+   "text": "Put your phone down for 24 hours and watch what happens",
+   "style": "challenge",
+   "why": "a dare with a promised result",
+   "tags": [
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "3-things-i-learned-sleeping-in-a-truck",
+   "text": "3 things I learned sleeping in a truck",
+   "style": "list",
+   "why": "numbers set an end point; people stay to the last one",
+   "tags": [
+    "list",
+    "roadtrip"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "3-rules-for-meeting-people-on-the-road",
+   "text": "3 rules for meeting people on the road",
+   "style": "list",
+   "why": "useful + specific",
+   "tags": [
+    "list",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "what-30-days-with-no-plan-taught-me",
+   "text": "What 30 days with no plan taught me",
+   "style": "list",
+   "why": "a long experience made short",
+   "tags": [
+    "list",
+    "travel"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-was-lonely-on-this-whole-trip-and-nobody-knew",
+   "text": "I was lonely on this whole trip and nobody knew",
+   "style": "confession",
+   "why": "vulnerable, rare in travel content",
+   "tags": [
+    "honest",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-almost-turned-around-here",
+   "text": "I almost turned around here",
+   "style": "confession",
+   "why": "honesty + tension at a place",
+   "tags": [
+    "honest",
+    "discomfort"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "this-trip-didn-t-go-how-it-looks",
+   "text": "This trip didn't go how it looks",
+   "style": "confession",
+   "why": "contrast between the picture and the truth",
+   "tags": [
+    "honest"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-used-to-be-scared-to-talk-to-anyone",
+   "text": "I used to be scared to talk to anyone",
+   "style": "confession",
+   "why": "before/after arc in one line",
+   "tags": [
+    "honest",
+    "connection"
+   ],
+   "source": "starter",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "i-m-starting-to-understand-why-it-s-actually-ver",
+   "text": "I'm starting to understand Why it's actually very important to do something",
+   "style": "story",
+   "why": "the original reel's own opening words (reference: write your own version)",
+   "tags": [
+    "reference",
+    "DZ0du4_x9jX"
+   ],
+   "source": "template:DZ0du4_x9jX",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "bro-need-a-girfriend-same-bro",
+   "text": "\"bro, need a girfriend\" same bro\"",
+   "style": "story",
+   "why": "the original reel's own opening words (reference: write your own version)",
+   "tags": [
+    "reference",
+    "DdttsZCqYA5"
+   ],
+   "source": "template:DdttsZCqYA5",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "loremaxxing-with-bro-before-marriage-nerfes-us",
+   "text": "Loremaxxing with bro before marriage nerfes us:",
+   "style": "story",
+   "why": "the original reel's own opening words (reference: write your own version)",
+   "tags": [
+    "reference",
+    "DeDAuufgn2C"
+   ],
+   "source": "template:DeDAuufgn2C",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "a-video-do-you-got-us-more-sales-this",
+   "text": "a video do you got US more sales this",
+   "style": "story",
+   "why": "the original reel's own opening words (reference: write your own version)",
+   "tags": [
+    "reference",
+    "De_AqYOTedK"
+   ],
+   "source": "template:De_AqYOTedK",
+   "added": "2026-11-12"
+  },
+  {
+   "id": "if-somebody-else-trained-the-way-you-train-would",
+   "text": "if somebody else trained the way you train, would you fear them?",
+   "style": "story",
+   "why": "the original reel's own opening words (reference: write your own version)",
+   "tags": [
+    "reference",
+    "DfBga-4xuEQ"
+   ],
+   "source": "template:DfBga-4xuEQ",
+   "added": "2026-11-12"
+  }
+ ]
+}

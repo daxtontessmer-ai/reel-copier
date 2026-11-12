@@ -729,3 +729,15 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   clip files (C0133 16.1 s, DAX09418): 6.80 vs 0.71. Don't build a check's fixture from a render the planner changes.
 - **Guard:** sabotage 35 (top crop lifts the head 0.44 -> 0.24, box IoU alone keeps 0.44: FAIL; a stand-in person
   2.73 x on the first frame is rejected at 3.2 x on frame 284, first frame only accepts it: FAIL).
+
+## LESSON 63: a hook is judged on the final file's first frame, and its check must look for what was drawn
+- **What happened:** with both a word hook and a video hook, the line went on the reel body, and the body now starts
+  after the 2.8 s video hook, so the "first frame" line showed up at 2.8 s. The first draw-check measured edges in
+  the hook's box; over De_Aq's inset photos the frame after the hook had as many edges as the words, so a drawn
+  hook FAILED.
+- **Fix:** the line goes on whatever is first in the final file (the video hook when there is one; its own render
+  checks it). Hook lines always get a solid black outline (they must read over sky and dark cabins alike), and the
+  check looks for that look: near-white pixels with near-black right next to them, on vs 2 frames after the hook.
+  De_Aq 0.096 vs 0.001, DboT 0.218 vs 0.000.
+- **Guard:** `tests/test_hooks.py` (28): a missing hook, a hook left on screen past its end, 13 words in 1.7 s, and a
+  caption under a forced top hook all FAIL.

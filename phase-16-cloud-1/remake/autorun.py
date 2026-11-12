@@ -38,9 +38,15 @@ def find_words(clips_dir):
 
 
 def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, compare=True, crf=None,
-        progress=None, log=print, words_text=None, keep_fills=False, save_template=False):
+        progress=None, log=print, words_text=None, keep_fills=False, save_template=False, hook=None,
+        hook_video=None, publish=None):
     """keep_fills: slots / layers the user already filled stay (the UI); save_template: write the chosen
-    fills and words back into template.json so they show (and stay editable) in the UI."""
+    fills and words back into template.json so they show (and stay editable) in the UI.
+    hook: a hook line (or a word-hook id from hooks/words.json) on screen from frame 0 (hooks.add_text_hook);
+    hook_video: a template whose opening (hooks.extract) is rendered with the same clips and put in front;
+    publish: file the render in ALL VIDEOS (default yes; RC_NO_PUBLISH=1 turns it off for scratch runs)."""
+    if publish is None:
+        publish = os.environ.get("RC_NO_PUBLISH") != "1"
     t_start = time.time()
     os.makedirs(out_dir, exist_ok=True)
     tpl = json.load(open(os.path.join(template_dir, "template.json")))
@@ -85,6 +91,15 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
         report["decisions"].append("audio: the template's own copy of the original song")
     report["decisions"] += auto.plan(tpl, media, base=template_dir)
     apply_words_step(tpl, template_dir, words or find_words(clips_dir), words_text, keep_fills, report)
+    if hook and not hook_video:          # with a video hook in front, the line goes on that (frame 0 of the result)
+        from . import hooks
+        e = hooks.find_words(hook)
+        line = e["text"] if e else hook
+        hooks.add_text_hook(tpl, line)
+        h = tpl["hook"]
+        report["hook"] = h
+        report["decisions"].append(f"hook: \"{line}\" on screen 0-{h['seconds']} s ({h['place']}, {h['rows']} line(s), "
+                                   f"{'clear of' if h['clear_of_template_words'] else 'over'} the template's own words)")
     if save_template:
         from . import template as tp
         disk = tp.load(template_dir)
@@ -133,20 +148,39 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     report["seconds"] = round(time.time() - t_start, 1)
     # Daxton's standing rule: every finished render, side-by-side and original also goes in ALL VIDEOS/
     from . import allvideos
+    if hook_video:
+        out = _prepend_hook(hook_video, clips_dir, out_dir, out, report, log, crf, hook)
     rid = tpl.get("id") or os.path.basename(os.path.normpath(template_dir))
     if any(o.get("layout") for o in tpl.get("overlays", [])):
         rid += " + layouts"          # overlay layouts added: not a plain remake of the template (LESSONS 45)
     label = f"auto, {os.path.basename(os.path.normpath(clips_dir))}" + (", swapped song" if song else "")
-    try:
-        allvideos.publish("ORIGINAL", rid.replace(" + layouts", ""), assets.reference(tpl), desc="the original reel (target)")
-    except FileNotFoundError:
-        pass
-    allvideos.publish("REMAKE", rid, out, label, f"remake of {rid} with {os.path.basename(os.path.normpath(clips_dir))}",
-                      newest=not song)
-    if report.get("compare"):
-        allvideos.publish("SIDE BY SIDE", rid, report["compare"], label, f"original | remake, {rid}", newest=not song)
-    report["checks"] = check(tpl, template_dir, out)
-    report["checks"]["in_all_videos"] = allvideos.check([out] + ([report["compare"]] if report.get("compare") else []))[0]
+    if hook or hook_video:
+        label += ", hook"
+    if publish:
+        try:
+            allvideos.publish("ORIGINAL", rid.replace(" + layouts", ""), assets.reference(tpl), desc="the original reel (target)")
+        except FileNotFoundError:
+            pass
+        allvideos.publish("REMAKE", rid, out, label, f"remake of {rid} with {os.path.basename(os.path.normpath(clips_dir))}",
+                          newest=not song)
+        if report.get("compare"):
+            allvideos.publish("SIDE BY SIDE", rid, report["compare"], label, f"original | remake, {rid}", newest=not song)
+    body = report.get("body_reel", out)
+    report["checks"] = check(tpl, template_dir, body)
+    if hook and not hook_video:
+        from . import hooks
+        ok, det = hooks.check_text_hook(tpl, body)
+        report["checks"]["hook_drawn"] = ok
+        report["checks"]["hook_readable"] = bool(det.get("readable"))
+        report["hook_check"] = det
+    if hook_video:
+        report["checks"]["hook_joined"] = report.get("hook_joined", False)
+        if hook:
+            hc = report["hook_video"]["checks"]
+            report["checks"]["hook_drawn"] = bool(hc.get("hook_drawn"))
+            report["checks"]["hook_readable"] = bool(hc.get("hook_readable"))
+    if publish:
+        report["checks"]["in_all_videos"] = allvideos.check([out] + ([report["compare"]] if report.get("compare") else []))[0]
     report["checks"]["pass"] = all(v for k, v in report["checks"].items() if k != "pass")
     report["subject_transitions"] = tpl.pop("_subject_rows", [])
     report["layouts"] = tpl.pop("_layout_rows", [])
@@ -165,6 +199,29 @@ def run(template_dir, clips_dir, out_dir, words=None, song=None, snap=True, comp
     with open(os.path.join(out_dir, "report.md"), "w") as f:
         f.write(report_md(report))
     return report
+
+
+def _prepend_hook(hook_template, clips_dir, out_dir, body, report, log, crf, hook=None):
+    """Render another template's opening (hooks.extract) with the same clips and put it in front of the reel."""
+    from . import hooks
+    from .frames import probe
+    src = hook_template if os.path.isdir(hook_template) else os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "templates", hook_template)
+    hdir = os.path.join(out_dir, "hook_template")
+    hooks.extract(src, hdir)
+    hrep = run(hdir, clips_dir, os.path.join(out_dir, "hook"), compare=False, crf=crf, log=log, publish=False, hook=hook)
+    joined = os.path.join(out_dir, "reel_with_hook.mp4")
+    hooks.join(hrep["reel"], body, joined)
+    hp, bp, jp = probe(hrep["reel"]), probe(body), probe(joined)
+    report["body_reel"] = body
+    report["hook_video"] = {"template": os.path.basename(os.path.normpath(src)), "seconds": round(hp["duration"], 2),
+                            "checks_pass": hrep["checks"]["pass"], "checks": hrep["checks"], "reel": hrep["reel"]}
+    if hrep.get("hook"):
+        report["hook"] = hrep["hook"]
+    report["hook_joined"] = abs(jp["duration"] - (hp["duration"] + bp["duration"])) < 0.35 and hrep["checks"]["pass"]
+    report["decisions"].append(f"hook video: the first {hp['duration']:.2f} s of {report['hook_video']['template']} "
+                               f"rendered with the same clips, then the reel")
+    return joined
 
 
 def apply_words_step(tpl, template_dir, wpath, words_text, keep_fills, report):
