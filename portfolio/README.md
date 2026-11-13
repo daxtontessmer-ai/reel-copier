@@ -9,7 +9,7 @@ Everything below is real: screenshots and footage were captured from the running
 | 1 | **Visual:** how-it-works diagram | [diagram/how-it-works.png](diagram/how-it-works.png) · [SVG](diagram/how-it-works.svg) |
 | 2 | **One-page interactive website** (single HTML file: audience tabs, expandable status lists, saved checklist, theme toggle) | [website/index.html](website/index.html) |
 | 3 | **How-to guide** (8 real screenshots, troubleshooting, FAQ) | [guide/HOW_TO.md](guide/HOW_TO.md) |
-| 4 | **Demo video** (captions, animated transitions) | [video/reel-copier-demo.mp4](video/reel-copier-demo.mp4) · [captions .srt](video/reel-copier-demo.srt) |
+| 4 | **Demo video** (captions, animated transitions) | [video/reel-copier-demo.mp4](video/reel-copier-demo.mp4) · [captions .srt](video/reel-copier-demo.srt) · [what's in it](video/README.md) |
 | 5 | **Proof it works:** 2 real tasks with steps, expected, actual, pass/fail and screenshots | [tests/TEST_REPORT.md](tests/TEST_REPORT.md) |
 | 5b | **Changelog:** added / fixed / still broken | [CHANGELOG.md](CHANGELOG.md) |
 | 6 | **AI tools log:** 3 tried, 2 used, what was fixed by hand | [AI_TOOLS_LOG.md](AI_TOOLS_LOG.md) |

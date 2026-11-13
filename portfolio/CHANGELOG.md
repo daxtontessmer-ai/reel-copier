@@ -47,7 +47,7 @@ Entries come from the git history and `CLOUD_LOG.md`. Items marked **(found Nov 
 |---|---|---|
 | Typing more words than the template holds silently drops the extra words. The warning is generic and doesn't say which word | Medium | **found Nov 13**, Test 1 |
 | On `main`, `web/ui3.html` (in both `app-latest/` and `phase-16-cloud-1/`) is the 2-button "Choose your version" page, so `serve` on main doesn't show the app | High for new users | **found Nov 13** |
-| A plain `pip install -r requirements.txt` ends up with conflicting OpenCV packages and needs a manual reinstall | Medium | **found Nov 13** |
+| A plain `pip install -r requirements.txt` ends up with conflicting OpenCV packages. `setup_env.sh` repairs this automatically (verified on a fresh copy), so it only bites people who skip the script | Low | **found Nov 13** |
 | The word hint under "Your words" shows the original's words out of order, with OCR typos (DdttsZCqYA5: "girfriend") | Low | **found Nov 13**, Test 2 |
 | "Every shot" says "0 with your clips" after "Fill with original clips", which reads as if nothing was filled | Low | **found Nov 13**, Test 2 |
 | "Fill with original clips" doesn't render. You have to click Render after it, and nothing on the page says so | Low | **found Nov 13**, Test 2 |

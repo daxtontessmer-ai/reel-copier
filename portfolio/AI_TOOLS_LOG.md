@@ -20,7 +20,7 @@ Non-AI tools used alongside them: Playwright and Chromium (driving the browser f
 
 ### During this packaging session (mistakes caught and corrected before publishing)
 - **The first run launched the wrong version.** `app-latest/` on `main` served the 2-button version chooser instead of the app. Switching to the `claude` branch, where the real Creator UI lives, fixed it. This is also logged as a bug in the changelog.
-- **The OpenCV install was broken twice.** `pip` left two OpenCV packages fighting. A manual uninstall and a pinned reinstall fixed it.
+- **The OpenCV install was broken twice.** Plain `pip` left two OpenCV packages fighting. A manual uninstall and a pinned reinstall fixed it. A later check showed the project's own `setup_env.sh` repairs this automatically, so the guide now points there.
 - **The Test 2 script waited on the wrong thing.** It assumed "Fill with original clips" renders, and sat idle for 10 minutes. After reading the UI code (`act("originals")` only fills the slots), the test was redone as Fill → Render → Verify.
 - **The site's diagram clashed with the page CSS.** Inlining the SVG would have let its internal class names (`.sub`, `.b`) restyle the page. The rendered PNG is embedded instead.
 - **Every claim in the site and guide was checked against the code or a real run.** Features that weren't re-run (Copy a new reel, Quick Fill, Trim First, hooks) are labelled "in repo, not re-tested" instead of being claimed as working.

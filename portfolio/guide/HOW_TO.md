@@ -11,8 +11,9 @@ Every screenshot here was captured from the real app running on Nov 13, 2026.
 
 You need:
 
-- A computer (Mac or Linux tested; Windows not tested) with **Python 3.10+**, **ffmpeg** and **git**
+- A computer with **Python 3.10+**, **ffmpeg** and **git**
 - About 1 GB of free disk space
+- Tested for this guide on Linux. The project's owner runs it on a Mac (per `SPEC.md`). Windows hasn't been tested.
 - Your clips and photos in one folder (phone videos and JPGs are fine)
 
 Reel Copier runs entirely on your computer. Nothing is uploaded, and it makes no paid or cloud AI calls.
@@ -81,9 +82,11 @@ In **2 · Your words**, type your caption. The grey hint underneath tells you ho
 
 ## Step 8: Click "Auto-make my reel ✦"
 
-The button greys out while it works, and a progress bar shows the time so far. On a 13-second template this took about **110 seconds** in testing.
+The buttons grey out while it works, and a progress bar shows the elapsed time and percent. On a 13-second template this took about **110 seconds** in testing.
 
-![Rendering](img/06_rendering_progress.jpg)
+![Rendering at 52 %](img/06_rendering_progress.jpg)
+
+*(This frame is from the demo screen recording, 75 s into the render. The pink dot is the recording's visual cursor.)*
 
 ## Step 9: Check and download your reel
 
@@ -126,7 +129,7 @@ Some other package installed OpenCV 5, or two OpenCV packages are installed toge
 .venv/bin/pip install --force-reinstall "opencv-python-headless>=4.10,<5"
 ```
 
-This exact problem happened while packaging this project, and these two commands fixed it.
+This happens if you install with plain `pip install -r requirements.txt`, and it happened while packaging this project. `./setup_env.sh` detects and repairs it automatically (verified on a fresh copy), so the easiest fix is to just run `./setup_env.sh` again.
 </details>
 
 <details>

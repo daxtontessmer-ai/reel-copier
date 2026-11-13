@@ -82,7 +82,7 @@ What those numbers mean, in plain words: all **10 of 10 cuts** landed on **exact
 
 - After "Fill with original clips", the "Every shot" header still says "11 shots · 0 with your clips". That's technically true, since they aren't *your* clips, but it reads as if nothing was filled.
 - On DdttsZCqYA5, the hint that lists the original's words shows them out of order and with an OCR misspelling: `""bro, need girfriend" a bro" same what really need: we"`.
-- Running the app needed one manual fix to the Python environment. `pip install -r requirements.txt` pulled in OpenCV 5 through a dependency, so I had to uninstall it and force-reinstall `opencv-python-headless<5`. `setup_env.sh` is meant to do this.
+- A plain `pip install -r requirements.txt` leaves a broken OpenCV: a dependency (rapidocr) pulls in a second OpenCV package, so I had to uninstall it and force-reinstall `opencv-python-headless<5` by hand. **The project's `setup_env.sh` handles this by itself.** It was re-checked in loop iteration 1 on a fresh copy: its check caught the broken OpenCV, it reinstalled, and it finished in 14.5 s with `cv2 4.14.0`. So follow the guide and use `setup_env.sh`.
 
 ## How to re-run these tests
 
