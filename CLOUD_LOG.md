@@ -632,3 +632,13 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Checks: `hook_drawn`, `hook_readable`, `hook_joined` in every render's report. DboT + DZ-In video hook + "Would you
   sleep here?": all checks PASS (24.1 s = 2.77 + 21.35); De_Aq opening + 3-line hook over its captions: PASS.
   `tests/test_hooks.py` 28/28. `ALL VIDEOS` filing can be turned off (`--no-publish`, RC_NO_PUBLISH=1) for scratch runs.
+
+### Run 31: re-verified the merge (3cba6a1) on the other two templates + regress
+- No new ChatGPT review or Daxton feedback. The merge (trim editor, phone editor, PCM previews, skill switches; touched
+  auto.py/autorun.py/render.py) had been checked for DboT auto, sabotage and the pages only, so re-ran the rest on it:
+  De_Aq auto on rc-examples/media 13/13 PASS, DfBga 12/12 PASS (plans identical to the saved proofs, so proofs not
+  replaced); regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988 / p5 0.956, audio 0.0 ms, transitions all PASS).
+- regress.py must run under the copier's `.venv/bin/python`; with system python3 it stops on `import cv2` (only the
+  `reelcopier16.py` CLI re-execs itself).
+- Also on the hook commit (5f3a46e), no `--hook`: DfBga auto on rc-examples 11/11 PASS with RC_NO_PUBLISH=1 (so no
+  in_all_videos check), plan identical, so the hook code leaves the default path unchanged.
