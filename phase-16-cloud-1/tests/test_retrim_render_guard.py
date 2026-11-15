@@ -7,6 +7,9 @@ import time
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import envguard  # noqa: E402  (OpenCV 5 Pythons such as venv-rc16 segfault: re-run under setup_env.sh's)
+envguard.reexec_if_needed(__file__)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from http.server import ThreadingHTTPServer
 from remake import server
 

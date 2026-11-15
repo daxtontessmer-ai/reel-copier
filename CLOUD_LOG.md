@@ -642,3 +642,12 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   `reelcopier16.py` CLI re-execs itself).
 - Also on the hook commit (5f3a46e), no `--hook`: DfBga auto on rc-examples 11/11 PASS with RC_NO_PUBLISH=1 (so no
   in_all_videos check), plan identical, so the hook code leaves the default path unchanged.
+
+### Run 32: every entry point that loads cv2 re-execs off OpenCV 5 (LESSON 64)
+- No new ChatGPT review or Daxton feedback. Followed up run 163's note: `tests/test_simple_page.py` under venv-rc16
+  segfaulted (exit 139); `regress.py` also needed `.venv` by hand. The LESSON 61 guard moved to `envguard.py` and is
+  called by the CLI, `regress.py` and every test that loads cv2 (not by tests that don't: test_editing_skills keeps
+  venv-rc16's playwright).
+- All under `/workspace/venv-rc16/bin/python`: sabotage 121/121 (new 36), simple page 15/15, editing skills 57/57,
+  hooks 28/28, http media 13/13, trim/PCM/retrim/browser-preview pass; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988 /
+  p5 0.956, audio 0.0 ms, transitions/panes PASS). No render changes, so the auto proofs stand (13/13/12).

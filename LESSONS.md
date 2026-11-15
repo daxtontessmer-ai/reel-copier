@@ -741,3 +741,16 @@ every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16
   De_Aq 0.096 vs 0.001, DboT 0.218 vs 0.000.
 - **Guard:** `tests/test_hooks.py` (28): a missing hook, a hook left on screen past its end, 13 words in 1.7 s, and a
   caption under a forced top hook all FAIL.
+
+## LESSON 64: the env guard belongs to every entry point that loads cv2, not only the CLI
+- **Symptom (run 163/164):** `/workspace/venv-rc16/bin/python tests/test_simple_page.py` segfaulted (exit 139) after the
+  OpenCV-5 face-detector note; `regress.py` needed `.venv/bin/python` by hand (CLOUD_LOG run 31).
+- **Root cause:** LESSON 61's re-exec lived inside `reelcopier16.py` under `__main__`, so only `python reelcopier16.py`
+  got it; tests and `regress.py` import `remake` (which loads cv2) under whatever Python started them.
+- **Fix:** `envguard.py` (`usable_env`, `reexec_if_needed(__file__)` re-runs the calling script under setup_env.sh's
+  Python); called by the CLI, `regress.py` and each test that loads cv2, before that import. Tests that never load cv2
+  keep the caller's Python: re-execing `test_editing_skills.py` into `.venv` (no playwright) dropped it from 57/57 to
+  38/39, so the guard is placed only where cv2 is really loaded. Under venv-rc16: sabotage 121/121, simple page 15/15,
+  editing skills 57/57, hooks 28/28, trim/retrim/http/browser-preview pass, regress DboT PASS.
+- **Guard:** sabotage 36: for each test, the CLI and `regress.py`, the first import that loads cv2 (checked in a
+  subprocess, not by name) must come after `envguard.reexec_if_needed`; test_simple_page with the guard removed: FAIL.

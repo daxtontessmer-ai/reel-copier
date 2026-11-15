@@ -13,6 +13,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import envguard  # noqa: E402  (OpenCV 5 Pythons such as venv-rc16 segfault: re-run under setup_env.sh's)
+if __name__ == "__main__":
+    envguard.reexec_if_needed(__file__)
 from reelcopier16 import TEMPLATES, use_originals  # noqa: E402
 from remake import assets, render as rd, template as tp, verify as vf  # noqa: E402
 

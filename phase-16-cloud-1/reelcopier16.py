@@ -29,33 +29,12 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
-def _usable_env():
-    """True when this Python has the copier's packages and an OpenCV 4 (OpenCV 5 segfaults on the person model)."""
-    try:
-        import cv2, numpy, scipy, PIL  # noqa: F401,E401
-    except ImportError:
-        return False
-    return cv2.__version__.startswith("4.") and hasattr(cv2, "CascadeClassifier")
+import envguard  # noqa: E402
 
-
-def _reexec_in_own_env():
-    """Run under setup_env.sh's Python when this one cannot run the copier (e.g. a pinned venv with OpenCV 5),
-    so `<any python> reelcopier16.py auto ...` works without anyone picking the env."""
-    if os.environ.get("RC_REEXEC") or _usable_env():
-        return
-    import subprocess
-    here = os.path.dirname(os.path.abspath(__file__))
-    py = subprocess.run(["sh", os.path.join(here, "setup_env.sh")], capture_output=True, text=True,
-                        env=dict(os.environ, RC_PYTHON=sys.executable)).stdout.strip().splitlines()
-    if not py or not os.path.exists(py[-1]):
-        sys.exit("reelcopier16: this Python lacks OpenCV 4 / numpy / scipy / Pillow and setup_env.sh failed")
-    print(f"note: {sys.executable} cannot run the copier; using {py[-1]} (setup_env.sh)", file=sys.stderr)
-    os.environ["RC_REEXEC"] = "1"
-    os.execv(py[-1], [py[-1], os.path.abspath(__file__)] + sys.argv[1:])
-
+_usable_env = envguard.usable_env   # sabotage 34 checks this
 
 if __name__ == "__main__":
-    _reexec_in_own_env()
+    envguard.reexec_if_needed(__file__)
 
 from remake import analyze as an  # noqa: E402
 from remake import plates as pl  # noqa: E402
