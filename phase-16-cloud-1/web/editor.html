@@ -112,7 +112,7 @@ function drawCarousel(){
        <textarea id="script" rows="5" style="width:100%" placeholder="${esc(T.slides.filter(s=>s.label).map(s=>s.label.original_text).join("\n"))}">${esc(T.words_script||"")}</textarea></div></div>
    <details open><summary>Slides <span class="cnt">${T.slides.length}</span></summary><div class="slots" id="slides"></div></details>
    <details open><summary>Export</summary><div id="exp">${L?`<div class="mute">checks: ${Object.entries(L.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
-     <a href="/files/${cur}/${L.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${L.dir}/contact.jpg" style="max-width:100%" alt="contact sheet: original over yours"></a>
+     <a href="/files/${cur}/${L.dir}/contact.jpg"><img src="/files/${cur}/${L.dir}/contact.jpg" style="max-width:100%" alt="contact sheet: original over yours"></a>
      <div class="row">${L.slides.map(p=>`<a href="/files/${cur}/${L.dir}/${p}" download>${esc(p.split("/").pop())}</a>`).join(" ")}</div>`:'<p class="mute">not exported yet</p>'}</div></details></div>`;
   const g=$("#slides");
   for(const sl of T.slides){const c=document.createElement("div"); c.className="slot";
@@ -306,7 +306,7 @@ function drawPreview(){
    ${T.last_auto?`<div style="margin-top:8px"><div class="mute">Auto render: what went where</div><ul class="mute" style="margin:4px 0">${T.last_auto.report.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
      <div class="mute">checks: ${Object.entries(T.last_auto.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
      <div class="row" style="align-items:flex-start;gap:16px;margin-top:6px">${T.last_auto.compare?`<div><div class="mute">Side by side (original | yours)</div><video controls preload="none" style="max-width:480px" src="/files/${cur}/${T.last_auto.dir}/compare.mp4"></video></div>`:""}
-     ${T.last_auto.contact?`<div><div class="mute">Contact sheet</div><a href="/files/${cur}/${T.last_auto.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${T.last_auto.dir}/contact.jpg" style="max-width:480px" alt="contact sheet"></a></div>`:""}</div></div>`:""}
+     ${T.last_auto.contact?`<div><div class="mute">Contact sheet</div><a href="/files/${cur}/${T.last_auto.dir}/contact.jpg"><img src="/files/${cur}/${T.last_auto.dir}/contact.jpg" style="max-width:480px" alt="contact sheet"></a></div>`:""}</div></div>`:""}
    <div class="row" style="margin-top:8px"><button id="verBtn" ${T.last_render?"":"disabled"}>Verify last render against the original</button><label><input type="checkbox" id="ocr"> include OCR (slow)</label><span id="vstat" class="mute"></span></div><div id="vrep"></div>`);
   $("#verBtn").onclick=async()=>{$("#vstat").textContent="checking…"; const {job}=await api(`/api/t/${cur}/verify?ocr=${$("#ocr").checked?1:0}`,{method:"POST"});
     const j=await poll(job); $("#vstat").textContent=""; if(j.state!=="done"){$("#vrep").innerHTML=`<pre class="bad">${esc(j.error)}</pre>`;return}
