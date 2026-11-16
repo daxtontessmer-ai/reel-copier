@@ -93,6 +93,8 @@ details.ft>summary::-webkit-details-marker{display:none}
 details.ft>summary::before{content:"▸";color:#888;transition:transform .15s}
 details.ft[open]>summary::before{transform:rotate(90deg)}
 details.ft>summary .cnt{font-weight:400;color:var(--mute);font-size:12.5px}
+.hook input,.hook select{width:100%;margin-top:6px}
+.hook label{display:block;font-size:12.5px;color:var(--mute);margin-top:10px}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{border-bottom:1px solid #262626;padding:5px 6px;text-align:left;vertical-align:middle;white-space:nowrap}
@@ -185,7 +187,7 @@ label.ck{display:inline-flex;gap:8px;align-items:center}
 "use strict";
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let LIST=[], T=null, cur=null, fonts=[], saveTimer=null, view="orig", sel=0, busy=false;
+let LIST=[], HOOKS=null, T=null, cur=null, fonts=[], saveTimer=null, view="orig", sel=0, busy=false;
 const COLS=["#3b6fd8","#2e9e6b","#c0573c","#7b55c7","#b08a1e","#1f8fa8","#c0396f"];
 /* Keep in lockstep with remake/skills.py CATALOG. A missing id is on. */
 const EDITING_SKILLS = [
@@ -288,7 +290,7 @@ function draw(){ T.kind==="carousel"?drawCarousel():drawVideo() }
 function setAR(w,h){const s=$("#stage"); s.style.setProperty("--ar",`${w}/${h}`); s.style.setProperty("--arn",w/h)}
 
 function drawVideo(){
-  const ed=$("#editor"), land=T.w>T.h, n=T.slots.length;
+  const ed=$("#editor"), land=T.w>T.h, n=T.slots.length, words=(T.text||[]).filter(t=>!t.hook);
   ed.innerHTML=`<div class="ed ${land?"land":""}">
    <div class="left">
      <div class="stagewrap"><div class="stage" id="stage"><div class="vids" id="vids"></div><div class="badges" id="bd"></div></div></div>
@@ -308,8 +310,8 @@ function drawVideo(){
      <h4>This shot</h4><div id="shot"></div>
      <h4>1 · Your clips &amp; photos</h4><div id="mediaDrop"></div><div class="files" id="mediaList"></div>
      <h4>2 · Your words</h4>
-     <textarea id="script" rows="4" placeholder="${(T.text||[]).length?"type or paste your script… (it replaces the reel's on-screen text, in order)":"this reel has no on-screen text"}">${esc(T.words_script||"")}</textarea>
-     ${(T.text||[]).length?`<div class="mute" style="font-size:12.5px;margin-top:4px">the original shows ${T.text.length} words: “${esc(T.text.slice(0,14).map(t=>t.original_text).join(" "))}${T.text.length>14?" …":""}” · type about as many (extra words may be dropped)</div>`:""}
+     <textarea id="script" rows="4" placeholder="${words.length?"type or paste your script… (it replaces the reel's on-screen text, in order)":"this reel has no on-screen text"}">${esc(T.words_script||"")}</textarea>
+     ${words.length?`<div class="mute" style="font-size:12.5px;margin-top:4px">the original shows ${words.length} words: “${esc(words.slice(0,14).map(t=>t.original_text).join(" "))}${words.length>14?" …":""}” · type about as many (extra words may be dropped)</div>`:""}
      <button class="cta" id="autoBtn">Auto-make my reel ✦</button>
      <div class="mute" style="font-size:12.5px;margin-top:6px">Picks the best part of each clip (not dark, sharp, moving, subject in frame), photos for photo shots, the talking-head clip for A-roll, then renders with the reel's exact cuts, text and song.</div>
      <div class="btns"><button class="btn" id="renderBtn" title="Render with the clips assigned below (empty shots are auto-filled from your clips first)">Render</button>
@@ -318,7 +320,8 @@ function drawVideo(){
      <div id="result"></div>
      <h4 style="margin-top:20px">Fine-tune</h4>
      <details class="ft" id="secAudio"><summary>Song <span class="cnt">${T.audio.swap?"your song":"original"}</span></summary></details>
-     <details class="ft" id="secWords"><summary>Words &amp; font <span class="cnt">${(T.text||[]).length} items</span></summary></details>
+     <details class="ft" id="secWords"><summary>Words &amp; font <span class="cnt">${words.length} items</span></summary></details>
+     <details class="ft" id="secHook"><summary>Hook <span class="cnt" id="hookCnt">${T.hook&&T.hook.text?"on":"none"}${T.hook_video?" · opening from "+esc(T.hook_video):""}</span></summary><div class="hook" id="hook"><span class="mute" style="font-size:13px">loading hooks…</span></div></details>
      <details class="ft" id="secClips"><summary>Every shot <span class="cnt">${n} shots · ${T.slots.filter(s=>s.fill&&!s.fill.original).length} with your clips</span></summary></details>
      <details class="ft" id="secEdit"><summary>Overlays, PiP, transitions, speed <span class="cnt">${(T.overlays||[]).length} layers · ${T.timeline.filter(t=>t.type!=="cut").length} transitions</span></summary></details>
      <details class="ft" id="secColor"><summary>Color &amp; look</summary></details>
@@ -331,7 +334,7 @@ function drawVideo(){
   $("#autoBtn").onclick=doAuto; $("#renderBtn").onclick=doRender; $("#origBtn").onclick=()=>act("originals");
   $$("#views button").forEach(b=>b.onclick=()=>{view=b.dataset.v; drawStage()});
   drawFormula(); fillSkills(); drawStrip(); drawTimeline(); drawMedia(); drawResult(); drawStage(); pick(sel);
-  drawAudio(); drawWords(); drawClips(); drawEdit(); drawColor(); drawExport(); drawVerify();
+  drawAudio(); drawWords(); drawHook(); drawClips(); drawEdit(); drawColor(); drawExport(); drawVerify();
   if(busy) setBusy(true);
 }
 function drawFormula(){
@@ -408,7 +411,7 @@ async function upload(q,file){
 }
 async function act(a,q=""){try{await flush(); await api(`api/t/${enc(cur)}/${a}${q?"?"+q:""}`,{method:"POST"}); await reload()}catch(e){toast(e)}}
 function prog(p,txt){const P=$("#prog"); if(!P) return; P.classList.add("on"); $("#rbar").style.width=Math.round(p*100)+"%"; $("#rpct").textContent=Math.round(p*100)+"%"; if(txt!=null) $("#rstat").textContent=txt}
-function setBusy(b,txt){busy=b; ["#autoBtn","#renderBtn","#origBtn","#carBtn"].forEach(s=>{const e=$(s); if(e) e.disabled=b}); if(b&&txt) prog(0,txt)}
+function setBusy(b,txt){busy=b; ["#autoBtn","#renderBtn","#origBtn","#carBtn","#hookBtn"].forEach(s=>{const e=$(s); if(e) e.disabled=b}); if(b&&txt) prog(0,txt)}
 async function runJob(url,body,label){
   setBusy(true,label); const t0=Date.now();
   try{ const {job}=await api(url,{method:"POST",body:body?JSON.stringify(body):undefined});
@@ -462,16 +465,17 @@ function drawAudio(){
 }
 function drawWords(){
   const s=$("#secWords"), items=T.text||[];
-  if(!items.length) s.insertAdjacentHTML("beforeend",'<p class="mute">No on-screen text in this reel.</p>');
+  if(!items.some(it=>!it.hook)) s.insertAdjacentHTML("beforeend",'<p class="mute">No on-screen text in this reel.</p>');
   const fopts=(f,it)=>(it.glyph?`<option value="original" ${f==="original"?"selected":""}>original (captured glyphs)</option>`:"")+fonts.map(x=>`<option ${x===f?"selected":""}>${esc(x)}</option>`).join("");
   const anims=["none","pop","fade","slide-up"];
-  const rows=items.map((it,i)=>{const [x0,y0,x1,y1]=it.box, rgb=it.rgb||[255,255,255], hex="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+  const rows=items.map((it,i)=>{if(it.hook) return "";  // the hook line has its own section
+    const [x0,y0,x1,y1]=it.box, rgb=it.rgb||[255,255,255], hex="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
     return `<tr data-i="${i}"><td><input value="${esc(it.text)}" placeholder="${esc(it.original_text||"")}" title="the original said: ${esc(it.original_text||"")}" data-k="text" size="12"></td>
      <td>${num(sec(it.start),"start")}</td><td>${num(sec(it.end),"end")}</td><td>${num(x0,"x",1)}</td><td>${num(y0,"y",1)}</td><td>${x1-x0}×${y1-y0}</td>
      <td><select data-k="font">${fopts(it.font||"InterDisplay-Black",it)}</select></td><td>${num(it.size||"","size",0.5)}</td><td><input type="color" value="${hex}" data-k="rgb"></td>
      <td><select data-k="anim">${anims.map(a=>`<option ${((it.animation||{}).type||"none")===a?"selected":""}>${a}</option>`).join("")}</select></td>
      <td><input type="checkbox" data-k="hidden" ${it.hidden?"":"checked"}></td></tr>`}).join("");
-  if(items.length) s.insertAdjacentHTML("beforeend",`<div class="scroll"><table><tr><th>word</th><th>in (s)</th><th>out (s)</th><th>x</th><th>y</th><th>box</th><th>font</th><th>size</th><th>color</th><th>animation</th><th>show</th></tr>${rows}</table></div>`);
+  if(items.some(it=>!it.hook)) s.insertAdjacentHTML("beforeend",`<div class="scroll"><table><tr><th>word</th><th>in (s)</th><th>out (s)</th><th>x</th><th>y</th><th>box</th><th>font</th><th>size</th><th>color</th><th>animation</th><th>show</th></tr>${rows}</table></div>`);
   $$("tr[data-i]",s).forEach(tr=>{const it=items[+tr.dataset.i];
     $$("input,select",tr).forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k||inp.dataset.on, v=inp.value;
       if(k==="text"){it.text=v; it.user_text=!!v; it.hidden=!v; it.auto_contrast=true; it.lock_box=false; if(it.font==="original"&&v!==it.glyph_text){it.font=it.font_fallback||"InterDisplay-Black"; $('[data-k="font"]',tr).value=it.font}}
@@ -486,6 +490,32 @@ function drawWords(){
       rej.map((it,i)=>`<tr><td>${esc(it.text)}</td><td>${sec(it.start)}–${sec(it.end)} s</td><td class="mute">${esc(it.rejected_because||"")}, conf ${esc(it.conf)}</td><td><button class="btn sm" data-r="${i}">Restore</button></td></tr>`).join("")}</table></div>`;
     $$("button[data-r]",d).forEach(b=>b.onclick=()=>{const it=rej.splice(+b.dataset.r,1)[0]; delete it.rejected_because; T.text.push(it); T.text.sort((a,b)=>a.start-b.start); save(); draw()});
     s.appendChild(d)}
+}
+/* hook: a library line (or the user's own) on screen from frame 0, optionally another template's opening in front; same API as /quick */
+async function drawHook(){
+  const box=$("#hook"); if(!box) return;
+  try{ if(!HOOKS) HOOKS=await api("api/hooks") }catch(e){box.innerHTML=`<span class="mute">hooks unavailable: ${esc(e.message)}</span>`; return}
+  if(!$("#hook")||!T) return;
+  const line=(T.hook||{}).text||"", vid=T.hook_video||"";
+  const groups=HOOKS.styles.map(st=>{const rows=HOOKS.words.filter(w=>w.style===st); return rows.length?`<optgroup label="${esc(st)}">${rows.map(w=>
+    `<option value="${esc(w.id)}" ${w.text===line?"selected":""}>${esc(w.text)}</option>`).join("")}</optgroup>`:""}).join("");
+  box.innerHTML=`<label for="hookPick">Pick a hook line</label><select id="hookPick"><option value="">— no hook line —</option>${groups}</select>
+    <label for="hookText">…or type your own (edit freely)</label><input id="hookText" maxlength="120" placeholder="e.g. Nobody told me this part about traveling alone" value="${esc(line)}">
+    <label for="hookVideo">Opening</label><select id="hookVideo"><option value="">this reel's own opening</option>${HOOKS.video.filter(h=>h.id!==cur).map(h=>
+      `<option value="${esc(h.id)}" ${h.id===vid?"selected":""}>${esc(h.id)} opening first · ${(+h.features.seconds).toFixed(1)}s · ${esc(h.labels.join(", "))}</option>`).join("")}</select>
+    <div class="row" style="margin-top:10px"><button class="btn" id="hookBtn">Save hook</button>
+      <span class="mute" id="hookStat" style="font-size:12.5px">${line?`on screen ${(+T.hook.seconds||0).toFixed(1)}s from frame 0`:"no hook line"}${vid?` · opens with ${esc(vid)}`:""}</span></div>`;
+  $("#hookPick").onchange=e=>{const w=HOOKS.words.find(x=>x.id===e.target.value); $("#hookText").value=w?w.text:""};
+  $("#hookText").oninput=()=>{const w=HOOKS.words.find(x=>x.text===$("#hookText").value.trim()); $("#hookPick").value=w?w.id:""};
+  $("#hookBtn").onclick=saveHook; if(busy) $("#hookBtn").disabled=true;
+}
+async function saveHook(){
+  const body={text:$("#hookText").value.trim(), video:$("#hookVideo").value};
+  $("#hookBtn").disabled=true;
+  let ok=false; try{ await flush(); await api(`api/t/${enc(cur)}/hook`,{method:"POST",body:JSON.stringify(body)}); ok=true }catch(e){toast(e)}
+  await reload().catch(toast);   // reload re-draws; the hook's text item must not be PUT back stale
+  const d=$("#secHook"); if(d) d.open=true;
+  if(ok) prog(1,body.text?"hook saved ✓ Render to see it":"hook removed");
 }
 function drawClips(){
   const s=$("#secClips"), g=document.createElement("div"); g.className="cards";

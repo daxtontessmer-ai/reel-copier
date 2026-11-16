@@ -647,6 +647,14 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Checks: test_simple_page 21/21 (new: hook set from frame 0, words assign leaves it, own line + video saved, unknown
   video refused 400, clear); test_simple_browser 13/13 (new: pick in the menu fills the box, saved on the template, shown
   after reload; desktop + 390 px phone, no script errors). Page/test only, render code untouched: auto proofs stand (13/13/12).
+### Run 35 (2026-11-16): Hook section on the full editor (UI 3 at `/`)
+- UI 3's Fine-tune list has a Hook section (same library menu, own line box and Opening menu as `/quick`, same
+  `/api/t/<id>/hook`). Save flushes pending autosaves first and reloads after, so a whole-template PUT never writes a stale
+  hook back. The Words table, its count and the script hint leave hook rows out (a wrapped line is one item per row).
+- Checks: new tests/test_ui3_hook.py 12/12 (library line saved, Words table/count without hook rows, rename autosave keeps
+  the hook, shown after reload, own line replaces, clear removes all rows; 390 px phone no sideways scroll, no script
+  errors); test_simple_browser 13/13, simple page 21/21, editing skills 57/57, browser preview OK. Page/test only,
+  render code untouched: auto proofs stand (13/13/12).
 ### Run 31: re-verified the merge (3cba6a1) on the other two templates + regress
 - No new ChatGPT review or Daxton feedback. The merge (trim editor, phone editor, PCM previews, skill switches; touched
   auto.py/autorun.py/render.py) had been checked for DboT auto, sabotage and the pages only, so re-ran the rest on it:
