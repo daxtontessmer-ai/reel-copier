@@ -5,7 +5,8 @@
 
 pages / , /classic, /simple load; upload (kind=media) -> assign fills every shot with a clip from the
 template's own media folder (relative paths); a hand pick survives a second assign; swap trades two shots'
-clips; keep=True leaves every clip in place; removemedia empties the shots that used it; thumbs are JPGs.
+clips; keep=True leaves every clip in place; removemedia empties the shots that used it; thumbs are JPGs;
+the hook API (/api/hooks, /api/t/<id>/hook) sets a line from frame 0 that a words assign leaves alone, and clears it.
 """
 import json
 import os
@@ -103,6 +104,32 @@ def main(render=False):
         expect("removemedia empties the shots that used it",
                not any((s.get("fill") or {}).get("path") == other for s in T6["slots"])
                and not os.path.exists(os.path.join(root, TID, other)))
+        H = req("/api/hooks")
+        expect("hooks library: word lines and video openings", H["words"] and H["video"] and H["styles"])
+        w = H["words"][0]
+        h = req(f"/api/t/{TID}/hook", json.dumps({"id": w["id"]}).encode())
+        T7 = req(f"/api/t/{TID}")
+        hook_rows = [it["text"] for it in T7["text"] if it.get("hook")]
+        expect("hook: a library line goes on from frame 0",
+               h["hook"]["text"] == w["text"] and T7["hook"]["text"] == w["text"] and hook_rows
+               and all(it["start"] == 0 for it in T7["text"] if it.get("hook")))
+        job(f"/api/t/{TID}/assign", {"words": "my own caption words here", "keep": True})
+        T8 = req(f"/api/t/{TID}")
+        expect("hook: assign with words leaves the hook line alone",
+               [it["text"] for it in T8["text"] if it.get("hook")] == hook_rows and T8["hook"]["text"] == w["text"])
+        vid = next(v["id"] for v in H["video"] if v["id"] != TID)
+        req(f"/api/t/{TID}/hook", json.dumps({"text": "my own hook line", "video": vid}).encode())
+        T9 = req(f"/api/t/{TID}")
+        expect("hook: own line + video opening saved", T9["hook"]["text"] == "my own hook line" and T9["hook_video"] == vid)
+        try:
+            req(f"/api/t/{TID}/hook", json.dumps({"video": "no-such-template"}).encode())
+            expect("hook: unknown video opening refused", False)
+        except urllib.error.HTTPError as e:
+            expect("hook: unknown video opening refused", e.code == 400)
+        req(f"/api/t/{TID}/hook", json.dumps({"text": "", "video": ""}).encode())
+        T10 = req(f"/api/t/{TID}")
+        expect("hook: empty line + no video clears both",
+               not any(it.get("hook") for it in T10["text"]) and "hook" not in T10 and "hook_video" not in T10)
         if render:
             job(f"/api/t/{TID}/assign", {"keep": True})
             r = job(f"/api/t/{TID}/render", {})

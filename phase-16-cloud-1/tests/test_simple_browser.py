@@ -7,7 +7,7 @@ tests/test_simple_page.py checks the same steps through the API; this one checks
 On a scratch copy of the DboT template with Daxton's clips: 5 files picked in the real file input all upload
 (resetting the input empties its live FileList, so the page must copy it first); Auto-assign puts a clip on every shot and
 every "your clip" still loads; Swap (tap #2, tap #3) trades the two shots' clips on the server; the clip menu on #6
-puts that clip on #6 and leaves the others alone; no script errors on /simple, / or /classic; at 390 px (phone) no
+puts that clip on #6 and leaves the others alone; a hook line picked in the Hook menu is saved; no script errors on /simple, / or /classic; at 390 px (phone) no
 sideways scroll and Render is on screen. Needs Playwright (system python3); the server runs in the pipeline's venv.
 """
 import json
@@ -105,6 +105,17 @@ def main():
             f2 = fills()
             expect("clip menu: #6 gets the chosen clip, picked by hand", f2[6]["path"] == other and not f2[6].get("auto"))
             expect("clip menu: the other shots keep their clips", all(f2[k] == f1[k] for k in f1 if k != 6))
+            pg.wait_for_selector("#hookPick")
+            hid = pg.evaluate("document.querySelector('#hookPick optgroup option').value")
+            pg.select_option("#hookPick", hid)
+            line = pg.input_value("#hookText")
+            pg.click("#hookBtn")
+            pg.wait_for_function("document.querySelector('#rstat').textContent.includes('hook saved') && "
+                                 "!document.querySelector('#assignBtn').disabled", timeout=60000)
+            t = json.load(urllib.request.urlopen(f"{base}/api/t/{TID}"))
+            expect("Hook: the picked line fills the box and is saved on the template",
+                   line and (t.get("hook") or {}).get("text") == line and any(it.get("hook") for it in t["text"]), line)
+            expect("Hook: the page shows the saved line after reload", pg.input_value("#hookText") == line)
             expect("/quick: no script errors", not errs, "; ".join(errs)[:200])
             ph = br.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
             ph.goto(f"{base}/quick?t={TID}")

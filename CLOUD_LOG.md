@@ -640,6 +640,13 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   `hook_video` is rendered with the template's clips and joined in front on Render. `auto.apply_words` leaves hook
   items alone (captions never overwrite the hook line).
 - Checked: test_hooks 28/28, simple page 15/15, hook API set/clear on DboT. Not done yet: the Hook picker on `/quick`.
+### Run 34 (2026-11-16): Hook picker on the simple page (`/quick`)
+- `/quick` has an optional Hook step: a line from the word-hook library (grouped by style) or the user's own (editable box),
+  plus an Opening menu (another template's measured opening joined in front, or the reel's own); Save posts to
+  `/api/t/<id>/hook`; an empty line + own opening clears both. The words box counts only caption items (not hook rows).
+- Checks: test_simple_page 21/21 (new: hook set from frame 0, words assign leaves it, own line + video saved, unknown
+  video refused 400, clear); test_simple_browser 13/13 (new: pick in the menu fills the box, saved on the template, shown
+  after reload; desktop + 390 px phone, no script errors). Page/test only, render code untouched: auto proofs stand (13/13/12).
 ### Run 31: re-verified the merge (3cba6a1) on the other two templates + regress
 - No new ChatGPT review or Daxton feedback. The merge (trim editor, phone editor, PCM previews, skill switches; touched
   auto.py/autorun.py/render.py) had been checked for DboT auto, sabotage and the pages only, so re-ran the rest on it:
