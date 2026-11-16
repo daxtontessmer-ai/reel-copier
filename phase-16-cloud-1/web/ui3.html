@@ -154,9 +154,9 @@ label.ck{display:inline-flex;gap:8px;align-items:center}
   <span class="crumb" id="crumb"></span>
   <button class="pill ghost" id="backBtn" hidden>← Templates</button>
   <button class="pill" id="newBtn">＋ New</button>
-  <a id="quickLink" class="pill ghost" href="quick" target="_blank" rel="noopener" title="Upload clips, auto-assign, swap shots, render">Quick Fill</a>
-  <a id="trimEditorLink" class="pill ghost" href="simple" target="_blank" rel="noopener" title="Trim long videos and compare original and replacement timelines">Trim First Editor</a>
-  <a id="phoneEditorLink" class="pill ghost" href="simple?view=phone" target="_blank" rel="noopener">Phone Editor</a>
+  <a id="quickLink" class="pill ghost" href="quick" title="Upload clips, auto-assign, swap shots, render">Quick Fill</a>
+  <a id="trimEditorLink" class="pill ghost" href="simple" title="Trim long videos and compare original and replacement timelines">Trim First Editor</a>
+  <a id="phoneEditorLink" class="pill ghost" href="simple?view=phone">Phone Editor</a>
   <a class="pill ghost hide-phone" href="classic" title="The previous editor (all the same controls, older look)">Classic UI</a>
 </div>
 <main>
@@ -435,11 +435,11 @@ function drawResult(){
   const isAuto=A&&L.startsWith(A.dir+"/");
   r.innerHTML=`<div class="res"><div class="row" style="justify-content:space-between"><b>Your reel ✦</b><span class="mute" style="font-size:12px">${esc(L.split("/").slice(-2).join("/"))}</span></div>
    <div class="btns"><a class="btn" href="${F(L)}" download>⬇ Download reel</a>${isAuto&&A.compare?`<a class="btn" href="${F(A.dir+"/compare.mp4")}" download>⬇ Side-by-side video</a>`:""}
-     ${isAuto&&A.contact?`<a class="btn" href="${F(A.dir+"/contact.jpg")}" target="_blank">Contact sheet</a>`:""}</div>
+     ${isAuto&&A.contact?`<a class="btn" href="${F(A.dir+"/contact.jpg")}">Contact sheet</a>`:""}</div>
    ${A?`<div style="margin-top:10px">${isAuto?"":`<div class="mute" style="font-size:12.5px">earlier auto render (${esc(A.dir)}):</div>`}<div class="row">${chk(A.checks)}</div>
      <details style="margin-top:8px"><summary class="mute" style="cursor:pointer">What went where (${(A.report||[]).length})</summary><ul class="dec">${(A.report||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>
      ${A.compare?`<details style="margin-top:6px"${isAuto?" open":""}><summary class="mute" style="cursor:pointer">Side-by-side video (original | yours)</summary><video controls playsinline preload="none" src="${F(A.dir+"/compare.mp4")}"></video></details>`:""}
-     ${A.contact?`<details style="margin-top:6px"><summary class="mute" style="cursor:pointer">Contact sheet</summary><a href="${F(A.dir+"/contact.jpg")}" target="_blank"><img loading="lazy" src="${F(A.dir+"/contact.jpg")}" alt="contact sheet"></a></details>`:""}</div>`:""}</div>`;
+     ${A.contact?`<details style="margin-top:6px"><summary class="mute" style="cursor:pointer">Contact sheet</summary><a href="${F(A.dir+"/contact.jpg")}"><img loading="lazy" src="${F(A.dir+"/contact.jpg")}" alt="contact sheet"></a></details>`:""}</div>`:""}</div>`;
 }
 
 /* ---------- fine-tune (every control of the classic editor) ---------- */
@@ -587,7 +587,7 @@ function drawCarousel(){
      <div class="prog" id="prog"><div class="bar"><div id="rbar"></div></div><div class="st"><span id="rstat"></span><span id="rpct"></span></div></div>
      <div id="result">${L?`<div class="res"><b>Your carousel ✦</b><div class="row" style="margin-top:8px">${chk(L.checks)}</div>
        <div class="btns">${L.slides.map(p=>`<a class="btn sm" href="${F(L.dir+"/"+p)}" download>⬇ ${esc(p.split("/").pop())}</a>`).join("")}</div>
-       <a href="${F(L.dir+"/contact.jpg")}" target="_blank" style="display:block;margin-top:10px"><img loading="lazy" src="${F(L.dir+"/contact.jpg")}" alt="contact sheet: original over yours"></a>
+       <a href="${F(L.dir+"/contact.jpg")}" style="display:block;margin-top:10px"><img loading="lazy" src="${F(L.dir+"/contact.jpg")}" alt="contact sheet: original over yours"></a>
        ${(L.decisions||[]).length?`<details style="margin-top:6px"><summary class="mute" style="cursor:pointer">What went where</summary><ul class="dec">${L.decisions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:""}</div>`:""}</div>
      <details class="ft" style="margin-top:14px"><summary>Clips folder on the server</summary><input id="clipFolder" placeholder="/path/to/photos" value="${esc(T.auto_clips||"")}" style="width:100%;margin-top:6px"></details>
    </div></div></div>`;
