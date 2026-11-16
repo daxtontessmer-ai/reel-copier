@@ -36,6 +36,9 @@
 34. pinned env:           a Python whose cv2 is OpenCV 5 (the pinned /workspace/venv-rc16 segfaulted in this test)
                            is refused by reelcopier16's env check, which re-runs under setup_env.sh's Python; the
                            same check without the version test accepts it (FAIL).
+36. every entry point:    each test (and the CLI) that loads cv2 calls envguard.reexec_if_needed before that
+                           import, so a venv-rc16 (OpenCV 5) run re-execs instead of segfaulting (test_simple_page
+                           did, run 163); tests that never load cv2 keep the caller's Python; guard removed: FAIL.
 35. reveal height + gate:  DboT 11.60 s: his hiker photo is zoomed so the person spans the original's height (ranked by
                            box IoU x height-span IoU; by box IoU alone the plain crop wins, head mid-band: FAIL); the
                            planner's band gate holds every reveal frame to the render check's limit (first frame only
@@ -48,6 +51,9 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import envguard  # noqa: E402  (OpenCV 5 Pythons such as venv-rc16 segfault: re-run under setup_env.sh's)
+envguard.reexec_if_needed(__file__)
 import cv2
 import numpy as np
 
@@ -1094,6 +1100,52 @@ finally:
     _seg35.subject = _subj35
 expect(f"band gate replays every reveal frame: a person {r35:.2f} x the breakout on the first frame is rejected "
        f"({why35}); first frame only accepts it ({why35q}: FAILS)", 2.5 < r35 <= 2.78 and not ok35 and ok35q)
+
+
+# 36. every test and the CLI that load cv2 call envguard before that import (LESSON 64): under
+# the pinned venv-rc16 (OpenCV 5) test_simple_page segfaulted because only reelcopier16.py had the guard
+import glob  # noqa: E402
+import re as _re36  # noqa: E402
+import subprocess as _sp36  # noqa: E402
+_imp36 = _re36.compile(r"^(?:import (cv2)\b|from (remake(?:\.\w+)?|reelcopier16) import ([\w, ]+)|import (remake\.\w+))")
+
+
+def _guarded36(src):
+    """None when nothing the script imports loads cv2 (so any Python can run it: test_editing_skills needs
+    venv-rc16's playwright), else True when reexec_if_needed comes before the first cv2-loading import."""
+    lines = src.split("\n")
+    for k, l in enumerate(lines):
+        m = _imp36.match(l)
+        if not m:
+            continue
+        if m.group(1):
+            mods = ["cv2"]
+        elif m.group(4):
+            mods = [m.group(4)]
+        elif m.group(2) == "reelcopier16":
+            mods = ["reelcopier16"]
+        elif m.group(2) == "remake":
+            mods = ["remake." + n.strip() for n in m.group(3).split(",")]
+        else:
+            mods = [m.group(2)]
+        chk = _sp36.run([sys.executable, "-c", "import sys, importlib; sys.path.insert(0, sys.argv[1]); "
+                         "[importlib.import_module(m) for m in sys.argv[2:]]; print('cv2' in sys.modules)",
+                         HERE] + mods, capture_output=True, text=True).stdout.strip()
+        if chk == "True":
+            return any("envguard.reexec_if_needed(" in x for x in lines[:k])
+    return None
+
+
+_entry36 = (sorted(glob.glob(os.path.join(HERE, "tests", "*.py")))
+            + [os.path.join(HERE, f) for f in ("reelcopier16.py", "regress.py")])
+_res36 = {os.path.basename(f): _guarded36(open(f).read()) for f in _entry36}
+_unguarded36 = [n for n, g in _res36.items() if g is False]
+_bad36 = _guarded36(open(os.path.join(HERE, "tests", "test_simple_page.py")).read()
+                    .replace("envguard.reexec_if_needed(__file__)", "pass"))          # sabotage: guard removed
+expect(f"every entry point re-execs off OpenCV 5 before importing cv2/remake "
+       f"({sum(1 for g in _res36.values() if g)} guarded, unguarded {_unguarded36 or 'none'}; "
+       f"guard removed from test_simple_page: {'caught' if _bad36 is False else 'missed'} FAILS)",
+       not _unguarded36 and _res36.get("test_simple_page.py") and _bad36 is False)
 
 bad_n = sum(1 for _, ok in results if not ok)
 print(f"{len(results) - bad_n}/{len(results)} sabotage expectations hold")

@@ -1,6 +1,9 @@
 import sys, os, tempfile, pathlib, json, subprocess, threading, urllib.request, urllib.error, time
 
 root=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import envguard  # noqa: E402  (OpenCV 5 Pythons such as venv-rc16 segfault: re-run under setup_env.sh's)
+envguard.reexec_if_needed(__file__)
 sys.path.insert(0,str(root))
 from remake import server
 from http.server import ThreadingHTTPServer

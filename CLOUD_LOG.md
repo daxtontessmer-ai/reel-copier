@@ -620,7 +620,7 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   selector fixed), browser preview / HTTP media 13/13 / retrim guard / trim + PCM trim renders / 4 node editor tests
   PASS; DboT auto with user_clips 13/13.
 
-### Run 30: hooks (Daxton: "focus on the hooks ... a little library that stores good hooks")
+### Run 32: hooks (Daxton: "focus on the hooks ... a little library that stores good hooks")
 - `remake/hooks.py` + `hooks/` at the repo root: 41 starter word hooks in 9 styles (+5 reference lines) (travel / discomfort /
   connection), each template's own opening words as reference lines, and `hooks/video/index.json`: every template's
   opening measured from its analysis (cuts in 3 s, first cut, text-first, words/s, reveals, ramps, effects, A-roll,
@@ -633,10 +633,28 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   sleep here?": all checks PASS (24.1 s = 2.77 + 21.35); De_Aq opening + 3-line hook over its captions: PASS.
   `tests/test_hooks.py` 28/28. `ALL VIDEOS` filing can be turned off (`--no-publish`, RC_NO_PUBLISH=1) for scratch runs.
 
-### Run 31 (2026-11-16): intake command, hook API, hook lines protected from captions
+### Run 33 (2026-11-16): intake command, hook API, hook lines protected from captions
 - `reelcopier16.py intake [folder]` (default `targets/`): every new reel video -> `copy` (shipped template), optional
   `--check` (regress.py), one failure does not stop the batch, then `hooks build`; writes `intake_report.md`.
 - Server: `GET /api/hooks` (word + video library), `POST /api/t/<id>/hook` (`text` | `id`, `video`, `clear`); a saved
   `hook_video` is rendered with the template's clips and joined in front on Render. `auto.apply_words` leaves hook
   items alone (captions never overwrite the hook line).
 - Checked: test_hooks 28/28, simple page 15/15, hook API set/clear on DboT. Not done yet: the Hook picker on `/quick`.
+### Run 31: re-verified the merge (3cba6a1) on the other two templates + regress
+- No new ChatGPT review or Daxton feedback. The merge (trim editor, phone editor, PCM previews, skill switches; touched
+  auto.py/autorun.py/render.py) had been checked for DboT auto, sabotage and the pages only, so re-ran the rest on it:
+  De_Aq auto on rc-examples/media 13/13 PASS, DfBga 12/12 PASS (plans identical to the saved proofs, so proofs not
+  replaced); regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988 / p5 0.956, audio 0.0 ms, transitions all PASS).
+- regress.py must run under the copier's `.venv/bin/python`; with system python3 it stops on `import cv2` (only the
+  `reelcopier16.py` CLI re-execs itself).
+- Also on the hook commit (5f3a46e), no `--hook`: DfBga auto on rc-examples 11/11 PASS with RC_NO_PUBLISH=1 (so no
+  in_all_videos check), plan identical, so the hook code leaves the default path unchanged.
+
+### Run 32: every entry point that loads cv2 re-execs off OpenCV 5 (LESSON 64)
+- No new ChatGPT review or Daxton feedback. Followed up run 163's note: `tests/test_simple_page.py` under venv-rc16
+  segfaulted (exit 139); `regress.py` also needed `.venv` by hand. The LESSON 61 guard moved to `envguard.py` and is
+  called by the CLI, `regress.py` and every test that loads cv2 (not by tests that don't: test_editing_skills keeps
+  venv-rc16's playwright).
+- All under `/workspace/venv-rc16/bin/python`: sabotage 121/121 (new 36), simple page 15/15, editing skills 57/57,
+  hooks 28/28, http media 13/13, trim/PCM/retrim/browser-preview pass; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988 /
+  p5 0.956, audio 0.0 ms, transitions/panes PASS). No render changes, so the auto proofs stand (13/13/12).

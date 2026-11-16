@@ -61,7 +61,9 @@ python3 regress.py                       # every shipped template, original clip
 
 Any Python works to start it (`python3`, `/workspace/venv-rc16/bin/python`, ...): when that Python lacks the
 packages or has OpenCV 5 (which segfaults on the person model), the CLI runs `setup_env.sh` and re-runs itself in the
-copier's own `.venv` (made on first use from `requirements.txt`).
+copier's own `.venv` (made on first use from `requirements.txt`). `regress.py` and every test that loads cv2 do the
+same (`envguard.py`); tests that never load cv2 (e.g. `test_editing_skills.py`, which needs venv-rc16's playwright)
+keep the Python they were started with.
 
 `auto` takes a template (id or folder) and a folder of the user's videos/photos (and optionally a song and a
 `words.txt`) and writes `reel.mp4`, `cover.jpg`, `compare.mp4` (original | yours), `contact.jpg`, `plan.json`
