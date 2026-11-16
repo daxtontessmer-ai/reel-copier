@@ -18,7 +18,7 @@ import shutil
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DIR = os.path.join(REPO, "ALL VIDEOS")
+DIR = os.environ.get("RC_ALL_VIDEOS_DIR") or os.path.join(REPO, "ALL VIDEOS")   # the Mac's auto-synced clone files its renders outside git
 INDEX = os.path.join(DIR, ".index.json")          # file -> {sha, kind, reel, label, desc, source}
 
 
