@@ -125,7 +125,17 @@ def make_handler(troot):
         name = time.strftime("render_%Y%m%d_%H%M%S.mp4")
         out = os.path.join(d, "renders", name)
         snap = {}
-        rd.render(tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p, 3)), info=snap)
+        hv = tpl.get("hook_video")
+        body_tpl = tpl
+        if hv:                     # the hook line goes on the video hook (frame 0 of the result), not on the body
+            from . import hooks
+            body_tpl = json.loads(json.dumps(tpl))
+            hooks.remove_text_hook(body_tpl)
+        rd.render(body_tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p * (0.8 if hv else 1), 3)),
+                  info=snap)
+        if hv:
+            out = _with_video_hook(d, tpl, hv, out)
+            name = os.path.basename(out)
         with LOCK:
             tpl = tp.load(d)
             tpl["beat_snap_last"] = snap.get("beat_snap")
@@ -133,6 +143,20 @@ def make_handler(troot):
             tpl["last_render_all_original"] = all((s.get("fill") or {}).get("original") for s in tpl["slots"])
             tp.save(tpl, d)
         return {"out": f"/files/{tid}/renders/{name}"}
+
+    def _with_video_hook(d, tpl, hv, body):
+        """Render template `hv`'s opening with this template's clips (and its hook line) and put it in front."""
+        from . import autorun, hooks
+        src = os.path.join(troot, hv) if os.path.isfile(os.path.join(troot, hv, "template.json")) \
+            else os.path.join(TEMPLATES_SHIPPED, hv)
+        work = os.path.join(d, "renders", "_hook")
+        hdir = hooks.extract(src, os.path.join(work, "template"))
+        line = (tpl.get("hook") or {}).get("text")
+        rep = autorun.run(hdir, os.path.join(d, "media"), os.path.join(work, "out"), compare=False, publish=False,
+                          hook=line)
+        out = body[:-4] + "_hook.mp4"
+        hooks.join(rep["reel"], body, out)
+        return out
 
     def do_auto(jid, tid, clips, words):
         """Zero-touch: fill every empty slot/layer from a clips folder (default: the clips dropped into this
@@ -331,6 +355,10 @@ def make_handler(troot):
                                         "overlays": len(t.get("overlays", [])), "text": len(t.get("text", [])),
                                         "thumb": (t["slots"][0].get("thumb") if t["slots"] else None)})
                     return self._send(200, out)
+                if p == "/api/hooks":
+                    from . import hooks
+                    return self._send(200, {"styles": list(hooks.STYLES), "words": hooks.load_words()["lines"],
+                                            "video": hooks.rank_video_hooks()})
                 if p == "/api/layouts":
                     from . import layouts
                     return self._send(200, layouts.catalog(TEMPLATES_SHIPPED if os.path.isdir(TEMPLATES_SHIPPED) else troot))
@@ -405,7 +433,7 @@ def make_handler(troot):
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
-                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer|assign|pick|swap|removemedia)$", p)
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer|assign|pick|swap|removemedia|hook)$", p)
                 if not m:
                     return self._send(404, {"error": "not found"})
                 tid, act = m.groups()
@@ -423,6 +451,33 @@ def make_handler(troot):
                     return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
                 if act == "verify":
                     return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
+                if act == "hook":
+                    # {"text": "<line>" | "id": "<word-hook id>", "video": "<template id>" | "", "clear": true}
+                    from . import hooks
+                    b = json.loads(self._body() or b"{}")
+                    with LOCK:
+                        tpl = tp.load(d)
+                        if b.get("clear"):
+                            hooks.remove_text_hook(tpl)
+                            tpl.pop("hook_video", None)
+                        else:
+                            e = hooks.find_words(b["id"]) if b.get("id") else None
+                            line = (e or {}).get("text") or (b.get("text") or "").strip()
+                            if line:
+                                hooks.add_text_hook(tpl, line, place=b.get("place") or "auto")
+                            elif "text" in b or "id" in b:
+                                hooks.remove_text_hook(tpl)
+                            if "video" in b:
+                                v = (b.get("video") or "").strip()
+                                if v and not os.path.isfile(os.path.join(troot, v, "template.json")) \
+                                        and not os.path.isfile(os.path.join(TEMPLATES_SHIPPED, v, "template.json")):
+                                    return self._send(400, {"error": f"no template {v}"})
+                                if v:
+                                    tpl["hook_video"] = v
+                                else:
+                                    tpl.pop("hook_video", None)
+                        tp.save(tpl, d)
+                    return self._send(200, {"hook": tpl.get("hook"), "hook_video": tpl.get("hook_video")})
                 uploaded = None
                 if act == "upload":
                     md = os.path.join(d, "media")

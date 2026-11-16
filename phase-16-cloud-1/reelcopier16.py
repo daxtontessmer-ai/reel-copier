@@ -23,6 +23,7 @@ Needs ffmpeg, tesseract, Python 3 with numpy, scipy, Pillow and opencv-python-he
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -63,7 +64,8 @@ from remake import render as rd  # noqa: E402
 from remake import template as tp  # noqa: E402
 from remake import verify as vf  # noqa: E402
 
-TEMPLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATES = os.path.join(HERE, "templates")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -117,6 +119,63 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     tp.save(tpl, wd)
     package.make(wd)                                    # self-contained: audio, fonts, graphics
     return tp.load(wd), wd
+
+
+VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm")
+
+
+def intake(folder, check=False, limit=0):
+    """Every reel video in `folder` without a template yet -> `copy` (a shipped template), optionally regress,
+    then the hook library re-measured. One reel failing does not stop the rest. Writes intake_report.md there.
+    A reel from outside targets/ is copied into targets/ first (templates keep their reference reel there)."""
+    import traceback
+    targets = os.path.join(os.path.dirname(HERE), "targets")
+    os.makedirs(targets, exist_ok=True)
+    vids = sorted(f for f in os.listdir(folder) if f.lower().endswith(VIDEO_EXT) and not f.startswith("."))
+    new = [f for f in vids if not os.path.exists(os.path.join(TEMPLATES, os.path.splitext(f)[0], "template.json"))]
+    if limit:
+        new = new[:limit]
+    rows = []
+    print(f"{len(vids)} reels in {folder}, {len(new)} new")
+    for f in new:
+        src = os.path.join(folder, f)
+        tid = os.path.splitext(f)[0]
+        ref = os.path.join(targets, f)
+        t0 = time.time()
+        try:
+            if os.path.abspath(src) != os.path.abspath(ref) and not os.path.exists(ref):
+                import shutil
+                shutil.copy2(src, ref)
+            tpl, wd = copy_reel(ref)
+            row = {"reel": tid, "ok": True, "slots": len(tpl["slots"]), "seconds": round(tpl["duration"], 1),
+                   "text": len(tpl.get("text", [])), "transitions": len(tpl.get("transitions", [])),
+                   "overlays": len(tpl.get("overlays", [])), "took": round(time.time() - t0)}
+            if check:
+                r = subprocess.run([sys.executable, os.path.join(HERE, "regress.py"), tid], capture_output=True,
+                                   text=True)
+                row["regress"] = "PASS" if r.returncode == 0 else "FAIL"
+                row["regress_tail"] = r.stdout.strip().splitlines()[-3:]
+        except Exception as e:                  # noqa: BLE001 (one bad reel must not stop the batch)
+            row = {"reel": tid, "ok": False, "error": f"{type(e).__name__}: {e}",
+                   "trace": traceback.format_exc().splitlines()[-4:], "took": round(time.time() - t0)}
+        rows.append(row)
+        print(json.dumps(row))
+    from remake import hooks
+    idx = hooks.build_video_index()
+    lines = [f"# Intake {time.strftime('%Y-%m-%d %H:%M')}", "", f"{len(vids)} reels in the folder, {len(rows)} new.", "",
+             "| reel | result | slots | length | words | transitions | overlays | regress | took |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        if r["ok"]:
+            lines.append(f"| {r['reel']} | template | {r['slots']} | {r['seconds']} s | {r['text']} | {r['transitions']} | "
+                         f"{r['overlays']} | {r.get('regress', '-')} | {r['took']} s |")
+        else:
+            lines.append(f"| {r['reel']} | FAILED: {r['error'][:80]} | | | | | | | {r['took']} s |")
+    lines += ["", f"Hook library: {len(idx['hooks'])} video hooks measured (hooks/video/index.json)."]
+    with open(os.path.join(folder, "intake_report.md"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    return 0 if all(r["ok"] for r in rows) else 1
 
 
 def use_originals(tpl):
@@ -185,6 +244,10 @@ def main(argv=None):
     au.add_argument("--hook", help="hook line, or a word-hook id from hooks/words.json, on screen from frame 0")
     au.add_argument("--hook-video", help="template whose opening is rendered with your clips and put in front")
     au.add_argument("--no-publish", action="store_true", help="do not file the render in ALL VIDEOS")
+    ik = sub.add_parser("intake", help="copy every new reel in a folder into a template, then add its hook")
+    ik.add_argument("folder", nargs="?", default=os.path.join(os.path.dirname(HERE), "targets"))
+    ik.add_argument("--check", action="store_true", help="also run regress.py on each new template")
+    ik.add_argument("--limit", type=int, default=0)
     hk = sub.add_parser("hooks", help="the hook library: list / add / remove / build / analyze / extract")
     hk.add_argument("action", choices=["list", "add", "remove", "build", "analyze", "extract"])
     hk.add_argument("arg", nargs="?"); hk.add_argument("--style", default="curiosity"); hk.add_argument("--why", default="")
@@ -265,6 +328,8 @@ def main(argv=None):
                           publish=False if args.no_publish else None)
         print(autorun.report_md(rep))
         return 0 if rep["checks"]["pass"] else 1
+    if args.cmd == "intake":
+        return intake(args.folder, args.check, args.limit)
     if args.cmd == "hooks":
         from remake import hooks
         if args.action == "list":

@@ -1180,7 +1180,15 @@ def reading_order(items):
 def apply_words(tpl, words, items=None, base=None):
     """Put the user's words into the template's text items, in on-screen order. Lines of words (items on one
     row at the same time) are laid out again so longer/shorter words keep the spacing and alignment.
-    Items left without a word are hidden. Returns (#used, #unused words)."""
+    Items left without a word are hidden. Returns (#used, #unused words).
+    A hook line (hooks.add_text_hook, items flagged `hook`) is not a caption: it keeps its words and place."""
+    hook_items = [it for it in tpl.get("text", []) if it.get("hook")]
+    if hook_items:
+        tpl["text"] = [it for it in tpl["text"] if not it.get("hook")]
+        try:
+            return apply_words(tpl, words, items, base)
+        finally:
+            tpl["text"] = tpl["text"] + hook_items
     items = items or {}
     strip_original_words(tpl)
     W = tpl["w"]

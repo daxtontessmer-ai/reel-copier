@@ -621,7 +621,7 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
   PASS; DboT auto with user_clips 13/13.
 
 ### Run 30: hooks (Daxton: "focus on the hooks ... a little library that stores good hooks")
-- `remake/hooks.py` + `hooks/` at the repo root: 42 starter word hooks in 9 styles (travel / discomfort /
+- `remake/hooks.py` + `hooks/` at the repo root: 41 starter word hooks in 9 styles (+5 reference lines) (travel / discomfort /
   connection), each template's own opening words as reference lines, and `hooks/video/index.json`: every template's
   opening measured from its analysis (cuts in 3 s, first cut, text-first, words/s, reveals, ramps, effects, A-roll,
   motion vs the reel) with labels and tips.
@@ -632,3 +632,11 @@ DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
 - Checks: `hook_drawn`, `hook_readable`, `hook_joined` in every render's report. DboT + DZ-In video hook + "Would you
   sleep here?": all checks PASS (24.1 s = 2.77 + 21.35); De_Aq opening + 3-line hook over its captions: PASS.
   `tests/test_hooks.py` 28/28. `ALL VIDEOS` filing can be turned off (`--no-publish`, RC_NO_PUBLISH=1) for scratch runs.
+
+### Run 31 (2026-11-16): intake command, hook API, hook lines protected from captions
+- `reelcopier16.py intake [folder]` (default `targets/`): every new reel video -> `copy` (shipped template), optional
+  `--check` (regress.py), one failure does not stop the batch, then `hooks build`; writes `intake_report.md`.
+- Server: `GET /api/hooks` (word + video library), `POST /api/t/<id>/hook` (`text` | `id`, `video`, `clear`); a saved
+  `hook_video` is rendered with the template's clips and joined in front on Render. `auto.apply_words` leaves hook
+  items alone (captions never overwrite the hook line).
+- Checked: test_hooks 28/28, simple page 15/15, hook API set/clear on DboT. Not done yet: the Hook picker on `/quick`.
