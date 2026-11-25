@@ -74,8 +74,17 @@ def thumb(d, f, t=0.0, width=240):
         img = np.full((427, 240, 3), 40, np.uint8)
     h, w = img.shape[:2]
     img = cv2.resize(img, (width, max(1, int(h * width / w))), interpolation=cv2.INTER_AREA)
-    cv2.imwrite(out, img, [cv2.IMWRITE_JPEG_QUALITY, 82])
+    tmp = f"{out}.{threading.get_ident()}.jpg"          # written aside, then renamed: two requests for the same still never clash
+    cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 82])
+    os.replace(tmp, out)
     return out
+
+
+def _quiet(fn, *a):
+    try:
+        fn(*a)
+    except Exception:
+        pass
 
 
 def fonts():
@@ -580,6 +589,8 @@ def make_handler(troot):
                         PREVIEWS[source] = "pending"
                         PREVIEW_Q.put((d, source))
                         preview = "pending"
+                    # the tray tile's still (t = 1 s) is made now, so it is ready when the page asks for it
+                    threading.Thread(target=lambda: _quiet(thumb, d, source, 1.0), daemon=True).start()
                     uploaded = {"fn": fn, "preview": preview}
                 with LOCK:
                     tpl = tp.load(d)
