@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory(prefix='trim-pcm-test-') as temp:
  try:
   req('/api/t/test/upload?kind=media','POST',source.read_bytes(),{'X-Filename':'sony-pcm.mov'})
   t=req('/api/t/test');p='media/'+t['media_files'][0];preview=d/'browser-previews'/(pathlib.Path(p).name+'.mp4')
+  for _ in range(600):   # the upload returns at once; the preview is made in the background (server.PREVIEW_Q)
+   if preview.exists():break
+   time.sleep(0.1)
   assert source.exists() and preview.exists()
   streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(preview)]))['streams']
   assert next(s for s in streams if s['codec_type']=='audio')['codec_name']=='aac'

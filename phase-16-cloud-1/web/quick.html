@@ -151,7 +151,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .trn{position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;transform:rotate(45deg);background:#f59e0b;left:calc(var(--a) * var(--pps) * 1px);z-index:3;border-radius:2px;border:1px solid #0a0a0a;pointer-events:none}
 .playhead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ef4444;pointer-events:none;z-index:6;left:0}
 .playhead::before{content:"";position:absolute;top:0;left:-5px;width:12px;height:13px;background:#ef4444;clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)}
-.tlvid{display:none;width:100%;max-height:42vh;background:#000;border-bottom:1px solid #262626}
+.tlvid{display:none;width:100%;max-height:32vh;background:#000;border-bottom:1px solid #262626}
 .tlfoot{font-size:11.5px;color:#71717a;padding:6px 10px;border-top:1px solid #1c1c1f}
 @media (max-width:899px){.tlwrap{--lw:34px}.tlhead .nm{display:none}.tlhead{padding:0;justify-content:center}.tlvid{display:block}.zoom input{width:80px}}
 @media (pointer:coarse){.tlbtn{width:36px;height:36px}}
@@ -517,7 +517,7 @@ function drawTL(keepScroll){
        <div class="playhead" id="playhead"></div>
      </div></div>
    </div>
-   <div class="tlfoot">Drag a clip from the tray onto a block in <b>Your clips</b> · drag one block onto another to swap · click a block to jump there · ctrl + scroll to zoom</div>`;
+   <div class="tlfoot">${matchMedia("(pointer:coarse)").matches?"Hold a clip in the tray, then drag it onto a block in <b>Your clips</b> · hold a block and drag it onto another to swap · tap a block to jump there":"Drag a clip from the tray onto a block in <b>Your clips</b> · drag one block onto another to swap · click a block to jump there · ctrl + scroll to zoom · space plays"}</div>`;
   const zs=$("#zoom"); zs.value=Math.round(Math.log(TL.zoom)/Math.log(40)*100);
   zs.oninput=()=>setZoom(Math.pow(40,zs.value/100));
   $("#zIn").onclick=()=>setZoom(TL.zoom*1.5); $("#zOut").onclick=()=>setZoom(TL.zoom/1.5); $("#zFit").onclick=()=>setZoom(1);

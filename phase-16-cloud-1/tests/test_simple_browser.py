@@ -6,9 +6,11 @@ tests/test_simple_page.py checks the same steps through the API; this one checks
 
 On a scratch copy of the DboT template with Daxton's clips: 5 files picked in the real file input all upload
 (resetting the input empties its live FileList, so the page must copy it first); Auto-assign puts a clip on every shot and
-every "your clip" still loads; Swap (tap #2, tap #3) trades the two shots' clips on the server; the clip menu on #6
+every "your clip" still loads; dragging shot #2 onto #3 swaps the two shots' clips on the server; dragging a clip from the tray
+(pinned above the shots) onto #4 puts it there; the timeline shows every shot on Your clips, a waveform, and a click on a block moves the
+playhead to that shot; the clip menu on #6
 puts that clip on #6 and leaves the others alone; a hook line picked in the Hook menu is saved; no script errors on /simple, / or /classic; at 390 px (phone) no
-sideways scroll and Render is on screen. Needs Playwright (system python3); the server runs in the pipeline's venv.
+sideways scroll, Render is on screen, and a touch hold-and-drag from the tray puts a clip on a shot. Needs Playwright (system python3); the server runs in the pipeline's venv.
 """
 import json
 import os
@@ -31,6 +33,21 @@ results = []
 def expect(name, cond, info=""):
     results.append((name, bool(cond)))
     print(("PASS " if cond else "FAIL ") + name + (f"  ({info})" if info else ""), flush=True)
+
+
+def mouse_drag(pg, src, dst):
+    """Press on src, move past the 5 px threshold, glide onto dst, release (the page's pointer-event drag)."""
+    a, b = pg.locator(src).bounding_box(), pg.locator(dst).bounding_box()
+    pg.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+    pg.mouse.down()
+    pg.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    pg.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2, steps=12)
+    pg.mouse.up()
+    pg.wait_for_timeout(200)
+
+
+def wait_idle(pg):
+    pg.wait_for_function("!document.querySelector('#assignBtn').disabled && !document.querySelector('.working')", timeout=600000)
 
 
 def main():
@@ -90,14 +107,36 @@ def main():
             if shots:
                 os.makedirs(shots, exist_ok=True)
                 pg.screenshot(path=os.path.join(shots, "simple_browser_desktop.png"), full_page=True)
-            pg.click(".sw[data-id='2']")
-            expect("Swap: first tap marks the shot", pg.locator(".slot.swapsrc[data-id='2']").count() == 1)
-            pg.click(".sw[data-id='3']")
-            pg.wait_for_function("document.querySelectorAll('.slot.swapsrc').length==0 && !document.querySelector('#assignBtn').disabled",
-                                 timeout=600000)
+            expect("no Swap buttons any more (drag replaces them)", pg.locator("#slots .sw").count() == 0)
+            pg.locator("#slots .slot[data-id='2']").evaluate("e=>e.scrollIntoView({block:'center'})")   # not under the pinned tray
+            pg.wait_for_timeout(200)
+            mouse_drag(pg, "#slots .slot[data-id='2'] .ims", "#slots .slot[data-id='3']")
+            wait_idle(pg)
             f1 = fills()
-            expect("Swap: #2 and #3 traded clips on the server", f1[2]["path"] == f0[3]["path"] and f1[3]["path"] == f0[2]["path"],
+            expect("drag shot #2 onto #3: the two traded clips on the server", f1[2]["path"] == f0[3]["path"] and f1[3]["path"] == f0[2]["path"],
                    f"{f1[2]['path']} / {f1[3]['path']}")
+            pg.locator("#slots .slot[data-id='4']").evaluate("e=>e.scrollIntoView({block:'center'})")
+            pg.wait_for_timeout(200)
+            tile = pg.locator("#clips .clip").nth(1)
+            want = tile.get_attribute("data-drag").split(":", 1)[1]
+            tray_box, slot_box = pg.locator("#tray").bounding_box(), pg.locator("#slots .slot[data-id='4']").bounding_box()
+            expect("the tray sits right above the shots, on screen with them",
+                   tray_box and slot_box and 0 <= tray_box["y"] < slot_box["y"] < 1000, f"tray y {tray_box and round(tray_box['y'])}, #4 y {slot_box and round(slot_box['y'])}")
+            mouse_drag(pg, "#clips .clip >> nth=1", "#slots .slot[data-id='4']")
+            wait_idle(pg)
+            f1 = fills()
+            expect("drag a clip from the tray onto #4 puts that clip on #4", f1[4]["path"] == want, f1[4]["path"])
+            n_blk = pg.locator("#tlin .track.yours .blk").count()
+            expect("timeline: one block per shot on Your clips, and the Audio waveform drawn",
+                   n_blk == len(f1) and pg.evaluate("(()=>{const c=document.querySelector('#wave'); if(!c||!c.width) return false;"
+                                                     "const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; for(let i=1;i<d.length;i+=4) if(d[i]>150) return true; return false})()"),
+                   f"{n_blk} blocks")
+            pg.locator("#tlin .track.yours .blk[data-sel='5']").click()
+            pg.wait_for_timeout(300)
+            t5 = next(s["t0"] for s in json.load(urllib.request.urlopen(f"{base}/api/t/{TID}"))["slots"] if s["id"] == 5)
+            tc = pg.inner_text("#tlTc").split("/")[0].strip()
+            secs = int(tc.split(":")[0]) * 60 + float(tc.split(":")[1])
+            expect("timeline: clicking block #5 moves the playhead to shot #5", abs(secs - t5) < 0.1 and "#5" in pg.inner_text("#tlSel"), tc)
             other = next(x["path"] for x in f1.values() if x["path"] != f1[6]["path"] and not x["path"].endswith(".jpg"))
             pg.select_option("#slots select[data-id='6']", other)
             pg.wait_for_function(f"document.querySelector(\"#slots select[data-id='6']\").value=={json.dumps(other)} && "
@@ -117,9 +156,27 @@ def main():
                    line and (t.get("hook") or {}).get("text") == line and any(it.get("hook") for it in t["text"]), line)
             expect("Hook: the page shows the saved line after reload", pg.input_value("#hookText") == line)
             expect("/quick: no script errors", not errs, "; ".join(errs)[:200])
-            ph = br.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            ctx = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+            ph = ctx.new_page()
             ph.goto(f"{base}/quick?t={TID}")
             ph.wait_for_selector("#slots .slot")
+            # touch: hold a tray tile ~0.4 s, then drag it onto shot #7 (real touch events through the DevTools protocol)
+            ph.locator("#slots .slot[data-id='7']").scroll_into_view_if_needed()
+            ph.wait_for_timeout(300)
+            tile = ph.locator("#clips .clip").nth(0)
+            want = tile.get_attribute("data-drag").split(":", 1)[1]
+            a, b = tile.bounding_box(), ph.locator("#slots .slot[data-id='7']").bounding_box()
+            cdp = ctx.new_cdp_session(ph)
+            ax, ay, bx, by = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2, b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": ax, "y": ay}]})
+            ph.wait_for_timeout(400)
+            for i in range(1, 16):
+                cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": ax + (bx - ax) * i / 15, "y": ay + (by - ay) * i / 15}]})
+                ph.wait_for_timeout(25)
+            cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            ph.wait_for_timeout(300)
+            wait_idle(ph)
+            expect("phone: hold-and-drag a tray clip onto #7 puts it there", fills()[7]["path"] == want, fills()[7]["path"])
             sw = ph.evaluate("document.documentElement.scrollWidth")
             ph.locator("#renderBtn").scroll_into_view_if_needed()
             expect("phone 390 px: no sideways scroll, Render reachable", sw <= 390 and ph.locator("#renderBtn").is_visible(),
