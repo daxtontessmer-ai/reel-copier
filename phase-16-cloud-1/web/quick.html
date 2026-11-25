@@ -276,7 +276,7 @@ function opts(clips,cur_){return `<option value="">${cur_?"— clear —":"— p
 const working=k=>PEND.has(k)?" working":"";
 function drawSlots(clips){
   $("#slots").innerHTML=T.slots.map(s=>{const f=s.fill, rel=relOf(f), mine=f&&!f.original;
-    const yours=f?(f.original?`<div class="none" style="color:#bbb">original clip</div>`:rel?`<img loading="lazy" draggable="false" src="${thumbURL(rel,(f.in||0)+Math.min(0.5,s.duration/2))}" alt="your clip">`:`<div class="none" style="color:#bbb">${esc(clean(f.path))}</div>`):`<div class="none">empty<br>drop a clip here</div>`;
+    const yours=f?(f.original?`<div class="none" style="color:#bbb">original clip</div>`:rel?`<img loading="lazy" draggable="false" src="${thumbURL(rel,(f.in||0)+Math.min(0.5,s.duration/2))}" alt="your clip" onerror="this.outerHTML='<div class=&quot;none&quot;>file missing<br>drop a clip here</div>'">`:`<div class="none" style="color:#bbb">${esc(clean(f.path))}</div>`):`<div class="none">empty<br>drop a clip here</div>`;
     return `<div class="slot${f?"":" empty"}${TL.sel===s.id?" hl":""}${working("slot:"+s.id)}" data-id="${s.id}" data-drop="slot:${s.id}" ${mine&&rel?`data-drag="slot:${s.id}"`:""}><div class="hd"><b>#${s.id}</b><span class="mute">${s.duration.toFixed(1)}s · ${esc(s.kind)}${s.group?" · "+esc(s.group):""}</span></div>
       <div class="ims"><figure><img loading="lazy" draggable="false" src="${F(s.thumb)}" alt="original shot ${s.id}"><figcaption>original</figcaption></figure>
         <figure>${yours}${mine&&rel?`<figcaption>${esc(clean(rel))}${f.in?` @${(+f.in).toFixed(1)}s`:""}</figcaption>`:""}</figure></div>
