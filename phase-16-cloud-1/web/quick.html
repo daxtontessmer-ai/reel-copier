@@ -337,7 +337,7 @@ function endDrag(drop){
   justDragged=Date.now(); if(drop&&st.over) doDrop(st.src,st.over);
 }
 document.addEventListener("pointerdown",e=>{
-  const el=e.target.closest("[data-drag]"); if(!el||busy||e.button>0||e.target.closest("button,select,input,a,label")) return;
+  justDragged=0; const el=e.target.closest("[data-drag]"); if(!el||busy||e.button>0||e.target.closest("button,select,input,a,label")) return;
   if(e.pointerType==="mouse") e.preventDefault();          // no text selection while dragging
   const st={src:el.dataset.drag,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,touch:e.pointerType!=="mouse",on:false};
   DR=st; if(st.touch) st.timer=setTimeout(()=>{if(DR===st) startDrag(st)},250);
@@ -353,7 +353,7 @@ document.addEventListener("pointerup",e=>{if(DR&&e.pointerId===DR.id) endDrag(tr
 document.addEventListener("pointercancel",e=>{if(DR&&e.pointerId===DR.id) endDrag(false)});
 document.addEventListener("touchmove",e=>{if(DR&&DR.on) e.preventDefault()},{passive:false});   // while dragging, the page must not scroll under the finger
 document.addEventListener("contextmenu",e=>{if(DR&&DR.touch) e.preventDefault()});
-document.addEventListener("click",e=>{if(Date.now()-justDragged<350){e.stopPropagation(); e.preventDefault()}},true);
+document.addEventListener("click",e=>{if(justDragged&&Date.now()-justDragged<120){justDragged=0; e.stopPropagation(); e.preventDefault()}},true);   // only the click the drop itself fires
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&DR) endDrag(false)});
 async function doDrop(src,dst){
   const [sk,sv]=[src.slice(0,src.indexOf(":")),src.slice(src.indexOf(":")+1)], [dk,dv]=[dst.split(":")[0],dst.split(":").slice(1).join(":")];

@@ -100,20 +100,33 @@ def fonts():
 
 # Browser previews (an H.264 copy of each uploaded video for the trim page) are made one at a time in the
 # background, so an upload returns as soon as its bytes are on disk instead of waiting for ffmpeg.
-PREVIEW_Q = queue.Queue()
+# The same background worker first scans each uploaded clip (faces, sharpness, motion: `media.prescan`, ~10 s for
+# a phone clip), so dropping it on a shot or Auto-assign reads the scan from the cache instead of waiting for it.
+# Scans go before previews (a drop needs the scan; only the trim page uses the preview).
+PREVIEW_Q = queue.PriorityQueue()
 PREVIEWS = {}          # absolute source path -> "pending" | "ready" | "error: ..."
+_SEQ = iter(range(1 << 62))
+
+
+def _bg(kind, d, src):
+    PREVIEW_Q.put((0 if kind == "scan" else 1, next(_SEQ), kind, d, src))
 
 
 def _preview_worker():
     from .browser_preview import ensure_browser_preview
+    from . import media
     while True:
-        d, src = PREVIEW_Q.get()
+        _, _, kind, d, src = PREVIEW_Q.get()
         try:
+            if kind == "scan":
+                media.prescan(src, os.path.join(d, ".cache"))
+                continue
             if os.path.isfile(src):
                 ensure_browser_preview(d, src)
             PREVIEWS[src] = "ready"
-        except Exception as e:      # the original stays usable; the trim page falls back to it
-            PREVIEWS[src] = f"error: {e}"
+        except Exception as e:      # the original stays usable; the trim page falls back to it, a drop scans it then
+            if kind != "scan":
+                PREVIEWS[src] = f"error: {e}"
         finally:
             PREVIEW_Q.task_done()
 
@@ -264,7 +277,7 @@ def make_handler(troot):
         f = os.path.join(d, rel)
         if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
             raise KeyError(rel)
-        auto.fit_one(tpl, kind, ident, f)
+        auto.fit_one(tpl, kind, ident, f, cache_dir=os.path.join(d, ".cache"))
         for x in tpl["slots"] + tpl.get("overlays", []):
             if x.get("fill") and x["fill"].get("path") == f:
                 x["fill"]["path"] = rel
@@ -587,8 +600,10 @@ def make_handler(troot):
                                 pass
                             raise
                         PREVIEWS[source] = "pending"
-                        PREVIEW_Q.put((d, source))
+                        _bg("preview", d, source)
                         preview = "pending"
+                    if q.get("kind", "slot") == "media" and _is_clip(source):
+                        _bg("scan", d, source)
                     # the tray tile's still (t = 1 s) is made now, so it is ready when the page asks for it
                     threading.Thread(target=lambda: _quiet(thumb, d, source, 1.0), daemon=True).start()
                     uploaded = {"fn": fn, "preview": preview}

@@ -1611,10 +1611,11 @@ def _relayout(tpl, W, base=None):
             x += (w + gap) * scale
 
 
-def fit_one(tpl, kind, ident, path):
+def fit_one(tpl, kind, ident, path, cache_dir=None):
     """The user dropped one file on a slot (kind "slot") or layer ("overlay"): pick its best part and crop.
-    A-roll slots all get the clip, in sync when it is long enough, else each its own best part."""
-    m = md.scan_file(path)
+    A-roll slots all get the clip, in sync when it is long enough, else each its own best part.
+    cache_dir: the template's .cache, where the upload pre-scan left this clip's scan."""
+    m = md.scan_file(path, cache_dir=cache_dir)
     W, H = tpl["w"], tpl["h"]
     if kind == "overlay":
         o = next(o for o in tpl["overlays"] if str(o["id"]) == str(ident))

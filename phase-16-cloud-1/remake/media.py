@@ -11,8 +11,10 @@ Photos get the same numbers from one frame. All local OpenCV, nothing downloaded
 """
 import json
 import os
+import copy
 import re
 import subprocess
+import threading
 
 import cv2
 import numpy as np
@@ -183,6 +185,57 @@ def talking(m):
     return round(len(f) / len(s) * (0.5 + 0.5 * steady), 3)
 
 
+_CACHE_LOCK = threading.Lock()      # the upload pre-scan (server thread) and scan() share media_cache.json
+
+
+def _key(p):
+    st = os.stat(p)
+    return f"{p}|{st.st_size}|{int(st.st_mtime)}|{VERSION}"
+
+
+def _read_cache(cpath):
+    try:
+        with open(cpath) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_cache(cpath, entries):
+    """Merge entries into the cache file (another thread may have added clips since we read it)."""
+    with _CACHE_LOCK:
+        cache = _read_cache(cpath)
+        cache.update(entries)
+        tmp = f"{cpath}.{threading.get_ident()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(cache, f)
+        os.replace(tmp, cpath)
+
+
+def _record(p, kind):
+    m = _sample_video(p) if kind == "video" else _photo(p)
+    m.update(path=p, kind=kind)
+    m["talking"] = talking(m)
+    m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
+    return m
+
+
+def prescan(path, cache_dir):
+    """Scan one uploaded clip now (the server calls this in the background right after an upload), so a drop
+    on a shot (`scan_file`) and Auto-assign (`scan`) find it in the cache instead of sampling it again."""
+    p = os.path.abspath(path)
+    ext = os.path.splitext(p)[1].lower()
+    kind = "video" if ext in VIDEO_EXT else "photo" if ext in PHOTO_EXT else None
+    if not kind or not os.path.isfile(p):
+        return
+    os.makedirs(cache_dir, exist_ok=True)
+    cpath = os.path.join(cache_dir, "media_cache.json")
+    key = _key(p)
+    if key in _read_cache(cpath):
+        return
+    _write_cache(cpath, {key: _record(p, kind)})
+
+
 def scan(folder, cache_dir=None):
     """All usable media in `folder` -> [{path, kind: video|photo, w, h, duration?, samples, talking}].
     Results are cached per file (size + mtime) in cache_dir/media_cache.json."""
@@ -190,12 +243,8 @@ def scan(folder, cache_dir=None):
     if cache_dir:
         os.makedirs(cache_dir, exist_ok=True)
         cpath = os.path.join(cache_dir, "media_cache.json")
-        if os.path.isfile(cpath):
-            try:
-                cache = json.load(open(cpath))
-            except ValueError:
-                cache = {}
-    out, seen = [], set()
+        cache = _read_cache(cpath)
+    out, seen, new = [], set(), {}
     for name in sorted(os.listdir(folder)):
         p = os.path.abspath(os.path.join(folder, name))
         ext = os.path.splitext(name)[1].lower()
@@ -209,7 +258,7 @@ def scan(folder, cache_dir=None):
         if same in seen:
             continue
         seen.add(same)
-        key = f"{p}|{st.st_size}|{int(st.st_mtime)}|{VERSION}"
+        key = _key(p)
         if key in cache:
             out.append(cache[key])
             continue
@@ -224,12 +273,11 @@ def scan(folder, cache_dir=None):
             m.update(path=p, kind=kind)
             m["talking"] = talking(m)
             m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
-        cache[key] = m
+        cache[key] = new[key] = m
         out.append(m)
-    if cpath:
-        with open(cpath, "w") as f:
-            json.dump(cache, f)
     rescore(out)
+    if cpath and new:
+        _write_cache(cpath, new)
     return out
 
 
@@ -257,8 +305,16 @@ def rescore(ms):
         m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
 
 
-def scan_file(path):
-    """One file (a drop in the UI) -> the same record scan() makes."""
+def scan_file(path, cache_dir=None):
+    """One file (a drop in the UI) -> the same record scan() makes. With cache_dir, a clip already scanned
+    (by the upload pre-scan or Auto-assign) is read from media_cache.json instead of sampled again."""
+    if cache_dir:
+        p = os.path.abspath(path)
+        hit = _read_cache(os.path.join(cache_dir, "media_cache.json")).get(_key(p)) if os.path.isfile(p) else None
+        if hit:
+            m = copy.deepcopy(hit)
+            rescore([m])
+            return m
     ext = os.path.splitext(path)[1].lower()
     m = _sample_video(path) if ext in VIDEO_EXT else _photo(path)
     m.update(path=os.path.abspath(path), kind="video" if ext in VIDEO_EXT else "photo")
