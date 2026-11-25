@@ -54,8 +54,12 @@ def ensure_browser_preview(template_dir, source):
     videos = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
     if not videos:
         raise PreviewError(f"{source.name} has no video stream")
+    # Already H.264 4:2:0: copy the picture as is (seconds). Anything else (iPhone HEVC, 10-bit, 4K) is re-encoded,
+    # scaled so its long side is at most 1920 px: this copy is only for watching/trimming in the browser (renders always
+    # read the camera original), and a 4K re-encode at full size took minutes per clip.
     video_args = ["-c:v", "copy"] if _browser_video(videos[0]) else [
-        "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p"
+        "-vf", "scale='if(gt(iw,ih),min(1920,iw),-2)':'if(gt(iw,ih),-2,min(1920,ih))'",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"
     ]
     partial = target.with_name(target.name + ".partial.mp4")
     command = [

@@ -9,6 +9,7 @@ Every copied reel is a template folder under TEMPLATES/<id>/template.json and sh
 import json
 import mimetypes
 import os
+import queue
 import re
 import shutil
 import threading
@@ -86,6 +87,62 @@ def fonts():
                 if f.lower().endswith((".ttf", ".otf")):
                     out.add(os.path.splitext(f)[0])
     return sorted(out)
+
+
+# Browser previews (an H.264 copy of each uploaded video for the trim page) are made one at a time in the
+# background, so an upload returns as soon as its bytes are on disk instead of waiting for ffmpeg.
+PREVIEW_Q = queue.Queue()
+PREVIEWS = {}          # absolute source path -> "pending" | "ready" | "error: ..."
+
+
+def _preview_worker():
+    from .browser_preview import ensure_browser_preview
+    while True:
+        d, src = PREVIEW_Q.get()
+        try:
+            if os.path.isfile(src):
+                ensure_browser_preview(d, src)
+            PREVIEWS[src] = "ready"
+        except Exception as e:      # the original stays usable; the trim page falls back to it
+            PREVIEWS[src] = f"error: {e}"
+        finally:
+            PREVIEW_Q.task_done()
+
+
+threading.Thread(target=_preview_worker, daemon=True).start()
+
+
+def peaks(d, tpl, per_second=100):
+    """The loudness outline of the reel's sound (the swapped song if there is one), per_second values a second, 0..1.
+    The /quick timeline draws it on the Audio track. Cached under <template>/.cache/peaks."""
+    import subprocess
+    import numpy as np
+    au = tpl.get("audio") or {}
+    src = au.get("swap") or au.get("original") or ""
+    f = src if os.path.isabs(src) else os.path.join(d, src)
+    if not os.path.isfile(f):
+        return {"source": None, "per_second": per_second, "peaks": []}
+    off = float(au.get("offset") or 0.0) if au.get("swap") else 0.0
+    st = os.stat(f)
+    out = os.path.join(d, ".cache", "peaks",
+                       f"{_safe_name(os.path.basename(f))}_{int(st.st_mtime)}_{st.st_size}_{int(off * 1000)}_{per_second}.json")
+    if os.path.isfile(out):
+        with open(out) as fh:
+            return json.load(fh)
+    rate = 8000
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{off:.3f}", "-i", f, "-t", f"{float(tpl.get('duration') or 600):.3f}",
+                          "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    a = np.abs(np.frombuffer(raw, np.int16).astype(np.float32)) / 32768.0
+    step = rate // per_second
+    n = len(a) // step
+    pk = a[:n * step].reshape(n, step).max(axis=1) if n else np.zeros(0)
+    top = float(np.percentile(pk, 99)) if n else 0.0
+    pk = np.clip(pk / top, 0, 1) if top > 0 else pk
+    res = {"source": os.path.basename(f), "per_second": per_second, "peaks": [round(float(x), 3) for x in pk]}
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as fh:
+        json.dump(res, fh)
+    return res
 
 
 def _job(fn, *a):
@@ -322,6 +379,23 @@ def make_handler(troot):
                     self.wfile.write(chunk)
                     left -= len(chunk)
 
+        def _save_body(self, fn):
+            """Write the request body straight to fn, 1 MB at a time (a phone video never sits whole in memory).
+            The bytes land in fn + ".part" first, so a half-sent upload never shows up as a clip."""
+            n = int(self.headers.get("Content-Length") or 0)
+            part = fn + ".part"
+            with open(part, "wb") as f:
+                while n > 0:
+                    chunk = self.rfile.read(min(1 << 20, n))
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    n -= len(chunk)
+            if n > 0:
+                os.remove(part)
+                raise ValueError("the upload was cut off")
+            os.replace(part, fn)
+
         def _body(self):
             n = int(self.headers.get("Content-Length") or 0)
             return self.rfile.read(n) if n else b""
@@ -382,6 +456,10 @@ def make_handler(troot):
                     if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
                         return self._send(404, {"error": "no such clip"})
                     return self._file(thumb(d, f, float(q.get("t") or 0)))
+                m = re.match(r"^/api/t/([^/]+)/peaks$", p)
+                if m:      # the Audio track's waveform on the /quick timeline
+                    d = tdir(m.group(1))
+                    return self._send(200, peaks(d, tp.load(d)))
                 m = re.match(r"^/api/job/([0-9a-f]+)$", p)
                 if m:
                     return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
@@ -484,17 +562,24 @@ def make_handler(troot):
                     os.makedirs(md, exist_ok=True)
                     fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
                     source = os.path.join(md, fn)
-                    with open(source, "wb") as f:
-                        f.write(self._body())
-                    try:
-                        from .browser_preview import ensure_browser_preview
-                        preview = ensure_browser_preview(d, source)
-                    except Exception:
+                    self._save_body(source)
+                    preview = None
+                    from .browser_preview import VIDEO_EXTENSIONS, PreviewError, probe
+                    if os.path.splitext(source)[1].lower() in VIDEO_EXTENSIONS:
+                        # a quick check that it really is a video (ffprobe reads the header only), then the
+                        # browser preview is made in the background (PREVIEW_Q) instead of holding up the upload
                         try:
-                            os.remove(source)
-                        except FileNotFoundError:
-                            pass
-                        raise
+                            if not any(s_.get("codec_type") == "video" for s_ in probe(source).get("streams", [])):
+                                raise PreviewError(f"{fn} has no video stream")
+                        except Exception:
+                            try:
+                                os.remove(source)
+                            except FileNotFoundError:
+                                pass
+                            raise
+                        PREVIEWS[source] = "pending"
+                        PREVIEW_Q.put((d, source))
+                        preview = "pending"
                     uploaded = {"fn": fn, "preview": preview}
                 with LOCK:
                     tpl = tp.load(d)
@@ -586,7 +671,7 @@ def make_handler(troot):
                 return self._send(200, tpl)
             except FileNotFoundError as e:
                 return self._send(404, {"error": f"no template {e}"})
-            except (KeyError, StopIteration) as e:
+            except (KeyError, StopIteration, ValueError) as e:
                 return self._send(400, {"error": f"bad request {e}"})
             except Exception as e:
                 from .browser_preview import PreviewError
