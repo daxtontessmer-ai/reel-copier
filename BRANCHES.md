@@ -18,7 +18,7 @@ Status was checked with `git merge-base --is-ancestor`, `git rev-list --count`, 
 
 `main` is not the live app. Its 7 commits that are not on `claude` are only the warehouse launcher from 2026-11-06 (`warehouse.py`, `index.html`, `README.md`, and the Creator page replaced by the two-pill landing). The app files under that launcher are the tree from `dd4b859` (2026-11-04, "Merge current app-latest build into main") plus those launcher edits. `claude` has moved on through 2026-11-25.
 
-The PR into `main` merges this history without rewriting it. Until that PR is merged, `main` stays the warehouse.
+[Pull request #4](https://github.com/daxtontessmer-ai/reel-copier/pull/4) merges this history without rewriting it and leaves the warehouse launcher out of the resulting tree. The warehouse commits stay reachable from the `main` parent of that merge. Until that PR is merged, `main` stays the warehouse.
 
 ### `chatgpt`
 
