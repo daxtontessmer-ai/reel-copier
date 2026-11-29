@@ -6,7 +6,7 @@
    "t0": 0.0,
    "t1": 1.95,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 7.75,
     "auto": true,
     "crop": [
@@ -23,7 +23,7 @@
    "t0": 1.95,
    "t1": 3.417,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 2.0,
     "auto": true,
     "crop": [
@@ -40,7 +40,7 @@
    "t0": 3.417,
    "t1": 4.4,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 17.25,
     "auto": true,
     "crop": [
@@ -57,7 +57,7 @@
    "t0": 4.4,
    "t1": 5.417,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 10.25,
     "auto": true,
     "crop": [
@@ -74,7 +74,7 @@
    "t0": 5.417,
    "t1": 6.417,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0133.mp4",
     "in": 16.0,
     "auto": true,
     "crop": [
@@ -91,7 +91,7 @@
    "t0": 6.417,
    "t1": 7.433,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0128.mp4",
     "in": 14.5,
     "auto": true,
     "crop": [
@@ -108,7 +108,7 @@
    "t0": 7.433,
    "t1": 8.4,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 0.0,
     "auto": true,
     "crop": [
@@ -125,7 +125,7 @@
    "t0": 8.4,
    "t1": 9.383,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/DAX09268.jpg",
+    "path": "/workspace/rc-loop/user_clips/DAX09268.jpg",
     "in": 0.0,
     "auto": true
    }
@@ -136,7 +136,7 @@
    "t0": 9.383,
    "t1": 10.367,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0132.mp4",
     "in": 7.75,
     "auto": true,
     "crop": [
@@ -153,7 +153,7 @@
    "t0": 10.367,
    "t1": 11.333,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0129.mp4",
     "in": 12.75,
     "auto": true,
     "crop": [
@@ -170,7 +170,7 @@
    "t0": 11.333,
    "t1": 12.733,
    "fill": {
-    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "path": "/workspace/rc-loop/user_clips/C0131.mp4",
     "in": 2.75,
     "auto": true,
     "crop": [
@@ -189,10 +189,10 @@
    "start": 0,
    "end": 117,
    "box": [
-    267,
-    1182,
-    813,
-    1228
+    261,
+    1180,
+    819,
+    1227
    ],
    "hidden": false
   },
@@ -249,9 +249,9 @@
    "start": 117,
    "end": 325,
    "box": [
-    403,
-    1181,
-    677,
+    404,
+    1180,
+    676,
     1220
    ],
    "hidden": false
@@ -264,7 +264,7 @@
     292,
     596,
     788,
-    644
+    643
    ],
    "hidden": false
   },

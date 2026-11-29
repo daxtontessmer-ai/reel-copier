@@ -1,7 +1,7 @@
 {
  "template": "DZ0du4_x9jX Template",
- "template_dir": "/home/user/reel-copier/phase-16-cloud-1/templates/DZ0du4_x9jX",
- "clips_dir": "/home/user/reel-copier/user_clips",
+ "template_dir": "/workspace/rc-loop/phase-16-cloud-1/templates/DZ0du4_x9jX",
+ "clips_dir": "/workspace/rc-loop/user_clips",
  "decisions": [
   "audio: the template's own copy of the original song",
   "slot 1 (video, needs 1.02 s): C0128.mp4 2.25-3.27 s (score 0.97), motion rank 0.87 in the original",

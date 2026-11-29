@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReelCopy ✨</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#1b1035,#000 60%);color:#fff;font:15px/1.35 -apple-system,"SF Pro",Helvetica,sans-serif;display:flex;justify-content:center}
+.phone{width:min(420px,100vw);min-height:100vh;display:flex;flex-direction:column;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center}.top b{font-size:20px;background:linear-gradient(90deg,#ff4ecd,#ffb800);-webkit-background-clip:text;color:transparent}
+.pill{background:#ffffff1a;border-radius:99px;padding:6px 12px;font-size:13px;border:0;color:#fff;cursor:pointer}
+.stage{margin:12px auto;width:62%;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#111;position:relative;box-shadow:0 10px 40px #ff4ecd33}
+.stage video{width:100%;height:100%;object-fit:cover}.badge{position:absolute;left:8px;top:8px;background:#000a;border-radius:8px;padding:3px 7px;font-size:12px}
+.strip{display:flex;gap:3px;overflow-x:auto;padding:6px 0}.clip{flex:0 0 auto;height:46px;border-radius:8px;display:flex;align-items:flex-end;padding:3px 5px;font-size:11px;font-weight:600;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.chip{flex:0 0 auto;background:#ffffff14;border-radius:14px;padding:8px 10px;min-width:92px;text-align:center;cursor:pointer;border:1px solid transparent}
+.chip.on{border-color:#ff4ecd;background:#ff4ecd22}.chip i{font-style:normal;font-size:22px;display:block}
+.sheet{background:#ffffff10;border-radius:18px;padding:12px;min-height:90px}.sheet h3{margin:0 0 6px;font-size:16px}
+.go{margin-top:auto;padding:16px;border:0;border-radius:16px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ff4ecd,#ff8a00);cursor:pointer}
+#st{font-size:12px;color:#ffb8ec;text-align:center;min-height:16px}
+</style></head><body><div class="phone">
+<div class="top"><b>ReelCopy ✨</b><label class="pill">＋ Import<input type="file" id="f" accept="video/*" hidden></label></div>
+<div class="stage"><video id="v" muted loop playsinline autoplay></video><div class="badge" id="bd">no reel</div></div>
+<div id="st">tap Import to copy a Reel's vibe</div>
+<div class="strip" id="strip"></div>
+<div class="chips" id="chips"></div>
+<div class="sheet" id="sheet"><h3>Pick a vibe ↑</h3>See how the reel is edited, layer by layer.</div>
+<div id="rcr"></div>
+<button class="go" id="go">Use this template →</button>
+</div>
+<script src="/shared.js"></script><script>
+const $=id=>document.getElementById(id);let T;const C=["#ff4ecd","#ff8a00","#7b5cff","#00d4ff","#26e07f","#ffd400"];
+$("f").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("st").textContent="uploading…";try{run(await RC.upload(f))}catch(x){$("st").textContent=x.message}};
+async function run(r){$("st").textContent="copying the vibe… ✨ (can take a few min)";try{T=await RC.analyse(r.src,r.name);draw();$("st").textContent=""}catch(x){$("st").textContent=x.message}}
+function draw(){$("v").src=T.reference_url;$("bd").textContent=`${T.timing.clips.length} clips · ${T.timing.duration.toFixed(1)}s${T.beats?" · "+Math.round(T.beats.bpm)+" bpm":""}`;
+ const D=T.timing.duration;$("strip").innerHTML=T.timing.clips.map((c,i)=>`<div class="clip" data-t="${c.start}" style="width:${Math.max(26,c.length/D*900)}px;background:${C[i%6]}">${c.length.toFixed(1)}s</div>`).join("");
+ document.querySelectorAll(".clip").forEach(c=>c.onclick=()=>{$("v").currentTime=+c.dataset.t});
+ $("chips").innerHTML=RC.LAYERS.map(([k,n,i])=>`<div class="chip" data-k="${k}"><i>${i}</i>${n}</div>`).join("");
+ document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));c.classList.add("on");sheet(c.dataset.k)});
+ document.querySelector(".chip").click();}
+function sheet(k){const L=RC.LAYERS.find(l=>l[0]==k),it=RC.items(RC.sec(T,k)).slice(0,5);
+ $("sheet").innerHTML=`<h3>${L[2]} ${L[1]}</h3>${RC.summary(T,k)}`+(it.length?"<ul>"+it.map(x=>`<li>${RC.fmt(x.start??x.time)} ${x.text||x.type||x.kind||x.label||x.style||""}</li>`).join("")+"</ul>":"")}
+$("go").onclick=()=>T&&RC.download("reelcopy-template.json",T);RC.renderPanel($("rcr"),{title:"🎬 Render my reel"});const a=RC.autoRef();if(a)run(a);
+</script></body></html>

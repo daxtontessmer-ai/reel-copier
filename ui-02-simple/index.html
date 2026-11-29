@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reel Copier</title>
+<style>
+body{margin:0;font:20px/1.4 -apple-system,Segoe UI,Helvetica,sans-serif;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;min-height:100vh;justify-content:center}
+#drop{width:min(520px,90vw);height:260px;border:4px dashed #bbb;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:28px;gap:10px}
+#drop:hover,#drop.on{border-color:#111;background:#fafafa}#drop .big{font-size:72px}
+#res{display:none;width:min(560px,92vw)}h1{font-size:30px;margin:0 0 16px}
+.row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}.row span:last-child{color:#555;text-align:right;max-width:60%}
+button{margin-top:24px;width:100%;padding:18px;font-size:22px;border:0;border-radius:16px;background:#111;color:#fff;cursor:pointer}
+#again{background:none;color:#888;font-size:16px;margin-top:8px}#wait{display:none;font-size:24px;color:#666}
+.spin{display:inline-block;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<div id="drop"><div class="big">⬇︎</div>Drop a Reel<input type="file" id="f" accept="video/*" hidden></div>
+<div id="wait"><span class="spin">◐</span> Reading…</div>
+<div id="res"><h1 id="title">Recipe</h1><div id="rows"></div><div id="rcr"></div><button id="exp">Export</button><button id="again">New reel</button></div>
+<script src="/shared.js"></script><script>
+const $=id=>document.getElementById(id);let T;
+const SHOW=["timing","beats","hook","onscreen_text","transitions","zoom","color","textanim"];
+const d=$("drop");d.onclick=()=>$("f").click();d.ondragover=e=>{e.preventDefault();d.classList.add("on")};d.ondragleave=()=>d.classList.remove("on");
+d.ondrop=e=>{e.preventDefault();start(e.dataTransfer.files[0])};$("f").onchange=e=>start(e.target.files[0]);
+async function start(file){if(!file)return;show("wait");try{const i=await RC.upload(file);run(i)}catch(x){alert(x.message);show("drop")}}
+async function run(r){show("wait");try{T=await RC.analyse(r.src,r.name);
+ $("title").textContent=`${T.timing.clips.length} shots · ${T.timing.duration.toFixed(1)}s`;
+ $("rows").innerHTML=RC.LAYERS.filter(l=>SHOW.includes(l[0])).map(([k,n,i])=>`<div class="row"><span>${i} ${n}</span><span>${RC.summary(T,k)}</span></div>`).join("");show("res")}
+ catch(x){alert(x.message);show("drop")}}
+function show(w){d.style.display=w=="drop"?"flex":"none";$("wait").style.display=w=="wait"?"block":"none";$("res").style.display=w=="res"?"block":"none"}
+$("exp").onclick=()=>RC.download("reel-recipe.json",RC.recipe(T));$("again").onclick=()=>show("drop");
+RC.renderPanel($("rcr"),{title:"Make my version"});const a=RC.autoRef();if(a)run(a);
+</script></body></html>

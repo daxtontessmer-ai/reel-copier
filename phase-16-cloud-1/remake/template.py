@@ -91,6 +91,8 @@ def classify_transition(t, spec, workdir):
     fr = t["frames"]
     if t.get("kind") == "dissolve" or all("alpha" in f for f in fr):
         return "dissolve"
+    if t.get("layer_type"):
+        return t["layer_type"]                 # split into subject / band layers at analysis (`layers.py`)
     if sum("polys" in f and len(f["polys"]) >= 2 for f in fr) >= max(1, 0.3 * len(fr)):
         return "panels"
     if all("rect" in f or "polys" in f for f in fr):
@@ -263,11 +265,14 @@ def build(video, workdir, name=None, do_text=True):
     for t in spec["transitions"]:
         t = dict(t)
         t["type"] = classify_transition(t, spec, workdir)
-        t["layers"] = [len(f["polys"]) if "polys" in f else (1 if ("rect" in f or "raster" in f) else 0)
-                       for f in t["frames"]]
+        t["layers"] = [len(f["polys"]) if "polys" in f else
+                       (int(bool(f.get("band"))) + int(bool(f.get("subject_box"))) if "subject" in f else
+                        (1 if ("rect" in f or "raster" in f) else 0)) for f in t["frames"]]
         t["label"] = {"inset": "next clip inset in a box over the previous one (PiP reveal)",
                       "panels": f"next clip in {max(t['layers'])} tilted panes over the previous one",
                       "cutout": "the next clip's subject cut out over the previous one",
+                      "layered": "a band of the next clip with its subject breaking out of it, over the previous one",
+                      "carry": "the previous clip's subject stays over the next clip, then hands off",
                       "wipe": "a shape wipe into the next clip",
                       "dissolve": "dissolve: the next clip over a fading ghost of the previous one"}[t["type"]]
         tl.append(t)
@@ -293,7 +298,7 @@ def build(video, workdir, name=None, do_text=True):
     for i, t in enumerate(tl):
         t["id"] = i + 1
         t["t0"], t["t1"] = round(t["start"] / fps, 3), round(t["end"] / fps, 3)
-    MT = ("inset", "panels", "cutout", "wipe", "dissolve")
+    MT = ("inset", "panels", "cutout", "layered", "carry", "wipe", "dissolve")
     tpl["transitions"] = [t for t in tl if t["type"] in MT]   # rendered as mattes / blends
     tpl["fx"] = [t for t in tl if t["type"] not in MT]
     tpl["timeline"] = tl
@@ -373,7 +378,8 @@ def build(video, workdir, name=None, do_text=True):
     adir = os.path.join(workdir, "audio")
     os.makedirs(adir, exist_ok=True)
     apath = os.path.join(adir, "original.m4a")
-    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", video, "-vn", "-c:a", "copy", apath])
+    from .assets import extract_m4a
+    extract_m4a(video, apath)
     tpl["audio"] = {"original": "audio/original.m4a", "use_original": True, "swap": None, "offset": 0.0,
                     "gain_db": 0.0, "source": os.path.abspath(video)}
     tpl["grade"] = {"brightness": 0.0, "contrast": 1.0, "saturation": 1.0, "temperature": 0.0,
@@ -406,6 +412,31 @@ def plain_cards(tpl, workdir, small=None):
         s["kind"] = "card"
         s["card"] = {"rgb": rgb, "path": rel}
         s["label"] = s.get("label", "") + f", plain card rgb{tuple(rgb)}"
+
+
+def _merge_band_captions(st, bt):
+    """Band-OCR captions into the held-caption items: a band line that the span readers already have (same time,
+    same row, alike words) keeps theirs; a different read of the same place and time is replaced by the band's."""
+    from .statictext import _norm
+    lines = {}
+    for it in bt:
+        lines.setdefault((it["line_box"][1], it.get("row", 0), it["line_box"][0], it["end"]), []).append(it)
+    out = list(st)
+    for ln in lines.values():
+        ln.sort(key=lambda q: q["word_in_line"])
+        a, b = min(q["start"] for q in ln), max(q["end"] for q in ln)
+        ly0, ly1 = ln[0]["line_box"][1], ln[0]["line_box"][3]
+        hit = [o for o in out if o["start"] < b and a < o["end"] and
+               min(o["box"][3], ly1) - max(o["box"][1], ly0) > 0.4 * (ly1 - ly0)]
+        text = " ".join(q["text"] for q in ln)
+        # the ink readers' words are kept only when they read the very same letters (theirs are often glued or
+        # garbled over footage: "dosomething", "istarts.")
+        def words_(t):
+            return [_norm(w) for w in t.split() if _norm(w)]
+        if hit and words_(" ".join(o["text"] for o in sorted(hit, key=lambda o: o["box"][0]))) == words_(text):
+            continue
+        out = [o for o in out if o not in hit] + ln
+    return out
 
 
 def add_static_text(tpl, video):

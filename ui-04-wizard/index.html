@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reel Copier – Guided</title>
+<style>
+body{margin:0;background:#f3f1ec;font:16px/1.5 Georgia,"Times New Roman",serif;color:#2b2a27}
+.wrap{max-width:760px;margin:30px auto;background:#fff;border-radius:6px;box-shadow:0 2px 14px #0001;padding:28px 36px}
+ol.steps{display:flex;list-style:none;padding:0;margin:0 0 24px;counter-reset:s}ol.steps li{flex:1;text-align:center;font:13px Helvetica,sans-serif;color:#aaa;counter-increment:s}
+ol.steps li:before{content:counter(s);display:block;margin:0 auto 4px;width:28px;height:28px;line-height:28px;border-radius:50%;background:#ddd;color:#fff}
+ol.steps li.on{color:#1d5c4b;font-weight:bold}ol.steps li.on:before,ol.steps li.done:before{background:#1d5c4b}
+h2{margin:0 0 6px;color:#1d5c4b}.step{display:none}.step.on{display:block}
+.nav{display:flex;justify-content:space-between;margin-top:26px}button,select{font:15px Helvetica,sans-serif;padding:10px 18px;border-radius:4px;border:1px solid #1d5c4b;background:#fff;color:#1d5c4b;cursor:pointer}
+button.p{background:#1d5c4b;color:#fff}video{width:220px;float:right;margin-left:18px;border-radius:4px}
+.q{background:#f7f6f2;border-left:4px solid #1d5c4b;padding:10px 14px;margin:10px 0}.tip{font-size:14px;color:#777;font-style:italic}
+dl{display:grid;grid-template-columns:170px 1fr;gap:6px 12px}dt{font-weight:bold}
+</style></head><body><div class="wrap">
+<ol class="steps" id="bar"><li>Choose reel</li><li>Shots &amp; rhythm</li><li>Text &amp; sound</li><li>Visual style</li><li>Export</li></ol>
+<div class="step on"><h2>Step 1 · Which Reel do you want to copy?</h2><p>Pick one you've added, or upload a new one.</p>
+<select id="pick"></select> or <input type="file" id="f" accept="video/*"><p class="tip" id="st"></p></div>
+<div class="step"><h2>Step 2 · How is it cut?</h2><video id="v" controls muted></video><div id="s2"></div></div>
+<div class="step"><h2>Step 3 · What's on screen and what do you hear?</h2><div id="s3"></div></div>
+<div class="step"><h2>Step 4 · How does it look and move?</h2><div id="s4"></div></div>
+<div class="step"><h2>Step 5 · Take the recipe with you</h2><dl id="s5"></dl><button class="p" id="exp">Download recipe</button> <button id="expf">Full template JSON</button><div id="rcr"></div></div>
+<div class="nav"><button id="back">← Back</button><button class="p" id="next">Analyse →</button></div>
+</div>
+<script src="/shared.js"></script><script>
+const $=id=>document.getElementById(id);let T,step=0,ref;
+const steps=[...document.querySelectorAll(".step")],bar=[...$("bar").children];
+function go(n){step=n;steps.forEach((s,i)=>s.classList.toggle("on",i==n));bar.forEach((b,i)=>{b.className=i==n?"on":i<n?"done":""});
+ $("back").style.visibility=n?"visible":"hidden";$("next").style.visibility=n<4?"visible":"hidden";$("next").textContent=n?"Next →":"Analyse →"}
+const box=(k)=>{const L=RC.LAYERS.find(l=>l[0]==k);return `<div class="q"><b>${L[2]} ${L[1]}:</b> ${RC.summary(T,k)}</div>`};
+async function analyse(){$("st").textContent="Analysing… this can take a few minutes the first time.";try{T=await RC.analyse(ref.src,ref.name);fill();go(1)}catch(x){$("st").textContent=x.message}}
+function fill(){$("v").src=T.reference_url;const c=T.timing.clips,avg=T.timing.duration/c.length;
+ $("s2").innerHTML=`<p>The reel is <b>${T.timing.duration.toFixed(1)} s</b> long with <b>${c.length} shots</b>, about one every <b>${avg.toFixed(2)} s</b>.</p>`+box("timing")+box("beats")+box("hook")+box("loop")+`<p class="tip">${avg<1.5?"Fast cutting: keeps attention high.":"Calm pacing: lets each shot breathe."}</p>`;
+ $("s3").innerHTML=["onscreen_text","textanim","voiceover","sfx"].map(box).join("");
+ $("s4").innerHTML=["media_type","zoom","layout","transitions","color"].map(box).join("");
+ $("s5").innerHTML=RC.LAYERS.map(([k,n])=>`<dt>${n}</dt><dd>${RC.summary(T,k)}</dd>`).join("");}
+$("next").onclick=()=>step==0?analyse():go(step+1);$("back").onclick=()=>go(step-1);
+RC.renderPanel($("rcr"),{title:"Or render your own version now (1080×1920)"});$("exp").onclick=()=>RC.download("reel-recipe.json",RC.recipe(T));$("expf").onclick=()=>RC.download("template.json",T);
+$("f").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("st").textContent="Uploading…";ref=await RC.upload(f);$("st").textContent="Uploaded "+f.name+". Press Analyse."};
+(async()=>{const rs=await RC.reels();$("pick").innerHTML=rs.map(r=>`<option value='${JSON.stringify(r)}'>${r.name}</option>`).join("");ref=rs[0];
+ $("pick").onchange=()=>ref=JSON.parse($("pick").value);go(0);const a=RC.autoRef();if(a){ref=a;analyse()}})();
+</script></body></html>

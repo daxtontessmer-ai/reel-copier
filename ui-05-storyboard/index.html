@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reel Storyboard</title>
+<style>
+body{margin:0;background:#e9e4d8;font:14px/1.4 "Courier New",monospace;color:#222}
+header{padding:14px 24px;display:flex;gap:14px;align-items:center;border-bottom:2px solid #222;background:#f6f1e4}
+header h1{font:bold 22px "Courier New";margin:0;letter-spacing:2px}select,button,input{font:inherit}
+#meta{padding:8px 24px;font-size:13px}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;padding:12px 24px 40px}
+.card{background:#fff;border:2px solid #222;box-shadow:4px 4px 0 #222;padding:8px}.card h3{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}
+.frame{width:100%;aspect-ratio:9/16;background:#111;overflow:hidden;position:relative}.frame video{width:100%;height:100%;object-fit:cover}
+.tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}.tag{border:1px solid #222;border-radius:3px;padding:0 4px;font-size:11px;background:#fffbe6}
+.note{font-size:12px;margin-top:4px;color:#555}#st{margin-left:auto}
+</style></head><body>
+<header><h1>▤ STORYBOARD</h1><select id="pick"></select><input type="file" id="f" accept="video/*"><button id="exp">Export shot list</button><span id="st"></span></header>
+<div id="meta"></div><div id="rcr" style="padding:0 24px;max-width:640px"></div><div id="grid"></div>
+<script src="/shared.js"></script><script>
+const $=id=>document.getElementById(id);let T;
+async function run(r){$("st").textContent="analysing "+r.name+"…";try{T=await RC.analyse(r.src,r.name);draw();$("st").textContent=""}catch(x){$("st").textContent=x.message}}
+function draw(){const ev=RC.events(T);$("meta").textContent=`${T.source||""} · ${T.timing.duration.toFixed(2)}s · ${T.timing.clips.length} shots · ${T.beats?Math.round(T.beats.bpm)+" BPM":"no music"} · ${RC.summary(T,"color")}`;
+ $("grid").innerHTML=T.timing.clips.map(c=>{const mid=(c.start+c.end)/2,here=ev.filter(e=>e.start<c.end&&e.end>c.start);
+  const beats=T.beats?T.beats.beats.filter(b=>b>=c.start&&b<c.end).length:0;
+  return `<div class="card"><h3><span>SHOT ${c.index}</span><span>${c.length.toFixed(2)}s</span></h3>
+  <div class="frame"><video muted preload="metadata" src="${T.reference_url}#t=${mid.toFixed(2)}"></video></div>
+  <div class="note">${RC.tc(c.start,T.timing.fps)} → ${RC.tc(c.end,T.timing.fps)} · ${beats} beats</div>
+  <div class="tags">${here.map(e=>`<span class="tag" title="${e.name}">${(RC.LAYERS.find(l=>l[0]==e.layer)||[])[2]||""} ${String(e.label).slice(0,22)}</span>`).join("")||'<span class="note">no extra layers</span>'}</div></div>`}).join("");}
+RC.renderPanel($("rcr"),{title:"▶ RENDER THIS STORYBOARD WITH MY SHOTS"});$("exp").onclick=()=>{if(!T)return;const ev=RC.events(T);RC.download("shot-list.json",T.timing.clips.map(c=>({...c,layers:ev.filter(e=>e.start<c.end&&e.end>c.start)})))};
+$("f").onchange=async e=>{const f=e.target.files[0];if(f)run(await RC.upload(f))};
+(async()=>{const rs=await RC.reels();$("pick").innerHTML=rs.map(r=>`<option value='${JSON.stringify(r)}'>${r.name}</option>`).join("");$("pick").onchange=()=>run(JSON.parse($("pick").value));
+ const a=RC.autoRef();if(a)run(a);else if(rs.length)run(rs[0])})();
+</script></body></html>

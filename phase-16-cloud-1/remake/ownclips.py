@@ -225,7 +225,7 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
         if t in mattes:
             T = mattes[t]
             fr_ = next((x for x in T["frames"] if x["frame"] == t), {})
-            user_cut = T.get("type") == "cutout" and "raster" in fr_ and T.get("matte_source") != "original"
+            user_cut = T.get("type") in ("cutout", "layered", "carry") and "raster" in fr_ and T.get("matte_source") != "original"
             if user_cut:
                 # the cut-out is cut from the user's own clip (segment.py), not the original's silhouette:
                 # every pixel must be A's or B's fill, and B must show as a real reveal (3-90 % of the frame)
@@ -336,9 +336,26 @@ def run(wd, outdir, keep_video=None, sabotage=None, song=None):
         # speed: decode the clip frame number on full-frame slots
         if s is not None and t not in mattes and not kinds and s.get("kind") != "photo" and not s.get("zoom") and \
                 not str(s["fill"]["path"]).endswith(".png"):
-            v = _decode(A, CB)
-            e = _expected_src(s, t - s["start"], fps)
-            rep["speed"].setdefault(s["id"], []).append((t, v, round(e, 2)))
+            box = CB
+            if s.get("pan") and not s.get("pan_off") and not cbox:
+                # the renderer slides a crop window over the clip (`render._pan`): follow the barcode through it
+                px0, py0, pw, ph = rd._pan_window(s["pan"], (t - s["start"]) / fps, W, H)
+                px0, py0, pw, ph = px0 * sx, py0 * sy, pw * sx, ph * sy
+                box = (round((CB[0] - px0) * AW / pw), round((CB[1] - py0) * ah / ph),
+                       round((CB[2] - px0) * AW / pw), round((CB[3] - py0) * ah / ph))
+            # an overlay over the barcode (De_Aq's posts cover the A-roll's lower part) hides it: not a reading
+            bw0, bh0 = box[2] - box[0], box[3] - box[1]
+            bars = (int(box[0] + BAR_X[0] * bw0), int(box[1] + BAR_Y[0][0] * bh0),
+                    int(box[0] + BAR_X[1] * bw0), int(box[1] + BAR_Y[-1][1] * bh0))
+            hid = excl[max(0, bars[1]):bars[3], max(0, bars[0]):bars[2]].any() or any(
+                b[0] < bars[2] and bars[0] < b[2] and b[1] < bars[3] and bars[1] < b[3] for b in boxes.values())
+            if hid:
+                rep.setdefault("speed_covered", {}).setdefault(s["id"], 0)
+                rep["speed_covered"][s["id"]] += 1
+            else:
+                v = _decode(A, box)
+                e = _expected_src(s, t - s["start"], fps)
+                rep["speed"].setdefault(s["id"], []).append((t, v, round(e, 2)))
         prev_mean = float(A.mean())
     if keep_video:
         os.makedirs(os.path.dirname(keep_video), exist_ok=True)
@@ -398,7 +415,7 @@ def score(rep, tpl, fps):
         ok = len(rows) > 0 and (len(dec) >= 0.5 * len(rows)) and len(good) >= 0.95 * max(1, len(dec))
         sp[sid] = {"frames": len(rows), "decoded": len(dec), "on_curve": len(good), "ramp": ramp, "pass": ok}
         allok &= ok
-    C["speed"] = {"slots": sp, "pass": allok}
+    C["speed"] = {"slots": sp, "covered_frames": rep.get("speed_covered", {}), "pass": allok}
     res["pass"] = all(c["pass"] for c in C.values())
     return res
 
@@ -422,6 +439,7 @@ def summary(res):
     bad = {k: v for k, v in C["speed"]["slots"].items() if not v["pass"]}
     ramps = [k for k, v in C["speed"]["slots"].items() if v["ramp"]]
     L.append(f"  speed: {len(C['speed']['slots'])} video slots decoded, ramps on slots {ramps}, "
+             f"barcode under an overlay (frames per slot) {C['speed']['covered_frames']}, "
              f"failing {bad} -> {'PASS' if C['speed']['pass'] else 'FAIL'}")
     if C.get("canvas", {}).get("min_plain_frac") is not None:
         L.append(f"  canvas bars stay plain (min share of bar pixels): {C['canvas']['min_plain_frac']} -> "

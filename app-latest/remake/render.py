@@ -33,6 +33,25 @@ def cover(f, W, H, crop=None):
     return r[y:y + H, x:x + W]
 
 
+def contain_blurred(f, W, H):
+    """Show the entire upright frame, filling unused canvas with a blurred copy."""
+    h, w = f.shape[:2]
+    if w * H == h * W:
+        return cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA if W < w else cv2.INTER_CUBIC)
+    background = cover(f, W, H)
+    # Blur at reduced resolution for a soft, bounded-cost background at any export size.
+    bw, bh = max(1, W // 8), max(1, H // 8)
+    background = cv2.resize(background, (bw, bh), interpolation=cv2.INTER_AREA)
+    background = cv2.GaussianBlur(background, (0, 0), sigmaX=max(1, min(bw, bh) / 20))
+    background = cv2.resize(background, (W, H), interpolation=cv2.INTER_LINEAR)
+    scale = min(W / w, H / h)
+    fw, fh = max(1, min(W, round(w * scale))), max(1, min(H, round(h * scale)))
+    foreground = cv2.resize(f, (fw, fh), interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC)
+    x, y = (W - fw) // 2, (H - fh) // 2
+    background[y:y + fh, x:x + fw] = foreground
+    return background
+
+
 def placeholder(W, H, label):
     im = Image.new("RGB", (W, H), (38, 42, 52))
     d = ImageDraw.Draw(im)
@@ -47,7 +66,7 @@ def placeholder(W, H, label):
 class Source:
     """Frames of one slot's fill at output-frame offsets i (relative to the slot start); clamps at both ends."""
 
-    def __init__(self, fill, W, H, fps, base, label, speed=None):
+    def __init__(self, fill, W, H, fps, base, label, speed=None, blur_mismatch=False):
         self.W, self.H, self.fps = W, H, fps
         self.speed = speed
         self.crop = (fill or {}).get("crop")
@@ -55,6 +74,7 @@ class Source:
         self.alpha = None           # a transparent PNG (a graphic: arrow, label) keeps its own alpha
         self.gen = None
         self.fill = fill
+        self.blur_mismatch = blur_mismatch and bool(fill) and not _is_original_fill(fill)
         if not fill or not fill.get("path"):
             self.still = placeholder(W, H, label)
             return
@@ -96,7 +116,9 @@ class Source:
         j = max(0, int(round(self._src_time(i) * self.cfps)))
         while self.k < j and not self.done:
             try:
-                self.cur = cover(next(self.gen), self.W, self.H, self.crop)
+                frame = next(self.gen)
+                self.cur = (contain_blurred(frame, self.W, self.H) if self.blur_mismatch
+                            else cover(frame, self.W, self.H, self.crop))
                 self.k += 1
             except StopIteration:
                 self.done = True
@@ -114,7 +136,8 @@ class Boxed:
         self.x1, self.y1 = int(round(bx[2] * W)), int(round(bx[3] * H))
         if fill and _is_original_fill(fill) and not fill.get("crop"):
             fill = dict(fill, crop=list(bx))
-        self.src = Source(fill, self.x1 - self.x0, self.y1 - self.y0, fps, base, label, speed)
+        self.src = Source(fill, self.x1 - self.x0, self.y1 - self.y0, fps, base, label, speed,
+                          blur_mismatch=True)
         self.bg = np.zeros((H, W, 3), np.uint8)
         self.bg[:] = canvas.get("rgb", [0, 0, 0])
         self.alpha = None
@@ -149,25 +172,74 @@ def _is_original_fill(fill):
     return bool((fill or {}).get("original")) or p.startswith("plates/") or "/targets/" in p
 
 
-def _user_matte(T, f, fb, W, H, base, B, cache):
-    """A cut-out frame (raster matte = the original's subject) on user footage: cut the matte from the user's
-    incoming frame instead (`segment.py`). The original's raster is kept when B plays the original footage,
-    or when the transition says `matte_source: "original"`."""
-    if T.get("type") != "cutout" or T.get("matte_source") == "original" or _is_original_fill(B.get("fill")):
+def _user_matte(T, f, fb, W, H, base, B, cache, fa=None, A=None):
+    """A subject transition (cut-out / layered / carry, `layers.py`) on user footage: the subject is traced in
+    the user's own shot (`segment.py`), with hard edges, where it is in that shot, so it does not jump at the
+    hand-off; a layered reveal adds the template's band; "carry" keeps the OLD shot's subject over the new one.
+    The original's raster is kept when the subject's shot plays the original footage, or when the transition
+    says `matte_source: "original"`. Returns the matte (where B shows) or None."""
+    from .layers import SUBJECT_TYPES, rect_mask
+    if T.get("type") not in SUBJECT_TYPES or T.get("matte_source") == "original":
+        return None
+    carry = T.get("type") == "carry" or T.get("side") == "carry"
+    own = A if carry else B
+    if _is_original_fill((own or {}).get("fill")):
         return None
     fr = next((x for x in T["frames"] if x["frame"] == f), None)
     if fr is None or "raster" not in fr:
         return None
     key = id(T)
     if key not in cache:
+        from .layers import transition_kind
         from .segment import UserMatte
-        cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
-    m = cache[key].get(fb)
-    if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
+        cache[key] = UserMatte(T, W, H, _raster_area(fr, base), kind=transition_kind(T))
+    src = fa if carry else fb
+    # the original's subject silhouette on this frame: the shape an object reveal (or an off-size person) takes
+    tm = None
+    if fr.get("subject") and os.path.exists(os.path.join(base, fr["subject"])):
+        tm = np.asarray(Image.open(os.path.join(base, fr["subject"])).convert("L")) > 127
+        if carry:
+            tm = None                      # a carried subject is the OLD shot's person, traced as before
+    band = rect_mask(fr["band"], H, W) if fr.get("band") else None
+    m = cache[key].get(src, tm=tm, band=band)
+    if T.get("_user_matte_mode") not in ("segment", "shape"):       # found on any frame -> the subject was cut out
         T["_user_matte_mode"] = cache[key].mode
+    T["_subject_kind"] = cache[key].kind
+    if cache[key].why:
+        T["_matte_why"] = cache[key].why
     if cache[key].sample is not None and "_matte_sample" not in T:
         T["_matte_sample"] = cache[key].sample
+    T.setdefault("_drawn", {})[f] = {"subject": m > 0.5, "soft": m}
+    if carry:
+        return 1.0 - m
+    if fr.get("band"):
+        band = rect_mask(fr["band"], H, W).astype(np.float32)
+        T["_drawn"][f]["band"] = fr["band"]
+        m = np.maximum(m, band)
+        T["_drawn"][f]["soft"] = m
     return m
+
+
+def _stroke(frame, T, f, W, H):
+    """The measured outline (`T["stroke"]`, never assumed) around the drawn subject."""
+    st = T.get("stroke")
+    if not st:
+        return frame
+    d = (T.get("_drawn") or {}).get(f)
+    if d is None:                          # the original's own subject (a render with the original footage)
+        fr = next((x for x in T["frames"] if x["frame"] == f), {})
+        if not fr.get("subject") or not T.get("_base"):
+            return frame
+        im = Image.open(os.path.join(T["_base"], fr["subject"])).convert("L").resize((W, H), Image.NEAREST)
+        d = {"subject": np.asarray(im) > 127}
+    if not d["subject"].any():
+        return frame
+    s = d["subject"].astype(np.uint8)
+    r = int(st["width"])
+    ring = (cv2.dilate(s, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0) & (s == 0)
+    a = cv2.GaussianBlur(ring.astype(np.float32), (0, 0), 0.7)[..., None]
+    col = np.array(st["rgb"], np.float32)
+    return np.clip(frame.astype(np.float32) * (1 - a) + col * a + 0.5, 0, 255).astype(np.uint8)
 
 
 def _raster_area(fr, base):
@@ -243,9 +315,8 @@ def _shift_blur(img, dx_px, blur_px):
     return out
 
 
-def _pan(frame, pan, tt):
-    """The template's camera move on the user's clip: a window PAN_MARGIN smaller than the frame slides along
-    the measured path."""
+def _pan_window(pan, tt, W, H):
+    """The pan's crop window (x0, y0, w, h) in a W x H frame at slot time tt."""
     from .template import PAN_MARGIN
     keys = pan["keys"]
     x, y = keys[-1]["x"], keys[-1]["y"]
@@ -256,11 +327,17 @@ def _pan(frame, pan, tt):
             u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
             x, y = a["x"] + u * (b["x"] - a["x"]), a["y"] + u * (b["y"] - a["y"])
             break
-    H, W = frame.shape[:2]
     w, h = int(round(W / PAN_MARGIN)), int(round(H / PAN_MARGIN))
     x0 = int(round((W - w) / 2 * (1 + x)))
     y0 = int(round((H - h) / 2 * (1 + y)))
-    x0, y0 = min(max(0, x0), W - w), min(max(0, y0), H - h)
+    return min(max(0, x0), W - w), min(max(0, y0), H - h), w, h
+
+
+def _pan(frame, pan, tt):
+    """The template's camera move on the user's clip: a window PAN_MARGIN smaller than the frame slides along
+    the measured path."""
+    H, W = frame.shape[:2]
+    x0, y0, w, h = _pan_window(pan, tt, W, H)
     return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
 
 
@@ -390,9 +467,29 @@ def _cursor(it, f):
     return None if v is None or v < 0 else float(v)
 
 
-def _contrast(it, frame):
+def _contrast(it, frame, groups=None):
     """Text over the user's footage must stay readable: if the text colour is too close to what is behind it
-    (the first frame it shows), give it an outline in the opposite colour."""
+    (the first frame it shows), give it an outline in the opposite colour.
+    A build-up block (`contrast_group`, auto.apply_words) decides once for all its words, on the median of the whole
+    block's area: one look for the block, not white outlines on the words a passing hand happened to cover."""
+    g = it.get("contrast_group")
+    if g and groups is not None:
+        if g["id"] not in groups:
+            x0, y0, x1, y1 = [int(v) for v in g["box"]]
+            reg = frame[max(0, y0):y1, max(0, x0):x1]
+            ol = None
+            if reg.size:
+                lum = float(np.median(reg.astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)))
+                tl = float(np.dot(it.get("rgb", [255, 255, 255]), [0.299, 0.587, 0.114]))
+                if (tl >= 128 and tl - lum < 70) or (tl < 128 and lum - tl < 70):
+                    ol = {"width": 0.05, "rgb": [0, 0, 0] if tl >= 128 else [255, 255, 255], "auto": True}
+            groups[g["id"]] = ol
+        ol = groups[g["id"]]
+        if ol:
+            it["outline"] = dict(ol, width=max(2, int(round((it["box"][3] - it["box"][1]) * ol["width"]))))
+        else:
+            it["outline"] = None
+        return
     x0, y0, x1, y1 = [int(v) for v in it["box"]]
     H, W = frame.shape[:2]
     pad = max(4, (y1 - y0) // 3)
@@ -406,12 +503,18 @@ def _contrast(it, frame):
         bad = tl - bg_hi < 70
     else:
         bad = bg_lo - tl < 70
-    if bad:
-        it["outline"] = {"width": max(2, int(round((y1 - y0) * 0.07))),
-                         "rgb": [0, 0, 0] if tl >= 128 else [255, 255, 255], "auto": True}
+    if bad and tl >= 128:
+        # white words on a bright background: a soft dark halo, not a hard black outline (DfBga review: the
+        # original's captions are plain white; a 7 % outline read as a different, harder caption style)
+        it["shadow"] = {"blur": max(2.0, round((y1 - y0) * 0.09, 1)), "opacity": 0.95, "rgb": [0, 0, 0],
+                        "auto": True}
+    elif bad:
+        it["outline"] = {"width": max(2, int(round((y1 - y0) * 0.07))), "rgb": [255, 255, 255], "auto": True}
 
 
 def render(spec, out, base=None, crf=None, progress=None, info=None):
+    from . import skills
+    spec = skills.prepare(spec)          # pills left off are omitted; all-on is the same object
     base = base or os.path.dirname(os.path.abspath(out))
     tr.add_font_dir(os.path.join(base, "fonts"))
     au = spec.get("audio") or {}
@@ -433,7 +536,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                                  s.get("speed"), canvas) for s in slots}
     else:
         src = {s["index"]: Source(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
-                                  s.get("speed")) for s in slots}
+                                  s.get("speed"), blur_mismatch=True) for s in slots}
     slot_at = [None] * n
     for s in slots:
         for f in range(s["start"], min(n, s["end"])):
@@ -465,6 +568,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
         overlays.append(o)
     ov_src = {}
     sprites = {}
+    contrast_groups = {}                  # build-up block -> its one outline decision (_contrast)
     game_state = {}
     g_all = spec.get("grade") or {}
     exp = spec.get("export") or {}
@@ -486,13 +590,15 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             A, B = slots[T["from_slot"]], slots[T["to_slot"]]
             fa = src[A["index"]].get(t - A["start"])
             fb = src[B["index"]].get(t - B["start"])
-            m = _user_matte(T, t, fb, W, H, base, B, user_mattes)
+            m = _user_matte(T, t, fb, W, H, base, B, user_mattes, fa=fa, A=A)
             if m is None:
                 m = _matte(T, t, W, H, base)
             if info is not None:
                 info.setdefault("mattes", {})[t] = m          # what was drawn (the own-clips test checks it)
             m = m[..., None]
             frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
+            T.setdefault("_base", base)
+            frame = _stroke(frame, T, t, W, H)
         else:
             frame = src[s["index"]].get(t - s["start"]).copy()
             if s.get("zoom") and not _is_original_fill(s.get("fill")):
@@ -551,6 +657,8 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             if off is None:
                 continue
             x, y, w, h, op = _box_at(o, t, W, H)
+            if o.get("backdrop") is not None:    # a layout on a plain background (letterbox, framed collage)
+                frame[:] = np.clip(frame * (1 - op) + np.array(o["backdrop"], np.float32) * op, 0, 255).astype(np.uint8)
             key = (j, w, h)
             if key not in ov_src:
                 ov_src[key] = Source(o["_src"], w, h, fps, base, o["_label"], o.get("speed"))
@@ -565,6 +673,13 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
                 bimg[:] = col
                 _blend_into(frame, bimg, x - bw, y - bw, _rounded(w + 2 * bw, h + 2 * bw, rad + bw if rad else 0) * op)
             am = _rounded(w, h, rad) * op
+            if o.get("shape"):                   # a layout window that is not a box (tilted panes)
+                from .layouts import shape_mask, visible
+                show = visible(o, off)               # staggered panes: only the windows shown so far
+                skey = ("shape", j, w, h, show)
+                if skey not in ov_src:
+                    ov_src[skey] = shape_mask(o, w, h, show)
+                am = am * ov_src[skey]
             if ov_src[key].alpha is not None:
                 am = am * ov_src[key].alpha
             _blend_into(frame, img, x, y, am)
@@ -581,7 +696,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             if it.get("hidden") or not it.get("text") or not (it["start"] <= t < it["end"]):
                 continue
             if it.get("auto_contrast") and "outline" not in it and "shadow" not in it:
-                _contrast(it, frame)
+                _contrast(it, frame, contrast_groups)
             key = (i, it["text"], it.get("size"), it.get("font"), tuple(it.get("rgb", [])), tuple(it["box"]),
                    it.get("lock_box", True), it.get("glyph"))
             if sprites.get(i, (None,))[0] != key:

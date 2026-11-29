@@ -2006,7 +2006,7 @@
     255,
     255
    ],
-   "font": "InterDisplay-Black",
+   "font": "InterDisplay-Medium",
    "outline": {
     "width": 2,
     "rgb": [
@@ -2020,7 +2020,7 @@
    "glyph_iou": 1.0,
    "from_graphic": 9,
    "original_style": {
-    "font": "InterDisplay-Black",
+    "font": "InterDisplay-Medium",
     "size": null,
     "tracking": null,
     "lock_box": null
@@ -4487,7 +4487,7 @@
     "original": true
    },
    "thumb": "overlay_plates/graphic09.png",
-   "alpha_px": 6853,
+   "alpha_px": 5489,
    "label": "Layer 9: graphic (transparent PNG), top-center, 815x272, 34.13-38.07 s"
   },
   {

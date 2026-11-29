@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "built": "2026-11-12 20:48",
+ "hooks": [
+  {
+   "id": "DZ-InDltsgq",
+   "template": "DZ-InDltsgq",
+   "size": [
+    1916,
+    1078
+   ],
+   "fps": 30.0,
+   "features": {
+    "seconds": 2.77,
+    "end_frame": 83,
+    "first_cut_s": 1.83,
+    "cuts_in_3s": 3,
+    "cuts_per_s": 1.0,
+    "text_first": false,
+    "first_text_s": null,
+    "words": 0,
+    "words_per_s": 0.0,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 0.169,
+    "motion_vs_reel": 0.84,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "visual-first",
+    "rapid-fire montage"
+   ],
+   "tips": [
+    "The picture does the work: open on your most striking moment (motion, a face, a view).",
+    "A word hook on top still helps people watching muted: keep it under 10 words.",
+    "3 cuts in 3 s: pick short, different-looking moments; no two from the same spot."
+   ],
+   "opening_words": ""
+  },
+  {
+   "id": "DZ0du4_x9jX",
+   "template": "DZ0du4_x9jX",
+   "size": [
+    1080,
+    1920
+   ],
+   "fps": 30.0,
+   "features": {
+    "seconds": 2.87,
+    "end_frame": 86,
+    "first_cut_s": 1.9,
+    "cuts_in_3s": 2,
+    "cuts_per_s": 0.67,
+    "text_first": true,
+    "first_text_s": 0.0,
+    "words": 12,
+    "words_per_s": 4.19,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [
+     "ramp-up"
+    ],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 2.816,
+    "motion_vs_reel": 1.57,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "text-first",
+    "speed ramp",
+    "dense words"
+   ],
+   "tips": [
+    "Words are on screen by 0.0 s: lead with the hook line, not a caption.",
+    "The opening shot ramps speed: a clip with real motion sells it; a still frame looks frozen.",
+    "4.19 words/s is faster than most people read: shorten your line."
+   ],
+   "opening_words": "I'm starting to understand Why it's actually very important to do something"
+  },
+  {
+   "id": "DboTvwWBLWT",
+   "template": "DboTvwWBLWT",
+   "size": [
+    1916,
+    1078
+   ],
+   "fps": 23.976,
+   "features": {
+    "seconds": 3.0,
+    "end_frame": 72,
+    "first_cut_s": 4.96,
+    "cuts_in_3s": 0,
+    "cuts_per_s": 0.0,
+    "text_first": false,
+    "first_text_s": null,
+    "words": 0,
+    "words_per_s": 0.0,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 1.152,
+    "motion_vs_reel": 1.42,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "visual-first",
+    "single shot"
+   ],
+   "tips": [
+    "The picture does the work: open on your most striking moment (motion, a face, a view).",
+    "A word hook on top still helps people watching muted: keep it under 10 words.",
+    "One shot holds 4.96 s: it must move or change on its own (walk-in, reveal, pan)."
+   ],
+   "opening_words": ""
+  },
+  {
+   "id": "DdTe6VgI2Zh",
+   "template": "DdTe6VgI2Zh",
+   "size": [
+    1080,
+    1920
+   ],
+   "fps": 60.0,
+   "features": {
+    "seconds": 3.0,
+    "end_frame": 180,
+    "first_cut_s": 7.23,
+    "cuts_in_3s": 0,
+    "cuts_per_s": 0.0,
+    "text_first": false,
+    "first_text_s": null,
+    "words": 0,
+    "words_per_s": 0.0,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 0.019,
+    "motion_vs_reel": 0.12,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "visual-first",
+    "single shot"
+   ],
+   "tips": [
+    "The picture does the work: open on your most striking moment (motion, a face, a view).",
+    "A word hook on top still helps people watching muted: keep it under 10 words.",
+    "One shot holds 7.23 s: it must move or change on its own (walk-in, reveal, pan)."
+   ],
+   "opening_words": ""
+  },
+  {
+   "id": "DdttsZCqYA5",
+   "template": "DdttsZCqYA5",
+   "size": [
+    1080,
+    1920
+   ],
+   "fps": 60.0,
+   "features": {
+    "seconds": 3.42,
+    "end_frame": 205,
+    "first_cut_s": 1.95,
+    "cuts_in_3s": 1,
+    "cuts_per_s": 0.33,
+    "text_first": true,
+    "first_text_s": 0.0,
+    "words": 6,
+    "words_per_s": 1.76,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 0.599,
+    "motion_vs_reel": 1.13,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "text-first"
+   ],
+   "tips": [
+    "Words are on screen by 0.0 s: lead with the hook line, not a caption."
+   ],
+   "opening_words": "\"bro, need a girfriend\" same bro\""
+  },
+  {
+   "id": "DeDAuufgn2C",
+   "template": "DeDAuufgn2C",
+   "size": [
+    1080,
+    1920
+   ],
+   "fps": 24.0,
+   "features": {
+    "seconds": 3.38,
+    "end_frame": 81,
+    "first_cut_s": 2.33,
+    "cuts_in_3s": 1,
+    "cuts_per_s": 0.33,
+    "text_first": true,
+    "first_text_s": 0.0,
+    "words": 7,
+    "words_per_s": 2.07,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 0.197,
+    "motion_vs_reel": 0.49,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "text-first"
+   ],
+   "tips": [
+    "Words are on screen by 0.0 s: lead with the hook line, not a caption."
+   ],
+   "opening_words": "Loremaxxing with bro before marriage nerfes us:"
+  },
+  {
+   "id": "De_AqYOTedK",
+   "template": "De_AqYOTedK",
+   "size": [
+    1080,
+    1920
+   ],
+   "fps": 30.0,
+   "features": {
+    "seconds": 2.7,
+    "end_frame": 81,
+    "first_cut_s": 2.7,
+    "cuts_in_3s": 1,
+    "cuts_per_s": 0.33,
+    "text_first": true,
+    "first_text_s": 0.23,
+    "words": 9,
+    "words_per_s": 3.33,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 2,
+    "talking_head": true,
+    "motion_open": 0.038,
+    "motion_vs_reel": 0.17,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "text-first",
+    "talking head",
+    "picture-in-picture"
+   ],
+   "tips": [
+    "Words are on screen by 0.23 s: lead with the hook line, not a caption.",
+    "Talking head: say the hook line in the first second, eyes to camera."
+   ],
+   "opening_words": "a video do you got US more sales this"
+  },
+  {
+   "id": "DfBga-4xuEQ",
+   "template": "DfBga-4xuEQ",
+   "size": [
+    1080,
+    1080
+   ],
+   "fps": 24.0,
+   "features": {
+    "seconds": 3.0,
+    "end_frame": 72,
+    "first_cut_s": 6.17,
+    "cuts_in_3s": 0,
+    "cuts_per_s": 0.0,
+    "text_first": true,
+    "first_text_s": 0.0,
+    "words": 12,
+    "words_per_s": 4.0,
+    "transitions": [],
+    "effects": [],
+    "speed_ramps": [],
+    "overlays": 0,
+    "talking_head": false,
+    "motion_open": 0.002,
+    "motion_vs_reel": 0.02,
+    "roles": [
+     "base"
+    ]
+   },
+   "labels": [
+    "text-first",
+    "single shot"
+   ],
+   "tips": [
+    "Words are on screen by 0.0 s: lead with the hook line, not a caption.",
+    "One shot holds 6.17 s: it must move or change on its own (walk-in, reveal, pan)."
+   ],
+   "opening_words": "if somebody else trained the way you train, would you fear them?"
+  }
+ ]
+}

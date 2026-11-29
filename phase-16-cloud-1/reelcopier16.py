@@ -23,10 +23,19 @@ Needs ffmpeg, tesseract, Python 3 with numpy, scipy, Pillow and opencv-python-he
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+import envguard  # noqa: E402
+
+_usable_env = envguard.usable_env   # sabotage 34 checks this
+
+if __name__ == "__main__":
+    envguard.reexec_if_needed(__file__)
 
 from remake import analyze as an  # noqa: E402
 from remake import plates as pl  # noqa: E402
@@ -34,7 +43,8 @@ from remake import render as rd  # noqa: E402
 from remake import template as tp  # noqa: E402
 from remake import verify as vf  # noqa: E402
 
-TEMPLATES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATES = os.path.join(HERE, "templates")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -90,6 +100,63 @@ def copy_reel(video, templates=TEMPLATES, name=None, do_text=True):
     return tp.load(wd), wd
 
 
+VIDEO_EXT = (".mp4", ".mov", ".m4v", ".webm")
+
+
+def intake(folder, check=False, limit=0):
+    """Every reel video in `folder` without a template yet -> `copy` (a shipped template), optionally regress,
+    then the hook library re-measured. One reel failing does not stop the rest. Writes intake_report.md there.
+    A reel from outside targets/ is copied into targets/ first (templates keep their reference reel there)."""
+    import traceback
+    targets = os.path.join(os.path.dirname(HERE), "targets")
+    os.makedirs(targets, exist_ok=True)
+    vids = sorted(f for f in os.listdir(folder) if f.lower().endswith(VIDEO_EXT) and not f.startswith("."))
+    new = [f for f in vids if not os.path.exists(os.path.join(TEMPLATES, os.path.splitext(f)[0], "template.json"))]
+    if limit:
+        new = new[:limit]
+    rows = []
+    print(f"{len(vids)} reels in {folder}, {len(new)} new")
+    for f in new:
+        src = os.path.join(folder, f)
+        tid = os.path.splitext(f)[0]
+        ref = os.path.join(targets, f)
+        t0 = time.time()
+        try:
+            if os.path.abspath(src) != os.path.abspath(ref) and not os.path.exists(ref):
+                import shutil
+                shutil.copy2(src, ref)
+            tpl, wd = copy_reel(ref)
+            row = {"reel": tid, "ok": True, "slots": len(tpl["slots"]), "seconds": round(tpl["duration"], 1),
+                   "text": len(tpl.get("text", [])), "transitions": len(tpl.get("transitions", [])),
+                   "overlays": len(tpl.get("overlays", [])), "took": round(time.time() - t0)}
+            if check:
+                r = subprocess.run([sys.executable, os.path.join(HERE, "regress.py"), tid], capture_output=True,
+                                   text=True)
+                row["regress"] = "PASS" if r.returncode == 0 else "FAIL"
+                row["regress_tail"] = r.stdout.strip().splitlines()[-3:]
+        except Exception as e:                  # noqa: BLE001 (one bad reel must not stop the batch)
+            row = {"reel": tid, "ok": False, "error": f"{type(e).__name__}: {e}",
+                   "trace": traceback.format_exc().splitlines()[-4:], "took": round(time.time() - t0)}
+        rows.append(row)
+        print(json.dumps(row))
+    from remake import hooks
+    idx = hooks.build_video_index()
+    lines = [f"# Intake {time.strftime('%Y-%m-%d %H:%M')}", "", f"{len(vids)} reels in the folder, {len(rows)} new.", "",
+             "| reel | result | slots | length | words | transitions | overlays | regress | took |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        if r["ok"]:
+            lines.append(f"| {r['reel']} | template | {r['slots']} | {r['seconds']} s | {r['text']} | {r['transitions']} | "
+                         f"{r['overlays']} | {r.get('regress', '-')} | {r['took']} s |")
+        else:
+            lines.append(f"| {r['reel']} | FAILED: {r['error'][:80]} | | | | | | | {r['took']} s |")
+    lines += ["", f"Hook library: {len(idx['hooks'])} video hooks measured (hooks/video/index.json)."]
+    with open(os.path.join(folder, "intake_report.md"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    return 0 if all(r["ok"] for r in rows) else 1
+
+
 def use_originals(tpl):
     for s in tpl["slots"]:
         if s.get("original_fill"):
@@ -114,6 +181,8 @@ def use_originals(tpl):
                 it.pop(k, None)
             if (it.get("outline") or {}).get("auto"):
                 it.pop("outline")
+            if (it.get("shadow") or {}).get("auto"):
+                it.pop("shadow")
     return tpl
 
 
@@ -151,6 +220,17 @@ def main(argv=None):
     au.add_argument("-o", "--out"); au.add_argument("--words"); au.add_argument("--song")
     au.add_argument("--no-snap", action="store_true"); au.add_argument("--no-compare", action="store_true")
     au.add_argument("--crf", type=int)
+    au.add_argument("--hook", help="hook line, or a word-hook id from hooks/words.json, on screen from frame 0")
+    au.add_argument("--hook-video", help="template whose opening is rendered with your clips and put in front")
+    au.add_argument("--no-publish", action="store_true", help="do not file the render in ALL VIDEOS")
+    ik = sub.add_parser("intake", help="copy every new reel in a folder into a template, then add its hook")
+    ik.add_argument("folder", nargs="?", default=os.path.join(os.path.dirname(HERE), "targets"))
+    ik.add_argument("--check", action="store_true", help="also run regress.py on each new template")
+    ik.add_argument("--limit", type=int, default=0)
+    hk = sub.add_parser("hooks", help="the hook library: list / add / remove / build / analyze / extract")
+    hk.add_argument("action", choices=["list", "add", "remove", "build", "analyze", "extract"])
+    hk.add_argument("arg", nargs="?"); hk.add_argument("--style", default="curiosity"); hk.add_argument("--why", default="")
+    hk.add_argument("-o", "--out"); hk.add_argument("--seconds", type=float)
     cc = sub.add_parser("carousel-copy"); cc.add_argument("folder"); cc.add_argument("--name")
     ca = sub.add_parser("carousel"); ca.add_argument("template"); ca.add_argument("clips"); ca.add_argument("-o", "--out")
     ca.add_argument("--words")
@@ -159,6 +239,10 @@ def main(argv=None):
     rt = sub.add_parser("retext"); rt.add_argument("workdir")
     ug = sub.add_parser("upgrade"); ug.add_argument("workdir")
     pk = sub.add_parser("package"); pk.add_argument("workdir")
+    sub.add_parser("layouts", help="list every overlay layout found in the shipped templates")
+    ly = sub.add_parser("layout", help="put a layout (from `layouts`) over a template's frames")
+    ly.add_argument("workdir"); ly.add_argument("layout"); ly.add_argument("--at", type=float, required=True)
+    ly.add_argument("--dur", type=float, required=True); ly.add_argument("--each", action="store_true")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
     sv.add_argument("--host", default="127.0.0.1", help="bind address (0.0.0.0 to reach it from a phone / behind a proxy)")
@@ -195,14 +279,55 @@ def main(argv=None):
         print(assets.ensure(tpl, args.workdir))
         save(tpl, args.workdir)
         return 0
+    if args.cmd == "layouts":
+        from remake import layouts
+        for L in layouts.catalog(TEMPLATES):
+            print(f"{L['id']:22s} {L['name']}  ({len(L['windows'])} window{'s' if len(L['windows']) > 1 else ''}, "
+                  f"from {layouts.where(L)})")
+        return 0
+    if args.cmd == "layout":
+        from remake import layouts
+        wd = args.workdir if os.path.isdir(args.workdir) else os.path.join(TEMPLATES, args.workdir)
+        tpl = tp.load(wd)
+        L = layouts.get(TEMPLATES, args.layout)
+        fps = tpl.get("fps") or tpl["fps_num"] / tpl["fps_den"]
+        a = int(round(args.at * fps))
+        b = min(tpl["n_frames"], a + int(round(args.dur * fps)))
+        new = layouts.apply(tpl, L, a, b, each=args.each)
+        tp.save(tpl, wd)
+        for o in new:
+            print(o["label"])
+        return 0
     if args.cmd == "auto":
         from remake import autorun
         wd = args.template if os.path.isdir(args.template) else os.path.join(TEMPLATES, args.template)
         out = args.out or os.path.join("renders", "auto_" + os.path.basename(os.path.normpath(wd)))
         rep = autorun.run(wd, args.clips, out, words=args.words, song=args.song, snap=not args.no_snap,
-                          compare=not args.no_compare, crf=args.crf)
+                          compare=not args.no_compare, crf=args.crf, hook=args.hook, hook_video=args.hook_video,
+                          publish=False if args.no_publish else None)
         print(autorun.report_md(rep))
         return 0 if rep["checks"]["pass"] else 1
+    if args.cmd == "intake":
+        return intake(args.folder, args.check, args.limit)
+    if args.cmd == "hooks":
+        from remake import hooks
+        if args.action == "list":
+            print(hooks.summary_text())
+        elif args.action == "add":
+            print(json.dumps(hooks.add_words(args.arg, args.style, args.why), indent=1))
+        elif args.action == "remove":
+            print("removed" if hooks.remove_words(args.arg) else "no such hook")
+        elif args.action == "build":
+            idx = hooks.build_video_index()
+            print(f"{len(idx['hooks'])} video hooks measured -> hooks/video/index.json")
+        elif args.action == "analyze":
+            wd = args.arg if os.path.isdir(args.arg) else os.path.join(TEMPLATES, args.arg)
+            print(json.dumps(hooks.analyze(json.load(open(os.path.join(wd, "template.json")))), indent=1))
+        elif args.action == "extract":
+            wd = args.arg if os.path.isdir(args.arg) else os.path.join(TEMPLATES, args.arg)
+            out = args.out or os.path.join("renders", "hook_" + os.path.basename(os.path.normpath(wd)))
+            print(hooks.extract(wd, out, args.seconds))
+        return 0
     if args.cmd in ("carousel-copy", "carousel", "carousel-regress"):
         from remake import carousel
         if args.cmd == "carousel-copy":
@@ -255,6 +380,9 @@ def main(argv=None):
                     if prev.get(k_) is not None:
                         o[k_] = prev[k_]
         cards.make(t, ref, args.workdir, log)
+        from remake import overlays as ov_
+        ov_.cut_label_tails(t, args.workdir, log.append)       # a label's emoji leaves the graphic with it
+        ov_.share_label_fonts(t, ref, log.append)                # one graphic's labels: one font
         eff = t.get("effects") or {}
         if eff.get("chat") and "drops" not in eff:
             from remake import game
