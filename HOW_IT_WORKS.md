@@ -329,7 +329,13 @@ Measured on a 10-second 4K iPhone-style clip: the upload used to block for **31 
 ## 8. Running it
 
 On the Mac: `sh start.sh`, then open http://127.0.0.1:8616/quick. It pulls the newest `claude` branch,
-installs the Python packages once, and starts the server.
+installs the Python packages once, and starts the server. That listens only on this Mac and asks for
+no password.
+
+To use it from the iPhone, stop that and run `sh start.sh --remote`. The Mac at 127.0.0.1 still opens
+with no password. The phone, on the same Wi-Fi or on Tailscale, opens `http://<the Mac's address>:8616/quick`
+and types the password the script prints (saved in `phase-16-cloud-1/.reel-token`). A reel copy will only
+read a file in `targets/` or an upload, and an upload over 2 GB is refused.
 
 By hand:
 

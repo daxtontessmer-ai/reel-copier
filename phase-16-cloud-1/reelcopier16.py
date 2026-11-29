@@ -14,7 +14,8 @@
   python3 reelcopier16.py auto <template-id-or-dir> <clips-folder> [-o OUTDIR] [--words words.txt] [--song x.m4a]
                               # zero-touch: auto-assign clips, best parts, user words, render, compare, contact sheet
   python3 reelcopier16.py package <workdir>                   # make a template self-contained (audio, fonts, graphics)
-  python3 reelcopier16.py serve [--port 8616] [--templates DIR] [--host 127.0.0.1]  # UI 3 at /, classic at /classic
+  python3 reelcopier16.py serve [--port 8616] [--templates DIR] [--host 127.0.0.1]  # this Mac only, no password
+                              # --remote   listen for a phone (0.0.0.0) and require a password
   python3 reelcopier16.py pip <workdir> --path clip.mp4 [--corner top-right] [--size 0.33] [--margin 0.04]
                               [--border 6] [--border-rgb 255,255,255] [--radius 0.08] [--start S] [--end S]
 
@@ -245,7 +246,14 @@ def main(argv=None):
     ly.add_argument("--dur", type=float, required=True); ly.add_argument("--each", action="store_true")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8616)
     sv.add_argument("--templates", default=TEMPLATES)
-    sv.add_argument("--host", default="127.0.0.1", help="bind address (0.0.0.0 to reach it from a phone / behind a proxy)")
+    sv.add_argument("--host", default="127.0.0.1",
+                    help="bind address. Anything other than this machine requires a password")
+    sv.add_argument("--remote", action="store_true",
+                    help="listen on 0.0.0.0 and require a password (REEL_TOKEN, --token, or .reel-token)")
+    sv.add_argument("--token", default=None,
+                    help="password for --remote. Prefer the REEL_TOKEN environment variable so it is not in the process list")
+    sv.add_argument("--max-upload-mb", type=int, default=0,
+                    help="reject an upload larger than this many MB (default 2048, or REEL_MAX_UPLOAD_MB)")
     args = ap.parse_args(argv)
     if args.cmd == "copy":
         tpl, wd = copy_reel(args.video, args.templates, args.name, not args.no_text)
@@ -447,7 +455,15 @@ def main(argv=None):
         return 0 if not miss else 1
     if args.cmd == "serve":
         from remake import server
-        server.serve(args.port, args.templates, args.host)
+        from remake.access import loopback_host, read_token_file
+        host = "0.0.0.0" if args.remote else args.host
+        token = None
+        if args.remote or not loopback_host(host):
+            token = (args.token or os.environ.get("REEL_TOKEN") or read_token_file() or "").strip() or None
+        mb = args.max_upload_mb or int(os.environ.get("REEL_MAX_UPLOAD_MB") or "0") or 2048
+        if mb < 1:
+            sys.exit("max upload must be at least 1 MB")
+        server.serve(args.port, args.templates, host, token=token, max_upload=mb * 1024 * 1024)
         return 0
 
     if args.cmd == "analyze":

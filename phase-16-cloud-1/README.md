@@ -119,7 +119,8 @@ what went where.
 
 ```sh
 python3 reelcopier16.py copy ../targets/De_AqYOTedK.mp4      # -> templates/De_AqYOTedK/template.json (a pill)
-python3 reelcopier16.py serve                                # http://127.0.0.1:8616  (--host 0.0.0.0 to reach it from a phone)
+python3 reelcopier16.py serve                                # http://127.0.0.1:8616 on this Mac only
+# sh start.sh --remote                                         # also the iPhone, on Wi-Fi or Tailscale, with a password
 ```
 
 `/` is **UI 3 "Creator"** (`web/ui3.html`): a template picker (cards), then per template the preview with

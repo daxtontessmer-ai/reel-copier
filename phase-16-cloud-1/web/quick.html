@@ -65,7 +65,9 @@ textarea{width:100%;background:#0e0e0e;border:1px solid #333;border-radius:12px;
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
 .slot{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .slot.empty{border-color:#fbbf2455}.slot.swapsrc{border-color:#dd2a7b}.slot.target{cursor:pointer;border-color:#8134af}
-.slot .hd{display:flex;justify-content:space-between;font-size:12.5px;gap:4px}.slot .hd b{white-space:nowrap}
+.slot .hd{display:flex;justify-content:space-between;font-size:12.5px;gap:4px;min-width:0}
+.slot .hd b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.slot .hd span{flex:none}
 .ims{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .ims figure{margin:0;position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:var(--ar,9/16)}
 .ims img{width:100%;height:100%;object-fit:cover;display:block}
@@ -155,6 +157,23 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none!importa
 .tlfoot{font-size:11.5px;color:#71717a;padding:6px 10px;border-top:1px solid #1c1c1f}
 @media (max-width:899px){.tlwrap{--lw:34px}.tlhead .nm{display:none}.tlhead{padding:0;justify-content:center}.tlvid{display:block}.zoom input{width:80px}}
 @media (pointer:coarse){.tlbtn{width:36px;height:36px}}
+/* iPhone: a focused field under 16px zooms the whole page, and a 20px ✕ is hard to tap.
+   The save button is full width so it sits in the thumb zone. overflow-x stops the timeline
+   from widening the page itself (the timeline still scrolls inside its own box). */
+html{-webkit-text-size-adjust:100%}
+button,a.btn,.cta,label.drop,label.add{touch-action:manipulation}
+@media (max-width:899px){
+  body{overflow-x:hidden}
+  main{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+  h1{font-size:22px}
+  input,select,textarea,.slot select,.hook input,.hook select{font-size:16px}
+  .cta,.savebtn{min-height:48px}
+  .btn{min-height:44px}
+  .tray .clip .x{width:28px;height:28px;line-height:28px;font-size:14px}
+  #result .row{flex-direction:column;align-items:stretch}
+  #result .savebtn{display:flex;align-items:center;justify-content:center;width:100%;text-align:center}
+  .vid{max-height:52vh}
+}
 </style>
 </head>
 <body>
@@ -175,7 +194,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc=encodeURIComponent;
 let LIST=[], HOOKS=null, T=null, cur=null, busy=false, view="orig";
-async function api(u,o={}){const r=await fetch(u,o); let j; try{j=await r.json()}catch(e){j={error:`HTTP ${r.status}`}} if(!r.ok) throw new Error(j.error||r.status); return j}
+async function api(u,o={}){const r=await fetch(u,o); if(r.status===401){location.href="/login?next="+encodeURIComponent(location.pathname+location.search); throw new Error("sign in required")} let j; try{j=await r.json()}catch(e){j={error:`HTTP ${r.status}`}} if(!r.ok) throw new Error(j.error||r.status); return j}
 async function poll(job,onp){for(;;){const j=await api(`api/job/${job}`); onp&&onp(j); if(j.state!=="running") return j; await new Promise(r=>setTimeout(r,700))}}
 function toast(e){const t=$("#toast"); t.textContent=(e&&e.message)||String(e); t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display="none",6000)}
 const F=p=>`files/${enc(cur)}/${String(p).split("/").map(enc).join("/")}`;
@@ -186,7 +205,7 @@ const relOf=f=>{if(!f||!f.path) return null; const p=String(f.path); if(p.starts
 const thumbURL=(file,t=0)=>`api/t/${enc(cur)}/thumb?file=${enc(file)}&t=${(+t||0).toFixed(1)}`;
 function sendFile(url,f,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest(); x.open("POST",url);
   x.setRequestHeader("X-Filename",encodeURIComponent(f.name||"clip")); x.upload.onprogress=e=>e.lengthComputable&&onp&&onp(e.loaded/e.total);
-  x.onload=()=>{let j={}; try{j=JSON.parse(x.responseText)}catch(e){} x.status<300?res(j):rej(new Error(j.error||("upload failed: "+x.status)))};
+  x.onload=()=>{if(x.status===401){location.href="/login?next="+encodeURIComponent(location.pathname+location.search); return rej(new Error("sign in required"))} let j={}; try{j=JSON.parse(x.responseText)}catch(e){} x.status<300?res(j):rej(new Error(j.error||("upload failed: "+x.status)))};
   x.onerror=()=>rej(new Error("network error while uploading "+f.name)); x.send(f)})}
 
 /* routing: ?t=<id> */
@@ -395,7 +414,14 @@ function drawStage(){
 }
 function drawResult(){
   const r=$("#result"); if(!T.last_render){r.innerHTML=""; return}
-  r.innerHTML=`<div class="row" style="margin-top:10px"><a class="btn" href="${F(T.last_render)}" download>⬇ Download</a><span class="mute" style="font-size:12px">${esc(T.last_render.split("/").pop())}</span></div>`;
+  const name=T.last_render.split("/").pop();
+  const href=F(T.last_render)+"?download=1";
+  // iPhone Safari opens an mp4 link in the player and ignores <a download>. The server
+  // answers ?download=1 as a file attachment, which lands in Files → Downloads.
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const note=ios?"On iPhone this saves to the Files app, in Downloads. Open Files to keep it, or share it to Photos.":name;
+  r.innerHTML=`<div class="row" style="margin-top:10px"><a class="btn savebtn" href="${href}" download="${esc(name)}">⬇ Save video</a></div>
+    <p class="mute" style="font-size:12.5px;margin:6px 0 0">${esc(note)}</p>`;
 }
 function prog(p,txt){const P=$("#prog"); if(P){P.classList.add("on"); $("#rbar").style.width=Math.round(p*100)+"%"; $("#rpct").textContent=Math.round(p*100)+"%"; if(txt!=null) $("#rstat").textContent=txt}
   const c=$("#chip"); if(txt!=null) c.textContent=(p>0&&p<1?Math.round(p*100)+"% · ":"")+txt; c.classList.add("on"); clearTimeout(prog.h); if(!busy) prog.h=setTimeout(()=>c.classList.remove("on"),2500)}
@@ -408,7 +434,13 @@ async function act(q,label){
 /* uploads go 3 at a time (one big file no longer holds up the rest); the server only stores the bytes and checks
    the file is a video, the browser preview is made in the background, so the tiles show up as soon as the bytes land */
 async function uploadMany(files){
-  files=files.filter(f=>f&&f.size>0); if(!files.length) return; setBusy(true,"uploading…");
+  files=[...files].filter(f=>f&&f.size>0); if(!files.length) return;
+  let cap=2*1024*1024*1024;
+  try{ const lim=await api("api/limits"); if(lim.max_upload) cap=lim.max_upload }catch(e){}
+  const too=files.filter(f=>f.size>cap);
+  if(too.length) toast(too.map(f=>f.name).join(", ")+" is over the "+Math.round(cap/1024/1024)+" MB limit");
+  files=files.filter(f=>f.size<=cap); if(!files.length) return;
+  setBusy(true,"uploading…");
   const total=files.reduce((a,f)=>a+f.size,0), got=new Array(files.length).fill(0); let next=0, done=0, failed=[];
   const tick=()=>prog(got.reduce((a,b)=>a+b,0)/total,`uploading ${done}/${files.length} done…`);
   async function worker(){while(next<files.length){const i=next++, f=files[i];
