@@ -7,17 +7,32 @@ import numpy as np
 
 def probe(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
-                          "stream=codec_type,width,height,r_frame_rate,nb_frames,sample_rate",
+                          "stream=codec_type,width,height,r_frame_rate,nb_frames,sample_rate:stream_tags=rotate"
+                          ":stream_side_data=rotation",
                           "-show_entries", "format=duration", "-of", "json", path],
                          capture_output=True, text=True, check=True).stdout
     d = json.loads(out)
     v = next(s for s in d["streams"] if s["codec_type"] == "video")
     a = next((s for s in d["streams"] if s["codec_type"] == "audio"), None)
     num, den = (int(x) for x in v["r_frame_rate"].split("/"))
-    return {"w": int(v["width"]), "h": int(v["height"]), "fps_num": num, "fps_den": den,
+    # ffmpeg decodes a phone clip upright (display rotation applied), so report the shown size, not the coded one
+    w, h = int(v["width"]), int(v["height"])
+    if rotation(v) in (90, 270):
+        w, h = h, w
+    return {"w": w, "h": h, "fps_num": num, "fps_den": den,
             "fps": num / den, "nb_frames": int(v.get("nb_frames") or 0),
             "duration": float(d["format"]["duration"]),
             "audio_rate": int(a["sample_rate"]) if a else None}
+
+
+def rotation(stream):
+    """Display rotation of an ffprobe video stream in degrees (0, 90, 180, 270)."""
+    r = (stream.get("tags") or {}).get("rotate") or next(
+        (x["rotation"] for x in stream.get("side_data_list", []) if x.get("rotation") is not None), 0)
+    try:
+        return int(round(float(r))) % 360
+    except (TypeError, ValueError):
+        return 0
 
 
 def read_frames(path, w=None, h=None, gray=False, start=None, count=None):

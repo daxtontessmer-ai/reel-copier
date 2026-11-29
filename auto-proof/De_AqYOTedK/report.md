@@ -1,7 +1,7 @@
 # Auto render: De_AqYOTedK Template
 
-Clips: `/home/user/reel-copier/user_clips`  
-Reel: `reel.mp4` (34.87 MB, made in 279.8 s, no one touched it)
+Clips: `/workspace/rc-loop/user_clips`  
+Reel: `reel.mp4` (34.98 MB, made in 120.5 s, no one touched it)
 
 ## What went where
 
@@ -25,6 +25,7 @@ Reel: `reel.mp4` (34.87 MB, made in 279.8 s, no one touched it)
 - all_layers_filled: PASS
 - no_original_footage: PASS
 - no_original_words: PASS
+- captions_filled: PASS
 - text_drawn: PASS
 - frames_ok: PASS
 - cutouts_trace_person: PASS

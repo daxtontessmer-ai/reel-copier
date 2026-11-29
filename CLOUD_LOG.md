@@ -354,3 +354,322 @@ Open gaps (worst first):
 3. DdTe6 dropped items: 4 of the ~6 found (brown / leather items are rejected with the lichen by design).
 4. DZ0du structure precision 0.913 (extra events 713, 926: a caption change read as a cut event); passes the 0.9 bar.
 5. Waiting on ChatGPT round 2 for the re-rendered DZ0du, DZ-In and DdTe6 proofs.
+
+## Cloud session 6 (branch claude; local branch claude-loop pushed to origin/claude)
+
+### Run 15: Ddtts stand-in font, font gate, regress cache
+- Found this worktree on cloud-1 with uncommitted DZ0du edits made before claude merged cloud-1 (adad9ce kept
+  main's DZ0du pipeline); saved them on local branch `wip-cloud1-dz0du-1914` (not pushed), then worked from origin/claude.
+- Open gap 2 closed: `retext` on DdttsZCqYA5 (font picked over 8 captions): stand-in InterDisplay-Black (0.37) ->
+  SemiBold (0.63), `"bro,` read right, glyphs re-captured. **Ddtts OCR transcript F1 0.903 -> 0.962.** Auto-proof
+  re-rendered (all self-checks PASS), ALL VIDEOS updated.
+- New gate `statictext.font_check` in regress (shipped font vs best installed font on the original; sabotage 15
+  puts Black back and must FAIL). Sabotage 40/40. LESSONS 38.
+- regress.py reused `.regress/` plates built from another version of a template: De_Aq FAILed on them (SSIM 0.925).
+  Plates are now tied to the template they were built from (`.template_built.json`). LESSONS 39.
+
+### Status (regress.py, original clips + words, OCR_READER=rapidocr)
+| reel | cuts | SSIM mean / p5 | audio | OCR transcript F1 | structure | font | overall |
+|---|---|---|---|---|---|---|---|
+| DboTvwWBLWT | PASS | 0.968 / 0.856 | PASS | n/a | PASS (panes 1,1,2,2,3x8) | n/a | PASS |
+| De_AqYOTedK | PASS | 0.992 / 0.989 | PASS | 0.943 | PASS | n/a | PASS |
+| DfBga-4xuEQ | PASS | 0.986 / 0.961 | PASS | 0.978 | PASS | n/a | PASS |
+| DdTe6VgI2Zh | PASS | 0.991 / 0.988 | PASS | n/a | PASS | n/a | PASS |
+| DeDAuufgn2C | PASS | 0.964 / 0.943 | PASS | 1.000 | PASS | Caladea 0.586 | PASS |
+| DdttsZCqYA5 | PASS | 0.989 / 0.985 | PASS | **0.962** | PASS | SemiBold 0.629 | PASS |
+| DZ-InDltsgq | PASS | 0.992 / 0.992 | PASS | n/a | PASS | n/a | PASS |
+| DZ0du4_x9jX | PASS 16/16 | 0.989 / 0.986 | PASS | 0.921 | PASS (precision 0.913) | SemiBold 0.458 | PASS |
+
+Open gaps: footage-only review items (user_clips are car interiors); DdTe6 brown items rejected by design;
+DZ0du structure precision 0.913 (713, 926); waiting on ChatGPT round 2.
+
+## Cloud session 6, part 2 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 16: subject transitions (priority 1): layers, solid traced subjects, hand-off, plates through transitions
+- Merge damage from the Nov 5 WIP merges fixed first (they broke every auto run and the sabotage suite):
+  `autorun.captions_filled` was called but its definition was dropped (restored from cloud-1);
+  `statictext.card_text` lost `best = {}`; `statictext.best_font` returned a dict its callers unpack as a tuple.
+- Measured the original at 7.37, 9.50, 10.27, 13.67, 17.77, 18.53 s first: the next shot's subject (people, hiker,
+  cowboy, rock) over the old shot in its own place; 10.27 and 18.53 s are TWO layers (a band of the next shot and
+  its person breaking out of it). No outline anywhere (stroke measured: none). No reel has a "carry" (old shot's
+  subject kept over the new one): every cut of every target checked.
+- New `remake/layers.py` (band / subject / side / stroke), analysis split per frame, types `layered` and `carry`;
+  render: solid user subject (no ghost), band from the template, subject in place (no jump at the hand-off),
+  outline only when measured; planner: person box per clip sample, subject-size/place match over the whole
+  transition; plates run through matte transitions; structure measure follows the old shot's camera move and
+  measures `layered` itself. DboT re-copied from scratch.
+- DboT original-footage regress: SSIM mean 0.968 -> 0.988, p5 0.856 -> 0.956; transitions render IoU 0.98-0.998;
+  types layered/layered at #7, #16. Own-clips auto-proof: all checks PASS incl. new `subject_layers` (7/7
+  transitions: subject on every frame, band cover 1.0 on both layered reveals, hand-off IoU 0.59-0.95).
+- Review answered: `reviews/DboTvwWBLWT_claude_response_2026-11-05.md` (+ evidence jpg). Size at 7.37/9.50/17.77 s
+  is footage-limited (all user clips are car close-ups; shrinking would make the subject jump at the hand-off).
+- LESSONS 40-43. Sabotage 16-18 added (old cut-out template FAILS layered type; tree is a band without the
+  straight-edge test; see-through subject / missing band / one-frame flash / jump at hand-off FAIL).
+
+### Run 17 (start): overlay layouts (priority 2)
+- New `remake/layouts.py`: catalog of every overlay layout in the shipped templates (8: 3 tilted panes, two centre
+  boxes, bottom band 39 % = "a rectangle covering a third", split screen, two twin-PiP layouts, embedded post);
+  `apply` puts any of them over any template's frames as footage overlays (one clip through all windows, or one
+  clip per window); tilted windows are overlays with a `shape`, drawn as hard masks. CLI `layouts` / `layout`,
+  server `GET /api/layouts`, `POST /api/t/<id>/layout`, `/removelayer`. Auto check `layouts_drawn` (edge contrast
+  along every window edge). Demo on a scratch copy of DboT with Daxton's clips: 9 layout layers, all drawn.
+  Sabotage 19: panes drawn as one plain box FAIL.
+
+## Cloud session 6, part 3 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 17 (cont.): overlay layouts keep the template's timing
+- Panes layout now comes in one pane at a time like DboT (296/298/300: `reveal` [0, 2, 4]), in both modes (one
+  clip through all panes; one clip per pane). `layouts.check` measures the stagger (`staggered`, window not drawn
+  the frame before it shows). Sabotage 20 (57/57). LESSONS 44.
+- Demo re-rendered on a scratch copy of DboT with Daxton's clips (panes at 1.5 s, bottom-third band at 5 s, panes
+  one clip each at 14 s): all auto checks PASS, layouts edge contrast 3.2-8.6, stagger measured (0.67 before reveal).
+  ALL VIDEOS: `layouts_demo` (filed under its own name, not as a DboT remake).
+
+### Run 18: more layouts from the templates (letterbox, framed collages)
+- Catalog 8 -> 11 layouts: `letterbox-DeDAu-0` (DeDAu's footage band on black) and `stack-carou-2` / `stack-carou-7`
+  (the carousel's 3- and 2-photo framed collages, one clip per window on the slide's black). Layouts can carry a
+  plain `backdrop`; render draws it; `layouts.check` measures it (`backdrop_share`).
+- Demo with Daxton's clips over DboT (3 stacked at 3 s, 2 stacked at 8 s, letterbox at 18 s): all auto checks PASS
+  (edge contrast 2.15-9.51, backdrop share 1.0; cut-out #16 and #15's hand-off frame reported as hidden under the
+  letterbox). ALL VIDEOS: `DboTvwWBLWT + layouts` (auto now files layout renders under that name, not as DboT).
+- Sabotage 21 (60/60). LESSONS 45.
+
+### Run 19: cut-out edges on the user's clips (priority 1 follow-up)
+- Frame check of the auto-proof at 17.77 s (C0128, dark car): the traced person had a notched, see-through "crown"
+  where the person model half-caught a black cap, with a fringe of the old background. Fix (all templates):
+  `segment.refine` snaps the model mask to the frame's edges (GrabCut seeded by the mask). LESSON 46.
+- Tried and dropped a "head cut flat" gate from mask curvature: values overlapped between lost-cap and normal
+  heads on other clips, so it would be a flaky check. The black cap on black background stays lost in 4 frames
+  (footage-limited).
+- DboT auto-proof re-rendered: all checks PASS; subject_layers 7/7, edge soft share 0.0 on every transition
+  (was up to 0.016), hand-off IoU 0.53-0.93. Sabotage 55/55 (new: refined mask smoother than raw on C0128).
+
+## Cloud session 6, part 4 (branch claude; PRIORITIES_NOV5.md)
+
+### Run 20: simple upload / replace-clips page (priority 3)
+- State on arrival: priorities 1 and 2 done in runs 16-19 (no newer ChatGPT review in reviews/), so priority 3.
+- New `/simple` (`web/simple.html`): template picker -> one page with the preview (Original / Yours / Side by side),
+  "Your videos" (multi-upload, thumbnails, remove), optional words, **Auto-assign**, every shot as original still |
+  your clip still with a clip menu and **Swap** (tap two shots), overlay clips, **Render** + download. Carousels open
+  the full editor. Linked from UI 3's top bar ("Simple"); `/` and `/classic` unchanged.
+- Server: `assign` job (`autorun.assign`: plan + words, saved, no render; `keep` fills only empty shots), `pick`,
+  `swap`, `removemedia`, `GET thumb` (cached JPGs, refuses paths outside media/). `run`'s words step moved into
+  `apply_words_step`, shared by both.
+- Checked: Playwright on DboT with Daxton's clips (upload 6, assign 19/19, swap #1/#2 traded, hand pick on #3 kept
+  through Render, render OK, phone 390 px wide with 0 px sideways overflow, no JS errors; `/` and `/classic` 200).
+  New `tests/test_simple_page.py --render` 15/15; sabotage 61/61; full `autorun.run` on DZ-In with user_clips: all
+  checks PASS. Screenshots: `phase-16-cloud-1/web/screenshot_simple_{desktop,phone}.jpg`. LESSONS 47.
+
+### Run 21: hand-picked clips are reserved when auto-filling the rest
+- Found while building /simple: `auto.plan` ignored clips already on shots, so empty shots got the same moment again
+  (DboT, one clip: 5 shots replayed a hand-picked window). `Planner.reserve` counts existing fills as used (all
+  templates; also UI 3's auto with kept fills). Sabotage 22 (63/63); simple-page test still 14/14 (no render).
+  LESSONS 48.
+
+### Run 20b (parallel session): /simple checked in a real browser
+- A second session built a duplicate /simple at the same time; kept the pushed one (ab2d766), dropped the duplicate.
+- New permanent check `tests/test_simple_browser.py` (Playwright + Chrome, scratch DboT copy, Daxton's clips): the page
+  itself uploads 5 files via the file input, Auto-assign 19/19 with every still loaded, tap-Swap #2/#3 traded on the
+  server, clip menu on #6 (others unchanged), no script errors on /simple, / and /classic, phone 390 px no sideways
+  scroll + Render reachable: 11/11 PASS in 51 s. Screenshots `ui3_shots/simple_browser_{desktop,phone}.png`.
+
+## Run 21 (branch claude, 2026-11-05 evening): DfBga ChatGPT review answered
+- Review (6.5/10) HIGH x4 = the 0-6 s build-up quote. Fixed in `auto.apply_words`/`_relayout`: build-up blocks take
+  whole sentences, size tiers follow the user's words (where the template's little words are all function words),
+  rows merge / block left margin, one outline decision per block (`render._contrast` contrast_group).
+- MED clip motion: rank-only motion matching sent calm original shots to the user's busiest footage; levels now capped
+  by absolute motion (max 1.00 -> 0.47). Internal hard changes cost more. Text-region brightness in media samples
+  (cache v7) steers black words onto light backgrounds. White captions on bright footage: soft halo, not a hard outline.
+- Rebutted with measurements: colour grade (shot-to-shot a* sd 6.4 = scenery, not a grade), static photo (0.137 grey
+  levels/frame = true still). Response: reviews/DfBga-4xuEQ_claude_response_2026-11-05.md. LESSONS 49.
+- Scores: DfBga auto-proof self-checks 12/12 PASS; sabotage 68/68 (new check 23 + 3 must-FAIL controls).
+
+## Run 22 (branch claude, 2026-11-05 night): DboT ChatGPT PM review (7/10) answered
+- Root cause: reveals ignored the template's own subject TYPE (person/object) and size; every reveal traced the
+  user's person. Fix (LESSON 50): `layers.transition_kind`; planner asks for no person on object reveals; render uses
+  `segment.fit_shape` (original's silhouette snapped to the user's frame with GrabCut) for object reveals and for
+  person reveals that fail `shape_gate` (box IoU < 0.2, or layered and > 2.5x the original's area outside the band).
+- 17.77 s: rock + hikers (his photo) in the rock shape, no traced head; 18.53 s band kept distinct; 13.67 s centred
+  torso (box IoU 0.69). 7.37 s keeps an oversized real person (rebuttal: the silhouette on car close-ups read as a hole).
+- New checks: subject_layers type_fit / size_fit (layered) / shape_fit; sabotage 24 (11 expectations).
+- Scores: DboT auto-proof all self-checks PASS, subject_layers 7/7, box match mean 0.80. Sabotage 78/79 on the full run; the one failure (check 22: hand-picked window replayed after
+  the picks moved) fixed at the root (`Planner.locked`, hard reservation) and both check 22 expectations re-run: hold.
+  Response: reviews/DboTvwWBLWT_claude_response_2026-11-05_pm.md.
+
+## Run 23 (branch claude, 2026-11-06 early): DboT 11.60 s inset breakout (last MED of the PM review)
+- Root cause (LESSON 51): the analysis fitted a rect to every frame of the 11.60 s transition, so the subject split
+  never ran and the next shot's breakout (legs below / hair above the box, ~3 % of the frame) was dropped.
+- Fix: `layers.breaks_out` (solid pieces touching the box, >= 1 % on >= 60 % of frames) -> layered reveal with the
+  box as band; `boxed` person rule inside a measured box; `layers.find_box` for the independent measurement;
+  `remake.refit --layers --write` migration (DboT template migrated; no other template qualifies, DZ-In 4.3 s stays inset).
+- Scores: DboT auto-proof all 13 self-checks PASS, subject_layers 8/8 (#8 new: box match 0.90, band 1.0); structure
+  transition check PASS on all 8 templates, every type matching; sabotage 85/85 (new check 25).
+  Response: reviews/DboTvwWBLWT_claude_response_2026-11-06.md.
+
+### Run 23b (parallel session, 2026-11-06 AM): duplicate of c0b3cc6 dropped
+- A second session made the same 11.60 s inset-breakout fix at the same time; kept the pushed one (c0b3cc6). Kept from
+  the duplicate only: `regress.py` skips carousel templates (no reference reel; they have `carousel-regress`), which
+  made a full `regress.py` run crash at the end. Full regress on the 8 video templates with the breakout fix: all PASS.
+
+### Run 24: ChatGPT DboT review 2026-11-06 AM (7/10) answered: object reveals get object-like footage
+- Review scored the 21:25 render (before the 11.60 s fix). HIGH 17.77 s (hand + ticket in the rock), HIGH 15.63 s
+  (sleeve in the tree), HIGH 18.53 s (hand close-up in the band). Root cause (LESSON 52): the silhouettes were right,
+  the content through them was car-interior video. Planner: object-reveal shots whose best window is > 0.12 person
+  take a scenery photo (slow push-in). Render: the size/place gate now also runs when the person turns up after the
+  first frame (18.53 s had skipped it, box match 0.06).
+- DboT auto-proof re-rendered 06:54: all self-checks PASS, subject_layers 8/8; frames checked by eye (sheet
+  reviews/evidence/DboT_object_reveals_2026-11-06_am.jpg): rock = his rocky-slope photo with a hiker, tree = mountains,
+  10.27 s band = bison meadow. 18.53 s stays footage-limited (no person centre-frame anywhere in the folder).
+  A 06:50 render with the gate bug (subject_layers FAIL) was removed from ALL VIDEOS.
+- Sabotage 26 (3 expectations): 88/88. tests/test_simple_page.py 14/14.
+  Response: reviews/DboTvwWBLWT_claude_response_2026-11-06_am.md.
+
+### Run 25: one-person reveals trace one person (13.67 s follow-up)
+- `segment.keep_main` / `pieces`: the user's traced people trimmed to the original subject's piece count (LESSON 53).
+  On DboT 13.67 s the passenger's head is MERGED into Daxton's mask through his hand, so it stays (stated as open).
+- DboT auto-proof re-rendered (06:5x code + keep_main): all self-checks PASS, subject_layers 8/8. Sabotage 90/90.
+
+### Run 2026-11-09 (claude) — ChatGPT DboT 11-06 AM review (7.5/10): reframed subjects
+- LESSON 54: person size measured in the shown crop; whole-person boxes for layered reveals (`layers.person_box`,
+  `refit --person-boxes`); `auto.reframe` / `subject_photos` (traceable, one photo per slot, assignment);
+  `SNAP_KEEP_IOU` 0.9; `OBJECT_LOOK_GAP` 40; reveal slots planned first.
+- DboT auto-proof: 13/13 self-checks PASS, subject transitions 8/8 (18.53 s: a standing man, traced, area 0.050 vs 0.055).
+  Regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms). Sabotage 99/99 (check 27). De_Aq / DfBga auto: all self-checks PASS.
+- Open: 10.27 s band gets a car window (needs a colour match); 13.67 s merged head; 17.77 s no small-hiker photo left.
+
+### Run 2026-11-09 night (claude): colour-matched object reveals (10.27 s open item)
+- LESSON 55: media cache v8 stores each sample's Lab colour; an object reveal's window far off the original shot's colour
+  (`OBJECT_HUE_GAP` 25) takes the nearest-colour scenery photo; a photo shown again within 3 s pays its reuse cost twice.
+- DboT 10.27 s band: bison-field photo (a/b gap 12) instead of the grey car window (gap 35). No photo repeats within 3 s.
+- DboT auto-proof 13/13 self-checks PASS, subject transitions 8/8; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms);
+  sabotage 103/103 (check 28); De_Aq + DfBga auto re-rendered, all self-checks PASS.
+- Open: 13.67 s merged passenger head; 17.77 s rock shape now shows the bison field (6 photos for this many slots).
+- Same run, LESSON 56: cut-out windows scored by person AREA too (cache v9 `parea`, `AREA_W` 0.5), and `plan` re-runs once
+  for person reveals whose window lost to an earlier reveal. DboT 13.67 s: traced area 0.44 vs the original's 0.33 (was 0.77,
+  the merged passenger + seats); 7.37 s 0.08 vs 0.12 (was 0.45). Auto-proof 13/13 PASS, transitions 8/8; regress PASS
+  (SSIM 0.988, cuts 0 fr, audio 0 ms); sabotage 107/107 (check 29); De_Aq 13/13, DfBga 12/12; simple page 14/14.
+
+### Run 2026-11-09 late (claude, run 26): layered reveals pass the render's band gate (11.60 s)
+- No new ChatGPT review. Frame check of the latest DboT auto-proof: 11.60 s breakout was the original's silhouette cut
+  out of a car interior. LESSON 57: `auto.band_gate` replays the render's gate in the planner; failing windows re-plan to a
+  reframed photo. 11.60 s is now his hiker photo, traced, breaking out below the band.
+- DboT auto-proof 13/13 self-checks PASS, subject transitions 8/8 (#8 box 0.54, hand-off IoU 0.906); regress DboT PASS
+  (cuts 9/9 0 fr, SSIM 0.988, audio 0.0 ms, structure all PASS); sabotage 110/110 (check 30). Only DboT has layered reveals.
+- Open: 13.67 s head cut flat at a camo beanie (person model, footage-limited); 7.37 s oversized; 17.77 s rock shows bison field.
+  Evidence: `reviews/evidence/DboT_band_gate_2026-11-09.jpg` (original | before | after at 11.62, 11.75, 13.70 s).
+
+### Run 27 (2026-11-09): object reveals show the user's own object (LESSON 58)
+- My own frame check (no new review): DboT 15.63 s tree crown punched into his mountain photo as ragged blobs; 17.77 s rock
+  outline sliced his bison in half. Object reveals now trace the user's own non-person object (`persons.thing_mask`,
+  `segment.own_object`, mode "object"); the original's outline is the fallback, smoothed only when ragged (`clean_shape`).
+- DboT auto-proof: 13/13 self-checks PASS, subject transitions 8/8 (#7 10.27 s and #15 17.77 s his bison traced, hand-off
+  0.894 / 0.895; #13 smoothed tree, shape IoU 0.93). Regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988, audio 0 ms).
+  Sabotage 113/113 (check 31). Other templates have no object reveals: unchanged.
+  Evidence: `reviews/evidence/DboT_own_object_reveals_2026-11-09.jpg` (original | before | after).
+
+### Run 28 (2026-11-10): objects must be figures, planner replays the object gate (LESSON 59)
+- `persons.thing_mask` drops components cut by >= 2 frame edges (car cabin "aeroplane" 0.43, hands+ticket "dining
+  table" 0.47 on Daxton's clips; the bison touches none). `auto.object_gate` replays the render's object decision;
+  `scenery_photo` gives photos with their own object +0.3 (under one reuse).
+- Scores: DboT auto (Daxton's clips) 13/13 self-checks PASS, same fills as run 27; regress DboT PASS (cuts 0 fr, SSIM
+  0.988 / p5 0.956, audio 0 ms, transitions 10/10); sabotage 115/115 (check 32).
+
+### Run 29 (2026-11-10): phone orientation + a trace check at the tracer's size (LESSON 60)
+- No new ChatGPT review. Ran the one command on `/workspace/rc-examples/media` (the brief's proof folder) instead of
+  the pre-rotated `user_clips`: phone media with rotation flags. `frames.probe` now reports the displayed size (a
+  rotated clip had decoded to stripes), `render.Source`/`cards` apply EXIF orientation (photos were drawn sideways).
+  18.53 s on that folder: his standing man DAX09268 traced (was the original's shape on a sideways photo).
+- `cutouts_trace_person` compared at the tracer's 540 px, not a 240 px thumbnail (it failed a good 7.37 s matte, 0.43,
+  and skipped #6/#10): rc-examples #4 0.72 #6 0.85 #8 0.92 #10 0.94 #16 0.90; user_clips 0.86-0.91. IoUs in report.md.
+- Scores: DboT auto on rc-examples 13/13 self-checks PASS (`auto-proof/DboTvwWBLWT_rc_examples/`, was 12/13 at HEAD);
+  DboT auto on user_clips all PASS; regress DboT PASS (cuts 0 fr, SSIM 0.988 / p5 0.956, audio 0 ms); sabotage
+  116/116 (check 33). Evidence: `reviews/evidence/DboT_phone_orientation_2026-11-10.jpg`.
+
+### Run 30 (2026-11-10): all three templates on the brief's phone-media folder
+- No new ChatGPT review. Ran the one command for De_Aq and DfBga on `/workspace/rc-examples/media` (run 29's open item,
+  phone media with rotation flags / EXIF). Proofs: `auto-proof/De_AqYOTedK_rc_examples/`, `auto-proof/DfBga-4xuEQ_rc_examples/`.
+- Scores: De_Aq 13/13 self-checks PASS (461 s warm; layers his photos/videos upright, cards with his stats/profile);
+  DfBga 12/12 PASS (139 s; 196 text items from his words); DboT 13/13 (run 29). All reels < 45 MB.
+- Without a words file De_Aq honestly FAILs captions_filled (59 items empty, report says to add words.txt): the
+  tool never invents or reuses the original's words. The proof folder has no words.txt, so `--words` was passed.
+- Cold De_Aq took 104 min on this box (media cache done in 7 min, the rest under memory pressure from other
+  sessions' browsers, 13/15 GB used); the same run warm took 7.7 min, no other cache written. Not a code bug.
+
+### Run 31 (2026-11-10): the one command works from the pinned venv (LESSON 61)
+- No new ChatGPT review. Health check under `/workspace/venv-rc16` found it carries OpenCV 5.0: sabotage segfaulted
+  (exit 139) and `auto` had no face finder. `reelcopier16.py` now checks its Python (OpenCV 4, numpy, scipy, Pillow)
+  and re-runs itself under `setup_env.sh`'s Python when it can't; README says any Python starts it.
+- Proof: `/workspace/venv-rc16/bin/python reelcopier16.py auto DfBga-4xuEQ /workspace/rc-examples/media` -> 12/12
+  self-checks PASS (4.5 min). Sabotage 117/117 (check 34), simple page 14/14. Renders unchanged (no render code touched).
+
+### Run 32 (2026-11-10): reframed reveal spans the original's height (LESSON 62)
+- No new ChatGPT review. Took the 11-06 AM review's open MED (11.60 s breakout "below rather than above"): `auto.reframes`
+  ranks photo crops by box IoU x height-span IoU and `subject_photos` takes the first the gates accept; `band_gate`
+  replays the render check on every reveal frame (`segment.LAYERED_AREA_MAX`). 11.60 s head 0.44 -> 0.37, breakout
+  box IoU 0.25 -> 0.40. Sabotage 19/20 fixtures moved off the auto-proof reel to fixed clip files.
+- Scores: DboT auto 13/13 (user_clips and rc-examples), transitions 8/8; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988,
+  audio 0 ms); sabotage 120/120 (check 35); simple page 14/14. Response: `reviews/DboTvwWBLWT_claude_response_2026-11-10.md`.
+
+## Cloud session 7 (branch claude, 2026-11-12): ChatGPT branch merged; hook library
+
+### Run 29: merge origin/chatgpt into claude
+- Conflicts in `auto.py` and `autorun.py` only: kept claude's planner and checks, put ChatGPT's `skills.enabled()`
+  switches inside them. ChatGPT's Trim First editor (trim, phone view, delete scene with undo) stays at `/simple`;
+  claude's auto-assign / swap page is back at `/quick` (`web/quick.html`, "Quick Fill" in UI 3).
+- Merged code: sabotage 120/120, simple page 15/15, /quick in Chrome 11/11, editing skills 57/57 (its `/simple`
+  selector fixed), browser preview / HTTP media 13/13 / retrim guard / trim + PCM trim renders / 4 node editor tests
+  PASS; DboT auto with user_clips 13/13.
+
+### Run 32: hooks (Daxton: "focus on the hooks ... a little library that stores good hooks")
+- `remake/hooks.py` + `hooks/` at the repo root: 41 starter word hooks in 9 styles (+5 reference lines) (travel / discomfort /
+  connection), each template's own opening words as reference lines, and `hooks/video/index.json`: every template's
+  opening measured from its analysis (cuts in 3 s, first cut, text-first, words/s, reveals, ramps, effects, A-roll,
+  motion vs the reel) with labels and tips.
+- On a render: `auto --hook "<line>|<id>"` (line from frame 0, reading time 3.3 words/s, 1.5-4 s, white + black
+  outline, top band or middle clear of the template's words, out of the app's bottom 22 %); `auto --hook-video <tpl>`
+  (that template's opening, `hooks.extract`, rendered with the same clips and joined in front at the reel's size and
+  frame rate, 0.12 s audio crossfade). CLI `hooks list/add/remove/build/analyze/extract`. LESSON 63.
+- Checks: `hook_drawn`, `hook_readable`, `hook_joined` in every render's report. DboT + DZ-In video hook + "Would you
+  sleep here?": all checks PASS (24.1 s = 2.77 + 21.35); De_Aq opening + 3-line hook over its captions: PASS.
+  `tests/test_hooks.py` 28/28. `ALL VIDEOS` filing can be turned off (`--no-publish`, RC_NO_PUBLISH=1) for scratch runs.
+
+### Run 33 (2026-11-16): intake command, hook API, hook lines protected from captions
+- `reelcopier16.py intake [folder]` (default `targets/`): every new reel video -> `copy` (shipped template), optional
+  `--check` (regress.py), one failure does not stop the batch, then `hooks build`; writes `intake_report.md`.
+- Server: `GET /api/hooks` (word + video library), `POST /api/t/<id>/hook` (`text` | `id`, `video`, `clear`); a saved
+  `hook_video` is rendered with the template's clips and joined in front on Render. `auto.apply_words` leaves hook
+  items alone (captions never overwrite the hook line).
+- Checked: test_hooks 28/28, simple page 15/15, hook API set/clear on DboT. Not done yet: the Hook picker on `/quick`.
+### Run 34 (2026-11-16): Hook picker on the simple page (`/quick`)
+- `/quick` has an optional Hook step: a line from the word-hook library (grouped by style) or the user's own (editable box),
+  plus an Opening menu (another template's measured opening joined in front, or the reel's own); Save posts to
+  `/api/t/<id>/hook`; an empty line + own opening clears both. The words box counts only caption items (not hook rows).
+- Checks: test_simple_page 21/21 (new: hook set from frame 0, words assign leaves it, own line + video saved, unknown
+  video refused 400, clear); test_simple_browser 13/13 (new: pick in the menu fills the box, saved on the template, shown
+  after reload; desktop + 390 px phone, no script errors). Page/test only, render code untouched: auto proofs stand (13/13/12).
+### Run 35 (2026-11-16): Hook section on the full editor (UI 3 at `/`)
+- UI 3's Fine-tune list has a Hook section (same library menu, own line box and Opening menu as `/quick`, same
+  `/api/t/<id>/hook`). Save flushes pending autosaves first and reloads after, so a whole-template PUT never writes a stale
+  hook back. The Words table, its count and the script hint leave hook rows out (a wrapped line is one item per row).
+- Checks: new tests/test_ui3_hook.py 12/12 (library line saved, Words table/count without hook rows, rename autosave keeps
+  the hook, shown after reload, own line replaces, clear removes all rows; 390 px phone no sideways scroll, no script
+  errors); test_simple_browser 13/13, simple page 21/21, editing skills 57/57, browser preview OK. Page/test only,
+  render code untouched: auto proofs stand (13/13/12).
+### Run 31: re-verified the merge (3cba6a1) on the other two templates + regress
+- No new ChatGPT review or Daxton feedback. The merge (trim editor, phone editor, PCM previews, skill switches; touched
+  auto.py/autorun.py/render.py) had been checked for DboT auto, sabotage and the pages only, so re-ran the rest on it:
+  De_Aq auto on rc-examples/media 13/13 PASS, DfBga 12/12 PASS (plans identical to the saved proofs, so proofs not
+  replaced); regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988 / p5 0.956, audio 0.0 ms, transitions all PASS).
+- regress.py must run under the copier's `.venv/bin/python`; with system python3 it stops on `import cv2` (only the
+  `reelcopier16.py` CLI re-execs itself).
+- Also on the hook commit (5f3a46e), no `--hook`: DfBga auto on rc-examples 11/11 PASS with RC_NO_PUBLISH=1 (so no
+  in_all_videos check), plan identical, so the hook code leaves the default path unchanged.
+
+### Run 32: every entry point that loads cv2 re-execs off OpenCV 5 (LESSON 64)
+- No new ChatGPT review or Daxton feedback. Followed up run 163's note: `tests/test_simple_page.py` under venv-rc16
+  segfaulted (exit 139); `regress.py` also needed `.venv` by hand. The LESSON 61 guard moved to `envguard.py` and is
+  called by the CLI, `regress.py` and every test that loads cv2 (not by tests that don't: test_editing_skills keeps
+  venv-rc16's playwright).
+- All under `/workspace/venv-rc16/bin/python`: sabotage 121/121 (new 36), simple page 15/15, editing skills 57/57,
+  hooks 28/28, http media 13/13, trim/PCM/retrim/browser-preview pass; regress DboT PASS (cuts 9/9 0 fr, SSIM 0.988 /
+  p5 0.956, audio 0.0 ms, transitions/panes PASS). No render changes, so the auto proofs stand (13/13/12).

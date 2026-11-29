@@ -60,14 +60,23 @@ def _dilate(mask, rx, ry):
 
 
 _REC = None
+_REC_OFF = False
 
 
 def _rapid_rec(img):
-    """RapidOCR recognition only (the crop is already one word/line): (text, confidence 0-100)."""
-    global _REC
+    """RapidOCR recognition only (the crop is already one word/line): (text, confidence 0-100).
+    If the OCR engine can't load (package missing or broken), degrade gracefully: return no text so the
+    copy still completes instead of crashing. Static text just won't be auto-detected."""
+    global _REC, _REC_OFF
+    if _REC_OFF:
+        return "", 0.0
     if _REC is None:
-        from rapidocr_onnxruntime import RapidOCR
-        _REC = RapidOCR()
+        try:
+            from rapidocr_onnxruntime import RapidOCR
+            _REC = RapidOCR()
+        except Exception:
+            _REC_OFF = True
+            return "", 0.0
     bgr = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
     rec = getattr(_REC, "text_recognizer", None)
     if rec is not None:

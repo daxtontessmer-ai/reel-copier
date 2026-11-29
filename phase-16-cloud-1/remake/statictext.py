@@ -250,6 +250,23 @@ def best_font_spread(video, items, n=8, candidates=None):
                      grays={id(it): frames[k] for k in frames for it in want[k]})
 
 
+def font_check(tpl, video, slack=0.05):
+    """The shipped stand-in font (`font_fallback`, what the user's words are drawn in) against the best
+    installed font, both scored by `best_font_spread` on the original: Ddtts shipped InterDisplay-Black (0.37,
+    picked on one frame) while SemiBold scores 0.63. FAIL when another font beats the shipped one by > slack."""
+    items = [dict(it, text=it.get("original_text") or it.get("glyph_text") or it.get("text") or "")
+             for it in tpl.get("text", []) if it.get("track") == "static" and it.get("font_fallback")
+             and it.get("card_slot") is None]
+    items = [it for it in items if it["text"].strip()]
+    if not items:
+        return {"pass": True, "items": 0}
+    shipped = max({it["font_fallback"] for it in items}, key=[it["font_fallback"] for it in items].count)
+    _, s_ship = best_font_spread(video, items, candidates=[shipped])
+    best, s_best = best_font_spread(video, items)
+    return {"pass": s_ship >= s_best - slack, "items": len(items), "shipped": shipped, "shipped_score": round(s_ship, 3),
+            "best": best, "best_score": round(s_best, 3)}
+
+
 def best_font(items, video_frame, candidates=None, grays=None):
     """The installed font whose drawing of each word matches the captured ink best (serif vs sans): IoU of
     the word drawn at its box size against the binarised ink, averaged over the words. `grays`: a grey frame
@@ -283,6 +300,10 @@ def best_font(items, video_frame, candidates=None, grays=None):
         if sc and np.mean(sc) > bs:
             best, bs = fnt, float(np.mean(sc))
     return best, bs
+
+
+FONT_CANDS = ["LiberationSerif-Regular", "DejaVuSerif", "Caladea-Regular", "InterDisplay-Regular", "InterDisplay-Medium",
+              "InterDisplay-SemiBold", "InterDisplay-Black", "LiberationSans-Regular", "DejaVuSans"]
 
 
 def caption_spans(video, tpl, per_slot=8):
@@ -362,6 +383,9 @@ def merge_runs(items):
     """The same words read in consecutive spans (one caption over two shots read shot by shot) -> one item."""
     out = []
     for it in sorted(items, key=lambda q: (q["start"], q["box"][0])):
+        if it.get("read") == "band":         # band captions are already one item per word per caption
+            out.append(dict(it))
+            continue
         for o in out:
             if o.get("line_box") and it.get("line_box") and _iou(o["line_box"], it["line_box"]) < 0.8:
                 continue                  # the same word in another line ("real" in "with real fear" / "and real danger")
@@ -514,10 +538,17 @@ def card_text(video, tpl):
                 if c >= 0.98 * most.get(s_["index"], 0):
                     lastf[s_["index"]] = f
                     most[s_["index"]] = max(c, most.get(s_["index"], 0))
-    items = []
+    best = {}
     for s_ in cards:
         f = lastf.get(s_["index"])
         if f is None:
+            continue
+        n_ink = int((np.abs(f.astype(np.float32) - np.array(s_["card"]["rgb"], np.float32)).max(axis=2) > 60).sum())
+        if n_ink > best.get(s_["index"], (-1, None, None))[0]:
+            best[s_["index"]] = (n_ink, f, s_)
+    items = []
+    for n_ink, f, s_ in best.values():
+        if n_ink < 50:
             continue
         bg = np.array(s_["card"]["rgb"], np.float32)
         ink = np.abs(f.astype(np.float32) - bg).max(axis=2) > 60
@@ -892,3 +923,279 @@ def band_ocr(video, tpl, band, step=4, skip=()):
                           "conf": round(100 * float(np.mean([p[5] for p in ps])), 1), "rgb": [255, 255, 255],
                           "label": "phrase caption (one line)", "reader": "band_ocr"})
     return items
+
+
+_DET = None
+
+
+def _band_ocr(crop, up=2, min_score=0.6):
+    """Text lines in a band crop (RGB): RapidOCR detection + recognition on the crop scaled up `up` times (small
+    caption text reads far better big). Returns [(text, score, [x0, y0, x1, y1] in crop px)]."""
+    global _DET
+    if _DET is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _DET = RapidOCR()
+    big = cv2.resize(np.ascontiguousarray(crop[..., ::-1]), None, fx=up, fy=up, interpolation=cv2.INTER_CUBIC)
+    res, _ = _DET(big)
+    out = []
+    for box, txt, sc in res or []:
+        txt = " ".join(str(txt).split())
+        if float(sc) < min_score or sum(ch.isalnum() for ch in txt) < 2:
+            continue
+        xs, ys = [p[0] / up for p in box], [p[1] / up for p in box]
+        out.append((txt, float(sc), [int(min(xs)), int(min(ys)), int(round(max(xs))), int(round(max(ys)))]))
+    return out
+
+
+def _norm(t):
+    import re
+    return re.sub(r"[^a-z0-9]", "", t.lower())
+
+
+def _rows(reads, line_h):
+    """OCR pieces -> caption rows (pieces whose vertical centres are within half a line), each row
+    (text joined left to right, mean score, union box, #pieces), top to bottom."""
+    reads = [r for r in reads if 0.6 * line_h <= r[2][3] - r[2][1] <= 1.6 * line_h]
+    rows = []
+    for r in sorted(reads, key=lambda r: (r[2][1] + r[2][3]) / 2):
+        c = (r[2][1] + r[2][3]) / 2
+        for row in rows:
+            if abs(c - row["c"]) < 0.5 * line_h:
+                row["p"].append(r)
+                break
+        else:
+            rows.append({"c": c, "p": [r]})
+    out = []
+    for row in rows:
+        p = sorted(row["p"], key=lambda r: r[2][0])
+        b = [min(r[2][0] for r in p), min(r[2][1] for r in p), max(r[2][2] for r in p), max(r[2][3] for r in p)]
+        txt = p[0][0]
+        for q, prev in zip(p[1:], p[:-1]):
+            txt = _join_pieces(txt, q[0], q[2][0] < prev[2][2])
+        out.append((txt, float(np.mean([r[1] for r in p])), b, len(p)))
+    return out
+
+
+def _join_pieces(a, b, overlap):
+    """Two OCR pieces of one line, left to right. Detection boxes that overlap read the letters in between twice
+    ("like when I t" + "travel", "experiences" + "s you have"): the side where the doubled letters are a
+    fragment of their own (a 1-4 letter token) loses them."""
+    a, b = a.rstrip(), b.lstrip()
+    if overlap:
+        for k in range(min(4, len(a), len(b)), 0, -1):
+            if a[-k:].lower() != b[:k].lower():
+                continue
+            ta, tb = a.split()[-1], b.split()[0]
+            if len(ta) == k and len(a.split()) > 1:
+                return a[:-k].rstrip() + " " + b
+            if len(tb) == k and len(b.split()) > 1:
+                return a + " " + b[k:].lstrip()
+    return a + " " + b
+
+
+def _same_caption(a, b):
+    """Two band reads (a before b) show the same caption: alike text, or b goes on from a (typing)."""
+    from difflib import SequenceMatcher
+    na, nb = _norm(a), _norm(b)
+    if not na or not nb:
+        return False
+    if na == nb or SequenceMatcher(None, na, nb).ratio() >= 0.8:
+        return True
+    return len(na) >= 3 and len(nb) > len(na) and nb.startswith(na)
+
+
+def band_track(video, tpl, band, frange=None, step=3, pad=60):
+    """Phrase captions in the caption band read by OCR, not by ink masks: every `step`th frame of the band (+-pad
+    rows) is read (detection + recognition, 2x); reads whose text changes start a new caption; each boundary is
+    then found to the frame by reading the frames in between. Works where the text's ink cannot be told from
+    bright footage (white text over water or sky). Text that grows by prefix is typed (typewriter, with the frame
+    where typing ends). Returns text items (track "static", label "phrase caption")."""
+    info = probe(video)
+    W, H = info["w"], info["h"]
+    y0, y1 = max(0, band[0] - pad), min(H, band[1] + pad)
+    a0, b0 = frange or (0, 10 ** 9)
+    samp = {}
+    for k, f in enumerate(read_frames(video)):
+        if k >= b0:
+            break
+        if k >= a0 and (k - a0) % step == 0:
+            samp[k] = _band_ocr(f[y0:y1])
+    hs = [r[2][3] - r[2][1] for v in samp.values() for r in v]
+    if len(hs) < 3:
+        return []
+    line_h = float(np.median(hs))
+    rows = {k: _rows(v, line_h) for k, v in samp.items()}
+    text_of = {k: " / ".join(r[0] for r in v) for k, v in rows.items()}
+    # captions: runs of samples whose reads are the same caption (blank samples end a run)
+    # (one blank or junk sample inside a caption does not end it: the next read decides)
+    ks = sorted(rows)
+    runs, cur = [], None
+    for n, k in enumerate(ks):
+        t = text_of[k]
+        if not t and cur is not None and n + 1 < len(ks) and text_of[ks[n + 1]] and \
+                _same_caption(text_of[cur[-1]], text_of[ks[n + 1]]):
+            continue
+        if cur is not None and not (t and _same_caption(text_of[cur[-1]], t)):
+            runs.append(cur)
+            cur = None
+        if t:
+            cur = (cur or []) + [k]
+    if cur:
+        runs.append(cur)
+    runs = [r for r in runs if len(r) >= 2 or max(rr[1] for rr in rows[r[0]]) >= 0.7]
+    if not runs:
+        return []
+    # each boundary to the frame: the frames between the last sample of one run and the next sample
+    need = {}
+    for r in runs:
+        for k in range(r[0] - step + 1, r[0]):
+            need[k] = r
+        for k in range(r[-1] + 1, r[-1] + step):
+            need[k] = r
+    extra = {}
+    for k, f in enumerate(read_frames(video)):
+        if k > max(need, default=-1):
+            break
+        if k in need and k >= 0:
+            extra[k] = " / ".join(r_[0] for r_ in _rows(_band_ocr(f[y0:y1]), line_h))
+    spans = []
+    for r in runs:
+        ref = text_of[r[len(r) // 2]]
+        s = r[0]
+        while s - 1 in extra and extra[s - 1] and (_same_caption(extra[s - 1], ref) or _norm(extra[s - 1]) and
+                                                   _norm(text_of[r[0]]).startswith(_norm(extra[s - 1]))) \
+                and s - 1 > r[0] - step:
+            s -= 1
+        e = r[-1] + 1
+        while e in extra and extra[e] and _same_caption(ref, extra[e]) and e < r[-1] + step:
+            e += 1
+        spans.append((s, e, r))
+    for i in range(1, len(spans)):            # neighbours never overlap
+        if spans[i][0] < spans[i - 1][1]:
+            spans[i] = (spans[i - 1][1], spans[i][1], spans[i][2])
+    # the frames to measure each caption on
+    want = {}
+    for s, e, r in spans:
+        best = max(r, key=lambda k: (len(_norm(text_of[k])), all(row[3] == 1 for row in rows[k]),
+                                     np.mean([row[1] for row in rows[k]])))
+        want.setdefault(best, []).append((s, e, r))
+    items = []
+    for k, f in enumerate(read_frames(video)):
+        if k > max(want):
+            break
+        for s, e, r in want.get(k, []):
+            items += _caption_items(f, y0, k, rows, text_of, s, e, r, line_h)
+    # one caption style per reel: a word whose polarity was a close call takes the majority's
+    sure = [it["colour"] for it in items if it.pop("_clear")]
+    if sure:
+        maj = max(set(sure), key=sure.count)
+        for it in items:
+            if it.pop("_unsure", False) and it["colour"] != maj:
+                it["colour"] = maj
+                it["rgb"] = it.pop("_rgb_" + maj)
+    for it in items:
+        it.pop("_rgb_white", None)
+        it.pop("_rgb_black", None)
+    return items
+
+
+def _caption_items(f, y0, k, rows, text_of, s, e, r, line_h):
+    """Word items for one band caption read best on frame k: per row, the text (most common clean read of the
+    run; a row that was always read in pieces is read again whole), the ink box, words split at the ink gaps."""
+    from collections import Counter
+    lens = [len(_norm(text_of[q])) for q in r]
+    typed = lens[0] < 0.7 * max(lens) and lens == sorted(lens)
+    typed_end = next((q for q in r if len(_norm(text_of[q])) >= max(lens)), r[-1])
+    out = []
+    for ri, (t, sc, b, npieces) in enumerate(rows[k]):
+        cands, first = Counter(), {}
+        for q in r:
+            for row in rows[q]:
+                if abs((row[2][1] + row[2][3]) / 2 - (b[1] + b[3]) / 2) < 0.5 * line_h:
+                    cands[_norm(row[0])] += row[1]
+                    first.setdefault(_norm(row[0]), row[0])
+        text = t if typed or not cands else first[cands.most_common(1)[0][0]]
+        # the ink inside the detected box: thin marks brighter (or darker) than their surroundings
+        X0, Y0, X1, Y1 = b[0], y0 + b[1], b[2], y0 + b[3]
+        crop = f[Y0:Y1, X0:X1]
+        g = cv2.cvtColor(crop, cv2.COLOR_RGB2GRAY)
+        ker = np.ones((15, 15), np.uint8)
+        light = cv2.morphologyEx(g, cv2.MORPH_TOPHAT, ker)
+        dark = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, ker)
+        # polarity: the true ink breaks into letter-sized pieces; the other polarity's marks are the gaps between
+        # letters, which run into the background (white caption with a shadow, over bright water, on a black card:
+        # all count right). A close call (< 2x) takes the reel's majority below.
+        def _letters(m_):
+            n_, _, st_, _ = cv2.connectedComponentsWithStats(m_.astype(np.uint8), 8)
+            return sum(1 for q in range(1, n_) if 0.3 * g.shape[0] <= st_[q, 3] <= 1.15 * g.shape[0] and st_[q, 4] >= 6)
+        nw, nb = _letters(light > 35), _letters(dark > 35)
+        white = nw >= nb
+        clear = max(nw, nb) >= 4 and max(nw, nb) >= 2 * max(1, min(nw, nb))   # a 2-3 letter word decides nothing
+        alt = {}
+        for name, im in (("white", light), ("black", dark)):
+            m_ = im > 35
+            if m_.any():                 # the stroke cores (brightest / darkest 30 %), not the edges' blend
+                px = crop[m_].astype(np.float32)
+                lum = px @ np.array([0.299, 0.587, 0.114], np.float32)
+                core = px[lum >= np.percentile(lum, 70)] if name == "white" else px[lum <= np.percentile(lum, 30)]
+                alt[name] = [int(v) for v in np.median(core, axis=0)]
+            else:
+                alt[name] = [255, 255, 255] if name == "white" else [0, 0, 0]
+        ink = (light if white else dark) > 35
+        ink = cv2.morphologyEx(ink.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)).astype(bool)
+        if ink.sum() < 20:
+            continue
+        # rows: the line's body (rows with a real share of the ink; footage specks above/below do not count)
+        rc = ink.sum(axis=1)
+        ys_ = np.nonzero(rc >= 0.12 * rc.max())[0]
+        ink[:ys_.min()] = False
+        ink[ys_.max() + 1:] = False
+        xs_ = np.nonzero(ink.any(axis=0))[0]
+        lx0, lx1, ly0, ly1 = X0 + int(xs_.min()), X0 + int(xs_.max()) + 1, Y0 + int(ys_.min()), Y0 + int(ys_.max()) + 1
+        rgb = alt["white" if white else "black"]
+        parts = text.split()
+        if not parts:
+            continue
+        sub = ink[ly0 - Y0:ly1 - Y0, lx0 - X0:lx1 - X0]
+        spans_ = _word_spans(sub)
+        if len(spans_) != len(parts):
+            tot = sum(len(p_) for p_ in parts) + 0.6 * (len(parts) - 1)
+            spans_, x = [], 0.0
+            for p_ in parts:
+                w_ = (lx1 - lx0) * len(p_) / tot
+                spans_.append((int(x), int(x + w_)))
+                x += w_ + (lx1 - lx0) * 0.6 / tot
+        # never cut a letter: each letter-sized ink piece goes to the word whose span holds its centre, and the
+        # word's box grows to cover its pieces (a proportional split used to slice "mind" into "mincl")
+        n_, lab_, st_, _ = cv2.connectedComponentsWithStats(sub.astype(np.uint8), 8)
+        grown = [list(sp) for sp in spans_]
+        for q in range(1, n_):
+            qx, qw = int(st_[q, 0]), int(st_[q, 2])
+            if st_[q, 4] < 4 or qw > 0.6 * sub.shape[1]:
+                continue
+            c_ = qx + qw / 2
+            j = min(range(len(spans_)), key=lambda j: 0 if spans_[j][0] <= c_ < spans_[j][1] else
+                    min(abs(c_ - spans_[j][0]), abs(c_ - spans_[j][1])))
+            grown[j][0], grown[j][1] = min(grown[j][0], qx), max(grown[j][1], qx + qw)
+        for j in range(1, len(grown)):          # neighbours meet at most halfway into their gap
+            if grown[j][0] < grown[j - 1][1]:
+                mid = (spans_[j - 1][1] + spans_[j][0]) // 2
+                grown[j - 1][1], grown[j][0] = max(grown[j - 1][0] + 1, mid), mid
+        spans_ = [tuple(g_) for g_ in grown]
+        for i, (p_, (sx0, sx1)) in enumerate(zip(parts, spans_)):
+            it = {"colour": "white" if white else "black", "start": int(s), "end": int(e), "shot_end": int(e),
+                  "box": [lx0 + int(sx0), ly0, lx0 + int(sx1), ly1], "line_box": [lx0, ly0, lx1, ly1],
+                  "word_in_line": i, "row": ri, "track": "static", "text": p_, "conf": round(100 * sc, 1),
+                  "rgb": rgb, "label": "phrase caption", "read": "band", "_clear": clear, "_unsure": not clear,
+                  "_rgb_white": alt["white"], "_rgb_black": alt["black"]}
+            if typed:
+                # typed left to right: this word starts when the typing reaches it
+                n_all = sum(len(q) for q in parts)
+                done = sum(len(q) for q in parts[:i])
+                rate = (typed_end - s) / max(1, n_all)
+                it["start"] = int(round(s + done * rate))
+                it["animation"] = {"type": "type", "frames": max(1, int(round(len(p_) * rate))),
+                                   "rate": round(rate, 3), "cursor": True}
+                it["last_typed"] = i == len(parts) - 1
+            out.append(it)
+    return out

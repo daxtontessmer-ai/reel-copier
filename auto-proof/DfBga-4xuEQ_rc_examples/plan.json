@@ -1,0 +1,2621 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 6.167,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0129.MP4",
+    "in": 75.75,
+    "auto": true,
+    "crop": [
+     0.1492,
+     0.0,
+     0.7117,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 6.167,
+   "t1": 10.458,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0133.MP4",
+    "in": 8.0,
+    "auto": true,
+    "crop": [
+     0.0388,
+     0.0,
+     0.6013,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 10.458,
+   "t1": 14.333,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0130.MP4",
+    "in": 23.0,
+    "auto": true,
+    "crop": [
+     0.2063,
+     0.0,
+     0.7689,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 14.333,
+   "t1": 17.167,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0128.MP4",
+    "in": 13.5,
+    "auto": true,
+    "crop": [
+     0.2852,
+     0.0,
+     0.8477,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 17.167,
+   "t1": 20.625,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0129.MP4",
+    "in": 72.25,
+    "auto": true,
+    "crop": [
+     0.0,
+     0.0,
+     0.5625,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 20.625,
+   "t1": 24.708,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0131.MP4",
+    "in": 26.5,
+    "auto": true,
+    "crop": [
+     0.2116,
+     0.0,
+     0.7741,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 24.708,
+   "t1": 28.208,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0132.MP4",
+    "in": 5.25,
+    "auto": true,
+    "crop": [
+     0.3099,
+     0.0,
+     0.8724,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 28.208,
+   "t1": 32.042,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0129.MP4",
+    "in": 17.75,
+    "auto": true,
+    "crop": [
+     0.13,
+     0.0,
+     0.6925,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "kind": "photo",
+   "t0": 32.042,
+   "t1": 36.375,
+   "fill": {
+    "path": "/workspace/rc-examples/media/drive_01_closeup.jpg",
+    "in": 0.0,
+    "auto": true,
+    "crop": [
+     0.0,
+     0.23,
+     1.0,
+     0.98
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "kind": "video",
+   "t0": 36.375,
+   "t1": 39.583,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0133.MP4",
+    "in": 15.0,
+    "auto": true,
+    "crop": [
+     0.4375,
+     0.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "kind": "video",
+   "t0": 39.583,
+   "t1": 43.208,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0131.MP4",
+    "in": 18.75,
+    "auto": true,
+    "crop": [
+     0.2027,
+     0.0,
+     0.7652,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "kind": "video",
+   "t0": 43.208,
+   "t1": 47.333,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0129.MP4",
+    "in": 87.0,
+    "auto": true,
+    "crop": [
+     0.1996,
+     0.0,
+     0.7621,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "kind": "video",
+   "t0": 47.333,
+   "t1": 50.833,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0130.MP4",
+    "in": 18.5,
+    "auto": true,
+    "crop": [
+     0.182,
+     0.0,
+     0.7445,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "kind": "video",
+   "t0": 50.833,
+   "t1": 55.292,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0129.MP4",
+    "in": 82.25,
+    "auto": true,
+    "crop": [
+     0.184,
+     0.0,
+     0.7465,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 15,
+   "kind": "video",
+   "t0": 55.292,
+   "t1": 59.292,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0131.MP4",
+    "in": 5.5,
+    "auto": true,
+    "crop": [
+     0.2892,
+     0.0,
+     0.8517,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "kind": "video",
+   "t0": 59.292,
+   "t1": 62.0,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0132.MP4",
+    "in": 9.25,
+    "auto": true,
+    "crop": [
+     0.2915,
+     0.0,
+     0.854,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "kind": "video",
+   "t0": 62.0,
+   "t1": 64.792,
+   "fill": {
+    "path": "/workspace/rc-examples/media/C0133.MP4",
+    "in": 18.75,
+    "auto": true,
+    "crop": [
+     0.4375,
+     0.0,
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ],
+ "overlays": [],
+ "text": [
+  {
+   "text": "what",
+   "start": 0,
+   "end": 148,
+   "box": [
+    43,
+    50,
+    174,
+    91
+   ],
+   "hidden": false
+  },
+  {
+   "text": "if",
+   "start": 4,
+   "end": 148,
+   "box": [
+    190,
+    131,
+    216,
+    160
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 14,
+   "end": 148,
+   "box": [
+    232,
+    126,
+    339,
+    170
+   ],
+   "hidden": false
+  },
+  {
+   "text": "spent",
+   "start": 19,
+   "end": 148,
+   "box": [
+    43,
+    227,
+    249,
+    294
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 29,
+   "end": 148,
+   "box": [
+    264,
+    206,
+    345,
+    244
+   ],
+   "hidden": false
+  },
+  {
+   "text": "whole",
+   "start": 31,
+   "end": 148,
+   "box": [
+    360,
+    220,
+    580,
+    276
+   ],
+   "hidden": false
+  },
+  {
+   "text": "drive",
+   "start": 35,
+   "end": 148,
+   "box": [
+    595,
+    182,
+    791,
+    243
+   ],
+   "hidden": false
+  },
+  {
+   "text": "talking,",
+   "start": 40,
+   "end": 148,
+   "box": [
+    806,
+    224,
+    1037,
+    287
+   ],
+   "hidden": false
+  },
+  {
+   "text": "would",
+   "start": 51,
+   "end": 148,
+   "box": [
+    43,
+    335,
+    236,
+    385
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 56,
+   "end": 148,
+   "box": [
+    249,
+    308,
+    326,
+    341
+   ],
+   "hidden": false
+  },
+  {
+   "text": "remember",
+   "start": 60,
+   "end": 148,
+   "box": [
+    339,
+    334,
+    676,
+    386
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the road?",
+   "start": 65,
+   "end": 148,
+   "box": [
+    689,
+    357,
+    1037,
+    415
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what",
+   "start": 83,
+   "end": 148,
+   "box": [
+    204,
+    798,
+    317,
+    832
+   ],
+   "hidden": false
+  },
+  {
+   "text": "if",
+   "start": 85,
+   "end": 148,
+   "box": [
+    204,
+    849,
+    246,
+    896
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 92,
+   "end": 148,
+   "box": [
+    260,
+    871,
+    343,
+    906
+   ],
+   "hidden": false
+  },
+  {
+   "text": "spent",
+   "start": 96,
+   "end": 148,
+   "box": [
+    357,
+    856,
+    514,
+    907
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 106,
+   "end": 148,
+   "box": [
+    145,
+    921,
+    225,
+    959
+   ],
+   "hidden": false
+  },
+  {
+   "text": "whole",
+   "start": 108,
+   "end": 148,
+   "box": [
+    242,
+    922,
+    398,
+    963
+   ],
+   "hidden": false
+  },
+  {
+   "text": "drive",
+   "start": 111,
+   "end": 148,
+   "box": [
+    415,
+    917,
+    537,
+    956
+   ],
+   "hidden": false
+  },
+  {
+   "text": "laughing,",
+   "start": 115,
+   "end": 148,
+   "box": [
+    554,
+    925,
+    756,
+    970
+   ],
+   "hidden": false
+  },
+  {
+   "text": "would",
+   "start": 134,
+   "end": 148,
+   "box": [
+    773,
+    923,
+    930,
+    964
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 138,
+   "end": 148,
+   "box": [
+    947,
+    930,
+    1037,
+    967
+   ],
+   "hidden": false
+  },
+  {
+   "text": "remember",
+   "start": 142,
+   "end": 148,
+   "box": [
+    224,
+    1013,
+    439,
+    1046
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the miles?",
+   "start": 143,
+   "end": 148,
+   "box": [
+    453,
+    993,
+    839,
+    1053
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 150,
+   "end": 152,
+   "box": [
+    476,
+    533,
+    604,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "packed",
+   "start": 152,
+   "end": 176,
+   "box": [
+    374,
+    509,
+    706,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "five",
+   "start": 176,
+   "end": 183,
+   "box": [
+    456,
+    509,
+    624,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "people",
+   "start": 183,
+   "end": 186,
+   "box": [
+    395,
+    511,
+    685,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "into",
+   "start": 186,
+   "end": 194,
+   "box": [
+    448,
+    505,
+    632,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "one",
+   "start": 194,
+   "end": 198,
+   "box": [
+    457,
+    528,
+    623,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "truck",
+   "start": 198,
+   "end": 206,
+   "box": [
+    414,
+    507,
+    666,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "with",
+   "start": 206,
+   "end": 210,
+   "box": [
+    438,
+    508,
+    642,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "no",
+   "start": 210,
+   "end": 220,
+   "box": [
+    484,
+    527,
+    596,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "plan",
+   "start": 220,
+   "end": 231,
+   "box": [
+    448,
+    509,
+    632,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 231,
+   "end": 251,
+   "box": [
+    454,
+    506,
+    626,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "a",
+   "start": 256,
+   "end": 259,
+   "box": [
+    514,
+    527,
+    566,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "full",
+   "start": 266,
+   "end": 274,
+   "box": [
+    468,
+    510,
+    612,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "tank",
+   "start": 274,
+   "end": 277,
+   "box": [
+    432,
+    506,
+    648,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "nobody",
+   "start": 277,
+   "end": 289,
+   "box": [
+    384,
+    514,
+    696,
+    597
+   ],
+   "hidden": false
+  },
+  {
+   "text": "knew",
+   "start": 289,
+   "end": 292,
+   "box": [
+    412,
+    506,
+    668,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "where",
+   "start": 292,
+   "end": 297,
+   "box": [
+    394,
+    506,
+    686,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 297,
+   "end": 302,
+   "box": [
+    470,
+    527,
+    610,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "were",
+   "start": 302,
+   "end": 312,
+   "box": [
+    424,
+    528,
+    656,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "sleeping",
+   "start": 312,
+   "end": 315,
+   "box": [
+    342,
+    506,
+    738,
+    600
+   ],
+   "hidden": false
+  },
+  {
+   "text": "that",
+   "start": 315,
+   "end": 322,
+   "box": [
+    445,
+    509,
+    635,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "night",
+   "start": 345,
+   "end": 349,
+   "box": [
+    442,
+    519,
+    638,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 349,
+   "end": 354,
+   "box": [
+    456,
+    509,
+    624,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "honestly",
+   "start": 354,
+   "end": 360,
+   "box": [
+    345,
+    510,
+    735,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "nobody",
+   "start": 360,
+   "end": 363,
+   "box": [
+    366,
+    507,
+    714,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "cared",
+   "start": 363,
+   "end": 372,
+   "box": [
+    414,
+    510,
+    666,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "somebody",
+   "start": 372,
+   "end": 383,
+   "box": [
+    311,
+    511,
+    769,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bought",
+   "start": 383,
+   "end": 385,
+   "box": [
+    386,
+    511,
+    694,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "scratch",
+   "start": 385,
+   "end": 392,
+   "box": [
+    368,
+    509,
+    712,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "tickets",
+   "start": 392,
+   "end": 413,
+   "box": [
+    380,
+    508,
+    700,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "at",
+   "start": 413,
+   "end": 417,
+   "box": [
+    496,
+    518,
+    584,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "every",
+   "start": 417,
+   "end": 419,
+   "box": [
+    403,
+    523,
+    677,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "gas",
+   "start": 419,
+   "end": 424,
+   "box": [
+    460,
+    529,
+    620,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "station",
+   "start": 424,
+   "end": 427,
+   "box": [
+    380,
+    506,
+    700,
+    578
+   ],
+   "hidden": false
+  },
+  {
+   "text": "like",
+   "start": 427,
+   "end": 438,
+   "box": [
+    463,
+    508,
+    617,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "it",
+   "start": 438,
+   "end": 445,
+   "box": [
+    510,
+    509,
+    570,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "was",
+   "start": 445,
+   "end": 453,
+   "box": [
+    446,
+    527,
+    634,
+    578
+   ],
+   "hidden": false
+  },
+  {
+   "text": "a",
+   "start": 453,
+   "end": 460,
+   "box": [
+    516,
+    530,
+    564,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "job",
+   "start": 460,
+   "end": 465,
+   "box": [
+    467,
+    506,
+    613,
+    597
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 465,
+   "end": 475,
+   "box": [
+    472,
+    529,
+    608,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "lost",
+   "start": 475,
+   "end": 495,
+   "box": [
+    461,
+    513,
+    619,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "every",
+   "start": 495,
+   "end": 501,
+   "box": [
+    410,
+    528,
+    670,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "single",
+   "start": 501,
+   "end": 505,
+   "box": [
+    406,
+    510,
+    674,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "one",
+   "start": 505,
+   "end": 509,
+   "box": [
+    458,
+    527,
+    622,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 509,
+   "end": 525,
+   "box": [
+    458,
+    510,
+    622,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "kept",
+   "start": 525,
+   "end": 528,
+   "box": [
+    440,
+    508,
+    640,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "buying",
+   "start": 528,
+   "end": 554,
+   "box": [
+    390,
+    509,
+    690,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "more",
+   "start": 554,
+   "end": 559,
+   "box": [
+    424,
+    527,
+    656,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "anyway",
+   "start": 559,
+   "end": 568,
+   "box": [
+    365,
+    529,
+    715,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "that's",
+   "start": 568,
+   "end": 571,
+   "box": [
+    401,
+    506,
+    679,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 572,
+   "end": 578,
+   "box": [
+    462,
+    507,
+    618,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "part",
+   "start": 578,
+   "end": 592,
+   "box": [
+    446,
+    514,
+    634,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "I",
+   "start": 593,
+   "end": 600,
+   "box": [
+    530,
+    508,
+    550,
+    576
+   ],
+   "hidden": false
+  },
+  {
+   "text": "keep",
+   "start": 600,
+   "end": 612,
+   "box": [
+    429,
+    507,
+    651,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "thinking",
+   "start": 612,
+   "end": 625,
+   "box": [
+    358,
+    509,
+    722,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "about",
+   "start": 625,
+   "end": 630,
+   "box": [
+    400,
+    505,
+    680,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 631,
+   "end": 641,
+   "box": [
+    465,
+    509,
+    615,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stuff",
+   "start": 641,
+   "end": 643,
+   "box": [
+    422,
+    503,
+    658,
+    577
+   ],
+   "hidden": false
+  },
+  {
+   "text": "that",
+   "start": 649,
+   "end": 656,
+   "box": [
+    445,
+    506,
+    635,
+    577
+   ],
+   "hidden": false
+  },
+  {
+   "text": "went",
+   "start": 656,
+   "end": 676,
+   "box": [
+    418,
+    513,
+    662,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "wrong",
+   "start": 676,
+   "end": 680,
+   "box": [
+    393,
+    528,
+    687,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "is",
+   "start": 680,
+   "end": 682,
+   "box": [
+    502,
+    506,
+    578,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 682,
+   "end": 685,
+   "box": [
+    460,
+    505,
+    620,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stuff",
+   "start": 685,
+   "end": 691,
+   "box": [
+    429,
+    510,
+    651,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 691,
+   "end": 696,
+   "box": [
+    472,
+    528,
+    608,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "still",
+   "start": 696,
+   "end": 702,
+   "box": [
+    462,
+    511,
+    618,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "talk",
+   "start": 702,
+   "end": 717,
+   "box": [
+    448,
+    506,
+    632,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "about",
+   "start": 717,
+   "end": 736,
+   "box": [
+    410,
+    510,
+    670,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 736,
+   "end": 741,
+   "box": [
+    464,
+    506,
+    616,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bison",
+   "start": 741,
+   "end": 747,
+   "box": [
+    416,
+    507,
+    664,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "didn't",
+   "start": 747,
+   "end": 767,
+   "box": [
+    411,
+    509,
+    669,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "care",
+   "start": 767,
+   "end": 771,
+   "box": [
+    438,
+    526,
+    642,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "about",
+   "start": 771,
+   "end": 776,
+   "box": [
+    411,
+    510,
+    669,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "us",
+   "start": 776,
+   "end": 780,
+   "box": [
+    486,
+    528,
+    594,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 780,
+   "end": 782,
+   "box": [
+    462,
+    507,
+    618,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "mountains",
+   "start": 782,
+   "end": 789,
+   "box": [
+    300,
+    510,
+    780,
+    582
+   ],
+   "hidden": false
+  },
+  {
+   "text": "didn't",
+   "start": 789,
+   "end": 795,
+   "box": [
+    410,
+    508,
+    670,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "care",
+   "start": 795,
+   "end": 805,
+   "box": [
+    444,
+    531,
+    636,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "about",
+   "start": 805,
+   "end": 809,
+   "box": [
+    412,
+    511,
+    668,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "us",
+   "start": 809,
+   "end": 812,
+   "box": [
+    486,
+    528,
+    594,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 812,
+   "end": 819,
+   "box": [
+    460,
+    511,
+    620,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 819,
+   "end": 829,
+   "box": [
+    468,
+    514,
+    612,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "wind",
+   "start": 829,
+   "end": 838,
+   "box": [
+    430,
+    510,
+    650,
+    582
+   ],
+   "hidden": false
+  },
+  {
+   "text": "tried",
+   "start": 838,
+   "end": 841,
+   "box": [
+    414,
+    496,
+    666,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to",
+   "start": 841,
+   "end": 851,
+   "box": [
+    492,
+    515,
+    588,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "steal",
+   "start": 851,
+   "end": 859,
+   "box": [
+    438,
+    516,
+    642,
+    582
+   ],
+   "hidden": false
+  },
+  {
+   "text": "my",
+   "start": 859,
+   "end": 872,
+   "box": [
+    476,
+    532,
+    604,
+    597
+   ],
+   "hidden": false
+  },
+  {
+   "text": "hat",
+   "start": 872,
+   "end": 874,
+   "box": [
+    464,
+    506,
+    616,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "twice",
+   "start": 874,
+   "end": 882,
+   "box": [
+    414,
+    509,
+    666,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 882,
+   "end": 885,
+   "box": [
+    469,
+    536,
+    611,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "don't",
+   "start": 885,
+   "end": 908,
+   "box": [
+    424,
+    510,
+    656,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "remember",
+   "start": 908,
+   "end": 914,
+   "box": [
+    328,
+    516,
+    752,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 914,
+   "end": 916,
+   "box": [
+    464,
+    509,
+    616,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "comfortable",
+   "start": 916,
+   "end": 921,
+   "box": [
+    267,
+    508,
+    813,
+    578
+   ],
+   "hidden": false
+  },
+  {
+   "text": "days",
+   "start": 921,
+   "end": 924,
+   "box": [
+    435,
+    511,
+    645,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 924,
+   "end": 930,
+   "box": [
+    458,
+    530,
+    622,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "remember",
+   "start": 930,
+   "end": 948,
+   "box": [
+    289,
+    504,
+    791,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 948,
+   "end": 954,
+   "box": [
+    464,
+    506,
+    616,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "cramped",
+   "start": 954,
+   "end": 961,
+   "box": [
+    342,
+    510,
+    738,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "seat",
+   "start": 961,
+   "end": 966,
+   "box": [
+    440,
+    515,
+    640,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 966,
+   "end": 968,
+   "box": [
+    464,
+    509,
+    616,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "cold",
+   "start": 968,
+   "end": 984,
+   "box": [
+    447,
+    510,
+    633,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "coffee",
+   "start": 984,
+   "end": 988,
+   "box": [
+    399,
+    511,
+    681,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 988,
+   "end": 996,
+   "box": [
+    458,
+    511,
+    622,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 996,
+   "end": 998,
+   "box": [
+    470,
+    514,
+    610,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "friend",
+   "start": 998,
+   "end": 1001,
+   "box": [
+    398,
+    505,
+    682,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "asleep",
+   "start": 1001,
+   "end": 1008,
+   "box": [
+    390,
+    505,
+    690,
+    597
+   ],
+   "hidden": false
+  },
+  {
+   "text": "on",
+   "start": 1008,
+   "end": 1036,
+   "box": [
+    487,
+    530,
+    593,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "your",
+   "start": 1049,
+   "end": 1059,
+   "box": [
+    438,
+    527,
+    642,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "shoulder",
+   "start": 1059,
+   "end": 1072,
+   "box": [
+    343,
+    508,
+    737,
+    578
+   ],
+   "hidden": false
+  },
+  {
+   "text": "real",
+   "start": 1072,
+   "end": 1075,
+   "box": [
+    442,
+    500,
+    638,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "connection",
+   "start": 1075,
+   "end": 1089,
+   "box": [
+    297,
+    511,
+    783,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "doesn't",
+   "start": 1089,
+   "end": 1107,
+   "box": [
+    368,
+    509,
+    712,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "happen",
+   "start": 1107,
+   "end": 1110,
+   "box": [
+    372,
+    508,
+    708,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "when",
+   "start": 1110,
+   "end": 1119,
+   "box": [
+    426,
+    514,
+    654,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "everything",
+   "start": 1119,
+   "end": 1123,
+   "box": [
+    298,
+    509,
+    782,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "is",
+   "start": 1134,
+   "end": 1136,
+   "box": [
+    502,
+    507,
+    578,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "easy",
+   "start": 1136,
+   "end": 1138,
+   "box": [
+    429,
+    527,
+    651,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "it",
+   "start": 1138,
+   "end": 1149,
+   "box": [
+    510,
+    509,
+    570,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "happens",
+   "start": 1149,
+   "end": 1152,
+   "box": [
+    340,
+    506,
+    740,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "when",
+   "start": 1152,
+   "end": 1159,
+   "box": [
+    424,
+    514,
+    656,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you're",
+   "start": 1159,
+   "end": 1166,
+   "box": [
+    400,
+    511,
+    680,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stuck",
+   "start": 1166,
+   "end": 1168,
+   "box": [
+    412,
+    510,
+    668,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "together",
+   "start": 1168,
+   "end": 1174,
+   "box": [
+    344,
+    510,
+    736,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "long",
+   "start": 1174,
+   "end": 1188,
+   "box": [
+    447,
+    511,
+    633,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "enough",
+   "start": 1188,
+   "end": 1194,
+   "box": [
+    366,
+    507,
+    714,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to",
+   "start": 1194,
+   "end": 1218,
+   "box": [
+    490,
+    513,
+    590,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stop",
+   "start": 1218,
+   "end": 1227,
+   "box": [
+    435,
+    514,
+    645,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "performing",
+   "start": 1227,
+   "end": 1234,
+   "box": [
+    292,
+    509,
+    788,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "so",
+   "start": 1234,
+   "end": 1239,
+   "box": [
+    488,
+    530,
+    592,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "pick",
+   "start": 1239,
+   "end": 1241,
+   "box": [
+    446,
+    509,
+    634,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1241,
+   "end": 1255,
+   "box": [
+    466,
+    508,
+    614,
+    578
+   ],
+   "hidden": false
+  },
+  {
+   "text": "people",
+   "start": 1255,
+   "end": 1261,
+   "box": [
+    390,
+    510,
+    690,
+    598
+   ],
+   "hidden": false
+  },
+  {
+   "text": "call",
+   "start": 1261,
+   "end": 1282,
+   "box": [
+    460,
+    506,
+    620,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "them",
+   "start": 1282,
+   "end": 1285,
+   "box": [
+    426,
+    510,
+    654,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "tonight",
+   "start": 1285,
+   "end": 1290,
+   "box": [
+    372,
+    508,
+    708,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 1290,
+   "end": 1295,
+   "box": [
+    456,
+    509,
+    624,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "go",
+   "start": 1295,
+   "end": 1297,
+   "box": [
+    486,
+    531,
+    594,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "somewhere",
+   "start": 1297,
+   "end": 1299,
+   "box": [
+    264,
+    507,
+    816,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "slightly",
+   "start": 1299,
+   "end": 1325,
+   "box": [
+    369,
+    507,
+    711,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "uncomfortable",
+   "start": 1325,
+   "end": 1328,
+   "box": [
+    201,
+    509,
+    879,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "together",
+   "start": 1328,
+   "end": 1334,
+   "box": [
+    346,
+    508,
+    734,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1334,
+   "end": 1340,
+   "box": [
+    466,
+    511,
+    614,
+    581
+   ],
+   "hidden": false
+  },
+  {
+   "text": "road",
+   "start": 1341,
+   "end": 1349,
+   "box": [
+    442,
+    510,
+    638,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "will",
+   "start": 1349,
+   "end": 1370,
+   "box": [
+    464,
+    511,
+    616,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "do",
+   "start": 1370,
+   "end": 1377,
+   "box": [
+    486,
+    511,
+    594,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1377,
+   "end": 1383,
+   "box": [
+    463,
+    507,
+    617,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "rest",
+   "start": 1383,
+   "end": 1386,
+   "box": [
+    450,
+    515,
+    630,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "trust",
+   "start": 1386,
+   "end": 1398,
+   "box": [
+    430,
+    517,
+    650,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "me",
+   "start": 1398,
+   "end": 1402,
+   "box": [
+    470,
+    526,
+    610,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 1402,
+   "end": 1409,
+   "box": [
+    458,
+    510,
+    622,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "when",
+   "start": 1409,
+   "end": 1418,
+   "box": [
+    414,
+    509,
+    666,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 1418,
+   "end": 1421,
+   "box": [
+    454,
+    527,
+    626,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "get",
+   "start": 1421,
+   "end": 1423,
+   "box": [
+    464,
+    515,
+    616,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "home,",
+   "start": 1423,
+   "end": 1430,
+   "box": [
+    400,
+    507,
+    680,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you",
+   "start": 1430,
+   "end": 1440,
+   "box": [
+    457,
+    527,
+    623,
+    596
+   ],
+   "hidden": false
+  },
+  {
+   "text": "will",
+   "start": 1440,
+   "end": 1443,
+   "box": [
+    464,
+    511,
+    616,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "already",
+   "start": 1443,
+   "end": 1446,
+   "box": [
+    366,
+    507,
+    714,
+    599
+   ],
+   "hidden": false
+  },
+  {
+   "text": "be",
+   "start": 1446,
+   "end": 1453,
+   "box": [
+    488,
+    511,
+    592,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "planning",
+   "start": 1453,
+   "end": 1458,
+   "box": [
+    360,
+    513,
+    720,
+    597
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1458,
+   "end": 1460,
+   "box": [
+    464,
+    509,
+    616,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "next",
+   "start": 1460,
+   "end": 1486,
+   "box": [
+    438,
+    514,
+    642,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "one",
+   "start": 1486,
+   "end": 1491,
+   "box": [
+    452,
+    525,
+    628,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "with",
+   "start": 1491,
+   "end": 1494,
+   "box": [
+    438,
+    508,
+    642,
+    579
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1494,
+   "end": 1503,
+   "box": [
+    460,
+    505,
+    620,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "same",
+   "start": 1503,
+   "end": 1508,
+   "box": [
+    421,
+    530,
+    659,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "crew",
+   "start": 1508,
+   "end": 1512,
+   "box": [
+    418,
+    525,
+    662,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 1512,
+   "end": 1524,
+   "box": [
+    458,
+    510,
+    622,
+    580
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1524,
+   "end": 1555,
+   "box": [
+    465,
+    509,
+    615,
+    580
+   ],
+   "hidden": false
+  }
+ ],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/workspace/rc-loop/targets/DfBga-4xuEQ.mp4"
+ },
+ "transitions": []
+}

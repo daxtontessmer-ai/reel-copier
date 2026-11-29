@@ -1,0 +1,36 @@
+import sys, os, tempfile, pathlib, json, subprocess, threading, urllib.request, time
+# Run with the project's Python environment and ffmpeg/ffprobe on PATH.
+root=pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import envguard  # noqa: E402  (OpenCV 5 Pythons such as venv-rc16 segfault: re-run under setup_env.sh's)
+envguard.reexec_if_needed(__file__)
+sys.path.insert(0,str(root))
+from remake import server
+from http.server import ThreadingHTTPServer
+with tempfile.TemporaryDirectory(prefix='trim-test-') as temp:
+ d=pathlib.Path(temp)/'test';d.mkdir();source=d/'source.mp4'
+ subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc2=size=160x284:rate=15:duration=30','-f','lavfi','-i','sine=frequency=440:duration=30','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-c:a','aac',str(source)],check=True)
+ t=dict(id='test',name='Isolated trim test',reference=str(source),w=160,h=284,fps=15,fps_num=15,fps_den=1,n_frames=90,duration=6,audio={'use_original':False},slots=[dict(id=i+1,index=i,start=i*45,end=(i+1)*45,fill=None,speed=[{'t':0,'rate':1}]) for i in range(2)])
+ (d/'template.json').write_text(json.dumps(t));srv=ThreadingHTTPServer(('127.0.0.1',0),server.make_handler(temp));threading.Thread(target=srv.serve_forever,daemon=True).start();base='http://127.0.0.1:'+str(srv.server_port)
+ def req(path,method='GET',data=None,headers={}):
+  if isinstance(data,dict):data=json.dumps(data).encode()
+  return json.load(urllib.request.urlopen(urllib.request.Request(base+path,data=data,method=method,headers=headers),timeout=30))
+ try:
+  req('/api/t/test/upload?kind=media','POST',source.read_bytes(),{'X-Filename':'long-source.mp4'})
+  t=req('/api/t/test');p='media/'+t['media_files'][0]
+  for s,at in zip(t['slots'],[12,20]):s['fill']={'path':p,'in':at,'pretimed':True}
+  req('/api/t/test','PUT',t);saved=req('/api/t/test');assert [s['fill']['in'] for s in saved['slots']]==[12,20]
+  job=req('/api/t/test/render','POST')['job'];deadline=time.time()+60
+  while time.time()<deadline:
+   j=req('/api/job/'+job)
+   if j['state']!='running':break
+   time.sleep(.25)
+  assert j['state']=='done',j
+  out=d/req('/api/t/test')['last_render'];probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(out)]));v=next(s for s in probe['streams'] if s['codec_type']=='video');assert int(v['nb_frames'])==90,v
+  import cv2,numpy as np
+  def frame(p,f):
+   c=cv2.VideoCapture(str(p));c.set(cv2.CAP_PROP_POS_FRAMES,f);ok,im=c.read();c.release();assert ok;return im.astype(float)
+  for outframe,sourceframe in [(0,180),(45,300)]:
+   error=np.abs(frame(out,outframe)-frame(source,sourceframe)).mean();assert error<8,error
+  print('PASS: 30s video uploaded to isolated local template; 12–15s and 20–23s saved; render has exactly 90 frames / 6s; both slot opening frames match selected source sections.')
+ finally:srv.shutdown();srv.server_close()

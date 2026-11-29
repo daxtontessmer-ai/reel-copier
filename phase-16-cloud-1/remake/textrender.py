@@ -9,7 +9,8 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", os.path.expanduser("~/.fonts")]
+FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", os.path.expanduser("~/.fonts"),
+             os.path.expanduser("~/Library/Fonts"), "/Library/Fonts"]   # last two: macOS (Daxton's Mac)
 DEFAULT_FONT = "InterDisplay-Black"
 
 

@@ -59,6 +59,12 @@ python3 reelcopier16.py auto DfBga-4xuEQ ../user_clips -o out/dfb --words my_wor
 python3 regress.py                       # every shipped template, original clips + words: cuts, SSIM, audio, OCR, layers
 ```
 
+Any Python works to start it (`python3`, `/workspace/venv-rc16/bin/python`, ...): when that Python lacks the
+packages or has OpenCV 5 (which segfaults on the person model), the CLI runs `setup_env.sh` and re-runs itself in the
+copier's own `.venv` (made on first use from `requirements.txt`). `regress.py` and every test that loads cv2 do the
+same (`envguard.py`); tests that never load cv2 (e.g. `test_editing_skills.py`, which needs venv-rc16's playwright)
+keep the Python they were started with.
+
 `auto` takes a template (id or folder) and a folder of the user's videos/photos (and optionally a song and a
 `words.txt`) and writes `reel.mp4`, `cover.jpg`, `compare.mp4` (original | yours), `contact.jpg`, `plan.json`
 and `report.md` (what went where and why, plus self-checks). Nobody picks anything:
@@ -70,7 +76,7 @@ and `report.md` (what went where and why, plus self-checks). Nobody picks anythi
 | photo slots / photo layers | photos, best first, least cropping, each used once before repeats |
 | B-roll | best window per slot at its speed curve (not dark, sharp, some motion, subject), penalties for back-to-back reuse and reusing the same part, so shots vary |
 | crops | a landscape clip in a portrait/square slot or box is cropped around the face / motion, not the centre |
-| cut-out transitions | `segment.py`: the matte is cut from the user's incoming clip (face → body box → GrabCut, then tracked with the previous mask); no subject → a clean ellipse wipe of the original's area |
+| cut-out transitions | `segment.py` + `layers.py`: the person is traced in the user's incoming clip (local DeepLab-v3 person model, snapped to the frame's edges with GrabCut), drawn solid where it is in that shot so it does not jump at the hand-off; a layered reveal adds the template's band; an object reveal (rock, tree), or a traced person far off the original's subject size/place, takes the original's silhouette snapped to the user's frame (`fit_shape`, LESSON 50); no person and no silhouette -> hard cut |
 | words | `auto.apply_words`: templates ship with **no** original words (`original_text` is only an editor hint); the user's words go in on-screen order, each row laid out again on the original baseline at the original size; colour emoji supported; text that would vanish on the user's footage gets an opposite-colour outline |
 | song | `beats.py`: a swapped song's beats (spectral flux, autocorrelation tempo, DP beat tracking, numpy only); every cut moves to the nearest beat or half beat (≤ ¼ beat); a short song loops |
 | self-contained templates | `package.py`: `audio/original.m4a`, `fonts/` (Inter, Noto Color Emoji; OFL), graphics, mattes, glyphs in the template folder |
@@ -123,6 +129,15 @@ original clips with a progress bar, the result (download, side-by-side video, co
 where) and a **Fine-tune** section holding every control listed below. It is responsive: two columns on a
 computer, the phone layout under 900 px. All its calls are relative paths, so it works behind any domain.
 The previous editor (the "pill UI" described below) is still at `/classic`.
+
+`/simple` is the **upload / replace-clips page** (`web/simple.html`): pick a template, see its shots (original
+still next to yours), upload any number of videos/photos, **Auto-assign** (`POST /api/t/<id>/assign`: the auto
+planner fills every shot not picked by hand, nothing rendered), change one shot's clip from a menu
+(`pick?kind=slot|overlay&id=&file=media/..`: best part of that clip, cropped), **Swap** two shots (`swap?a=&b=`),
+remove a clip (`removemedia?file=`), then **Render** exactly what is shown (empty shots are filled first,
+`assign` with `keep`). Optional words box when the reel has on-screen text. Clip tiles come from
+`GET /api/t/<id>/thumb?file=&t=`. Desktop: preview left, shots right; phone: one column, no sideways scroll.
+Test: `python3 tests/test_simple_page.py [--render]`.
 
 `copy` = analyze + typed timeline + slot thumbnails + the original audio + "original clips" (for testing).
 Each copied reel is a pill named "<id> Template" (rename it in place). Its dropdown sections:

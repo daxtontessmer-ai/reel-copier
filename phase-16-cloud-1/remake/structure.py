@@ -123,9 +123,61 @@ def cut_check(tpl, video, ref=None):
             "ref": ref["all"], "pass": rec >= 0.95 and prec >= 0.9}
 
 
-def _measure(fr, k, a, b):
-    """Mask of the next shot in frame k (A = frame a, B = frame b), layer count, dissolve alpha fit."""
+def _camera(fr, a):
+    """The old shot's own camera move per frame (2x3 affine, ECC on frames a-2 -> a), or None. A zooming /
+    panning old shot is not a reveal of the next one (DboT 177: the mountain shot zooms while the people come
+    in; without this its moving rock read as "next shot")."""
+    if a - 2 not in fr or a not in fr:
+        return None
+    g0, g1 = (cv2.cvtColor(fr[x], cv2.COLOR_RGB2GRAY).astype(np.float32) for x in (a - 2, a))
+    M = np.eye(2, 3, dtype=np.float32)
+    try:
+        _, M = cv2.findTransformECC(g0, g1, M, cv2.MOTION_AFFINE,
+                                    (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 60, 1e-5), None, 5)
+    except cv2.error:
+        return None
+    half = np.eye(2, 3, dtype=np.float32) + (M - np.eye(2, 3, dtype=np.float32)) / 2
+    return half
+
+
+def _predict(img, step, n):
+    """img moved on by n frames of the per-frame affine `step`."""
+    if step is None or n <= 0:
+        return img
+    M = np.vstack([step, [0, 0, 1]]).astype(np.float64)
+    P = np.linalg.matrix_power(M, n)[:2]
+    return cv2.warpAffine(img, P, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REPLICATE)
+
+
+def _measure(fr, k, a, b, cam=None):
+    """Mask of the next shot in frame k (A = frame a moved on by the old shot's camera move `cam`, B = frame b),
+    layer count, dissolve alpha fit."""
     F, A, B = (cv2.GaussianBlur(fr[x].astype(np.float32), (0, 0), 1.5) for x in (k, a, b))
+    if cam is not None:
+        A = _predict(A, cam, k - a)
+    return _measure_fab(F, A, B)
+
+
+def _residual(fr, k, a, b, cam=None):
+    """How well "old shot (moved by cam) or next shot" explains frame k: mean of min(|F-A|, |F-B|)."""
+    F, A, B = (cv2.GaussianBlur(fr[x].astype(np.float32), (0, 0), 1.5) for x in (k, a, b))
+    if cam is not None:
+        A = _predict(A, cam, k - a)
+    return float(np.minimum(np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)).mean())
+
+
+def _best_camera(fr, T, a, b):
+    """The old shot's camera move if it explains the transition frames better than a still old frame."""
+    cam = _camera(fr, a)
+    if cam is None:
+        return None
+    ks = range(T["start"], T["end"])
+    r0 = np.mean([_residual(fr, k, a, b) for k in ks])
+    r1 = np.mean([_residual(fr, k, a, b, cam) for k in ks])
+    return cam if r1 < 0.95 * r0 else None
+
+
+def _measure_fab(F, A, B):
     da, db = np.abs(F - A).mean(axis=2), np.abs(F - B).mean(axis=2)
     m = ((db + 10) < da).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
@@ -169,8 +221,30 @@ def _measure(fr, k, a, b):
         pts = np.column_stack(np.nonzero(lab == i)[::-1])
         qs.append(fit_quad(pts).astype(np.float32))
     qs.sort(key=lambda q: q[:, 0].mean())
-    return {"mask": clean, "layers": len(comps), "quads": quads, "quad_pts": qs, "dissolve": dis, "alpha": alpha, "tilted": tilted, "boxy": boxy,
-            "area": float(clean.mean())}
+    # a layered reveal: a straight band of the next shot AND that shot's subject breaking out of it (pixels
+    # outside the band that really match the next shot: DboT 246 legs below the sunset band, 444 the hiker)
+    from .layers import find_band, find_box, rect_mask
+    layered = False
+    if not boxy and comps:
+        # the band's own picture moves (a panning sky), so "unlike the old shot" finds it where "like the next
+        # frame" does not (DboT 444), as in the analysis; an inset box with a breakout is a band too (DboT 278)
+        band = find_band(clean) or find_band(clean | cv2.morphologyEx(((da > 28) & (db < da)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)) \
+            or find_box(clean)
+        if band:
+            bm = rect_mask(band, *clean.shape)
+            strip = clean & bm
+            out = clean & ~bm
+            if strip.any():
+                thr = 4 * float(np.median(db[strip])) + 6
+                layered = (out & (db < thr)).sum() >= 0.003 * clean.size
+    # a moving subject of the next shot is not where it is in the frame after the cut: "like the next frame"
+    # catches part of it. For silhouettes the mask also takes the connected pixels clearly unlike the old shot
+    # (capped: a moving old shot is not let in, 1.6x like the analysis; DboT 228, the jumping hiker)
+    from .layers import grow
+    g = grow(clean, (da > 28) & (db < da + 15))
+    sil = g if g.sum() <= 1.6 * max(1, clean.sum()) else clean
+    return {"mask": clean, "silhouette": sil, "layers": len(comps), "quads": quads, "quad_pts": qs, "dissolve": dis, "alpha": alpha, "tilted": tilted, "boxy": boxy,
+            "layered": layered, "area": float(clean.mean())}
 
 
 def _band(m, db, cover=0.5, inside=0.65):
@@ -216,6 +290,8 @@ def measured_type(ms):
         return "panels"
     if sum(m["boxy"] for m in ms) >= 0.7 * len(ms):
         return "inset"
+    if sum(m.get("layered", False) for m in ms) >= 0.5 * len(ms):
+        return "layered"
     return "cutout"
 
 
@@ -249,13 +325,14 @@ def transition_check(tpl, video, base, render=None):
     h = int(round(w * info["h"] / info["w"] / 2)) * 2
     keep = set()
     for T in tpl.get("transitions", []):
-        keep |= set(range(T["start"] - 1, T["end"] + 2))
+        keep |= set(range(T["start"] - 3, T["end"] + 2))
     fr = _frames(video, keep, w, h)
     rf = _frames(render, keep, w, h) if render else None
     rows = []
     for T in tpl.get("transitions", []):
         a, b = T["start"] - 1, T["end"]
-        ms = [_measure(fr, k, a, b) for k in range(T["start"], T["end"])]
+        cam = _best_camera(fr, T, a, b)
+        ms = [_measure(fr, k, a, b, cam) for k in range(T["start"], T["end"])]
         mt = measured_type(ms)
         tt = T.get("type")
         ious, lay_ok = [], []
@@ -263,18 +340,19 @@ def transition_check(tpl, video, base, render=None):
             if mt == "dissolve" or tt == "dissolve":
                 continue
             tm = _template_mask(T, k, w, h, base)
-            ious.append(float((tm & m["mask"]).sum() / max(1, (tm | m["mask"]).sum())))
+            ref = m["silhouette"] if tt in ("cutout", "layered", "carry") else m["mask"]
+            ious.append(float((tm & ref).sum() / max(1, (tm | ref).sum())))
             fr_t = next(x for x in T["frames"] if x["frame"] == k)
             tl = len(fr_t["polys"]) if "polys" in fr_t else 1
-            lay_ok.append(tl == m["layers"] or (mt == "cutout" and m["layers"] >= 1))
+            lay_ok.append(tl == m["layers"] or (mt in ("cutout", "layered", "carry") and m["layers"] >= 1))
         real = sum(0.02 <= m["area"] <= 0.95 for m in ms) >= 0.5 * len(ms) or mt == "dissolve"
         # the label follows the geometry: a box/band whose subject breaks out of it measures as a cut-out, but
         # if the masks agree closely the edit is the same; cut-out and shape wipe are both "the next shot's
         # shape"; panes and dissolves must match exactly
         geo = float(np.mean(ious)) if ious else 0.0
-        type_ok = mt == tt or {mt, tt} <= {"cutout", "wipe"} or \
+        type_ok = mt == tt or {mt, tt} <= {"cutout", "carry", "wipe"} or \
             ({mt, tt} <= {"inset", "cutout", "wipe"} and geo >= 0.85)
-        need = 0.5 if tt in ("cutout", "wipe") else 0.7     # a moving subject's silhouette is measured loosely
+        need = 0.5 if tt in ("cutout", "layered", "carry", "wipe") else 0.7     # a moving subject's silhouette is measured loosely
         qerr = None
         if tt == "panels":
             # pane geometry: every pane's corners, template vs the original (size, tilt, position, spacing)
@@ -290,15 +368,16 @@ def transition_check(tpl, video, base, render=None):
         r["pass"] = type_ok and r["layers_ok"] and real and (not ious or r["iou_mean"] >= need) and \
             (qerr is None or qerr <= 0.02)
         if rf is not None:
-            rm = [_measure(rf, k, a, b) for k in range(T["start"], T["end"])]
+            rcam = _best_camera(rf, T, a, b)
+            rm = [_measure(rf, k, a, b, rcam) for k in range(T["start"], T["end"])]
             ri = [float((x["mask"] & m["mask"]).sum() / max(1, (x["mask"] | m["mask"]).sum())) for x, m in zip(rm, ms)]
             r["render_layers"] = [x["layers"] for x in rm]
             r["render_iou_mean"] = round(float(np.mean(ri)), 3) if ri and mt != "dissolve" else None
             r["render_type"] = rt = measured_type(rm)
             rgeo = r["render_iou_mean"] or 0.0
-            rtype_ok = rt == mt or {rt, mt} <= {"cutout", "wipe"} or ({rt, mt} <= {"inset", "cutout", "wipe"} and rgeo >= 0.85)
+            rtype_ok = rt == mt or {rt, mt} <= {"cutout", "carry", "wipe"} or ({rt, mt} <= {"inset", "cutout", "wipe"} and rgeo >= 0.85)
             # window counts must match for panes/boxes; a silhouette's pieces are not a count
-            rlay = mt in ("cutout", "wipe", "dissolve") or [x["layers"] for x in rm] == [m["layers"] for m in ms]
+            rlay = mt in ("cutout", "layered", "carry", "wipe", "dissolve") or [x["layers"] for x in rm] == [m["layers"] for m in ms]
             if tt == "panels":
                 es = [quad_error(x["quad_pts"], m["quad_pts"], w) for x, m in zip(rm, ms)]
                 r["render_pane_corner_error"] = round(max(e if e is not None else 1.0 for e in es), 4)

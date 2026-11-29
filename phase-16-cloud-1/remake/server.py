@@ -1,12 +1,15 @@
 """Web UI for edit templates (stdlib http.server; binds 127.0.0.1 unless --host is given).
 
-/ is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html).
+/ is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html);
+/simple is the Trim First editor (web/simple.html: trim each clip, phone view, delete scene).
+/quick is the upload/replace-clips page (web/quick.html: pick, upload, auto-assign, swap, render).
 
 Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
 """
 import json
 import mimetypes
 import os
+import queue
 import re
 import shutil
 import threading
@@ -22,6 +25,7 @@ from . import verify as vf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(os.path.dirname(HERE), "web")
+TEMPLATES_SHIPPED = os.path.join(os.path.dirname(HERE), "templates")   # the layout catalog is read from these
 REPO = os.path.dirname(os.path.dirname(HERE))
 JOBS = {}
 LOCK = threading.Lock()
@@ -38,6 +42,51 @@ def _within(root, path):
     return p == root or p.startswith(root + os.sep)
 
 
+CLIP_EXT = (".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".jpg", ".jpeg", ".png", ".heic", ".webp")
+
+
+def _is_clip(name):
+    return name.lower().endswith(CLIP_EXT)
+
+
+def thumb(d, f, t=0.0, width=240):
+    """A small JPG of clip / photo f at t seconds, cached under <template>/.cache/thumbs."""
+    import cv2
+    st = os.stat(f)
+    out = os.path.join(d, ".cache", "thumbs",
+                       f"{_safe_name(os.path.basename(f))}_{int(st.st_mtime)}_{st.st_size}_{int(round(t * 10))}.jpg")
+    if os.path.isfile(out):
+        return out
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    img = None
+    if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+        img = cv2.imread(f)
+    else:
+        cap = cv2.VideoCapture(f)
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t) * 1000 + 40)
+        ok, img = cap.read()
+        if not ok:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ok, img = cap.read()
+        cap.release()
+    if img is None:
+        import numpy as np
+        img = np.full((427, 240, 3), 40, np.uint8)
+    h, w = img.shape[:2]
+    img = cv2.resize(img, (width, max(1, int(h * width / w))), interpolation=cv2.INTER_AREA)
+    tmp = f"{out}.{threading.get_ident()}.jpg"          # written aside, then renamed: two requests for the same still never clash
+    cv2.imwrite(tmp, img, [cv2.IMWRITE_JPEG_QUALITY, 82])
+    os.replace(tmp, out)
+    return out
+
+
+def _quiet(fn, *a):
+    try:
+        fn(*a)
+    except Exception:
+        pass
+
+
 def fonts():
     from .textrender import FONT_DIRS
     out = set()
@@ -47,6 +96,75 @@ def fonts():
                 if f.lower().endswith((".ttf", ".otf")):
                     out.add(os.path.splitext(f)[0])
     return sorted(out)
+
+
+# Browser previews (an H.264 copy of each uploaded video for the trim page) are made one at a time in the
+# background, so an upload returns as soon as its bytes are on disk instead of waiting for ffmpeg.
+# The same background worker first scans each uploaded clip (faces, sharpness, motion: `media.prescan`, ~10 s for
+# a phone clip), so dropping it on a shot or Auto-assign reads the scan from the cache instead of waiting for it.
+# Scans go before previews (a drop needs the scan; only the trim page uses the preview).
+PREVIEW_Q = queue.PriorityQueue()
+PREVIEWS = {}          # absolute source path -> "pending" | "ready" | "error: ..."
+_SEQ = iter(range(1 << 62))
+
+
+def _bg(kind, d, src):
+    PREVIEW_Q.put((0 if kind == "scan" else 1, next(_SEQ), kind, d, src))
+
+
+def _preview_worker():
+    from .browser_preview import ensure_browser_preview
+    from . import media
+    while True:
+        _, _, kind, d, src = PREVIEW_Q.get()
+        try:
+            if kind == "scan":
+                media.prescan(src, os.path.join(d, ".cache"))
+                continue
+            if os.path.isfile(src):
+                ensure_browser_preview(d, src)
+            PREVIEWS[src] = "ready"
+        except Exception as e:      # the original stays usable; the trim page falls back to it, a drop scans it then
+            if kind != "scan":
+                PREVIEWS[src] = f"error: {e}"
+        finally:
+            PREVIEW_Q.task_done()
+
+
+threading.Thread(target=_preview_worker, daemon=True).start()
+
+
+def peaks(d, tpl, per_second=100):
+    """The loudness outline of the reel's sound (the swapped song if there is one), per_second values a second, 0..1.
+    The /quick timeline draws it on the Audio track. Cached under <template>/.cache/peaks."""
+    import subprocess
+    import numpy as np
+    au = tpl.get("audio") or {}
+    src = au.get("swap") or au.get("original") or ""
+    f = src if os.path.isabs(src) else os.path.join(d, src)
+    if not os.path.isfile(f):
+        return {"source": None, "per_second": per_second, "peaks": []}
+    off = float(au.get("offset") or 0.0) if au.get("swap") else 0.0
+    st = os.stat(f)
+    out = os.path.join(d, ".cache", "peaks",
+                       f"{_safe_name(os.path.basename(f))}_{int(st.st_mtime)}_{st.st_size}_{int(off * 1000)}_{per_second}.json")
+    if os.path.isfile(out):
+        with open(out) as fh:
+            return json.load(fh)
+    rate = 8000
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{off:.3f}", "-i", f, "-t", f"{float(tpl.get('duration') or 600):.3f}",
+                          "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    a = np.abs(np.frombuffer(raw, np.int16).astype(np.float32)) / 32768.0
+    step = rate // per_second
+    n = len(a) // step
+    pk = a[:n * step].reshape(n, step).max(axis=1) if n else np.zeros(0)
+    top = float(np.percentile(pk, 99)) if n else 0.0
+    pk = np.clip(pk / top, 0, 1) if top > 0 else pk
+    res = {"source": os.path.basename(f), "per_second": per_second, "peaks": [round(float(x), 3) for x in pk]}
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as fh:
+        json.dump(res, fh)
+    return res
 
 
 def _job(fn, *a):
@@ -75,6 +193,9 @@ def make_handler(troot):
         from . import assets
         with LOCK:
             tpl = tp.load(d)
+            retrim = [s.get("id") for s in tpl.get("slots", []) if s.get("needs_retrim") and s.get("fill")]
+            if retrim:
+                raise RuntimeError("retrim extended scenes before rendering: " + ", ".join(map(str, retrim)))
             # a fresh checkout: rebuild the audio / graphics (and the plates if an original fill is used)
             if assets.ensure(tpl, d, plates=any(assets.is_original(d, x.get("fill"))
                                                 for x in tpl["slots"] + (tpl.get("overlays") or []))):
@@ -83,7 +204,17 @@ def make_handler(troot):
         name = time.strftime("render_%Y%m%d_%H%M%S.mp4")
         out = os.path.join(d, "renders", name)
         snap = {}
-        rd.render(tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p, 3)), info=snap)
+        hv = tpl.get("hook_video")
+        body_tpl = tpl
+        if hv:                     # the hook line goes on the video hook (frame 0 of the result), not on the body
+            from . import hooks
+            body_tpl = json.loads(json.dumps(tpl))
+            hooks.remove_text_hook(body_tpl)
+        rd.render(body_tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p * (0.8 if hv else 1), 3)),
+                  info=snap)
+        if hv:
+            out = _with_video_hook(d, tpl, hv, out)
+            name = os.path.basename(out)
         with LOCK:
             tpl = tp.load(d)
             tpl["beat_snap_last"] = snap.get("beat_snap")
@@ -91,6 +222,20 @@ def make_handler(troot):
             tpl["last_render_all_original"] = all((s.get("fill") or {}).get("original") for s in tpl["slots"])
             tp.save(tpl, d)
         return {"out": f"/files/{tid}/renders/{name}"}
+
+    def _with_video_hook(d, tpl, hv, body):
+        """Render template `hv`'s opening with this template's clips (and its hook line) and put it in front."""
+        from . import autorun, hooks
+        src = os.path.join(troot, hv) if os.path.isfile(os.path.join(troot, hv, "template.json")) \
+            else os.path.join(TEMPLATES_SHIPPED, hv)
+        work = os.path.join(d, "renders", "_hook")
+        hdir = hooks.extract(src, os.path.join(work, "template"))
+        line = (tpl.get("hook") or {}).get("text")
+        rep = autorun.run(hdir, os.path.join(d, "media"), os.path.join(work, "out"), compare=False, publish=False,
+                          hook=line)
+        out = body[:-4] + "_hook.mp4"
+        hooks.join(rep["reel"], body, out)
+        return out
 
     def do_auto(jid, tid, clips, words):
         """Zero-touch: fill every empty slot/layer from a clips folder (default: the clips dropped into this
@@ -113,6 +258,29 @@ def make_handler(troot):
                 tpl["words_script"] = words
             tp.save(tpl, d)
         return {"out": f"/files/{tid}/renders/{name}/reel.mp4", "report": rep["decisions"]}
+
+    def do_assign(jid, tid, words, keep=False):
+        """The simple page: fill every slot the user did not pick by hand from the uploaded clips (no render)."""
+        from . import autorun
+        d = tdir(tid)
+        folder = os.path.join(d, "media")
+        if not os.path.isdir(folder) or not any(_is_clip(f) for f in os.listdir(folder)):
+            raise RuntimeError("no clips yet: upload your videos or photos first")
+        with LOCK:
+            rep = autorun.assign(d, folder, words_text=words, keep=keep,
+                                 progress=lambda p: JOBS[jid].update(progress=round(p, 3)))
+        return {"report": rep["decisions"]}
+
+    def pick(tpl, d, kind, ident, rel):
+        """Put one uploaded clip (media/<file>) on a slot or layer: its best part, cropped (auto.fit_one)."""
+        from . import auto
+        f = os.path.join(d, rel)
+        if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+            raise KeyError(rel)
+        auto.fit_one(tpl, kind, ident, f, cache_dir=os.path.join(d, ".cache"))
+        for x in tpl["slots"] + tpl.get("overlays", []):
+            if x.get("fill") and x["fill"].get("path") == f:
+                x["fill"]["path"] = rel
 
     def do_carousel(jid, tid, clips, words):
         """Fill every empty panel from the clips (photos + video stills), labels from the words, export
@@ -181,34 +349,74 @@ def make_handler(troot):
             self.end_headers()
             self.wfile.write(body)
 
+        def handle(self):
+            # Closing or seeking a browser video can cancel an in-flight response.
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
         def _file(self, path):
             if not os.path.isfile(path):
                 return self._send(404, {"error": "not found"})
             size = os.path.getsize(path)
             ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
-            rng = self.headers.get("Range")
             start, end = 0, size - 1
-            if rng and rng.startswith("bytes="):
-                a, _, b = rng[6:].partition("-")
-                start = int(a) if a else max(0, size - int(b))
-                end = int(b) if a and b else size - 1
-                self.send_response(206)
+            partial = False
+            rng = self.headers.get("Range", "")
+            # Ignore malformed or multipart ranges and serve the complete resource.
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", rng)
+            if match and any(match.groups()):
+                a, b = match.groups()
+                partial = True
+                if a:
+                    start = int(a)
+                    end = min(int(b), size - 1) if b else size - 1
+                    valid = size > 0 and start < size and start <= end
+                else:
+                    suffix = int(b)
+                    start = max(0, size - suffix)
+                    end = size - 1
+                    valid = size > 0 and suffix > 0
+                if not valid:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            self.send_response(206 if partial else 200)
+            if partial:
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-            else:
-                self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Content-Length", str(max(0, end - start + 1)))
             self.end_headers()
             with open(path, "rb") as f:
                 f.seek(start)
-                left = end - start + 1
+                left = max(0, end - start + 1)
                 while left > 0:
                     chunk = f.read(min(1 << 20, left))
                     if not chunk:
                         break
                     self.wfile.write(chunk)
                     left -= len(chunk)
+
+        def _save_body(self, fn):
+            """Write the request body straight to fn, 1 MB at a time (a phone video never sits whole in memory).
+            The bytes land in fn + ".part" first, so a half-sent upload never shows up as a clip."""
+            n = int(self.headers.get("Content-Length") or 0)
+            part = fn + ".part"
+            with open(part, "wb") as f:
+                while n > 0:
+                    chunk = self.rfile.read(min(1 << 20, n))
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    n -= len(chunk)
+            if n > 0:
+                os.remove(part)
+                raise ValueError("the upload was cut off")
+            os.replace(part, fn)
 
         def _body(self):
             n = int(self.headers.get("Content-Length") or 0)
@@ -220,6 +428,10 @@ def make_handler(troot):
                 p = unquote(u.path)
                 if p in ("/", "/index.html"):
                     return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
+                if p in ("/simple", "/simple/"):
+                    return self._file(os.path.join(WEB, "simple.html"))    # Trim First editor (trim, phone view, delete scene)
+                if p in ("/quick", "/quick/"):
+                    return self._file(os.path.join(WEB, "quick.html"))     # pick, upload, auto-assign, swap, render
                 if p in ("/classic", "/classic/"):
                     return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
                 if p == "/api/templates":
@@ -239,6 +451,13 @@ def make_handler(troot):
                                         "overlays": len(t.get("overlays", [])), "text": len(t.get("text", [])),
                                         "thumb": (t["slots"][0].get("thumb") if t["slots"] else None)})
                     return self._send(200, out)
+                if p == "/api/hooks":
+                    from . import hooks
+                    return self._send(200, {"styles": list(hooks.STYLES), "words": hooks.load_words()["lines"],
+                                            "video": hooks.rank_video_hooks()})
+                if p == "/api/layouts":
+                    from . import layouts
+                    return self._send(200, layouts.catalog(TEMPLATES_SHIPPED if os.path.isdir(TEMPLATES_SHIPPED) else troot))
                 if p == "/api/fonts":
                     return self._send(200, fonts())
                 if p == "/api/reels":
@@ -251,6 +470,18 @@ def make_handler(troot):
                     md_ = os.path.join(d, "media")
                     t["media_files"] = sorted(os.listdir(md_)) if os.path.isdir(md_) else []
                     return self._send(200, t)
+                m = re.match(r"^/api/t/([^/]+)/thumb$", p)
+                if m:      # a still of an uploaded clip at t seconds (the simple page's clip tiles), cached
+                    d = tdir(m.group(1))
+                    q = {k: v[0] for k, v in parse_qs(u.query).items()}
+                    f = os.path.join(d, q.get("file", ""))
+                    if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+                        return self._send(404, {"error": "no such clip"})
+                    return self._file(thumb(d, f, float(q.get("t") or 0)))
+                m = re.match(r"^/api/t/([^/]+)/peaks$", p)
+                if m:      # the Audio track's waveform on the /quick timeline
+                    d = tdir(m.group(1))
+                    return self._send(200, peaks(d, tp.load(d)))
                 m = re.match(r"^/api/job/([0-9a-f]+)$", p)
                 if m:
                     return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
@@ -302,7 +533,7 @@ def make_handler(troot):
                     with open(fn, "wb") as f:
                         f.write(self._body())
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
-                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel)$", p)
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer|assign|pick|swap|removemedia|hook)$", p)
                 if not m:
                     return self._send(404, {"error": "not found"})
                 tid, act = m.groups()
@@ -315,16 +546,71 @@ def make_handler(troot):
                 if act == "auto":
                     b = json.loads(self._body() or b"{}")
                     return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
+                if act == "assign":
+                    b = json.loads(self._body() or b"{}")
+                    return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
                 if act == "verify":
                     return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
+                if act == "hook":
+                    # {"text": "<line>" | "id": "<word-hook id>", "video": "<template id>" | "", "clear": true}
+                    from . import hooks
+                    b = json.loads(self._body() or b"{}")
+                    with LOCK:
+                        tpl = tp.load(d)
+                        if b.get("clear"):
+                            hooks.remove_text_hook(tpl)
+                            tpl.pop("hook_video", None)
+                        else:
+                            e = hooks.find_words(b["id"]) if b.get("id") else None
+                            line = (e or {}).get("text") or (b.get("text") or "").strip()
+                            if line:
+                                hooks.add_text_hook(tpl, line, place=b.get("place") or "auto")
+                            elif "text" in b or "id" in b:
+                                hooks.remove_text_hook(tpl)
+                            if "video" in b:
+                                v = (b.get("video") or "").strip()
+                                if v and not os.path.isfile(os.path.join(troot, v, "template.json")) \
+                                        and not os.path.isfile(os.path.join(TEMPLATES_SHIPPED, v, "template.json")):
+                                    return self._send(400, {"error": f"no template {v}"})
+                                if v:
+                                    tpl["hook_video"] = v
+                                else:
+                                    tpl.pop("hook_video", None)
+                        tp.save(tpl, d)
+                    return self._send(200, {"hook": tpl.get("hook"), "hook_video": tpl.get("hook_video")})
+                uploaded = None
+                if act == "upload":
+                    md = os.path.join(d, "media")
+                    os.makedirs(md, exist_ok=True)
+                    fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
+                    source = os.path.join(md, fn)
+                    self._save_body(source)
+                    preview = None
+                    from .browser_preview import VIDEO_EXTENSIONS, PreviewError, probe
+                    if os.path.splitext(source)[1].lower() in VIDEO_EXTENSIONS:
+                        # a quick check that it really is a video (ffprobe reads the header only), then the
+                        # browser preview is made in the background (PREVIEW_Q) instead of holding up the upload
+                        try:
+                            if not any(s_.get("codec_type") == "video" for s_ in probe(source).get("streams", [])):
+                                raise PreviewError(f"{fn} has no video stream")
+                        except Exception:
+                            try:
+                                os.remove(source)
+                            except FileNotFoundError:
+                                pass
+                            raise
+                        PREVIEWS[source] = "pending"
+                        _bg("preview", d, source)
+                        preview = "pending"
+                    if q.get("kind", "slot") == "media" and _is_clip(source):
+                        _bg("scan", d, source)
+                    # the tray tile's still (t = 1 s) is made now, so it is ready when the page asks for it
+                    threading.Thread(target=lambda: _quiet(thumb, d, source, 1.0), daemon=True).start()
+                    uploaded = {"fn": fn, "preview": preview}
                 with LOCK:
                     tpl = tp.load(d)
                     if act == "upload":
-                        md = os.path.join(d, "media")
-                        os.makedirs(md, exist_ok=True)
-                        fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
-                        with open(os.path.join(md, fn), "wb") as f:
-                            f.write(self._body())
+                        fn = uploaded["fn"]
                         rel = "media/" + fn
                         kind = q.get("kind", "slot")
                         if kind == "audio":
@@ -363,6 +649,38 @@ def make_handler(troot):
                             next(o for o in tpl["overlays"] if str(o["id"]) == q["id"])["fill"] = None
                         else:
                             next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])["fill"] = None
+                    elif act == "layout":
+                        # a layout from the catalog (`layouts.py`) over [at, at + dur) seconds
+                        from . import layouts
+                        b = json.loads(self._body() or b"{}")
+                        L = layouts.get(TEMPLATES_SHIPPED if os.path.isdir(TEMPLATES_SHIPPED) else troot, b["layout"])
+                        fps = tpl.get("fps") or tpl["fps_num"] / tpl["fps_den"]
+                        a = max(0, int(round(float(b.get("at", 0)) * fps)))
+                        e = min(tpl["n_frames"], a + max(1, int(round(float(b.get("dur", 2)) * fps))))
+                        layouts.apply(tpl, L, a, e, each=bool(b.get("each")))
+                    elif act == "pick":
+                        # one uploaded clip onto one slot / layer (the simple page's "use this clip")
+                        pick(tpl, d, q.get("kind", "slot"), q["id"], q["file"])
+                    elif act == "swap":
+                        # two slots trade clips; each gets the best part of the other's clip for its own length
+                        A = next(x for x in tpl["slots"] if str(x["id"]) == q["a"])
+                        B = next(x for x in tpl["slots"] if str(x["id"]) == q["b"])
+                        fa, fb = (A.get("fill") or {}).get("path"), (B.get("fill") or {}).get("path")
+                        A["fill"] = B["fill"] = None
+                        for x, f in ((A, fb), (B, fa)):
+                            if f and not os.path.isabs(f) and f.startswith("media/"):
+                                pick(tpl, d, "slot", str(x["id"]), f)
+                    elif act == "removemedia":
+                        # delete one uploaded clip; slots / layers that used it are emptied
+                        f = os.path.join(d, q["file"])
+                        if not _within(os.path.join(d, "media"), f) or not os.path.isfile(f):
+                            raise KeyError(q["file"])
+                        os.remove(f)
+                        for x in tpl["slots"] + tpl.get("overlays", []):
+                            if (x.get("fill") or {}).get("path") == q["file"]:
+                                x["fill"] = None
+                    elif act == "removelayer":
+                        tpl["overlays"] = [o for o in tpl.get("overlays", []) if str(o["id"]) != q["id"]]
                     elif act == "addpip":
                         ids = [o["id"] for o in tpl.get("overlays", [])]
                         W, H = tpl["w"], tpl["h"]
@@ -379,8 +697,13 @@ def make_handler(troot):
                 return self._send(200, tpl)
             except FileNotFoundError as e:
                 return self._send(404, {"error": f"no template {e}"})
-            except (KeyError, StopIteration) as e:
+            except (KeyError, StopIteration, ValueError) as e:
                 return self._send(400, {"error": f"bad request {e}"})
+            except Exception as e:
+                from .browser_preview import PreviewError
+                if isinstance(e, PreviewError):
+                    return self._send(422, {"error": str(e)})
+                raise
 
     return H
 

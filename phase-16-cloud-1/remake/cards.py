@@ -15,7 +15,7 @@ import os
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from . import textrender as tr
 
@@ -174,7 +174,7 @@ def draw(frame, box, o, base_dir):
             continue
         pp = ph if os.path.isabs(ph) else os.path.join(base_dir, ph)
         try:
-            im = Image.open(pp).convert("RGB")
+            im = ImageOps.exif_transpose(Image.open(pp)).convert("RGB")
         except Exception:
             continue
         x0, y0, x1, y1 = p["box"]

@@ -11,8 +11,10 @@ Photos get the same numbers from one frame. All local OpenCV, nothing downloaded
 """
 import json
 import os
+import copy
 import re
 import subprocess
+import threading
 
 import cv2
 import numpy as np
@@ -25,7 +27,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 4   # 4: person counts from the fixed person model (LiteRT), pan per sample
+VERSION = 9   # 9: person mask area (parea: a flooded trace is no match for the original's subject); 8: mean Lab colour (object reveals match the original shot's colour); 7: brightness of the top / middle / bottom thirds (text contrast); 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
 
 
 _CASCADES = {}
@@ -96,25 +98,38 @@ def _frame_stats(rgb, prev_gray=None):
             cx = float((col * np.arange(w)).sum() / col.sum() / w)
     if face:
         cx = face[1]
+    bands = [round(float(g[k * h // 3:(k + 1) * h // 3].mean()), 1) for k in range(3)]
+    lab = cv2.cvtColor(rgb[::4, ::4], cv2.COLOR_RGB2LAB).reshape(-1, 3).mean(0)     # same scale as a slot's `look`
     return g, {"bright": round(bright, 1), "sharp": round(sharp, 3), "motion": round(motion, 4),
-               "face": face, "cx": round(cx, 3), "pan": pan}
+               "face": face, "cx": round(cx, 3), "pan": pan, "bands": bands, "lab": [round(float(v), 1) for v in lab]}
 
 
-def _people(f):
-    """How many whole-ish people are in view (person-model components with the head inside the frame)."""
+def _people(f, box=False):
+    """How many whole-ish people are in view (person-model components with the head inside the frame); with
+    box=True also the box (fractions [x0, y0, x1, y1]) around every confident person pixel, or None: the size and
+    place of the subject a cut-out transition would trace in this frame, and that person's area (share of the frame)."""
     try:
         from . import persons
         p = persons.person_prob(f)
     except Exception:
-        return 0
+        return (0, None, 0.0) if box else 0
     m = (p > 0.5).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     c = 0
+    keep = np.zeros(m.shape, bool)
     for i in range(1, n):
         a = st[i, cv2.CC_STAT_AREA] / m.size
         if 0.01 <= a <= 0.45 and st[i, cv2.CC_STAT_TOP] > 0.04 * m.shape[0]:
             c += 1
-    return c
+        if a >= 0.01 and float(p[lab == i].mean()) >= 0.75:
+            keep |= lab == i
+    if not box:
+        return c
+    ys, xs = np.nonzero(keep)
+    h, w = m.shape
+    pb = [round(xs.min() / w, 3), round(ys.min() / h, 3), round((xs.max() + 1) / w, 3), round((ys.max() + 1) / h, 3)] \
+        if len(xs) else None
+    return c, pb, round(float(keep.mean()), 4)
 
 
 def score(s):
@@ -130,10 +145,7 @@ def score(s):
 
 def _sample_video(path):
     info = probe(path)
-    w, h = info["w"], info["h"]
-    rot = _rotation(path)
-    if rot in (90, 270):
-        w, h = h, w
+    w, h = info["w"], info["h"]          # probe reports the upright (display-rotated) size
     aw = AW if w >= h else int(AW * w / h) // 2 * 2
     ah = int(round(aw * h / w / 2)) * 2
     cmd = ["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-an", "-vf",
@@ -144,24 +156,12 @@ def _sample_video(path):
     samples, prev = [], None
     for i, f in enumerate(arr):
         prev, st = _frame_stats(f, prev)
-        st["people"] = _people(f) if i % 2 == 0 else (samples[-1]["people"] if samples else 0)
+        # every sample: a person walking in shows up 0.25 s later, and cut-outs need the exact moment
+        st["people"], st["pbox"], st["parea"] = _people(f, box=True)
         st["t"] = round(i / SAMPLE_FPS, 3)
         st["score"] = score(st)
         samples.append(st)
     return {"w": w, "h": h, "fps": info["fps"], "duration": info["duration"], "samples": samples}
-
-
-def _rotation(path):
-    try:
-        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                              "stream_side_data=rotation:stream_tags=rotate", "-of", "json", path],
-                             capture_output=True, text=True).stdout
-        d = json.loads(out).get("streams", [{}])[0]
-        r = d.get("tags", {}).get("rotate") or next((x.get("rotation") for x in d.get("side_data_list", [])
-                                                      if "rotation" in x), 0)
-        return abs(int(float(r))) % 360
-    except Exception:
-        return 0
 
 
 def _photo(path):
@@ -185,6 +185,57 @@ def talking(m):
     return round(len(f) / len(s) * (0.5 + 0.5 * steady), 3)
 
 
+_CACHE_LOCK = threading.Lock()      # the upload pre-scan (server thread) and scan() share media_cache.json
+
+
+def _key(p):
+    st = os.stat(p)
+    return f"{p}|{st.st_size}|{int(st.st_mtime)}|{VERSION}"
+
+
+def _read_cache(cpath):
+    try:
+        with open(cpath) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_cache(cpath, entries):
+    """Merge entries into the cache file (another thread may have added clips since we read it)."""
+    with _CACHE_LOCK:
+        cache = _read_cache(cpath)
+        cache.update(entries)
+        tmp = f"{cpath}.{threading.get_ident()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(cache, f)
+        os.replace(tmp, cpath)
+
+
+def _record(p, kind):
+    m = _sample_video(p) if kind == "video" else _photo(p)
+    m.update(path=p, kind=kind)
+    m["talking"] = talking(m)
+    m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
+    return m
+
+
+def prescan(path, cache_dir):
+    """Scan one uploaded clip now (the server calls this in the background right after an upload), so a drop
+    on a shot (`scan_file`) and Auto-assign (`scan`) find it in the cache instead of sampling it again."""
+    p = os.path.abspath(path)
+    ext = os.path.splitext(p)[1].lower()
+    kind = "video" if ext in VIDEO_EXT else "photo" if ext in PHOTO_EXT else None
+    if not kind or not os.path.isfile(p):
+        return
+    os.makedirs(cache_dir, exist_ok=True)
+    cpath = os.path.join(cache_dir, "media_cache.json")
+    key = _key(p)
+    if key in _read_cache(cpath):
+        return
+    _write_cache(cpath, {key: _record(p, kind)})
+
+
 def scan(folder, cache_dir=None):
     """All usable media in `folder` -> [{path, kind: video|photo, w, h, duration?, samples, talking}].
     Results are cached per file (size + mtime) in cache_dir/media_cache.json."""
@@ -192,12 +243,8 @@ def scan(folder, cache_dir=None):
     if cache_dir:
         os.makedirs(cache_dir, exist_ok=True)
         cpath = os.path.join(cache_dir, "media_cache.json")
-        if os.path.isfile(cpath):
-            try:
-                cache = json.load(open(cpath))
-            except ValueError:
-                cache = {}
-    out, seen = [], set()
+        cache = _read_cache(cpath)
+    out, seen, new = [], set(), {}
     for name in sorted(os.listdir(folder)):
         p = os.path.abspath(os.path.join(folder, name))
         ext = os.path.splitext(name)[1].lower()
@@ -211,7 +258,7 @@ def scan(folder, cache_dir=None):
         if same in seen:
             continue
         seen.add(same)
-        key = f"{p}|{st.st_size}|{int(st.st_mtime)}|{VERSION}"
+        key = _key(p)
         if key in cache:
             out.append(cache[key])
             continue
@@ -226,12 +273,11 @@ def scan(folder, cache_dir=None):
             m.update(path=p, kind=kind)
             m["talking"] = talking(m)
             m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
-        cache[key] = m
+        cache[key] = new[key] = m
         out.append(m)
-    if cpath:
-        with open(cpath, "w") as f:
-            json.dump(cache, f)
     rescore(out)
+    if cpath and new:
+        _write_cache(cpath, new)
     return out
 
 
@@ -259,8 +305,16 @@ def rescore(ms):
         m["quality"] = round(float(np.mean([x["score"] for x in m["samples"]])), 4)
 
 
-def scan_file(path):
-    """One file (a drop in the UI) -> the same record scan() makes."""
+def scan_file(path, cache_dir=None):
+    """One file (a drop in the UI) -> the same record scan() makes. With cache_dir, a clip already scanned
+    (by the upload pre-scan or Auto-assign) is read from media_cache.json instead of sampled again."""
+    if cache_dir:
+        p = os.path.abspath(path)
+        hit = _read_cache(os.path.join(cache_dir, "media_cache.json")).get(_key(p)) if os.path.isfile(p) else None
+        if hit:
+            m = copy.deepcopy(hit)
+            rescore([m])
+            return m
     ext = os.path.splitext(path)[1].lower()
     m = _sample_video(path) if ext in VIDEO_EXT else _photo(path)
     m.update(path=os.path.abspath(path), kind="video" if ext in VIDEO_EXT else "photo")
