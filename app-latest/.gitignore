@@ -7,5 +7,9 @@ templates/*/renders/
 templates/*/overlay_plates/*
 !templates/*/overlay_plates/graphic*.png
 templates/*/.ownclips/
+templates/*/browser-previews/
+templates/*/.cache/
+templates/_uploads/
+renders/
 __pycache__/
 .regress/
