@@ -1,0 +1,1011 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 2.7,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 15.0,
+    "auto": true,
+    "crop": [
+     0.6062,
+     0.0,
+     0.9226,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 2.7,
+   "t1": 14.633,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 0.0,
+    "auto": true,
+    "crop": [
+     0.0634,
+     0.0,
+     0.3798,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 14.633,
+   "t1": 15.4,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 2.5,
+    "auto": true,
+    "crop": [
+     0.3334,
+     0.0,
+     0.6498,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 15.4,
+   "t1": 16.067,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 14.5,
+    "auto": true,
+    "crop": [
+     0.089,
+     0.0,
+     0.4054,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 16.067,
+   "t1": 21.633,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 14.25,
+    "auto": true,
+    "crop": [
+     0.1986,
+     0.0,
+     0.515,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 21.633,
+   "t1": 25.8,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 8.75,
+    "auto": true,
+    "crop": [
+     0.1634,
+     0.0,
+     0.4798,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 25.8,
+   "t1": 32.567,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 4.75,
+    "auto": true,
+    "crop": [
+     0.413,
+     0.0,
+     0.7294,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 32.567,
+   "t1": 43.6,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 7.5,
+    "auto": true,
+    "crop": [
+     0.3378,
+     0.0,
+     0.6542,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "kind": "video",
+   "t0": 43.6,
+   "t1": 46.8,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 15.25,
+    "auto": true,
+    "crop": [
+     0.2706,
+     0.0,
+     0.587,
+     1.0
+    ]
+   }
+  }
+ ],
+ "overlays": [
+  {
+   "id": 1,
+   "kind": "photo",
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09268.jpg",
+    "in": 0.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 2,
+   "kind": "photo",
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09630.jpg",
+    "in": 0.0,
+    "auto": true,
+    "crop": [
+     0.1625,
+     0.0,
+     0.4775,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "card",
+   "fill": {
+    "path": "cards/card03.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  },
+  {
+   "id": 4,
+   "kind": "card",
+   "fill": {
+    "path": "cards/card04.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  },
+  {
+   "id": 5,
+   "kind": "photo",
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09042.jpg",
+    "in": 0.0,
+    "auto": true,
+    "crop": [
+     0.3493,
+     0.0,
+     0.6507,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "photo",
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09309.jpg",
+    "in": 0.0,
+    "auto": true,
+    "crop": [
+     0.2486,
+     0.0,
+     0.7514,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "card",
+   "fill": {
+    "path": "cards/card07.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  },
+  {
+   "id": 8,
+   "kind": "card",
+   "fill": {
+    "path": "cards/card08.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  },
+  {
+   "id": 9,
+   "kind": "graphic",
+   "fill": {
+    "path": "overlay_plates/graphic09.png",
+    "in": 0.0,
+    "original": true
+   }
+  },
+  {
+   "id": 10,
+   "kind": "video",
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 7.0,
+    "auto": true,
+    "crop": [
+     0.3539,
+     0.0,
+     0.6869,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "kind": "video",
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 4.75,
+    "auto": true,
+    "crop": [
+     0.4283,
+     0.0,
+     0.7541,
+     1.0
+    ]
+   }
+  }
+ ],
+ "text": [
+  {
+   "text": "a",
+   "start": 7,
+   "end": 11,
+   "box": [
+    825,
+    1237,
+    854,
+    1269
+   ],
+   "hidden": false
+  },
+  {
+   "text": "road",
+   "start": 12,
+   "end": 21,
+   "box": [
+    467,
+    1249,
+    613,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "trip",
+   "start": 21,
+   "end": 25,
+   "box": [
+    484,
+    1248,
+    596,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "with",
+   "start": 25,
+   "end": 29,
+   "box": [
+    470,
+    1248,
+    610,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "five",
+   "start": 35,
+   "end": 40,
+   "box": [
+    479,
+    1249,
+    601,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "friends",
+   "start": 40,
+   "end": 45,
+   "box": [
+    444,
+    1262,
+    636,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and",
+   "start": 45,
+   "end": 55,
+   "box": [
+    485,
+    1249,
+    595,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "zero",
+   "start": 55,
+   "end": 67,
+   "box": [
+    474,
+    1262,
+    606,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "plans",
+   "start": 70,
+   "end": 75,
+   "box": [
+    458,
+    1250,
+    622,
+    1312
+   ],
+   "hidden": false
+  },
+  {
+   "text": "2.1M views",
+   "start": 81,
+   "end": 439,
+   "box": [
+    386,
+    1341,
+    694,
+    1385
+   ],
+   "hidden": false
+  },
+  {
+   "text": "2.1M views",
+   "start": 439,
+   "end": 462,
+   "box": [
+    386,
+    1341,
+    694,
+    1385
+   ],
+   "hidden": false
+  },
+  {
+   "text": "this",
+   "start": 472,
+   "end": 476,
+   "box": [
+    482,
+    1249,
+    598,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "is",
+   "start": 477,
+   "end": 482,
+   "box": [
+    514,
+    1249,
+    566,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "Not your average road trip...",
+   "start": 482,
+   "end": 571,
+   "box": [
+    116,
+    1252,
+    964,
+    1311
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what",
+   "start": 520,
+   "end": 529,
+   "box": [
+    122,
+    1590,
+    1037,
+    1880
+   ],
+   "hidden": false
+  },
+  {
+   "text": "Not your average road trip...",
+   "start": 577,
+   "end": 645,
+   "box": [
+    116,
+    1252,
+    964,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "eleven",
+   "start": 828,
+   "end": 830,
+   "box": [
+    434,
+    1249,
+    646,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "hours",
+   "start": 835,
+   "end": 839,
+   "box": [
+    454,
+    1249,
+    626,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "in",
+   "start": 843,
+   "end": 849,
+   "box": [
+    515,
+    1249,
+    565,
+    1298
+   ],
+   "hidden": false
+  },
+  {
+   "text": "a",
+   "start": 849,
+   "end": 853,
+   "box": [
+    524,
+    1263,
+    556,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "truck",
+   "start": 893,
+   "end": 900,
+   "box": [
+    459,
+    1249,
+    621,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "looks",
+   "start": 900,
+   "end": 908,
+   "box": [
+    456,
+    1249,
+    624,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "like",
+   "start": 908,
+   "end": 912,
+   "box": [
+    486,
+    1248,
+    594,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "day",
+   "start": 912,
+   "end": 915,
+   "box": [
+    482,
+    1249,
+    598,
+    1312
+   ],
+   "hidden": false
+  },
+  {
+   "text": "one",
+   "start": 915,
+   "end": 932,
+   "box": [
+    484,
+    1262,
+    596,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "scratch",
+   "start": 942,
+   "end": 946,
+   "box": [
+    420,
+    1249,
+    660,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "tickets",
+   "start": 946,
+   "end": 955,
+   "box": [
+    436,
+    1248,
+    644,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "day",
+   "start": 971,
+   "end": 977,
+   "box": [
+    482,
+    1249,
+    598,
+    1312
+   ],
+   "hidden": false
+  },
+  {
+   "text": "For trips\ud83d\ude97",
+   "start": 1024,
+   "end": 1142,
+   "box": [
+    687,
+    645,
+    917,
+    699
+   ],
+   "hidden": false
+  },
+  {
+   "text": "For views\ud83d\udc40",
+   "start": 1024,
+   "end": 1142,
+   "box": [
+    141,
+    652,
+    383,
+    698
+   ],
+   "hidden": false
+  },
+  {
+   "text": "two",
+   "start": 1024,
+   "end": 1030,
+   "box": [
+    480,
+    1253,
+    600,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bison",
+   "start": 1036,
+   "end": 1042,
+   "box": [
+    458,
+    1248,
+    622,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "we",
+   "start": 1042,
+   "end": 1050,
+   "box": [
+    493,
+    1262,
+    587,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "lost",
+   "start": 1117,
+   "end": 1127,
+   "box": [
+    481,
+    1249,
+    599,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "every",
+   "start": 1127,
+   "end": 1134,
+   "box": [
+    449,
+    1262,
+    631,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "ticket",
+   "start": 1144,
+   "end": 1150,
+   "box": [
+    454,
+    1249,
+    626,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "but",
+   "start": 1150,
+   "end": 1154,
+   "box": [
+    488,
+    1249,
+    592,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "won",
+   "start": 1154,
+   "end": 1160,
+   "box": [
+    476,
+    1262,
+    604,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1175,
+   "end": 1183,
+   "box": [
+    490,
+    1249,
+    590,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "trip",
+   "start": 1184,
+   "end": 1188,
+   "box": [
+    484,
+    1247,
+    596,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1188,
+   "end": 1190,
+   "box": [
+    483,
+    1248,
+    597,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "best",
+   "start": 1190,
+   "end": 1195,
+   "box": [
+    470,
+    1249,
+    610,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stops",
+   "start": 1195,
+   "end": 1206,
+   "box": [
+    456,
+    1253,
+    624,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "were",
+   "start": 1206,
+   "end": 1208,
+   "box": [
+    460,
+    1262,
+    620,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "never",
+   "start": 1212,
+   "end": 1216,
+   "box": [
+    448,
+    1262,
+    632,
+    1300
+   ],
+   "hidden": false
+  },
+  {
+   "text": "on",
+   "start": 1222,
+   "end": 1235,
+   "box": [
+    504,
+    1262,
+    576,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1235,
+   "end": 1240,
+   "box": [
+    499,
+    1262,
+    581,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "map",
+   "start": 1246,
+   "end": 1250,
+   "box": [
+    474,
+    1262,
+    606,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "nobody",
+   "start": 1250,
+   "end": 1256,
+   "box": [
+    440,
+    1255,
+    640,
+    1312
+   ],
+   "hidden": false
+  },
+  {
+   "text": "planned",
+   "start": 1256,
+   "end": 1261,
+   "box": [
+    396,
+    1239,
+    684,
+    1315
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1261,
+   "end": 1271,
+   "box": [
+    490,
+    1249,
+    590,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "detour",
+   "start": 1271,
+   "end": 1277,
+   "box": [
+    438,
+    1249,
+    642,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "that",
+   "start": 1277,
+   "end": 1286,
+   "box": [
+    478,
+    1249,
+    602,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "became",
+   "start": 1296,
+   "end": 1307,
+   "box": [
+    413,
+    1246,
+    667,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the",
+   "start": 1321,
+   "end": 1332,
+   "box": [
+    494,
+    1249,
+    586,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "story",
+   "start": 1332,
+   "end": 1347,
+   "box": [
+    458,
+    1254,
+    622,
+    1313
+   ],
+   "hidden": false
+  },
+  {
+   "text": "call",
+   "start": 1347,
+   "end": 1353,
+   "box": [
+    490,
+    1249,
+    590,
+    1299
+   ],
+   "hidden": false
+  },
+  {
+   "text": "your",
+   "start": 1353,
+   "end": 1355,
+   "box": [
+    467,
+    1261,
+    613,
+    1312
+   ],
+   "hidden": false
+  },
+  {
+   "text": "people",
+   "start": 1367,
+   "end": 1376,
+   "box": [
+    430,
+    1240,
+    650,
+    1315
+   ],
+   "hidden": false
+  }
+ ],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/home/user/reel-copier/targets/De_AqYOTedK.mp4"
+ },
+ "transitions": []
+}

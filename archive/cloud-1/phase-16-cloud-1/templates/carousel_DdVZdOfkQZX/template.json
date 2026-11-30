@@ -1,0 +1,1350 @@
+{
+ "kind": "carousel",
+ "id": "carousel_DdVZdOfkQZX",
+ "name": "DdVZdOfkQZX Carousel Template",
+ "w": 1080,
+ "h": 1440,
+ "reference_dir": "../../../targets/carousel_DdVZdOfkQZX",
+ "slides": [
+  {
+   "id": 1,
+   "source": "01_DdVZIDnRXnd.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       136.55,
+       125.04,
+       136.64
+      ],
+      "std": [
+       77.92,
+       8.79,
+       13.24
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "If you like.",
+    "text": "",
+    "conf": 96.2,
+    "box": [
+     95,
+     1050,
+     327,
+     1101
+    ],
+    "rgb": [
+     245,
+     219,
+     185
+    ],
+    "font": "Caladea-Regular",
+    "align": "left",
+    "panel": 0,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide01.jpg"
+  },
+  {
+   "id": 2,
+   "source": "02_DdVZISFRtl9.jpg",
+   "card": [
+    19,
+    13,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      13,
+      1062,
+      481
+     ],
+     "look": {
+      "mean": [
+       152.01,
+       118.58,
+       120.97
+      ],
+      "std": [
+       67.26,
+       4.26,
+       8.45
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      481,
+      1062,
+      959
+     ],
+     "look": {
+      "mean": [
+       98.54,
+       125.12,
+       138.45
+      ],
+      "std": [
+       54.42,
+       10.03,
+       15.3
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      959,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       140.07,
+       117.91,
+       132.83
+      ],
+      "std": [
+       70.8,
+       6.76,
+       15.25
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "3 stacked",
+   "label": {
+    "original_text": "Adventure",
+    "text": "",
+    "conf": 96.0,
+    "box": [
+     426,
+     906,
+     658,
+     943
+    ],
+    "rgb": [
+     247,
+     249,
+     249
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 1,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide02.jpg"
+  },
+  {
+   "id": 3,
+   "source": "03_DdVZIYEx7Cd.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       110.84,
+       119.96,
+       128.34
+      ],
+      "std": [
+       64.34,
+       4.33,
+       6.58
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "Waterfalls",
+    "text": "",
+    "conf": 87.9,
+    "box": [
+     440,
+     379,
+     642,
+     414
+    ],
+    "rgb": [
+     45,
+     54,
+     48
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 0,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide03.jpg"
+  },
+  {
+   "id": 4,
+   "source": "04_DdVZIYbRgOO.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1421
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      481
+     ],
+     "look": {
+      "mean": [
+       161.73,
+       129.26,
+       148.42
+      ],
+      "std": [
+       42.56,
+       3.85,
+       6.04
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      481,
+      1062,
+      959
+     ],
+     "look": {
+      "mean": [
+       166.18,
+       127.21,
+       138.11
+      ],
+      "std": [
+       61.13,
+       2.88,
+       8.02
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      959,
+      1062,
+      1421
+     ],
+     "look": {
+      "mean": [
+       128.49,
+       123.77,
+       138.35
+      ],
+      "std": [
+       62.59,
+       4.01,
+       8.98
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "3 stacked",
+   "label": {
+    "original_text": "Feeling tiny",
+    "text": "",
+    "conf": 96.6,
+    "box": [
+     422,
+     490,
+     659,
+     535
+    ],
+    "rgb": [
+     73,
+     80,
+     70
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 1,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide04.jpg"
+  },
+  {
+   "id": 5,
+   "source": "05_DdVZIdqR5GT.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       78.69,
+       108.55,
+       149.63
+      ],
+      "std": [
+       37.74,
+       10.17,
+       14.11
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "Lush greens",
+    "text": "",
+    "conf": 96.6,
+    "box": [
+     409,
+     1279,
+     673,
+     1326
+    ],
+    "rgb": [
+     202,
+     202,
+     165
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 0,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide05.jpg"
+  },
+  {
+   "id": 6,
+   "source": "06_DdVZIeuxh7I.jpg",
+   "card": [
+    20,
+    19,
+    1060,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      20,
+      19,
+      1060,
+      481
+     ],
+     "look": {
+      "mean": [
+       121.97,
+       119.26,
+       125.73
+      ],
+      "std": [
+       51.08,
+       6.54,
+       22.22
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      20,
+      481,
+      1060,
+      959
+     ],
+     "look": {
+      "mean": [
+       131.26,
+       120.94,
+       136.6
+      ],
+      "std": [
+       63.33,
+       8.15,
+       13.84
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      20,
+      959,
+      1060,
+      1420
+     ],
+     "look": {
+      "mean": [
+       129.02,
+       116.93,
+       126.24
+      ],
+      "std": [
+       57.13,
+       7.28,
+       17.34
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "3 stacked",
+   "label": {
+    "original_text": "Islands",
+    "text": "",
+    "conf": 96.7,
+    "box": [
+     459,
+     958,
+     622,
+     1021
+    ],
+    "rgb": [
+     248,
+     250,
+     251
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 2,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide06.jpg"
+  },
+  {
+   "id": 7,
+   "source": "07_DdVZIf9xfJJ.jpg",
+   "card": [
+    18,
+    18,
+    1062,
+    1421
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      18,
+      18,
+      1062,
+      720
+     ],
+     "look": {
+      "mean": [
+       150.41,
+       127.68,
+       149.2
+      ],
+      "std": [
+       66.49,
+       4.62,
+       7.74
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      18,
+      720,
+      1062,
+      1421
+     ],
+     "look": {
+      "mean": [
+       167.33,
+       132.93,
+       157.39
+      ],
+      "std": [
+       50.3,
+       3.98,
+       10.15
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "2 stacked",
+   "label": {
+    "original_text": "Beaches",
+    "text": "",
+    "conf": 96.9,
+    "box": [
+     776,
+     1169,
+     968,
+     1209
+    ],
+    "rgb": [
+     251,
+     250,
+     245
+    ],
+    "font": "Caladea-Regular",
+    "align": "right",
+    "panel": 1,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide07.jpg"
+  },
+  {
+   "id": 8,
+   "source": "08_DdVZIkUxPzn.jpg",
+   "card": [
+    19,
+    15,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      15,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       125.2,
+       121.51,
+       135.07
+      ],
+      "std": [
+       70.42,
+       5.4,
+       10.32
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "Slow travel",
+    "text": "",
+    "conf": 96.4,
+    "box": [
+     419,
+     236,
+     662,
+     275
+    ],
+    "rgb": [
+     112,
+     104,
+     71
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 0,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide08.jpg"
+  },
+  {
+   "id": 9,
+   "source": "09_DdVZIlOREF4.jpg",
+   "card": [
+    22,
+    20,
+    1057,
+    1417
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      22,
+      20,
+      1057,
+      481
+     ],
+     "look": {
+      "mean": [
+       126.55,
+       122.09,
+       126.83
+      ],
+      "std": [
+       57.12,
+       5.55,
+       14.15
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      22,
+      481,
+      1057,
+      959
+     ],
+     "look": {
+      "mean": [
+       73.39,
+       118.44,
+       137.89
+      ],
+      "std": [
+       48.84,
+       3.52,
+       6.59
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      22,
+      959,
+      1057,
+      1417
+     ],
+     "look": {
+      "mean": [
+       109.73,
+       120.93,
+       133.86
+      ],
+      "std": [
+       59.51,
+       6.19,
+       7.57
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "3 stacked",
+   "label": {
+    "original_text": "Mountains",
+    "text": "",
+    "conf": 96.0,
+    "box": [
+     445,
+     1359,
+     636,
+     1389
+    ],
+    "rgb": [
+     235,
+     236,
+     233
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 2,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide09.jpg"
+  },
+  {
+   "id": 10,
+   "source": "10_DdVZInWRx4D.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       166.12,
+       121.59,
+       134.84
+      ],
+      "std": [
+       77.41,
+       8.27,
+       10.71
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "Beautiful hikes",
+    "text": "",
+    "conf": 89.1,
+    "box": [
+     357,
+     491,
+     692,
+     541
+    ],
+    "rgb": [
+     146,
+     171,
+     171
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 0,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide10.jpg"
+  },
+  {
+   "id": 11,
+   "source": "11_DdVZIoAxuLE.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      720
+     ],
+     "look": {
+      "mean": [
+       35.44,
+       130.82,
+       136.02
+      ],
+      "std": [
+       43.32,
+       5.04,
+       7.07
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      720,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       174.65,
+       125.26,
+       147.66
+      ],
+      "std": [
+       63.97,
+       9.42,
+       17.14
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "2 stacked",
+   "label": {
+    "original_text": "Learning culture",
+    "text": "",
+    "conf": 96.4,
+    "box": [
+     58,
+     738,
+     376,
+     780
+    ],
+    "rgb": [
+     134,
+     147,
+     92
+    ],
+    "font": "Caladea-Regular",
+    "align": "left",
+    "panel": 1,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide11.jpg"
+  },
+  {
+   "id": 12,
+   "source": "12_DdVZIpRxce9.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      481
+     ],
+     "look": {
+      "mean": [
+       93.02,
+       123.55,
+       134.11
+      ],
+      "std": [
+       74.64,
+       4.07,
+       8.09
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      481,
+      1062,
+      959
+     ],
+     "look": {
+      "mean": [
+       79.02,
+       114.81,
+       144.62
+      ],
+      "std": [
+       54.17,
+       9.72,
+       13.23
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      959,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       119.71,
+       124.61,
+       133.53
+      ],
+      "std": [
+       93.36,
+       3.73,
+       3.47
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "3 stacked",
+   "label": {
+    "original_text": "Hidden spots",
+    "text": "",
+    "conf": 96.5,
+    "box": [
+     220,
+     313,
+     456,
+     352
+    ],
+    "rgb": [
+     219,
+     214,
+     199
+    ],
+    "font": "Caladea-Regular",
+    "align": "left",
+    "panel": 0,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide12.jpg"
+  },
+  {
+   "id": 13,
+   "source": "13_DdVZIq3R8_w.jpg",
+   "card": [
+    18,
+    17,
+    1062,
+    1422
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      18,
+      17,
+      1062,
+      720
+     ],
+     "look": {
+      "mean": [
+       144.78,
+       132.36,
+       152.49
+      ],
+      "std": [
+       73.99,
+       6.44,
+       10.8
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      18,
+      720,
+      1062,
+      1422
+     ],
+     "look": {
+      "mean": [
+       110.02,
+       154.53,
+       171.35
+      ],
+      "std": [
+       41.59,
+       10.47,
+       12.97
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "2 stacked",
+   "label": {
+    "original_text": "Photography",
+    "text": "",
+    "conf": 96.6,
+    "box": [
+     399,
+     80,
+     681,
+     127
+    ],
+    "rgb": [
+     162,
+     103,
+     39
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 0,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide13.jpg"
+  },
+  {
+   "id": 14,
+   "source": "14_DdVZIzxxG6Y.jpg",
+   "card": [
+    18,
+    18,
+    1063,
+    1421
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      18,
+      18,
+      1063,
+      1421
+     ],
+     "look": {
+      "mean": [
+       160.98,
+       135.54,
+       153.12
+      ],
+      "std": [
+       47.52,
+       7.53,
+       7.38
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "Sunsets",
+    "text": "",
+    "conf": 96.6,
+    "box": [
+     338,
+     892,
+     477,
+     940
+    ],
+    "rgb": [
+     230,
+     200,
+     187
+    ],
+    "font": "Caladea-Regular",
+    "align": "left",
+    "panel": 0,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide14.jpg"
+  },
+  {
+   "id": 15,
+   "source": "15_DdVZI0-xejc.jpg",
+   "card": [
+    19,
+    19,
+    1060,
+    1421
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      19,
+      1060,
+      481
+     ],
+     "look": {
+      "mean": [
+       110.66,
+       133.97,
+       154.18
+      ],
+      "std": [
+       57.99,
+       16.13,
+       13.15
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      481,
+      1060,
+      959
+     ],
+     "look": {
+      "mean": [
+       155.61,
+       130.16,
+       150.68
+      ],
+      "std": [
+       68.57,
+       4.03,
+       8.73
+      ]
+     },
+     "fill": null
+    },
+    {
+     "box": [
+      19,
+      959,
+      1060,
+      1421
+     ],
+     "look": {
+      "mean": [
+       115.08,
+       137.24,
+       154.15
+      ],
+      "std": [
+       63.57,
+       9.96,
+       12.26
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "3 stacked",
+   "label": {
+    "original_text": "Beac cafes",
+    "text": "",
+    "conf": 94.5,
+    "box": [
+     343,
+     463,
+     659,
+     554
+    ],
+    "rgb": [
+     176,
+     151,
+     113
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 1,
+    "shadow": null
+   },
+   "thumb": "thumbs/slide15.jpg"
+  },
+  {
+   "id": 16,
+   "source": "16_DdVZI4bx3Gu.jpg",
+   "card": [
+    19,
+    18,
+    1062,
+    1420
+   ],
+   "radius": 72,
+   "bg": [
+    0,
+    0,
+    0
+   ],
+   "boxes": [
+    {
+     "box": [
+      19,
+      18,
+      1062,
+      1420
+     ],
+     "look": {
+      "mean": [
+       77.43,
+       137.89,
+       149.74
+      ],
+      "std": [
+       58.91,
+       7.53,
+       12.06
+      ]
+     },
+     "fill": null
+    }
+   ],
+   "layout": "single",
+   "label": {
+    "original_text": "Lets be friends :)",
+    "text": "",
+    "conf": 93.7,
+    "box": [
+     258,
+     1121,
+     823,
+     1186
+    ],
+    "rgb": [
+     249,
+     249,
+     241
+    ],
+    "font": "Caladea-Regular",
+    "align": "center",
+    "panel": 0,
+    "shadow": {
+     "blur": 4,
+     "opacity": 0.35,
+     "dx": 0,
+     "dy": 1
+    }
+   },
+   "thumb": "thumbs/slide16.jpg"
+  }
+ ],
+ "grade_strength": 0.6,
+ "export": {
+  "quality": 92
+ }
+}

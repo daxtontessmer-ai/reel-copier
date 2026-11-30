@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Copier · Carousel</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e6e8ee; --dim:#8a92a6; --accent:#3b82f6;
+          --photo:#a855f7; --txt:#fde047; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:10px 16px;
+           border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  a { color:#93c5fd; }
+  button, select, input[type=text], textarea { background:#232733; color:var(--text); border:1px solid var(--line);
+           border-radius:6px; padding:5px 9px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .dim { color:var(--dim); } .warn { color:#fbbf24; } .err { color:#f87171; } .ok { color:#4ade80; }
+  #picker { padding:10px 16px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12px; }
+  #picker label { background:#1d2230; border:1px solid var(--line); border-radius:6px; padding:3px 8px; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:0 16px 16px; }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  .col h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  .strip { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; }
+  .slide { position:relative; flex:0 0 min(100%, 380px); scroll-snap-align:center; border-radius:6px; overflow:hidden;
+           background:#000 center/cover no-repeat; container-type:inline-size; }
+  .slide .num { position:absolute; right:6px; top:6px; font-size:11px; background:#000a; padding:1px 7px; border-radius:999px; z-index:3; }
+  .tbox { position:absolute; border:2px dashed var(--txt); pointer-events:none; }
+  .tbox span { position:absolute; left:-2px; top:-17px; font-size:10px; font-weight:800; color:#111; background:var(--txt); padding:0 4px; border-radius:3px; }
+  .fillimg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .ph { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        color:#fff9; font-weight:700; text-align:center; gap:4px; border:2px dashed #fff3; border-radius:6px; }
+  .ph small { font-weight:500; }
+  .slide.over { outline:3px dashed var(--accent); outline-offset:-3px; }
+  .tline { position:absolute; white-space:pre; font-family:"DejaVu Sans", Verdana, Arial, Helvetica, sans-serif; line-height:1; z-index:2; }
+  .tline.bold { font-weight:700; }
+  .tline.empty { opacity:.45; font-style:italic; }
+  .dots { text-align:center; margin-top:6px; } .dots i { display:inline-block; width:7px; height:7px; border-radius:50%; background:#444; margin:0 3px; cursor:pointer; }
+  .dots i.on { background:#fff; }
+  .nav { display:flex; justify-content:center; gap:8px; margin-top:6px; }
+  #cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; padding:0 16px 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .card.active { border-color:#fff; }
+  .card h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; }
+  .card textarea { width:100%; min-height:44px; resize:vertical; font-size:12px; margin-top:3px; }
+  .chip { display:inline-block; font-size:10px; padding:1px 6px; border-radius:999px; background:#2a2f3a; margin:2px 3px 0 0; }
+  .row { display:flex; gap:6px; align-items:center; margin-top:4px; flex-wrap:wrap; }
+  #summary { padding:0 16px 8px; font-size:13px; }
+  #actions { padding:0 16px 24px; display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  #result { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  #result img { height:180px; border-radius:4px; border:1px solid var(--line); }
+  .hidden { display:none !important; }
+  .textoff .tbox, .textoff .tline { display:none; }
+</style>
+</head>
+<body>
+<!--SNAPSHOT-->
+<header>
+  <h1>Carousel copier</h1>
+  <a href="/" id="reelLink">← Reel template</a>
+  <span id="uploadWrap"><button id="uploadBtn">Upload slides / screenshots…</button>
+    <input id="upload" type="file" accept="image/*" multiple hidden></span>
+  <input type="text" id="crop" placeholder="screenshot crop X,Y,W,H (optional)" style="width:230px">
+  <input type="text" id="cname" placeholder="carousel name" style="width:160px">
+  <button id="analyzeBtn" class="primary">Copy format</button>
+  <label><input type="checkbox" id="textOn" checked> text placeholders</label>
+  <span id="status" class="dim"></span>
+</header>
+<div id="picker"></div>
+<div id="summary" class="dim"></div>
+<main>
+  <section class="col">
+    <h2>Original · <span id="origInfo"></span></h2>
+    <div class="strip" id="origStrip"></div>
+    <div class="dots" id="dots"></div>
+  </section>
+  <section class="col">
+    <h2>Your carousel · drop a photo on a slide, type your words below</h2>
+    <div class="strip" id="tplStrip"></div>
+    <div class="nav"><button id="prev">◀ swipe</button><button id="next">swipe ▶</button></div>
+  </section>
+</main>
+<div id="cards"></div>
+<div id="actions">
+  <div>
+    <div class="row">format <select id="fmt"><option value="jpg">JPG</option><option value="png">PNG</option></select>
+      <label><input type="checkbox" id="placeholders"> write "TEXT n" where no wording</label></div>
+    <div class="row"><button id="exportBtn" class="primary">Export numbered slides</button><span id="exportMsg" class="dim"></span></div>
+    <div class="row"><input type="text" id="tplName" placeholder="template name, e.g. top 5 list">
+      <button id="saveBtn">Save template</button></div>
+    <div id="warnings"></div>
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SNAP = window.CAROUSEL_SNAPSHOT || null;
+const $ = id => document.getElementById(id);
+let C = null;            // {carousel: {...}} from the server / snapshot
+let photos = {};         // slide index -> {url, name, server}
+let current = 1;
+const LINE_EM = 0.75, CHAR_W = 0.60;
+function status(msg, cls = "dim") { const s = $("status"); s.textContent = msg; s.className = cls; }
+function el(tag, attrs = {}, kids = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") e.style.cssText = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const c of kids) e.append(c);
+  return e;
+}
+
+// ------------------------------------------------------------ server: slides
+async function upload(file, kind) {
+  const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body: file,
+    headers: { "X-Filename": encodeURIComponent(file.name) } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "upload failed");
+  return data;
+}
+async function listSlides(select) {
+  const slides = await (await fetch("/api/slides")).json();
+  const box = $("picker"); box.innerHTML = slides.length ? "slides (in swipe order, by file name):" : "no slides yet: upload the carousel's slides or screenshots";
+  for (const s of slides) {
+    const cb = el("input", { type: "checkbox", value: s.name }); cb.checked = !select || select.includes(s.name);
+    box.append(el("label", {}, [cb, document.createTextNode(" " + s.name)]));
+  }
+}
+$("uploadBtn").onclick = () => $("upload").click();
+$("upload").onchange = async () => {
+  const files = [...$("upload").files]; if (!files.length) return;
+  const names = [];
+  for (const f of files) { status("uploading " + f.name + "…"); try { names.push((await upload(f, "slide")).name); } catch (e) { return status(e.message, "err"); } }
+  status(""); await listSlides(names);
+};
+$("analyzeBtn").onclick = async () => {
+  const names = [...document.querySelectorAll("#picker input:checked")].map(c => c.value);
+  if (!names.length) return status("pick at least one slide", "warn");
+  status(`reading ${names.length} slide(s)…`);
+  const res = await fetch("/api/carousel/analyze", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ slides: names, crop: $("crop").value.trim() || null, name: $("cname").value.trim() }) });
+  const data = await res.json();
+  if (!res.ok) return status(data.error || "failed", "err");
+  status(""); load(data);
+};
+
+// ------------------------------------------------------------ layout (same rules as layers/carousel.py)
+function wrap(text, nLines, maxChars) {
+  if (text.includes("\n")) return text.split("\n").map(l => l.trim());
+  const words = text.split(/\s+/).filter(Boolean); if (!words.length) return [];
+  let n = Math.max(1, nLines);
+  if (maxChars) n = Math.max(n, Math.ceil(text.length / maxChars));
+  n = Math.min(n, words.length);
+  const target = text.length / n, lines = []; let cur = "";
+  for (const w of words) {
+    const cand = (cur + " " + w).trim();
+    if (cur && cand.length > target * 1.15 && lines.length < n - 1) { lines.push(cur); cur = w; } else cur = cand;
+  }
+  lines.push(cur); return lines;
+}
+function layout(c, b, text) {
+  const W = c.width, H = c.height, bx0 = b.x * W, by0 = b.y * H, bw = b.w * W, bh = b.h * H, margin = 0.05 * W;
+  let size = b.font_size, room;
+  if (b.align === "center") room = Math.max(bw, 2 * Math.min(bx0 + bw / 2, W - bx0 - bw / 2) - 2 * margin);
+  else if (b.align === "right") room = Math.max(bw, bx0 + bw - margin);
+  else room = Math.max(bw, W - bx0 - margin);
+  const lines = wrap(text, b.lines.length, Math.max(4, Math.floor(room / (CHAR_W * size))));
+  const longest = Math.max(1, ...lines.map(l => l.length));
+  if (longest * CHAR_W * size > room) size = Math.max(Math.floor(b.font_size * 0.5), Math.floor(room / (CHAR_W * longest)));
+  const pitch = b.line_pitch * size / b.font_size, lh = size * (b.line_em || LINE_EM), total = (lines.length - 1) * pitch + lh;
+  let top = b.position === "bottom" ? by0 + bh - total : b.position === "middle" ? by0 + bh / 2 - total / 2 : by0;
+  top = Math.max(10, Math.min(H - total - 10, top));
+  const anchor = { left: bx0, center: bx0 + bw / 2, right: bx0 + bw }[b.align];
+  return { lines, size, pitch, top, anchor, height: total };
+}
+
+// ------------------------------------------------------------ render the two strips
+function load(data) {
+  C = data; photos = {}; current = 1;
+  for (const s of C.carousel.slides) if (s.fill && s.fill.url) photos[s.index] = { url: s.fill.url, name: s.fill.path.split("/").pop() };
+  const c = C.carousel;
+  $("origInfo").textContent = `${c.count} slides · ${c.aspect} (${c.width}x${c.height})`;
+  $("summary").textContent = c.summary + (c.warnings && c.warnings.length ? " · " + c.warnings.join(" · ") : "");
+  if (c.name) { $("cname").value = c.name; $("tplName").value = c.name; }
+  build();
+}
+function cropStyle(s) {   // show only the post area of a screenshot
+  const [x, y, w, h] = s.crop, [sw, sh] = s.source_size;
+  return `background-image:url("${s.url}");background-size:${sw / w * 100}% ${sh / h * 100}%;` +
+         `background-position:${w === sw ? 0 : x / (sw - w) * 100}% ${h === sh ? 0 : y / (sh - h) * 100}%`;
+}
+function build() {
+  const c = C.carousel, ar = `${c.width} / ${c.height}`;
+  const os = $("origStrip"), ts = $("tplStrip"), dots = $("dots"), cards = $("cards");
+  os.innerHTML = ""; ts.innerHTML = ""; dots.innerHTML = ""; cards.innerHTML = "";
+  for (const s of c.slides) {
+    const o = el("div", { class: "slide", style: `aspect-ratio:${ar};${cropStyle(s)}`, id: `o${s.index}` },
+      [el("span", { class: "num", text: `${s.index}/${c.count}` })]);
+    for (const b of s.text) o.append(el("div", { class: "tbox", title: `${b.lines.length} line(s), ${b.font_size} px ${b.weight}, ${b.align}`,
+      style: `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%` }, [el("span", { text: "T" + b.id })]));
+    os.append(o);
+    const t = el("div", { class: "slide", style: `aspect-ratio:${ar};background:${s.solid_background ? s.background : "#222"}`, id: `t${s.index}` });
+    dropTarget(t, s.index);
+    t.onclick = () => pickPhoto(s.index);
+    ts.append(t);
+    dots.append(el("i", { onclick: () => go(s.index) }));
+    cards.append(card(s));
+  }
+  for (const s of c.slides) paint(s.index);
+  go(1, false);
+  window.onresize = () => c.slides.forEach(s => paint(s.index));
+}
+function paint(idx) {
+  const c = C.carousel, s = c.slides[idx - 1], t = $(`t${idx}`); if (!t) return;
+  t.innerHTML = ""; t.append(el("span", { class: "num", text: `${idx}/${c.count}` }));
+  const k = t.clientWidth / c.width, p = photos[idx];
+  if (p) t.append(el("img", { class: "fillimg", src: p.url, alt: "" }));
+  else if (!s.solid_background) t.append(el("div", { class: "ph" }, [el("div", { text: `SLIDE ${idx} · PHOTO` }),
+    el("small", { text: "drop a photo here, or click" })]));
+  for (const b of s.text) {
+    const empty = !b.wording, text = b.wording || (b.lines.map((l, i) => `TEXT ${b.id}` + (b.lines.length > 1 ? `.${i + 1}` : "")).join("\n"));
+    const lay = layout(c, b, text);
+    lay.lines.forEach((line, i) => {
+      const shift = { left: "0", center: "-50%", right: "-100%" }[b.align];
+      const st = `left:${lay.anchor * k}px;top:${(lay.top + i * lay.pitch) * k}px;font-size:${lay.size * k}px;color:${b.color};` +
+                 `transform:translateX(${shift});` + (b.box ? `background:${b.box};padding:${lay.size * 0.3 * k}px;margin:-${lay.size * 0.3 * k}px;` : "");
+      t.append(el("div", { class: "tline" + (b.weight === "bold" ? " bold" : "") + (empty ? " empty" : ""), style: st, text: line }));
+    });
+  }
+}
+function card(s) {
+  const kids = [el("h3", {}, [el("span", { text: `Slide ${s.index}` }),
+    el("span", { class: "dim", text: s.screenshot ? "from screenshot" : s.solid_background ? `solid ${s.background}` : "photo slide" })])];
+  const pin = el("span", { class: "dim", id: `pname${s.index}`, text: photos[s.index] ? photos[s.index].name : (s.solid_background ? "background colour (no photo needed)" : "no photo yet") });
+  kids.push(el("div", { class: "row" }, [el("button", { text: "photo…", onclick: () => pickPhoto(s.index) }),
+    el("button", { text: "clear", onclick: () => { delete photos[s.index]; pin.textContent = "no photo yet"; paint(s.index); } }), pin]));
+  if (!s.text.length) kids.push(el("div", { class: "dim", text: "no text on this slide" }));
+  for (const b of s.text) {
+    const ta = el("textarea", { placeholder: b.placeholder, title: "your wording (Enter = new line)" });
+    ta.value = b.wording || "";
+    ta.oninput = () => { b.wording = ta.value || null; paint(s.index); };
+    ta.onfocus = () => go(s.index);
+    kids.push(el("div", { class: "row" }, [el("b", { text: "T" + b.id }),
+      el("span", { class: "chip", text: b.position }), el("span", { class: "chip", text: `${b.lines.length} line(s)` }),
+      el("span", { class: "chip", text: `${b.font_size}px ${b.weight}` }), el("span", { class: "chip", text: b.align }),
+      el("span", { class: "chip", style: `background:${b.color};color:${lum(b.color) > 140 ? "#000" : "#fff"}`, text: b.color }),
+      ...(b.box ? [el("span", { class: "chip", style: `background:${b.box};color:${lum(b.box) > 140 ? "#000" : "#fff"}`, text: "box" })] : [])]), ta);
+  }
+  return el("div", { class: "card", id: `card${s.index}` }, kids);
+}
+const lum = h => { const n = parseInt(h.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
+
+function go(idx, smooth = true) {   // synced swipe: both strips show the same slide
+  const n = C.carousel.count; current = Math.max(1, Math.min(n, idx));
+  for (const id of ["o", "t"]) { const s = $(`${id}${current}`); if (s) s.parentNode.scrollTo({ left: s.offsetLeft - s.parentNode.offsetLeft, behavior: smooth ? "smooth" : "auto" }); }
+  document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i + 1 === current));
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("active", c.id === `card${current}`));
+}
+$("prev").onclick = () => C && go(current - 1);
+$("next").onclick = () => C && go(current + 1);
+document.addEventListener("keydown", e => { if (!C || ["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.code === "ArrowRight") go(current + 1); if (e.code === "ArrowLeft") go(current - 1); });
+$("textOn").onchange = () => document.body.classList.toggle("textoff", !$("textOn").checked);
+
+// ------------------------------------------------------------ photos
+function dropTarget(node, idx) {
+  node.addEventListener("dragover", e => { e.preventDefault(); node.classList.add("over"); });
+  node.addEventListener("dragleave", () => node.classList.remove("over"));
+  node.addEventListener("drop", e => { e.preventDefault(); node.classList.remove("over");
+    const f = e.dataTransfer.files[0]; if (f) takePhoto(idx, f); });
+}
+function pickPhoto(idx) {
+  const inp = el("input", { type: "file", accept: "image/*" });
+  inp.onchange = () => inp.files[0] && takePhoto(idx, inp.files[0]); inp.click();
+}
+async function takePhoto(idx, file) {
+  if (!file.type.startsWith("image/")) return status(`${file.name} is not a photo (carousel slides are photos)`, "warn");
+  photos[idx] = { url: URL.createObjectURL(file), name: file.name }; paint(idx); go(idx);
+  $(`pname${idx}`).textContent = file.name + (SNAP ? "" : " (uploading…)");
+  if (!SNAP) {
+    try { const info = await upload(file, "clip"); if (photos[idx] && photos[idx].name === file.name) { photos[idx].server = info.name; $(`pname${idx}`).textContent = file.name + " ✓"; } }
+    catch (e) { $(`pname${idx}`).textContent = file.name + " (upload failed: " + e.message + ")"; }
+  }
+}
+
+// ------------------------------------------------------------ export / save
+function payload() {
+  const c = JSON.parse(JSON.stringify(C));
+  for (const s of c.carousel.slides) {
+    const p = photos[s.index];
+    s.fill = p && p.server ? { name: p.server, kind: "photo" } : (p && !p.server && s.fill ? s.fill : null);
+  }
+  return c;
+}
+$("exportBtn").onclick = async () => {
+  if (Object.values(photos).some(p => !p.server && !SNAP)) { $("exportMsg").textContent = "wait for uploads to finish"; return; }
+  $("exportBtn").disabled = true; $("exportMsg").className = "dim"; $("exportMsg").textContent = "exporting…";
+  try {
+    const res = await fetch("/api/carousel/export", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ carousel: payload(), format: $("fmt").value, placeholders: $("placeholders").checked }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "export failed");
+    $("exportMsg").className = data.ready ? "ok" : "warn"; $("exportMsg").textContent = (data.ready ? "ready to post: " : "") + data.check;
+    const w = $("warnings"); w.innerHTML = "";
+    for (const x of data.warnings) w.append(el("div", { class: "warn", style: "font-size:12px", text: x }));
+    const r = $("result"); r.innerHTML = "";
+    data.urls.forEach((u, i) => r.append(el("a", { href: u, download: "", title: data.files[i] }, [el("img", { src: u, alt: `slide ${i + 1}` })])));
+  } catch (e) { $("exportMsg").className = "err"; $("exportMsg").textContent = e.message; }
+  $("exportBtn").disabled = false;
+};
+$("saveBtn").onclick = async () => {
+  const res = await fetch("/api/carousel/save", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: $("tplName").value, carousel: payload() }) });
+  const data = await res.json();
+  $("exportMsg").className = res.ok ? "ok" : "err"; $("exportMsg").textContent = res.ok ? "saved " + data.path : data.error;
+};
+
+async function init() {
+  if (SNAP) {
+    ["uploadWrap", "crop", "cname", "analyzeBtn", "reelLink", "picker"].forEach(id => $(id).classList.add("hidden"));
+    $("exportBtn").disabled = true; $("saveBtn").disabled = true;
+    $("exportMsg").textContent = "static snapshot: run `reelcopier4.py serve` and open /carousel to export";
+    return load(SNAP);
+  }
+  await listSlides();
+}
+init().catch(e => status(String(e), "err"));
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+// SAMPLE words for the proof render (stand-in for what Daxton would type). One word per text item, in on-screen order.
+a road trip with five friends and zero plans this is what eleven hours in a truck looks like
+day one scratch tickets day two bison
+we lost every ticket but won the trip
+the best stops were never on the map
+nobody planned the detour that became the story
+call your people go somewhere new and let the road decide
+// Labels under the arrow, the embedded posts' own text, their app frame, and the cards (lines in reading order, " | " = next line)
+@label1 = For views👀
+@label2 = For trips🚗
+@ui1 = 2.1M views
+@ui2 = 2.1M views
+@ui3 = Not your average road trip...
+@ui4 = Not your average road trip...
+@post1 = daxton.travels | 2.1M | 18K | 4.2K | 96K
+@card1 = Miles | 1,240
+@card2 = Miles | 3,812,400
+@card3 = Road trip | Weekend only | Miles | 1,900 | Miles | 240 | Stops | 38 | Stops | 6 | 2% detours | 3% detours
+@card4 = Daxton Tessmer | 18 | 2.4K | 310 | posts | followers | following |  | Road trips with friends | GO SOMEWHERE NEW. | daxton.travel and 1 more | Following | Message
