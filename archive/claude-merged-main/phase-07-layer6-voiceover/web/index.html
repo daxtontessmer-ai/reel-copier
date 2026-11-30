@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Copier · Template</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e6e8ee; --dim:#8a92a6;
+          --accent:#3b82f6; --cut:#ef4444; --beat:#facc15; --song:#22c55e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:10px 16px;
+           border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  button, select, input[type=text], input[type=number] { background:#232733; color:var(--text);
+           border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .dim { color:var(--dim); } .warn { color:#fbbf24; } .err { color:#f87171; } .ok { color:#4ade80; }
+  #time { font-variant-numeric:tabular-nums; min-width:210px; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px; }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  .col h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  .stage { position:relative; height:min(58vh, 640px); aspect-ratio:9/16; margin:0 auto; background:#000;
+           border-radius:8px; overflow:hidden; }
+  .stage video, .stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .ph { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; text-align:center; font-weight:700; color:#fff; text-shadow:0 1px 3px #0008; }
+  .ph .big { font-size:28px; } .ph .small { font-size:13px; font-weight:500; opacity:.85; margin-top:4px; }
+  .endcard { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+             justify-content:center; gap:18px; padding:20px; text-align:center; }
+  .endcard img { position:static; width:60%; height:auto; max-height:45%; object-fit:contain; }
+  .endcard .txt { font-size:30px; font-weight:700; word-break:break-word; }
+  .endcard.anim { animation:fadein .4s ease-out; }
+  @keyframes fadein { from { opacity:0; transform:scale(1.04);} to { opacity:1; transform:scale(1);} }
+  .afterref { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+              color:var(--dim); background:#000c; font-size:13px; text-align:center; padding:12px; }
+  .timeline { position:relative; height:58px; margin-top:12px; background:#11141a; border:1px solid var(--line);
+              border-radius:6px; cursor:pointer; user-select:none; }
+  .blk { position:absolute; top:14px; bottom:4px; border-right:2px solid var(--cut); overflow:hidden;
+         font-size:11px; padding:2px 4px; color:#fff; white-space:nowrap; }
+  .blk.ref { background:#2b3242; } .blk.end { background:repeating-linear-gradient(45deg,#333 0 6px,#2a2a2a 6px 12px);
+         border-right:none; }
+  .blk.drop { outline:2px dashed #fff; outline-offset:-3px; }
+  .beat { position:absolute; top:0; height:12px; width:1px; background:var(--beat); opacity:.7; }
+  .songstart { position:absolute; top:0; bottom:0; width:2px; background:var(--song); }
+  .playhead { position:absolute; top:0; bottom:0; width:2px; background:#fff; pointer-events:none; }
+  .legend { font-size:11px; color:var(--dim); margin-top:4px; }
+  .legend i { display:inline-block; width:10px; height:3px; vertical-align:middle; margin:0 3px 0 10px; }
+  #slots { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; padding:0 16px 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .card.active { border-color:#fff; }
+  .card h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .dz { border:1.5px dashed #3a4150; border-radius:6px; padding:8px; margin:6px 0; min-height:54px;
+        font-size:12px; color:var(--dim); text-align:center; cursor:pointer; word-break:break-all; }
+  .dz.over { border-color:var(--accent); background:#1d2433; }
+  .dz.filled { border-style:solid; color:var(--text); }
+  .row { display:flex; gap:6px; align-items:center; font-size:12px; margin-top:4px; flex-wrap:wrap; }
+  .row input[type=number] { width:72px; padding:3px 6px; }
+  .row input[type=text] { flex:1; min-width:0; }
+  #actions { padding:0 16px 24px; display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #result video { height:320px; aspect-ratio:9/16; background:#000; border-radius:6px; display:block; margin-top:6px; }
+  .hidden { display:none !important; }
+  .off .blk:not(.end), .off .beat, .off .songstart { display:none; }
+  /* ---- Layer 2: hook pattern ---- */
+  :root { --hook:#f59e0b; }
+  .hookband { position:absolute; top:0; bottom:0; left:0; background:rgba(245,158,11,.16);
+              border-right:2px dashed var(--hook); pointer-events:none; }
+  .hookband span { position:absolute; left:4px; top:0; font-size:10px; font-weight:700; color:var(--hook);
+                   white-space:nowrap; text-shadow:0 1px 2px #000; }
+  .cutmark { position:absolute; bottom:0; height:12px; width:12px; margin-left:-6px; font-size:9px; text-align:center;
+             color:#fff; background:var(--cut); border-radius:2px; pointer-events:none; }
+  #hookPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--hook); border-radius:10px; padding:12px; }
+  #hookPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--hook); }
+  .hookgrid { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:16px; }
+  .primary { font-size:20px; font-weight:800; color:#fde68a; text-transform:uppercase; margin-bottom:6px; }
+  .chip { display:inline-block; font-size:11px; padding:2px 8px; margin:0 4px 4px 0; border-radius:999px;
+          background:#2a2f3a; border:1px solid #3a4150; }
+  .chip.on { background:#78350f; border-color:var(--hook); }
+  .hk { font-size:12px; margin:4px 0; } .hk b { color:var(--dim); font-weight:600; }
+  #hookTips li { margin:3px 0; font-size:13px; }
+  .hooktag { font-size:10px; font-weight:700; color:#111; background:var(--hook); border-radius:3px; padding:1px 5px; margin-left:6px; }
+  .slottips { font-size:11px; color:#fcd34d; margin-top:4px; }
+  .textbox { position:absolute; border:2px dashed #fde047; pointer-events:none; }
+  .hookoff .hookband, .hookoff .cutmark, .hookoff .textbox, .hookoff .hooktag, .hookoff .slottips { display:none !important; }
+  /* ---- Layer 3: loop point ---- */
+  :root { --loop:#22d3ee; }
+  .seammark { position:absolute; top:0; bottom:0; right:-1px; width:3px; background:var(--loop); pointer-events:none; }
+  .seammark span { position:absolute; right:4px; top:0; font-size:10px; font-weight:700; color:var(--loop); white-space:nowrap; }
+  .blendband { position:absolute; top:14px; bottom:4px; background:linear-gradient(90deg,transparent,rgba(34,211,238,.55));
+               pointer-events:none; border-right:2px solid var(--loop); }
+  .overlayband { position:absolute; top:46px; height:8px; background:repeating-linear-gradient(45deg,#ddd 0 4px,#888 4px 8px);
+                 border-radius:2px; pointer-events:none; opacity:.85; }
+  #loopPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--loop); border-radius:10px; padding:12px; }
+  #loopPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--loop); }
+  .loopgrid { display:grid; grid-template-columns:auto minmax(240px,1fr) 1.4fr; gap:16px; align-items:start; }
+  .seamthumbs { display:flex; gap:4px; align-items:center; }
+  .seamthumbs figure { margin:0; text-align:center; font-size:10px; color:var(--dim); }
+  .seamthumbs img { width:72px; height:128px; border-radius:4px; display:block; border:1px solid var(--line); }
+  .verdict { font-size:18px; font-weight:700; color:var(--loop); }
+  .verdict.no { color:var(--dim); }
+  #loopTips li { margin:3px 0; font-size:13px; }
+  .lead { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+  .brandov { position:absolute; left:8%; width:84%; top:33%; height:34%; display:flex; flex-direction:column;
+             align-items:center; justify-content:center; gap:10px; border-radius:2px; pointer-events:none; text-align:center; }
+  .brandov img { position:static; max-width:50%; max-height:55%; object-fit:contain; }
+  .brandov .txt { font-size:22px; font-weight:700; }
+  .loopoff .seammark, .loopoff .blendband, .loopoff .overlayband { display:none !important; }
+  /* ---- Layer 4: photo or video ---- */
+  :root { --photo:#a855f7; --video:#14b8a6; }
+  .mtag { position:absolute; left:2px; top:-13px; font-size:9px; font-weight:800; letter-spacing:.04em; padding:0 4px;
+          border-radius:3px; color:#fff; pointer-events:none; }
+  .blk .mtag { top:auto; bottom:1px; left:auto; right:2px; }
+  .mtag.photo { background:var(--photo); } .mtag.video { background:var(--video); }
+  .mtag.low { outline:1px dashed #fff; }
+  .mtag.bad { background:#dc2626; }
+  .mtype { display:flex; gap:6px; align-items:center; font-size:12px; margin-top:4px; flex-wrap:wrap; }
+  .mtype b { font-size:11px; padding:1px 6px; border-radius:3px; color:#fff; }
+  .mtype b.photo { background:var(--photo); } .mtype b.video { background:var(--video); }
+  .mtype select { padding:1px 4px; font-size:11px; }
+  .mwarn { font-size:11px; margin-top:3px; } .mwarn div { margin-top:2px; }
+  .mwarn .warn::before, .mwarn .err::before { content:"⚠ "; }
+  .mediaoff .mtag, .mediaoff .mtype, .mediaoff .mwarn { display:none !important; }
+  #carouselLink { color:#93c5fd; font-size:13px; text-decoration:none; }
+  /* ---- Layer 5: on-screen text ---- */
+  :root { --text5:#f472b6; }
+  .textlayer { position:absolute; inset:0; pointer-events:none; z-index:3; overflow:hidden; }
+  .tline { position:absolute; white-space:pre; line-height:1; font-family:"DejaVu Sans", Arial, Helvetica, sans-serif; }
+  .tline.ph5 { opacity:.55; font-style:italic; }
+  .tref { position:absolute; border:2px solid var(--text5); border-radius:2px; }
+  .tref span { position:absolute; left:-2px; top:-15px; background:var(--text5); color:#000; font-size:10px;
+               font-weight:800; padding:0 3px; border-radius:2px; }
+  body:not(.textoff) .timeline { height:80px; } body:not(.textoff) .timeline .blk { bottom:24px; }
+  .tbar { position:absolute; height:9px; background:var(--text5); border-radius:2px; font-size:8px; line-height:9px;
+          color:#000; font-weight:800; padding-left:2px; overflow:hidden; cursor:pointer; z-index:2; opacity:.9; }
+  .tbar.sel { outline:2px solid #fff; }
+  #textPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #textPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #textItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .tcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .tcard.active { border-color:var(--text5); }
+  .tcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .tcard textarea { width:100%; min-height:44px; background:#232733; color:var(--text); border:1px solid var(--line);
+                    border-radius:6px; font:inherit; padding:4px 6px; }
+  .tcard .grid { display:grid; grid-template-columns:repeat(4, auto); gap:4px 6px; align-items:center; margin-top:4px; }
+  .tcard input[type=number] { width:64px; padding:2px 4px; } .tcard select { padding:1px 4px; }
+  .tcard .tw div { margin-top:2px; }
+  .textoff .textlayer, .textoff .tbar, .textoff #textPanel { display:none !important; }
+  /* ---- Layer 6: voiceover sections ---- */
+  :root { --vo6:#2dd4bf; }
+  .vbar { position:absolute; top:2px; height:9px; background:var(--vo6); border-radius:2px; font-size:8px; line-height:9px;
+          color:#000; font-weight:800; padding-left:2px; overflow:hidden; cursor:pointer; z-index:2; opacity:.9; }
+  .vbar.take { background:repeating-linear-gradient(45deg, var(--vo6) 0 6px, #99f6e4 6px 12px); }
+  .vtalk { position:absolute; left:6px; top:6px; z-index:4; background:var(--vo6); color:#000; font-size:11px;
+           font-weight:800; padding:2px 6px; border-radius:4px; pointer-events:none; }
+  .vslot { color:var(--vo6); font-size:12px; margin-top:4px; }
+  #voPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #voPanel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  #voItems { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .vcard { border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; }
+  .vcard.active { border-color:var(--vo6); }
+  .vcard.rec { border-color:#ef4444; box-shadow:0 0 0 1px #ef4444; }
+  .vcard h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; gap:6px; }
+  .vcard input[type=number] { width:64px; padding:2px 4px; }
+  .vooff .vbar, .vooff .vtalk, .vooff .vslot, .vooff #voPanel { display:none !important; }
+</style>
+</head>
+<body>
+<!--SNAPSHOT-->
+<header>
+  <h1>Reel Copier · Layer 6 (voiceover)</h1>
+  <span id="pickwrap"><select id="pick"></select>
+    <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
+  <button id="play" class="primary">▶ Play both</button>
+  <span id="time" class="dim">0.00 / 0.00</span>
+  <label><input type="checkbox" id="showBeats" checked> beat markers</label>
+  <label><input type="checkbox" id="layerOn" checked> Template layer</label>
+  <label><input type="checkbox" id="hookOn" checked> Hook layer</label>
+  <label><input type="checkbox" id="loopOn" checked> Loop layer</label>
+  <label><input type="checkbox" id="loopPlay"> loop playback</label>
+  <label><input type="checkbox" id="mediaOn" checked> Photo/video layer</label>
+  <label><input type="checkbox" id="textOn" checked> Text layer</label>
+  <label><input type="checkbox" id="voOn" checked> Voiceover layer</label>
+  <label title="hear the original reel (it plays muted otherwise)"><input type="checkbox" id="refSound"> original sound</label>
+  <a id="carouselLink" href="/carousel">Carousel copier →</a>
+  <span id="status" class="dim"></span>
+</header>
+
+<main>
+  <section class="col">
+    <h2>Original</h2>
+    <div class="stage"><video id="ref" playsinline muted preload="auto"></video><div id="refBoxes"></div><div id="refText" class="textlayer"></div><div id="refTalk" class="vtalk hidden">🎙 talking</div>
+      <div id="afterref" class="afterref">original has ended<br>(your end card plays on the right)</div></div>
+    <div id="refTl" class="timeline"></div>
+    <div class="legend"><i style="background:var(--cut)"></i>cut <i style="background:var(--beat)"></i>beat
+      <i style="background:var(--song)"></i>song start <span id="bpm"></span></div>
+  </section>
+  <section class="col">
+    <h2>Your Reel (live preview)</h2>
+    <div class="stage" id="stage"></div>
+    <div id="tplTl" class="timeline"></div>
+    <div class="legend">Drop clips on a slot (below or on this timeline). Empty slots render as the colour shown.</div>
+  </section>
+</main>
+
+<section id="hookPanel" class="hidden">
+  <h2>Hook pattern · first <span id="hookWin"></span> s</h2>
+  <div class="hookgrid">
+    <div>
+      <div class="primary" id="hookPrimary"></div>
+      <div id="hookLabels"></div>
+      <div class="hk" id="hookSummary"></div>
+      <div class="hk"><b>Cuts:</b> <span id="hookCuts"></span></div>
+      <div class="hk"><b>Zoom / camera:</b> <span id="hookZoom"></span></div>
+      <div class="hk"><b>On-screen text:</b> <span id="hookText"></span></div>
+      <div class="row"><input type="text" id="hookWording" placeholder="type the original's hook text, if any">
+      </div>
+      <div class="hk" id="hookWordingType"></div>
+    </div>
+    <div><b class="dim" style="font-size:12px">TIPS FOR FILLING THE HOOK</b><ul id="hookTips"></ul></div>
+  </div>
+</section>
+
+<section id="loopPanel" class="hidden">
+  <h2>Loop point · does the end flow back into the start?</h2>
+  <div class="loopgrid">
+    <div class="seamthumbs">
+      <figure><img id="seamLast" alt="last frame"><figcaption>last frame</figcaption></figure>
+      <span class="dim">↺</span>
+      <figure><img id="seamFirst" alt="first frame"><figcaption>first frame</figcaption></figure>
+    </div>
+    <div>
+      <div class="verdict" id="loopVerdict"></div>
+      <div id="loopTypes"></div>
+      <div class="hk dim" id="loopSummary" style="font-size:12px;margin-top:6px"></div>
+      <div class="row">verdict <select id="loopAssume"><option value="auto">as detected</option>
+        <option value="loop">it loops</option><option value="no-loop">it doesn't loop</option></select></div>
+      <div class="row">end card <select id="loopMode"><option value="auto">auto</option>
+        <option value="overlay">overlay (no extra slot)</option><option value="bridge">bridge (2 s slot dissolves into slot 1)</option>
+        <option value="end">end (plain, breaks the loop)</option><option value="off">off (no end card)</option></select>
+        dissolve <input type="number" id="loopBlend" min="0" max="2" step="0.1" value="0.5"> s</div>
+      <div class="row dim" id="loopPlan"></div>
+    </div>
+    <div><b class="dim" style="font-size:12px">TIPS FOR MAKING YOURS LOOP</b><ul id="loopTips"></ul></div>
+  </div>
+</section>
+
+<section id="textPanel" class="hidden">
+  <h2>On-screen text · <span id="textSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Each box is the original's text as a placeholder: same place, size,
+    colour, style and timing. Type your wording; change anything else if you like. Text without wording is left out of the render.
+    <button id="textAdd" style="margin-left:8px">+ Add text</button></div>
+  <div id="textItems"></div>
+</section>
+
+<section id="voPanel" class="hidden">
+  <h2>Voiceover · <span id="voSummary"></span></h2>
+  <div class="dim" style="font-size:12px;margin-bottom:8px">Each section is where someone talks in the original. Record or upload
+    your own voiceover for it: it starts at the section start (silence before you speak is skipped) and is cut, with a fade, just
+    after the section ends. <b>Record</b> plays your Reel from 1 s before the section so you can talk to the picture, and stops at its end.
+    <button id="voAdd" style="margin-left:8px">+ Add section</button></div>
+  <div id="voItems"></div>
+</section>
+
+<div id="slots"></div>
+
+<div id="actions">
+  <div class="card" style="min-width:300px">
+    <h3>Render</h3>
+    <div class="row"><label><input type="checkbox" id="beatGuide"> beat-guide click track (preview only)</label></div>
+    <div class="row"><button id="renderBtn" class="primary">Render MP4</button><span id="renderMsg" class="dim"></span></div>
+    <div class="row"><input type="text" id="tplName" placeholder="template name, e.g. sunset reveal">
+      <button id="saveTpl">Save template</button></div>
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SNAP = window.REEL_SNAPSHOT || null;
+const $ = id => document.getElementById(id);
+let T = null;            // template JSON from the server / snapshot
+let fills = {};          // slot index -> {url, kind, name, server, in, duration, el}
+let card = {};           // end card settings (editable)
+let clock = { t: 0, playing: false, last: 0 };
+let refRef = null;       // {src, name} of the reference on the server
+let lastSlotKey = null;
+
+const fmt = s => (Math.round(s * 100) / 100).toFixed(2);
+const fpsNum = () => { const [n, d] = T.template.fps.split("/").map(Number); return n / d; };
+const cardLen = () => (card.enabled && !["overlay", "off"].includes(loopMode()) ? T.template.end_card.duration : 0);
+const total = () => T.template.duration + cardLen();
+function status(msg, cls = "dim") { const s = $("status"); s.textContent = msg; s.className = cls; }
+function el(tag, attrs = {}, kids = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") e.style.cssText = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const c of kids) e.append(c);
+  return e;
+}
+
+// ------------------------------------------------------------ loading
+async function init() {
+  if (SNAP) {
+    $("pickwrap").classList.add("hidden"); $("carouselLink").classList.add("hidden");
+    $("renderBtn").disabled = true; $("saveTpl").disabled = true;
+    $("renderMsg").textContent = "static snapshot: run `reelcopier6.py serve` to render";
+    return load(SNAP);
+  }
+  const reels = await (await fetch("/api/reels")).json();
+  const pick = $("pick");
+  pick.innerHTML = "";
+  for (const r of reels) pick.append(el("option", { value: JSON.stringify(r), text: `${r.name} (${r.src})` }));
+  pick.onchange = () => loadServer(JSON.parse(pick.value));
+  if (reels.length) loadServer(reels[0]); else status("no reels yet: upload one");
+}
+
+async function loadServer(r) {
+  status("analysing " + r.name + "… (cuts + beats)");
+  const res = await fetch(`/api/template?src=${encodeURIComponent(r.src)}&name=${encodeURIComponent(r.name)}`);
+  const data = await res.json();
+  if (!res.ok) return status(data.error || "failed", "err");
+  refRef = r;
+  load(data);
+  status("");
+}
+
+function load(data) {
+  T = data;
+  Object.values(fills).forEach(f => f.el && f.el.remove());
+  fills = {};
+  card = Object.assign({}, T.template.end_card);
+  card.logoUrl = null; card.logoServer = null; card.audioServer = null;
+  for (const s of T.template.slots) {
+    if (s.fill && s.fill.url) setFill(s.index, { url: s.fill.url, kind: s.fill.kind,
+      name: s.fill.path.split("/").pop(), in: s.fill.in || 0 });
+  }
+  const ref = $("ref");
+  ref.src = T.reference_url || "";
+  const b = T.beats;
+  $("bpm").textContent = b ? ` · ~${b.bpm} bpm, song starts ${fmt(b.song_start)} s` : " · no audio";
+  clock.t = 0; clock.playing = false;
+  buildMedia(); buildText(); buildVoice(); buildTimelines(); buildSlots(); buildHook(); buildLoop(); update(true);
+}
+
+// ------------------------------------------------------------ timelines
+function buildTimelines() {
+  const tot = total();
+  for (const which of ["refTl", "tplTl"]) {
+    const tl = $(which); tl.innerHTML = "";
+    for (const s of T.template.slots) {
+      const blk = el("div", { class: "blk" + (which === "refTl" ? " ref" : ""),
+        style: `left:${s.start / tot * 100}%;width:${s.length / tot * 100}%;` +
+               (which === "tplTl" ? `background:${s.placeholder}` : ""),
+        title: `slot ${s.index}: ${fmt(s.start)}–${fmt(s.end)} s (${fmt(s.length)} s)`,
+        text: `${s.index} · ${fmt(s.length)}s` });
+      blk.dataset.slot = s.index;
+      mediaTimeline(blk, s.index);
+      if (which === "tplTl") dropTarget(blk, s.index);
+      tl.append(blk);
+    }
+    if (cardLen()) tl.append(el("div", { class: "blk end",
+      style: `left:${T.template.duration / tot * 100}%;width:${cardLen() / tot * 100}%`,
+      text: which === "tplTl" ? "end card" : "(end card)" }));
+    if (T.beats) {
+      for (const bt of T.beats.beats) tl.append(el("div", { class: "beat", style: `left:${bt / tot * 100}%` }));
+      tl.append(el("div", { class: "songstart", style: `left:${T.beats.song_start / tot * 100}%`,
+                             title: `song start ${fmt(T.beats.song_start)} s` }));
+    }
+    const H = T.hook;
+    if (H) {
+      tl.append(el("div", { class: "hookband", style: `width:${H.window.end / tot * 100}%`,
+                            title: `hook window 0–${fmt(H.window.end)} s: ${H.primary}` },
+                   [el("span", { text: "HOOK · " + H.primary })]));
+      for (const c of H.cuts.list.filter(c => c.type !== "cut")) tl.append(el("div", { class: "cutmark", text: c.type[0].toUpperCase(),
+        style: `left:${c.time / tot * 100}%`, title: `${fmt(c.time)} s: ${c.type}` }));
+    }
+    loopTimeline(tl, which, tot);
+    tl.append(el("div", { class: "playhead" }));
+    tl.onclick = e => { const r = tl.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * tot); };
+  }
+  paintSlotColours();
+  textTimelines(); voTimelines();
+}
+
+function paintSlotColours() {
+  document.querySelectorAll("#tplTl .blk[data-slot]").forEach(b => {
+    const f = fills[b.dataset.slot];
+    b.style.background = f ? "#475569" : T.template.slots[b.dataset.slot - 1].placeholder;
+    b.textContent = `${b.dataset.slot} · ${f ? f.name : fmt(T.template.slots[b.dataset.slot - 1].length) + "s"}`;
+    mediaTimeline(b, +b.dataset.slot);
+  });
+}
+
+// ------------------------------------------------------------ slot cards
+function buildSlots() {
+  const box = $("slots"); box.innerHTML = "";
+  for (const s of T.template.slots) {
+    const dz = el("div", { class: "dz", id: `dz${s.index}`, text: "drop a clip or photo, or click" });
+    const input = el("input", { type: "file", accept: "video/*,image/*", hidden: "" });
+    input.onchange = () => input.files[0] && takeFile(s.index, input.files[0]);
+    dz.onclick = () => input.click();
+    dropTarget(dz, s.index);
+    const inPt = el("input", { type: "number", min: "0", step: String(1 / fpsNum()), value: "0", id: `in${s.index}` });
+    inPt.oninput = () => { if (fills[s.index]) { fills[s.index].in = Math.max(0, +inPt.value || 0); checkLen(s.index); update(true); } };
+    box.append(el("div", { class: "card", id: `card${s.index}` }, [
+      el("h3", {}, [el("span", {}, [el("span", { class: "swatch", style: `background:${s.placeholder}` }),
+                                    document.createTextNode(`Slot ${s.index}`)]),
+                    el("span", { class: "dim", text: `${fmt(s.length)} s · ${s.frames} fr` })]),
+      el("div", { class: "dim", style: "font-size:12px", text: `${fmt(s.start)} → ${fmt(s.end)} s` }),
+      dz, input,
+      el("div", { class: "row" }, [document.createTextNode("in-point"), inPt, document.createTextNode("s"),
+        el("button", { text: "clear", onclick: () => clearFill(s.index) })]),
+      el("div", { class: "row dim", id: `need${s.index}`, text: `video needs ≥ ${fmt(s.length)} s` }),
+      ...hookSlotInfo(s.index),
+      ...mediaSlotInfo(s.index),
+      el("div", { class: "vslot", id: `vslot${s.index}` }),
+    ]));
+    if (fills[s.index]) showFill(s.index);
+  }
+  voSlotMarks();
+  // end card
+  const logoIn = el("input", { type: "file", accept: "image/png,image/jpeg", hidden: "" });
+  const audioIn = el("input", { type: "file", accept: "audio/*,.mp3,.wav,.m4a", hidden: "" });
+  logoIn.onchange = async () => {
+    const f = logoIn.files[0]; if (!f) return;
+    card.logoUrl = URL.createObjectURL(f); update(true);
+    if (!SNAP) card.logoServer = (await upload(f, "brand")).name;
+  };
+  audioIn.onchange = async () => {
+    const f = audioIn.files[0]; if (!f) return;
+    $("audioName").textContent = f.name;
+    if (!SNAP) card.audioServer = (await upload(f, "brand")).name;
+  };
+  const txt = el("input", { type: "text", value: card.text });
+  txt.oninput = () => { card.text = txt.value; update(true); };
+  const bg = el("input", { type: "color", value: card.background });
+  bg.oninput = () => { card.background = bg.value; update(true); };
+  const fg = el("input", { type: "color", value: card.text_color });
+  fg.oninput = () => { card.text_color = fg.value; update(true); };
+  const on = el("input", { type: "checkbox" }); on.checked = card.enabled;
+  on.onchange = () => { card.enabled = on.checked; buildTimelines(); showLoopPlan(); update(true); };
+  box.append(el("div", { class: "card", id: "cardEnd" }, [
+    el("h3", {}, [el("span", { text: "Brand end card" }), el("span", { class: "dim", text: `${fmt(T.template.end_card.duration)} s` })]),
+    el("div", { class: "row" }, [el("label", {}, [on, document.createTextNode(" on")])]),
+    el("div", { class: "row" }, [document.createTextNode("text"), txt]),
+    el("div", { class: "row" }, [document.createTextNode("bg"), bg, document.createTextNode("text"), fg]),
+    el("div", { class: "row" }, [el("button", { text: "logo…", onclick: () => logoIn.click() }), logoIn,
+      el("button", { text: "sound…", onclick: () => audioIn.click(), ...(SNAP ? { disabled: "" } : {}) }), audioIn,
+      el("span", { id: "audioName", class: "dim" })]),
+  ]));
+}
+
+function dropTarget(node, idx) {
+  node.addEventListener("dragover", e => { e.preventDefault(); node.classList.add(node.classList.contains("dz") ? "over" : "drop"); });
+  node.addEventListener("dragleave", () => node.classList.remove("over", "drop"));
+  node.addEventListener("drop", e => {
+    e.preventDefault(); e.stopPropagation(); node.classList.remove("over", "drop");
+    const f = e.dataTransfer.files[0]; if (f) takeFile(idx, f);
+  });
+}
+
+async function takeFile(idx, file) {
+  const kind = file.type.startsWith("image/") ? "photo" : "video";
+  setFill(idx, { url: URL.createObjectURL(file), kind, name: file.name, in: 0 });
+  showFill(idx); paintSlotColours(); update(true);
+  if (!SNAP) {
+    $(`dz${idx}`).textContent = file.name + " (uploading…)";
+    try {
+      const info = await upload(file, "clip");
+      if (fills[idx] && fills[idx].name === file.name) { fills[idx].server = info.name; showFill(idx); }
+    } catch (e) { $(`dz${idx}`).textContent = file.name + " (upload failed: " + e.message + ")"; }
+  }
+}
+
+async function upload(file, kind) {
+  const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body: file,
+    headers: { "X-Filename": encodeURIComponent(file.name) } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "upload failed");
+  return data;
+}
+
+function setFill(idx, f) {
+  if (fills[idx] && fills[idx].el) fills[idx].el.remove();
+  if (f.kind === "photo") f.el = el("img", { src: f.url, alt: "" });
+  else {
+    f.el = el("video", { src: f.url, muted: "", playsinline: "", preload: "auto" });
+    f.el.muted = true;
+    f.el.addEventListener("loadedmetadata", () => { f.duration = f.el.duration; checkLen(idx); });
+  }
+  f.el.classList.add("hidden");
+  $("stage").append(f.el);
+  fills[idx] = f;
+}
+
+function showFill(idx) {
+  const f = fills[idx], dz = $(`dz${idx}`); if (!dz) return;
+  dz.className = "dz filled";
+  dz.textContent = `${f.kind === "photo" ? "PHOTO" : "VIDEO"}: ${f.name}` + (SNAP ? "" : (f.server ? " ✓" : ""));
+  $(`in${idx}`).value = f.in || 0;
+  checkLen(idx);
+}
+
+function checkLen(idx) {
+  mediaCheck(idx);
+  const s = T.template.slots[idx - 1], f = fills[idx], need = $(`need${idx}`);
+  if (!need) return;
+  if (!f || f.kind === "photo" || !f.duration) {
+    need.className = "row dim"; need.textContent = `video needs ≥ ${fmt(s.length + (f ? f.in : 0))} s`; return;
+  }
+  const have = f.duration - f.in;
+  need.className = "row " + (have + 1e-3 >= s.length ? "ok" : "warn");
+  need.textContent = have + 1e-3 >= s.length ? `clip ${fmt(f.duration)} s, ok`
+    : `clip too short by ${fmt(s.length - have)} s (last frame is held)`;
+}
+
+function clearFill(idx) {
+  if (fills[idx]) { fills[idx].el.remove(); delete fills[idx]; }
+  const dz = $(`dz${idx}`); dz.className = "dz"; dz.textContent = "drop a clip or photo, or click";
+  checkLen(idx); paintSlotColours(); update(true);
+}
+
+// ------------------------------------------------------------ playback (synced)
+function slotAt(t) {
+  const fr = Math.floor(t * fpsNum() + 1e-6);
+  if (fr >= T.template.frames) return null;
+  return T.template.slots.find(s => fr >= s.start_frame && fr < s.start_frame + s.frames) || T.template.slots.at(-1);
+}
+
+function seek(t) { clock.t = Math.max(0, Math.min(total(), t)); syncRef(true); update(true); }
+
+function syncRef(force) {
+  const ref = $("ref"), dur = T.template.duration;
+  if (!ref.src) return;
+  if (clock.t < dur - 0.02) {
+    $("afterref").style.display = "none";
+    if (force || Math.abs(ref.currentTime - clock.t) > 0.2) ref.currentTime = clock.t;
+    if (clock.playing && ref.paused) ref.play().catch(() => {});
+    if (!clock.playing && !ref.paused) ref.pause();
+  } else {
+    if (!ref.paused) ref.pause();
+    $("afterref").style.display = cardLen() && clock.t >= dur ? "flex" : "none";
+  }
+}
+
+function update(force) {
+  if (!T) return;
+  const t = clock.t, s = slotAt(t), stage = $("stage");
+  const key = s ? `s${s.index}` : "end";
+  const on = $("layerOn").checked;
+  document.querySelectorAll(".timeline").forEach(tl => tl.classList.toggle("off", !on));
+  const beatsShown = $("showBeats").checked;
+  document.querySelectorAll(".beat,.songstart").forEach(b => b.style.display = beatsShown ? "" : "none");
+  // stage content
+  stage.querySelectorAll(".ph,.endcard").forEach(n => n.remove());
+  for (const [i, f] of Object.entries(fills)) {
+    const active = s && +i === s.index;
+    f.el.classList.toggle("hidden", !active);
+    if (!active && f.kind === "video" && !f.el.paused) f.el.pause();
+  }
+  if (s) {
+    const f = fills[s.index];
+    if (f && f.kind === "video") {
+      const want = (f.in || 0) + (t - s.start);
+      if (force || key !== lastSlotKey || Math.abs(f.el.currentTime - want) > 0.25)
+        try { f.el.currentTime = Math.min(want, (f.duration || want + 1) - 0.01); } catch (e) {}
+      if (clock.playing && f.el.paused) f.el.play().catch(() => {});
+      if (!clock.playing && !f.el.paused) f.el.pause();
+    } else if (!f) {
+      stage.append(el("div", { class: "ph", style: `background:${s.placeholder}` }, [
+        el("div", { class: "big", text: `SLOT ${s.index}` }),
+        el("div", { class: "small", text: mediaHint(s) })]));
+    }
+  } else if (cardLen()) {
+    const ec = el("div", { class: "endcard" + (key !== lastSlotKey ? " anim" : ""),
+                           style: `background:${card.background};color:${card.text_color}` });
+    if (card.logoUrl) ec.append(el("img", { src: card.logoUrl, alt: "" }));
+    ec.append(el("div", { class: "txt", text: card.text }));
+    stage.append(ec);
+  }
+  document.querySelectorAll(".card.active").forEach(c => c.classList.remove("active"));
+  const c = $(s ? `card${s.index}` : "cardEnd"); if (c) c.classList.add("active");
+  lastSlotKey = key;
+  updateHookOverlay(t);
+  updateLoopPreview(t, s);
+  updateText(t); updateVoice(t);
+  const tot = total();
+  document.querySelectorAll(".playhead").forEach(p => p.style.left = `${Math.min(t, tot) / tot * 100}%`);
+  $("time").textContent = `${fmt(t)} / ${fmt(tot)} s · ${s ? "slot " + s.index : "end card"}`;
+}
+
+function frameLoop(now) {
+  if (clock.playing) {
+    const ref = $("ref");
+    const dt = (now - clock.last) / 1000;
+    // while the original plays, it is the master clock; afterwards (end card) we keep time ourselves
+    if (ref.src && !ref.paused && ref.readyState >= 2 && clock.t < T.template.duration - 0.05) clock.t = ref.currentTime;
+    else clock.t += dt;
+    if (clock.t >= total()) {
+      if ($("loopPlay").checked) { clock.t = 0; syncRef(true); update(true); }   // wrap like Instagram does
+      else { clock.t = total(); setPlaying(false); }
+    }
+    syncRef(false); update(false);
+  }
+  clock.last = now;
+  requestAnimationFrame(frameLoop);
+}
+
+function setPlaying(p) {
+  if (p && clock.t >= total() - 0.01) clock.t = 0;
+  clock.playing = p;
+  $("play").textContent = p ? "❚❚ Pause" : "▶ Play both";
+  syncRef(true); update(true);
+}
+
+$("play").onclick = () => T && setPlaying(!clock.playing);
+$("showBeats").onchange = () => update(true);
+$("layerOn").onchange = () => update(true);
+$("hookOn").onchange = () => { document.body.classList.toggle("hookoff", !$("hookOn").checked);
+                               $("hookPanel").classList.toggle("hidden", !$("hookOn").checked || !T || !T.hook); };
+document.addEventListener("keydown", e => {
+  if (!T || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!clock.playing); }
+  if (e.code === "ArrowRight") seek(clock.t + 1 / fpsNum());
+  if (e.code === "ArrowLeft") seek(clock.t - 1 / fpsNum());
+});
+
+// ------------------------------------------------------------ server actions
+$("uploadReelBtn").onclick = () => $("uploadReel").click();
+$("uploadReel").onchange = async () => {
+  const f = $("uploadReel").files[0]; if (!f) return;
+  status("uploading " + f.name + "…");
+  try { const info = await upload(f, "reel"); await init(); $("pick").value = JSON.stringify({ src: info.src, name: info.name }); loadServer(info); }
+  catch (e) { status(e.message, "err"); }
+};
+
+$("renderBtn").onclick = async () => {
+  const pending = Object.entries(fills).filter(([, f]) => !f.server);
+  if (pending.length) { $("renderMsg").textContent = "wait for uploads to finish"; return; }
+  const body = { reference: refRef, beat_guide: $("beatGuide").checked, fills: {},
+    end_card: { enabled: card.enabled, text: card.text, background: card.background,
+                text_color: card.text_color, logo: card.logoServer, audio: card.audioServer },
+    loop: { enabled: loopOn(), mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
+    media: { enabled: mediaOn() }, media_assume: mediaAssumes(),
+    onscreen_text: { enabled: textOn(), items: textEdits() }, voiceover: { enabled: voOn(), sections: voEdits() } };
+  for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
+  $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
+  try {
+    const res = await fetch("/api/render", { method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "render failed");
+    $("renderMsg").className = "ok";
+    $("renderMsg").textContent = `done: ${data.frames} frames, ${fmt(data.duration)} s`;
+    const r = $("result"); r.innerHTML = "";
+    r.append(el("div", { class: "dim", style: "font-size:12px;word-break:break-all", text: data.path }));
+    for (const w of data.warnings) r.append(el("div", { class: "warn", style: "font-size:12px", text: w }));
+    for (const w of data.media_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "photo/video: " + w.message }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `on-screen text: ${data.text_items || 0} item(s) drawn` }));
+    for (const w of data.text_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "text: " + w.message }));
+    r.append(el("div", { class: "dim", style: "font-size:12px", text: `voiceover: ${data.voiceover_takes || 0} take(s) mixed in` }));
+    for (const w of data.voiceover_warnings || []) r.append(el("div", { class: w.level === "info" ? "dim" : "warn",
+      style: "font-size:12px", text: "voiceover: " + w.message }));
+    if (data.seam) r.append(el("div", { class: data.seam.smooth ? "ok" : "warn", style: "font-size:12px",
+      text: `mode ${data.mode}: loop seam ${data.seam.ratio.toFixed(2)}× an ordinary frame step → ` +
+            (data.seam.smooth ? "loops smoothly" : "visible jump at the wrap") +
+            (data.seam_without_loop_pass ? ` (without the loop pass: ${data.seam_without_loop_pass.ratio.toFixed(2)}×)` : "") }));
+    r.append(el("video", { src: data.url, controls: "", playsinline: "" }));
+    r.append(el("a", { href: data.url, download: "", text: "download MP4", style: "color:#93c5fd;margin-right:10px" }));
+    r.append(el("a", { href: data.cover, download: "", text: "cover JPG", style: "color:#93c5fd" }));
+  } catch (e) { $("renderMsg").className = "err"; $("renderMsg").textContent = e.message; }
+  $("renderBtn").disabled = false;
+};
+
+$("saveTpl").onclick = async () => {
+  const res = await fetch("/api/save-template", { method: "POST",
+    body: JSON.stringify({ name: $("tplName").value, reference: refRef,
+                           hook_wording: T && T.hook ? $("hookWording").value : null,
+                           loop: { mode: $("loopMode").value, blend: loopBlend() }, loop_assume: $("loopAssume").value,
+                           media_assume: mediaAssumes(),
+                           onscreen_text: { enabled: textOn(), items: textEdits() },
+                           voiceover: { enabled: voOn(), sections: voEdits() } }),
+    headers: { "Content-Type": "application/json" } });
+  const data = await res.json();
+  $("renderMsg").className = res.ok ? "ok" : "err";
+  $("renderMsg").textContent = res.ok ? "saved " + data.path : data.error;
+};
+
+// ------------------------------------------------------------ Layer 2: hook pattern
+function hookSlotInfo(idx) {
+  const H = T.hook; if (!H) return [];
+  const hs = H.slots.find(x => x.index === idx); if (!hs) return [];
+  return [el("div", { class: "slottips" }, [el("span", { class: "hooktag", text: "HOOK" }),
+          document.createTextNode(" " + hs.role)]),
+          el("div", { class: "slottips", id: `hooktips${idx}`, text: hs.tips.join(" ") })];
+}
+
+// Same rules as layers/hook.py classify_wording (word lists come from the template JSON).
+function classifyWording(text, rules) {
+  text = (text || "").trim(); if (!text) return [null, []];
+  const low = text.toLowerCase(), words = low.match(/[a-z0-9']+/g) || [], cues = [];
+  if (text.includes("?")) cues.push("question mark");
+  if (words.length && rules.question_words.includes(words[0])) cues.push(`opens with '${words[0]}'`);
+  if (cues.length) return ["question", cues];
+  if (text.includes("!")) cues.push("exclamation");
+  const padded = " " + words.join(" ") + " ";
+  for (const w of rules.bold_words) if (padded.includes(` ${w} `)) cues.push(`'${w}'`);
+  if (/\d/.test(text)) cues.push("number");
+  if ((text.match(/[A-Za-z]{2,}/g) || []).filter(w => w === w.toUpperCase()).length >= 2) cues.push("ALL CAPS");
+  return cues.length ? ["bold statement", cues] : ["statement", []];
+}
+
+function buildHook() {
+  const H = T.hook, panel = $("hookPanel");
+  panel.classList.toggle("hidden", !H || !$("hookOn").checked);
+  document.querySelectorAll(".hookband,.cutmark").forEach(n => n.style.display = H ? "" : "none");
+  if (!H) { if (T.hook_error) status("hook layer failed: " + T.hook_error, "warn"); return; }
+  $("hookWin").textContent = fmt(H.window.end);
+  $("hookPrimary").textContent = H.primary;
+  const lab = $("hookLabels"); lab.innerHTML = "";
+  for (const l of H.labels) lab.append(el("span", { class: "chip" + (H.primary.includes(l) ? " on" : ""), text: l }));
+  $("hookSummary").textContent = H.summary;
+  $("hookCuts").textContent = H.cuts.count ? `${H.cuts.count} (${H.cuts.pace}): ` +
+    H.cuts.list.map(c => `${fmt(c.time)} s ${c.type}`).join(", ") : `none (${H.cuts.pace})`;
+  $("hookZoom").textContent = H.zoom.shots.map(s => `${fmt(s.start)}–${fmt(s.end)} s: ` +
+    (s.fast_zooms.length ? s.fast_zooms.map(e => `${e.type} ×${e.scale.toFixed(2)}`).join(", ") : s.zoom === "none" ? "no zoom" : s.zoom) +
+    `, ${s.camera}`).join(" · ");
+  const tx = H.text;
+  $("hookText").textContent = tx.detected ? `${H.opening}; first seen ${fmt(tx.first_seen)} s` +
+    (tx.boxes.length ? ` (${tx.boxes[0].position})` : "") + (tx.title_card ? ", title card" : "") : "none found (" + H.opening + ")";
+  const w = $("hookWording");
+  w.value = tx.wording || "";
+  w.oninput = () => showWording(true);
+  showWording(false);
+}
+
+let wordingTimer = null;
+function showWording(changed) {
+  const H = T.hook, w = $("hookWording").value;
+  const [type, cues] = classifyWording(w, H.text.wording_rules);
+  $("hookWordingType").innerHTML = "";
+  $("hookWordingType").append(type ? el("span", { class: "chip on", text: type }) : el("span", { class: "dim",
+    text: H.text.detected ? "text was found on screen: type it here to label it (question / bold statement)" : "no text needed" }),
+    document.createTextNode(cues.length ? " " + cues.join(", ") : ""));
+  renderTips(H.tips);
+  if (changed && !SNAP && refRef) {   // server relabels with the full Python rules
+    clearTimeout(wordingTimer);
+    wordingTimer = setTimeout(async () => {
+      const res = await fetch("/api/hook-wording", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: refRef, wording: w }) });
+      if (res.ok) { T.hook = await res.json(); const keep = $("hookWording").value; buildTimelines(); buildHook();
+                    $("hookWording").value = keep; update(true);
+                    for (const s of T.hook.slots) { const n = $(`hooktips${s.index}`); if (n) n.textContent = s.tips.join(" "); } }
+    }, 400);
+  }
+}
+
+function renderTips(tips) {
+  const ul = $("hookTips"); ul.innerHTML = "";
+  for (const t of tips) ul.append(el("li", { text: t }));
+}
+
+function updateHookOverlay(t) {
+  const box = $("refBoxes"); if (!box) return;
+  box.innerHTML = "";
+  const H = T && T.hook; if (!H || !$("hookOn").checked) return;
+  for (const b of H.text.boxes) if (t >= b.start && t <= b.end)
+    box.append(el("div", { class: "textbox", title: "on-screen text found here",
+      style: `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%` }));
+}
+
+// ------------------------------------------------------------ Layer 3: loop point
+const loopOn = () => $("loopOn").checked && !!(T && T.loop);
+const loopBlend = () => Math.max(0, Math.min(2, +$("loopBlend").value || 0));
+// Same rules as layers/loop.py resolve_mode.
+function loopMode() {
+  if (!loopOn()) return "end";
+  let m = $("loopMode").value;
+  if (m === "auto") m = T.loop.loops ? "overlay" : "end";
+  if (!card.enabled && (m === "overlay" || m === "bridge")) m = "off";
+  return m;
+}
+const MODE_TEXT = {
+  overlay: "brand card shown as an overlay over the last 2 s (no extra slot), fading out before the wrap",
+  bridge: "2 s end slot kept; it dissolves into slot 1's opening frames so the wrap is smooth",
+  end: "plain ending: end card after the format, hard cut back to the start",
+  off: "no end card; the last slot dissolves into slot 1's opening frames" };
+function blendLen() {
+  const m = loopMode(); if (m === "end") return 0;
+  const seg = m === "bridge" ? T.template.end_card.duration : T.template.slots.at(-1).length;
+  return Math.min(loopBlend(), seg - 1 / fpsNum());
+}
+
+function loopTimeline(tl, which, tot) {
+  const L = T.loop; if (!L) return;
+  if (which === "refTl") {
+    tl.append(el("div", { class: "seammark", style: `right:${(1 - T.template.duration / tot) * 100}%`,
+      title: `loop seam: ${L.primary}` }, [el("span", { text: "↺ " + L.verdict })]));
+    return;
+  }
+  const m = loopMode(), b = blendLen();
+  if (m === "overlay") tl.append(el("div", { class: "overlayband", title: "brand card overlay (no extra slot)",
+    style: `left:${(T.template.duration - T.template.end_card.duration) / tot * 100}%;width:${T.template.end_card.duration / tot * 100}%` }));
+  if (b > 0) tl.append(el("div", { class: "blendband", title: `${fmt(b)} s dissolve into slot 1`,
+    style: `left:${(tot - b) / tot * 100}%;width:${b / tot * 100}%` }));
+  tl.append(el("div", { class: "seammark", title: m === "end" ? "hard cut back to the start" : "smooth wrap into slot 1" },
+    [el("span", { text: m === "end" ? "↺ hard wrap" : "↺ loops" })]));
+}
+
+function applyAssume() {           // same as layers/loop.py set_override
+  const L = T.loop, a = $("loopAssume").value, det = L.detected;
+  L.override = a === "auto" ? null : a;
+  if (a === "loop") { L.verdict = "loops"; L.types = det.types.length ? det.types : ["marked as looping"]; }
+  else if (a === "no-loop") { L.verdict = "no loop"; L.types = []; }
+  else { L.verdict = det.verdict; L.types = det.types.slice(); }
+  L.loops = L.verdict === "loops";
+}
+
+function buildLoop() {
+  const L = T.loop, panel = $("loopPanel");
+  document.body.classList.toggle("loopoff", !loopOn());
+  panel.classList.toggle("hidden", !loopOn());
+  if (!L) { if (T.loop_error) status("loop layer failed: " + T.loop_error, "warn"); return; }
+  $("seamLast").src = L.thumbs.last; $("seamFirst").src = L.thumbs.first;
+  $("loopAssume").value = L.override || "auto";
+  $("loopSummary").textContent = L.summary;
+  $("loopBlend").value = L.plan && L.plan.blend ? L.plan.blend : 0.5;
+  showLoopPlan();
+}
+
+function showLoopPlan() {
+  const L = T && T.loop; if (!L) return;
+  $("loopVerdict").textContent = L.verdict.toUpperCase();
+  $("loopVerdict").className = "verdict" + (L.verdict === "no loop" ? " no" : "");
+  const ty = $("loopTypes"); ty.innerHTML = "";
+  for (const x of L.types) ty.append(el("span", { class: "chip on", text: x }));
+  const m = loopMode(), b = blendLen();
+  $("loopPlan").textContent = `render: ${m}${b > 0 ? `, ${fmt(b)} s dissolve into slot 1` : ""}: ${MODE_TEXT[m]}. ` +
+    `Total ${fmt(total())} s.`;
+  const ul = $("loopTips"); ul.innerHTML = "";
+  for (const t of L.tips) ul.append(el("li", { text: t }));
+}
+
+function relayoutLoop() { buildTimelines(); showLoopPlan(); update(true); }
+$("loopOn").onchange = () => { if (!T) return; document.body.classList.toggle("loopoff", !loopOn());
+  $("loopPanel").classList.toggle("hidden", !loopOn()); relayoutLoop(); };
+$("loopMode").onchange = relayoutLoop;
+$("loopBlend").oninput = relayoutLoop;
+$("loopAssume").onchange = async () => {
+  applyAssume(); relayoutLoop();
+  if (!SNAP && refRef) {   // the server rebuilds the tips for the new verdict
+    const res = await fetch("/api/loop-assume", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: refRef, loop_assume: $("loopAssume").value }) });
+    if (res.ok) { T.loop = await res.json(); relayoutLoop(); }
+  }
+};
+
+// Live preview of the wrap: slot 1's lead-in dissolving in over the tail, and the brand overlay.
+let leadNode = null, leadKey = null;
+function leadFor(f) {
+  const key = f ? f.url : "ph";
+  if (leadKey !== key || !leadNode.isConnected) {
+    if (leadNode) leadNode.remove();
+    if (!f) leadNode = el("div", { class: "ph lead", style: `background:${T.template.slots[0].placeholder}` },
+      [el("div", { class: "big", text: "SLOT 1" })]);
+    else if (f.kind === "photo") leadNode = el("img", { src: f.url, alt: "", class: "lead" });
+    else { leadNode = el("video", { src: f.url, muted: "", playsinline: "", preload: "auto", class: "lead" }); leadNode.muted = true; }
+    leadKey = key; $("stage").append(leadNode);
+  }
+  return leadNode;
+}
+
+function updateLoopPreview(t, s) {
+  const stage = $("stage");
+  stage.querySelectorAll(".brandov").forEach(n => n.remove());
+  const tot = total(), b = blendLen(), m = loopMode();
+  if (m === "overlay" && card.enabled) {
+    const cs = T.template.end_card.duration, st = T.template.duration - cs, fo = Math.max(0.4, b);
+    if (t >= st && t < tot) {
+      const k = t - st, a = Math.min(1, k / 0.4, Math.max(0, (cs - k - 1 / fpsNum()) / fo)) * 0.9;
+      const ov = el("div", { class: "brandov", style: `background:${card.background};color:${card.text_color};opacity:${a}` });
+      if (card.logoUrl) ov.append(el("img", { src: card.logoUrl, alt: "" }));
+      ov.append(el("div", { class: "txt", text: card.text }));
+      stage.append(ov);
+    }
+  }
+  if (!(b > 0 && t >= tot - b && t < tot + 1e-6)) { if (leadNode) leadNode.style.display = "none"; return; }
+  const f = fills[1], node = leadFor(f), x = Math.min(1, (t - (tot - b)) / b + 1 / (b * fpsNum()));
+  node.style.display = ""; node.style.opacity = x * x * (3 - 2 * x);
+  if (f && f.kind === "video") {
+    const pre = (f.in || 0) >= b - 1e-6, want = pre ? (f.in || 0) - (tot - t) : (f.in || 0);
+    if (Math.abs(node.currentTime - want) > 0.15) try { node.currentTime = Math.max(0, want); } catch (e) {}
+    if (clock.playing && pre && node.paused) node.play().catch(() => {});
+    if ((!clock.playing || !pre) && !node.paused) node.pause();
+  }
+}
+
+// ------------------------------------------------------------ Layer 4: photo or video
+const mediaOn = () => $("mediaOn").checked && !!(T && T.media_type);
+let serverMediaWarn = {};       // slot -> warnings from the server (incl. "looks still")
+const mEntry = idx => T.media_type && T.media_type.slots.find(e => e.index === +idx);
+function mediaAssumes() {
+  const out = {}; if (!T || !T.media_type) return out;
+  for (const e of T.media_type.slots) if (e.override) out[e.index] = e.override;
+  return out;
+}
+function mediaTimeline(blk, idx) {
+  blk.querySelectorAll(".mtag").forEach(n => n.remove());
+  const e = mEntry(idx); if (!e) return;
+  const bad = blk.closest("#tplTl") && mediaWarnings(idx).some(w => w.level !== "info");
+  blk.append(el("span", { class: `mtag ${e.type}` + (e.confidence !== "high" && !e.override ? " low" : "") + (bad ? " bad" : ""),
+    title: `${e.type.toUpperCase()}${e.override ? " (your call)" : ` (${e.confidence} confidence)`}: ${e.motion}`,
+    text: e.type === "photo" ? "PHOTO" : "VIDEO" }));
+}
+function mediaHint(s) {
+  const e = mEntry(s.index);
+  if (!e || !mediaOn()) return `${fmt(s.length)} s · drop a clip`;
+  return e.type === "photo" ? `${fmt(s.length)} s · PHOTO (${e.motion})` : `${fmt(s.length)} s · VIDEO ≥ ${fmt(e.min_clip)} s`;
+}
+function mediaSlotInfo(idx) {
+  const e = mEntry(idx); if (!e) return [];
+  const sel = el("select", { title: "your call beats the heuristic" }, [
+    el("option", { value: "auto", text: `as detected (${e.detected})` }), el("option", { value: "photo", text: "photo" }),
+    el("option", { value: "video", text: "video" })]);
+  sel.value = e.override || "auto";
+  sel.onchange = () => mediaAssume(idx, sel.value);
+  return [el("div", { class: "mtype", id: `mtype${idx}` }, []), el("div", { class: "mtype" }, [document.createTextNode("label"), sel]),
+          el("div", { class: "mwarn", id: `mwarn${idx}` })];
+}
+function showMediaType(idx) {
+  const e = mEntry(idx), box = $(`mtype${idx}`); if (!e || !box) return;
+  box.innerHTML = "";
+  box.append(el("b", { class: e.type, text: e.type.toUpperCase() }),
+    document.createTextNode(e.type === "video" ? ` needs a clip ≥ ${fmt(e.min_clip)} s` : ` ${e.motion}`),
+    el("span", { class: "dim", text: e.override ? " · your call" : e.confidence === "high" ? "" : ` · ${e.confidence} confidence, check by eye` }));
+}
+// Same rules as layers/media_type.py check_fill (the server adds "looks still").
+function mediaWarnings(idx) {
+  const e = mEntry(idx), f = fills[idx], s = T.template.slots[idx - 1];
+  if (!e || !f || !mediaOn()) return [];
+  const out = [], name = f.name, inPt = f.in || 0;
+  if (f.kind !== e.type) out.push({ level: "warn", code: "wrong_type", message: e.type === "video"
+    ? `the original used VIDEO here (${e.motion}); your photo will be a still for ${fmt(s.length)} s`
+    : `the original used a PHOTO here (${e.motion}); your video will move where the original held still` });
+  if (f.kind === "video" && f.duration) {
+    const have = f.duration - inPt;
+    if (have <= 1e-3) out.push({ level: "error", code: "bad_in", message: `in-point ${fmt(inPt)} s is past the end of ${name} (${fmt(f.duration)} s)` });
+    else if (have + 1e-3 < s.length) out.push({ level: "warn", code: "too_short",
+      message: `${name} is too short: ${fmt(have)} s from the in-point, the slot needs ${fmt(s.length)} s (short by ${fmt(s.length - have)} s)` });
+  }
+  for (const w of serverMediaWarn[idx] || []) if (w.code === "looks_still" && f.kind === "video") out.push(w);
+  return out;
+}
+let mediaTimer = {};
+function mediaCheck(idx) {
+  showMediaType(idx);
+  const box = $(`mwarn${idx}`); if (!box) return;
+  box.innerHTML = "";
+  for (const w of mediaWarnings(idx)) box.append(el("div", { class: w.level === "info" ? "dim" : w.level === "error" ? "err" : "warn",
+    text: w.message.replace(/^slot \d+: /, "") }));
+  const blk = document.querySelector(`#tplTl .blk[data-slot="${idx}"]`); if (blk) mediaTimeline(blk, idx);
+  const f = fills[idx];
+  if (!SNAP && refRef && f && f.server && f.kind === "video" && mediaOn()) {   // server: is the used part a still?
+    const key = `${f.server}|${f.in}`;
+    if (f.checked === key) return;
+    clearTimeout(mediaTimer[idx]);
+    mediaTimer[idx] = setTimeout(async () => {
+      const res = await fetch("/api/media-check", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: refRef, media_assume: mediaAssumes(), fills: { [idx]: { name: f.server, in: f.in || 0 } } }) });
+      if (!res.ok || fills[idx] !== f) return;
+      f.checked = key; serverMediaWarn[idx] = (await res.json()).warnings; mediaCheck(idx);
+    }, 500);
+  } else if (!f) delete serverMediaWarn[idx];
+}
+function applyMediaAssume(idx, v) {   // same as layers/media_type.py set_override
+  const e = mEntry(idx); e.override = v === "auto" ? null : v; e.type = e.override || e.detected;
+}
+async function mediaAssume(idx, v) {
+  applyMediaAssume(idx, v);
+  if (fills[idx]) fills[idx].checked = null;
+  buildTimelines(); mediaCheck(idx); update(true);
+  if (!SNAP && refRef) {
+    const res = await fetch("/api/media-assume", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: refRef, media_assume: mediaAssumes() }) });
+    if (res.ok) { const keep = mediaAssumes(); T.media_type = await res.json();
+                  for (const e of T.media_type.slots) applyMediaAssume(e.index, keep[e.index] || "auto"); buildMedia(); }
+  }
+}
+function buildMedia() {
+  serverMediaWarn = {};
+  document.body.classList.toggle("mediaoff", !mediaOn());
+  if (T && !T.media_type && T.media_type_error) status("photo/video layer failed: " + T.media_type_error, "warn");
+  if (T && T.media_type) $("mediaOn").title = T.media_type.summary;
+}
+$("mediaOn").onchange = () => { if (!T) return; document.body.classList.toggle("mediaoff", !mediaOn());
+  for (const s of T.template.slots) mediaCheck(s.index); update(true); };
+
+// ------------------------------------------------------------ Layer 5: on-screen text
+const LINE_EM = 0.75, CHAR_W = 0.60;        // same as layers/carousel.py
+const TFIELDS = ["x", "y", "w", "h", "font_size", "color", "box", "weight", "align", "position", "start", "end", "wording"];
+let TX = [];            // working copy of the text items (your edits live here until render/save)
+let textSel = null;
+const textOn = () => $("textOn").checked && !!(T && T.onscreen_text);
+const textDims = () => ({ width: (T.onscreen_text && T.onscreen_text.width) || 1080, height: (T.onscreen_text && T.onscreen_text.height) || 1920 });
+// layout: same rules as layers/carousel.py wrap + layout (the render uses those)
+function wrap(text, nLines, maxChars) {
+  if (text.includes("\n")) return text.split("\n").map(l => l.trim());
+  const words = text.split(/\s+/).filter(Boolean); if (!words.length) return [];
+  let n = Math.max(1, nLines);
+  if (maxChars) n = Math.max(n, Math.ceil(text.length / maxChars));
+  n = Math.min(n, words.length);
+  const target = text.length / n, lines = []; let cur = "";
+  for (const w of words) {
+    const cand = (cur + " " + w).trim();
+    if (cur && cand.length > target * 1.15 && lines.length < n - 1) { lines.push(cur); cur = w; } else cur = cand;
+  }
+  lines.push(cur); return lines;
+}
+function layout(c, b, text) {
+  const W = c.width, H = c.height, bx0 = b.x * W, by0 = b.y * H, bw = b.w * W, bh = b.h * H, margin = 0.05 * W;
+  let size = b.font_size, room;
+  if (b.align === "center") room = Math.max(bw, 2 * Math.min(bx0 + bw / 2, W - bx0 - bw / 2) - 2 * margin);
+  else if (b.align === "right") room = Math.max(bw, bx0 + bw - margin);
+  else room = Math.max(bw, W - bx0 - margin);
+  const lines = wrap(text, b.lines.length, Math.max(4, Math.floor(room / (CHAR_W * size))));
+  const longest = Math.max(1, ...lines.map(l => l.length));
+  if (longest * CHAR_W * size > room) size = Math.max(Math.floor(b.font_size * 0.5), Math.floor(room / (CHAR_W * longest)));
+  const pitch = b.line_pitch * size / b.font_size, lh = size * (b.line_em || LINE_EM), total = (lines.length - 1) * pitch + lh;
+  let top = b.position === "bottom" ? by0 + bh - total : b.position === "middle" ? by0 + bh / 2 - total / 2 : by0;
+  top = Math.max(10, Math.min(H - total - 10, top));
+  const anchor = { left: bx0, center: bx0 + bw / 2, right: bx0 + bw }[b.align];
+  return { lines, size, pitch, top, anchor, height: total };
+}
+// Same rules as layers/onscreen_text.py check.
+function textWarnings(it) {
+  if (!it.wording) return [["dim", "no wording yet: left out of the render"]];
+  const lay = layout(textDims(), it, it.wording), out = [];
+  if (lay.lines.length > it.lines.length && !it.wording.includes("\n"))
+    out.push(["dim", `wraps to ${lay.lines.length} lines (the original has ${it.lines.length})`]);
+  if (lay.size < 0.8 * it.font_size) out.push(["warn", `longer than the original: shrinks from ${it.font_size} to ${lay.size} px`]);
+  return out;
+}
+function describeText(it) {
+  return `${it.weight} ${it.color}, ${it.font_size} px, ${it.lines.length} line${it.lines.length === 1 ? "" : "s"}, ` +
+         `${{ center: "centred", left: "left", right: "right" }[it.align]}, ${it.position}` + (it.box ? `, on a ${it.box} box` : "");
+}
+function buildText() {
+  const sec = T && T.onscreen_text;
+  TX = sec ? sec.items.map(it => Object.assign({}, it, { lines: it.lines.map(l => Object.assign({}, l)) })) : [];
+  textSel = null;
+  if (!$("tplText")) $("stage").append(el("div", { id: "tplText", class: "textlayer" }));
+  document.body.classList.toggle("textoff", !textOn());
+  $("textPanel").classList.toggle("hidden", !textOn());
+  if (T && !sec && T.onscreen_text_error) status("text layer failed: " + T.onscreen_text_error, "warn");
+  buildTextCards();
+}
+function textSummary() {
+  const live = TX.filter(i => !i.removed), named = live.filter(i => i.wording).length;
+  $("textSummary").textContent = live.length ? `${live.length} item${live.length === 1 ? "" : "s"}, ${named} with your wording`
+                                             : "no on-screen text found (add your own below)";
+}
+function textField(it, key, attrs, parse = v => v) {
+  const tag = attrs.tag || "input"; delete attrs.tag;
+  const inp = el(tag, attrs);
+  if (tag === "select") for (const o of attrs.options.split(",")) inp.append(el("option", { value: o, text: o }));
+  inp.value = it[key] == null ? "" : it[key];
+  inp.oninput = () => { const v = parse(inp.value); if (v === undefined) return;
+    it[key] = v; it.dirty = true; if (["start", "end"].includes(key)) textTimelines(); refreshTextCard(it); update(true); };
+  return inp;
+}
+function buildTextCards() {
+  const box = $("textItems"); box.innerHTML = "";
+  for (const it of TX) {
+    if (it.removed) continue;
+    const num = (lo, hi) => v => { const n = parseFloat(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : undefined; };
+    const wording = textField(it, "wording", { tag: "textarea", placeholder: it.placeholder || "your wording" },
+                              v => v.trim() ? v : null);
+    const boxOn = el("input", { type: "checkbox" }); boxOn.checked = !!it.box;
+    const boxCol = el("input", { type: "color", value: it.box || "#ffffff" });
+    const setBox = () => { it.box = boxOn.checked ? boxCol.value : null; it.dirty = true; refreshTextCard(it); update(true); };
+    boxOn.onchange = setBox; boxCol.oninput = setBox;
+    const rm = el("button", { text: "remove", title: "leave this text out", onclick: () => {
+      if (it.isNew) TX.splice(TX.indexOf(it), 1); else it.removed = true;
+      buildTextCards(); textTimelines(); update(true); } });
+    const go = el("button", { text: "▶", title: "jump to it", onclick: () => { textSel = it.id; seek(it.start); } });
+    box.append(el("div", { class: "tcard", id: `tcard${it.id}` }, [
+      el("h3", {}, [el("span", { text: `T${it.id}` + (it.slot ? ` · slot ${it.slot}` : "") }),
+                    el("span", { class: "dim", id: `ttime${it.id}` }), el("span", {}, [go, rm])]),
+      el("div", { class: "dim", id: `tstyle${it.id}` }),
+      it.original_wording ? el("div", { class: "dim", text: "original: " + it.original_wording.replace(/\n/g, " / ") }) : el("span"),
+      wording,
+      el("div", { class: "grid" }, [
+        document.createTextNode("start"), textField(it, "start", { type: "number", step: "0.01", min: "0" }, num(0, 600)),
+        document.createTextNode("end"), textField(it, "end", { type: "number", step: "0.01", min: "0" }, num(0, 600)),
+        document.createTextNode("x"), textField(it, "x", { type: "number", step: "0.01", min: "0", max: "1" }, num(0, 1)),
+        document.createTextNode("y"), textField(it, "y", { type: "number", step: "0.01", min: "0", max: "1" }, num(0, 1)),
+        document.createTextNode("size"), textField(it, "font_size", { type: "number", step: "1", min: "8", max: "400" },
+          v => { const n = parseInt(v, 10); if (!(n >= 8 && n <= 400)) return undefined;
+                 it.line_pitch = Math.round(it.line_pitch * n / it.font_size); return n; }),
+        document.createTextNode("colour"), textField(it, "color", { type: "color" }),
+        document.createTextNode("weight"), textField(it, "weight", { tag: "select", options: "bold,regular" }),
+        document.createTextNode("align"), textField(it, "align", { tag: "select", options: "left,center,right" }),
+        document.createTextNode("box"), el("span", {}, [boxOn, boxCol])]),
+      el("div", { class: "tw", id: `twarn${it.id}` })]));
+    refreshTextCard(it);
+  }
+  textSummary();
+}
+function refreshTextCard(it) {
+  const tt = $(`ttime${it.id}`); if (!tt) return;
+  tt.textContent = `${fmt(it.start)}–${fmt(it.end)} s` + (it.end <= it.start ? " ⚠ end before start" : "");
+  $(`tstyle${it.id}`).textContent = describeText(it) + (it.confidence === "low" ? " · low confidence" : "");
+  const w = $(`twarn${it.id}`); w.innerHTML = "";
+  for (const [cls, msg] of textWarnings(it)) w.append(el("div", { class: cls, text: msg }));
+  textSummary();
+}
+function textTimelines() {
+  if (!T) return;
+  const tot = total();
+  document.querySelectorAll(".tbar").forEach(b => b.remove());
+  const rows = [];   // stack overlapping items
+  for (const it of TX.filter(i => !i.removed).sort((a, b) => a.start - b.start)) {
+    let r = rows.findIndex(end => end <= it.start + 1e-6); if (r < 0) { r = rows.length; rows.push(0); } rows[r] = it.end;
+    for (const which of ["refTl", "tplTl"]) {
+      if (which === "refTl" && it.isNew) continue;
+      const src = which === "refTl" ? T.onscreen_text.items.find(o => o.id === it.id) || it : it;
+      $(which).append(el("div", { class: "tbar" + (textSel === it.id ? " sel" : ""),
+        style: `left:${src.start / tot * 100}%;width:${Math.max(0.4, (src.end - src.start) / tot * 100)}%;bottom:${3 + r * 10}px`,
+        title: `T${it.id}: ${fmt(src.start)}–${fmt(src.end)} s · ${(it.wording || it.placeholder || "").replace(/\n/g, " / ")}`,
+        text: `T${it.id}`, onclick: ev => { ev.stopPropagation(); textSel = it.id; seek(src.start + 0.001); textTimelines();
+          const c = $(`tcard${it.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } }));
+    }
+  }
+}
+function drawText(layer, it, text, ph) {
+  const c = textDims(), k = layer.clientHeight / c.height, lay = layout(c, it, text);
+  lay.lines.forEach((line, i) => {
+    const pad = it.box ? lay.size * 0.3 * k : 0;
+    const tr = { left: "", center: "translateX(-50%)", right: "translateX(-100%)" }[it.align];
+    layer.append(el("div", { class: "tline" + (ph ? " ph5" : ""), text: line,
+      style: `left:${lay.anchor / c.width * 100}%;top:${(lay.top + i * lay.pitch) / c.height * 100}%;` +
+             `font-size:${lay.size * k}px;font-weight:${it.weight === "bold" ? 700 : 400};color:${it.color};` +
+             (tr ? `transform:${tr};` : "") + (it.box ? `background:${it.box};padding:${pad}px;margin:-${pad}px;` : "") }));
+  });
+}
+function updateText(t) {
+  const ref = $("refText"), mine = $("tplText"); if (!ref || !mine) return;
+  ref.innerHTML = ""; mine.innerHTML = "";
+  document.querySelectorAll(".tcard.active").forEach(c => c.classList.remove("active"));
+  if (!textOn()) return;
+  for (const o of T.onscreen_text.items) if (t >= o.start && t < o.end)
+    ref.append(el("div", { class: "tref", style: `left:${o.x * 100}%;top:${o.y * 100}%;width:${o.w * 100}%;height:${o.h * 100}%` },
+                      [el("span", { text: `T${o.id}` })]));
+  for (const it of TX) {
+    if (it.removed || !(t >= it.start && t < it.end)) continue;
+    drawText(mine, it, it.wording || (it.placeholder || "TEXT").split("\n").map(l => l.replace(/^line \d+: /, "")).join("\n"), !it.wording);
+    const c = $(`tcard${it.id}`); if (c) c.classList.add("active");
+  }
+}
+// What render/save send: every edited, removed or added item (the server re-validates).
+function textEdits() {
+  const out = [];
+  for (const it of TX) {
+    if (it.isNew) { if (!it.removed) out.push(Object.assign({ new: true }, pick(it), { box: it.box || "" })); continue; }
+    if (it.removed) { out.push({ id: it.id, removed: true }); continue; }
+    if (it.dirty) out.push(Object.assign({ id: it.id }, pick(it), { box: it.box || "", wording: it.wording || "" }));
+  }
+  return out;
+}
+const pick = it => Object.fromEntries(TFIELDS.filter(k => k in it).map(k => [k, it[k]]));
+$("textAdd").onclick = () => {
+  if (!T) return;
+  const id = Math.max(0, ...TX.map(i => i.id)) + 1, t0 = Math.min(clock.t, T.template.duration - 0.5);
+  TX.push({ id, isNew: true, dirty: true, x: 0.1, y: 0.1, w: 0.5, h: 0.03, font_size: 72, line_em: LINE_EM, line_pitch: 86,
+            lines: [{ words: 2 }], color: "#ffffff", box: null, weight: "bold", align: "left", position: "top",
+            start: Math.max(0, +t0.toFixed(2)), end: +Math.min(T.template.duration, t0 + 2).toFixed(2),
+            wording: null, placeholder: "your text" });
+  buildTextCards(); textTimelines(); update(true);
+};
+$("textOn").onchange = () => { if (!T) return; document.body.classList.toggle("textoff", !textOn());
+  $("textPanel").classList.toggle("hidden", !textOn()); update(true); };
+window.addEventListener("resize", () => T && update(true));
+
+requestAnimationFrame(frameLoop);
+init().catch(e => status(String(e), "err"));
+
+// ------------------------------------------------------------ Layer 6: voiceover sections
+function voTail() { return 0.25; }   // same as layers/voiceover.py TAIL: a take may run this far past its section
+// (the page's init runs before this part of the script, so state is `var` and set up in buildVoice)
+var VS = [];              // working copy of the sections (your edits and takes live here until render/save)
+var rec = null;           // {id, recorder, chunks, stopAt}
+function voOn() { return $("voOn").checked && !!(T && T.voiceover); }
+function buildVoice() {
+  const sec = T && T.voiceover;
+  (VS || []).forEach(v => v.audio && v.audio.pause());
+  VS = sec ? sec.sections.map(v => Object.assign({}, v, { take: v.take ? Object.assign({}, v.take, {
+    name: v.take.path.split("/").pop(), url: v.take.url || null, fromTemplate: true }) : null })) : [];
+  document.body.classList.toggle("vooff", !voOn());
+  $("voPanel").classList.toggle("hidden", !voOn());
+  if (T && !sec && T.voiceover_error) status("voiceover layer failed: " + T.voiceover_error, "warn");
+  buildVoCards();
+}
+function voSummary() {
+  const live = VS.filter(v => !v.removed);
+  if (T && T.voiceover && T.voiceover.has_audio === false) { $("voSummary").textContent = "the original has no audio track"; return; }
+  const talk = live.reduce((a, v) => a + v.end - v.start, 0), taken = live.filter(v => v.take).length;
+  $("voSummary").textContent = live.length ? `${live.length} section${live.length === 1 ? "" : "s"}, ${fmt(talk)} s of talking, ${taken} with your take`
+                                           : "no talking found in the original (add a section below if you want one)";
+}
+// Same rules as layers/voiceover.py check.
+function voWarnings(v) {
+  const len = v.end - v.start, tk = v.take;
+  if (v.end <= v.start) return [["warn", "end before start"]];
+  if (!tk) return [["dim", `no take yet (${fmt(len)} s to fill): silent in the render`]];
+  if (tk.silent) return [["warn", "the take sounds silent"]];
+  const talk = tk.speech_end - Math.max(tk.trim_in, tk.speech_start), room = len - (tk.offset || 0) + voTail();
+  if (talk > room + 1e-6) return [["warn", `your talking is ${fmt(talk)} s but the section is ${fmt(len)} s: the last ${fmt(talk - room)} s gets cut (fades out)`]];
+  if (talk < 0.6 * len) return [["dim", `your talking is ${fmt(talk)} s, the original talks for ${fmt(len)} s`]];
+  return [["ok", `your talking: ${fmt(talk)} s in a ${fmt(len)} s section`]];
+}
+function voSlotsOf(v) {
+  return T.template.slots.filter(s => Math.min(s.end, v.end) - Math.max(s.start, v.start) > 0.05).map(s => s.index);
+}
+function voSlotMarks() {
+  if (!T) return;
+  for (const s of T.template.slots) {
+    const node = $(`vslot${s.index}`); if (!node) continue;
+    const over = VS.filter(v => !v.removed).map(v => [v, Math.min(s.end, v.end) - Math.max(s.start, v.start)]).filter(([, o]) => o > 0.05);
+    node.textContent = over.length ? `🎙 record voiceover here: ${fmt(over.reduce((a, [, o]) => a + o, 0))} s of this ${fmt(s.end - s.start)} s slot (` +
+                                     over.map(([v]) => `VO${v.id}${v.take ? " ✓" : ""}`).join(", ") + ")" : "";
+  }
+}
+function buildVoCards() {
+  const box = $("voItems"); box.innerHTML = "";
+  for (const v of VS) {
+    if (v.removed) continue;
+    const num = (key) => { const inp = el("input", { type: "number", step: "0.01", min: "0", value: v[key] });
+      inp.oninput = () => { const n = parseFloat(inp.value); if (!Number.isFinite(n) || n < 0) return;
+        v[key] = +n.toFixed(2); v.dirty = true; refreshVoCard(v); voTimelines(); voSlotMarks(); }; return inp; };
+    const file = el("input", { type: "file", accept: "audio/*,.m4a,.mp3,.wav,.webm,.ogg", hidden: "" });
+    file.onchange = () => file.files[0] && voTakeFile(v, file.files[0]);
+    const recBtn = el("button", { id: `vrec${v.id}`, text: "● Record", onclick: () => rec ? stopRecording() : startRecording(v) });
+    const tk = v.take;
+    const off = el("input", { type: "number", step: "0.05", value: tk ? tk.offset || 0 : 0, title: "start this long after the section starts" });
+    off.oninput = () => { if (v.take) { const n = parseFloat(off.value); if (Number.isFinite(n) && n >= -2) { v.take.offset = n; v.dirty = true; refreshVoCard(v); } } };
+    const gain = el("input", { type: "number", step: "1", value: tk ? tk.gain_db || 0 : 0, title: "dB" });
+    gain.oninput = () => { if (v.take) { const n = parseFloat(gain.value); if (Number.isFinite(n) && n >= -30 && n <= 20) { v.take.gain_db = n; v.dirty = true; if (v.audio) v.audio.volume = Math.min(1, Math.pow(10, n / 20)); } } };
+    box.append(el("div", { class: "vcard", id: `vcard${v.id}` }, [
+      el("h3", {}, [el("span", { text: `VO${v.id}` }), el("span", { class: "dim", id: `vtime${v.id}` }),
+        el("span", {}, [el("button", { text: "▶", title: "jump to it", onclick: () => seek(v.start) }),
+          el("button", { text: "remove", title: "not a voiceover", onclick: () => { if (v.isNew) VS.splice(VS.indexOf(v), 1); else v.removed = true;
+            if (v.audio) v.audio.pause(); buildVoCards(); voTimelines(); voSlotMarks(); } })])]),
+      el("div", { class: "dim", id: `vinfo${v.id}` }),
+      el("div", { class: "row" }, [document.createTextNode("start"), num("start"), document.createTextNode("end"), num("end")]),
+      el("div", { class: "row" }, [recBtn, el("button", { text: "upload take…", onclick: () => file.click(), ...(SNAP ? { disabled: "" } : {}) }), file,
+        el("button", { text: "clear take", onclick: () => { if (v.audio) v.audio.pause(); v.take = null; v.audio = null; v.dirty = true; buildVoCards(); voTimelines(); voSlotMarks(); } })]),
+      el("div", { class: "row" + (tk ? "" : " hidden") }, [document.createTextNode("take: " + (tk ? tk.name : "") + " · offset"), off,
+        document.createTextNode("s · gain"), gain, document.createTextNode("dB")]),
+      el("div", { id: `vwarn${v.id}` })]));
+    if (SNAP) recBtn.disabled = true;
+    refreshVoCard(v);
+  }
+  voSummary();
+}
+function refreshVoCard(v) {
+  const tt = $(`vtime${v.id}`); if (!tt) return;
+  tt.textContent = `${fmt(v.start)}–${fmt(v.end)} s · ${fmt(v.end - v.start)} s`;
+  const slots = voSlotsOf(v);
+  $(`vinfo${v.id}`).textContent = "record voiceover here" + (slots.length ? ` · slot${slots.length > 1 ? "s" : ""} ${slots.join(", ")}` : "") +
+    (v.words_estimate && !v.dirty ? ` · original: roughly ${v.words_estimate}+ words` : "") +
+    (v.user_added || v.isNew ? " · added by you" : ` · ${v.confidence} confidence${v.over_music ? ", over music" : ""}`);
+  const w = $(`vwarn${v.id}`); w.innerHTML = "";
+  for (const [cls, msg] of voWarnings(v)) w.append(el("div", { class: cls, text: msg }));
+  voSummary();
+}
+function voTimelines() {
+  if (!T) return;
+  const tot = total();
+  document.querySelectorAll(".vbar").forEach(b => b.remove());
+  for (const v of VS) {
+    if (v.removed) continue;
+    for (const which of ["refTl", "tplTl"]) {
+      if (which === "refTl" && v.isNew) continue;
+      const src = which === "refTl" ? (T.voiceover.sections.find(o => o.id === v.id) || v) : v;
+      $(which).append(el("div", { class: "vbar" + (which === "tplTl" && v.take ? " take" : ""),
+        style: `left:${src.start / tot * 100}%;width:${Math.max(0.4, (src.end - src.start) / tot * 100)}%`,
+        title: `VO${v.id}: ${fmt(src.start)}–${fmt(src.end)} s` + (which === "tplTl" ? (v.take ? " · your take" : " · record voiceover here") : " · talking"),
+        text: `🎙VO${v.id} ${fmt(src.end - src.start)}s`,
+        onclick: ev => { ev.stopPropagation(); seek(src.start + 0.001); const c = $(`vcard${v.id}`); if (c) c.scrollIntoView({ block: "nearest" }); } }));
+    }
+  }
+}
+function updateVoice(t) {
+  const on = voOn();
+  $("refTalk").classList.toggle("hidden", !on || !T.voiceover.sections.some(o => t >= o.start && t < o.end));
+  document.querySelectorAll(".vcard.active").forEach(c => c.classList.remove("active"));
+  for (const v of VS) {
+    const inside = !v.removed && t >= v.start && t < v.end;
+    if (inside) { const c = $(`vcard${v.id}`); if (c) c.classList.add("active"); }
+    if (!v.take || !v.take.url) continue;
+    if (!v.audio) { v.audio = new Audio(v.take.url); v.audio.preload = "auto"; v.audio.volume = Math.min(1, Math.pow(10, (v.take.gain_db || 0) / 20)); }
+    const at = v.start + (v.take.offset || 0), pos = t - at + v.take.trim_in;
+    const play = on && !v.removed && clock.playing && !rec && t >= at && t < v.end + voTail() && pos < v.take.duration;
+    if (play) {
+      if (Math.abs(v.audio.currentTime - pos) > 0.15) v.audio.currentTime = Math.max(0, pos);
+      if (v.audio.paused) v.audio.play().catch(() => {});
+    } else if (!v.audio.paused) v.audio.pause();
+  }
+  if (rec && clock.t >= rec.stopAt) stopRecording();
+}
+async function voAnalyseTake(v, up) {
+  const res = await fetch("/api/voiceover/take", { method: "POST", body: JSON.stringify({ name: up.name }),
+    headers: { "Content-Type": "application/json" } });
+  const info = await res.json();
+  if (!res.ok) throw new Error(info.error || "take check failed");
+  if (v.audio) v.audio.pause();
+  v.audio = null;
+  v.take = { name: up.name, url: info.url, trim_in: info.speech_start, offset: 0, gain_db: 0, duration: info.duration,
+             speech_start: info.speech_start, speech_end: info.speech_end, silent: info.silent };
+  v.dirty = true;
+  buildVoCards(); voTimelines(); voSlotMarks(); update(true);
+}
+async function voTakeFile(v, file) {
+  try { status(`uploading ${file.name}…`); await voAnalyseTake(v, await upload(file, "voice")); status(""); }
+  catch (e) { status(e.message, "err"); }
+}
+async function startRecording(v) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return status("this browser can't record here (use Safari/Chrome on http://127.0.0.1)", "err");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { return status("microphone not allowed: " + e.message, "err"); }
+  const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+  rec = { id: v.id, recorder, chunks: [], stopAt: v.end + 0.3, stream };
+  recorder.ondataavailable = e => e.data.size && rec && rec.chunks.push(e.data);
+  recorder.onstop = async () => {
+    const r = rec; rec = null; r.stream.getTracks().forEach(tr => tr.stop());
+    document.querySelectorAll(".vcard.rec").forEach(c => c.classList.remove("rec"));
+    const ext = (recorder.mimeType || type).includes("mp4") ? "m4a" : (recorder.mimeType || type).includes("ogg") ? "ogg" : "webm";
+    const file = new File(r.chunks, `vo${v.id}_take_${Date.now()}.${ext}`, { type: recorder.mimeType || type });
+    $(`vrec${v.id}`).textContent = "● Record";
+    await voTakeFile(v, file);
+  };
+  $(`vcard${v.id}`).classList.add("rec"); $(`vrec${v.id}`).textContent = "■ Stop";
+  seek(Math.max(0, v.start - 1.0));   // 1 s pre-roll; the silence before you talk is skipped afterwards
+  recorder.start(250);
+  setPlaying(true);
+  status(`recording VO${v.id}: talk from ${fmt(v.start)} s (the 🎙 badge on the original), stops at ${fmt(v.end)} s`);
+}
+function stopRecording() {
+  if (!rec) return;
+  setPlaying(false);
+  if (rec.recorder.state !== "inactive") rec.recorder.stop();
+}
+// What render/save send: edited, removed or added sections and their takes (the server re-validates).
+function voEdits() {
+  const out = [];
+  for (const v of VS) {
+    if (v.isNew) { if (!v.removed) out.push({ new: true, start: v.start, end: v.end, take: voTakeOut(v) }); continue; }
+    if (v.removed) { out.push({ id: v.id, removed: true }); continue; }
+    if (v.dirty) out.push({ id: v.id, start: v.start, end: v.end, take: voTakeOut(v) });
+  }
+  return out;
+}
+function voTakeOut(v) { return v.take ? { name: v.take.name, trim_in: v.take.trim_in, offset: v.take.offset || 0, gain_db: v.take.gain_db || 0 } : null; }
+$("voAdd").onclick = () => {
+  if (!T || !T.voiceover) return;
+  const id = Math.max(0, ...VS.map(v => v.id)) + 1, t0 = Math.min(clock.t, T.template.duration - 1);
+  VS.push({ id, isNew: true, dirty: true, start: +Math.max(0, t0).toFixed(2), end: +Math.min(T.template.duration, t0 + 3).toFixed(2), take: null });
+  buildVoCards(); voTimelines(); voSlotMarks(); update(true);
+};
+$("voOn").onchange = () => { if (!T) return; document.body.classList.toggle("vooff", !voOn());
+  $("voPanel").classList.toggle("hidden", !voOn()); update(true); };
+$("refSound").onchange = () => { $("ref").muted = !$("refSound").checked; };
+</script>
+</body>
+</html>

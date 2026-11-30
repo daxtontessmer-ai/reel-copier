@@ -1,0 +1,1099 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 1.9,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 2.25,
+    "auto": true,
+    "crop": [
+     0.3334,
+     0.0,
+     0.6498,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 1.9,
+   "t1": 2.867,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 8.75,
+    "auto": true,
+    "crop": [
+     0.1634,
+     0.0,
+     0.4798,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 2.867,
+   "t1": 3.233,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 3.75,
+    "auto": true,
+    "crop": [
+     0.377,
+     0.0,
+     0.6934,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 3.233,
+   "t1": 4.4,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 16.0,
+    "auto": true,
+    "crop": [
+     0.6202,
+     0.0,
+     0.9366,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 4.4,
+   "t1": 5.3,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 14.0,
+    "auto": true,
+    "crop": [
+     0.0858,
+     0.0,
+     0.4022,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 5.3,
+   "t1": 6.033,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 11.0,
+    "auto": true,
+    "crop": [
+     0.433,
+     0.0,
+     0.7494,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "kind": "card",
+   "t0": 6.033,
+   "t1": 6.733,
+   "fill": {
+    "path": "cards/slot07.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 6.733,
+   "t1": 7.933,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 4.25,
+    "auto": true,
+    "crop": [
+     0.3906,
+     0.0,
+     0.707,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "kind": "video",
+   "t0": 7.933,
+   "t1": 8.067,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 18.0,
+    "auto": true,
+    "crop": [
+     0.0866,
+     0.0,
+     0.403,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "kind": "video",
+   "t0": 8.067,
+   "t1": 8.467,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 18.25,
+    "auto": true,
+    "crop": [
+     0.3522,
+     0.0,
+     0.6686,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "kind": "video",
+   "t0": 8.467,
+   "t1": 9.767,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 9.5,
+    "auto": true,
+    "crop": [
+     0.4106,
+     0.0,
+     0.727,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "kind": "video",
+   "t0": 9.767,
+   "t1": 11.033,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 19.0,
+    "auto": true,
+    "crop": [
+     0.3826,
+     0.0,
+     0.699,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "kind": "card",
+   "t0": 11.033,
+   "t1": 12.367,
+   "fill": {
+    "path": "cards/slot13.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  },
+  {
+   "id": 14,
+   "kind": "photo",
+   "t0": 12.367,
+   "t1": 14.767,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/DAX09268.jpg",
+    "in": 0.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 15,
+   "kind": "video",
+   "t0": 14.767,
+   "t1": 19.567,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0128.mp4",
+    "in": 9.0,
+    "auto": true,
+    "crop": [
+     0.3494,
+     0.0,
+     0.6658,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "kind": "video",
+   "t0": 19.567,
+   "t1": 21.367,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0130.mp4",
+    "in": 10.0,
+    "auto": true,
+    "crop": [
+     0.2754,
+     0.0,
+     0.5918,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "kind": "video",
+   "t0": 21.367,
+   "t1": 23.767,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 12.75,
+    "auto": true,
+    "crop": [
+     0.2934,
+     0.0,
+     0.6098,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "kind": "video",
+   "t0": 23.767,
+   "t1": 27.133,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 9.75,
+    "auto": true,
+    "crop": [
+     0.2658,
+     0.0,
+     0.5822,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "kind": "video",
+   "t0": 27.133,
+   "t1": 30.867,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0132.mp4",
+    "in": 4.5,
+    "auto": true,
+    "crop": [
+     0.4378,
+     0.0,
+     0.7542,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "kind": "video",
+   "t0": 30.867,
+   "t1": 31.533,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0133.mp4",
+    "in": 17.0,
+    "auto": true,
+    "crop": [
+     0.437,
+     0.0,
+     0.7534,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "kind": "video",
+   "t0": 31.533,
+   "t1": 32.567,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 0.25,
+    "auto": true,
+    "crop": [
+     0.0634,
+     0.0,
+     0.3798,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 22,
+   "kind": "video",
+   "t0": 32.567,
+   "t1": 34.5,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0131.mp4",
+    "in": 6.5,
+    "auto": true,
+    "crop": [
+     0.355,
+     0.0,
+     0.6714,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "kind": "video",
+   "t0": 34.5,
+   "t1": 37.333,
+   "fill": {
+    "path": "/home/user/reel-copier/user_clips/C0129.mp4",
+    "in": 16.75,
+    "auto": true,
+    "crop": [
+     0.1798,
+     0.0,
+     0.4962,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "kind": "card",
+   "t0": 37.333,
+   "t1": 38.9,
+   "fill": {
+    "path": "cards/slot24.png",
+    "in": 0.0,
+    "auto": true,
+    "card": true
+   }
+  }
+ ],
+ "overlays": [],
+ "text": [
+  {
+   "text": "i'm starting to get it",
+   "start": 0,
+   "end": 28,
+   "box": [
+    336,
+    941,
+    744,
+    981
+   ],
+   "hidden": false
+  },
+  {
+   "text": "why road trips are actually",
+   "start": 28,
+   "end": 57,
+   "box": [
+    265,
+    941,
+    815,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "really good",
+   "start": 57,
+   "end": 78,
+   "box": [
+    418,
+    936,
+    662,
+    985
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to do something",
+   "start": 78,
+   "end": 97,
+   "box": [
+    369,
+    941,
+    711,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "a little bit scary",
+   "start": 97,
+   "end": 132,
+   "box": [
+    382,
+    941,
+    698,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "every now and then",
+   "start": 132,
+   "end": 159,
+   "box": [
+    328,
+    942,
+    752,
+    990
+   ],
+   "hidden": false
+  },
+  {
+   "text": "especially",
+   "start": 159,
+   "end": 181,
+   "box": [
+    437,
+    941,
+    643,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "real danger",
+   "start": 181,
+   "end": 202,
+   "box": [
+    414,
+    941,
+    666,
+    986
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 181,
+   "end": 202,
+   "box": [
+    559,
+    941,
+    721,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "because if you never",
+   "start": 202,
+   "end": 245,
+   "box": [
+    324,
+    919,
+    756,
+    961
+   ],
+   "hidden": false
+  },
+  {
+   "text": "get lost",
+   "start": 202,
+   "end": 245,
+   "box": [
+    463,
+    963,
+    617,
+    1006
+   ],
+   "hidden": false
+  },
+  {
+   "text": "real fear",
+   "start": 245,
+   "end": 270,
+   "box": [
+    454,
+    941,
+    626,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "every now and then",
+   "start": 270,
+   "end": 293,
+   "box": [
+    328,
+    942,
+    752,
+    990
+   ],
+   "hidden": false
+  },
+  {
+   "text": "your mind starts",
+   "start": 293,
+   "end": 331,
+   "box": [
+    370,
+    941,
+    710,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to make worries out of nothing.",
+   "start": 331,
+   "end": 371,
+   "box": [
+    190,
+    941,
+    890,
+    986
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    265,
+    941,
+    407,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    419,
+    941,
+    532,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    546,
+    941,
+    620,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    633,
+    941,
+    681,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 331,
+   "end": 371,
+   "box": [
+    692,
+    941,
+    874,
+    986
+   ],
+   "hidden": true
+  },
+  {
+   "text": "like when i drive to airports",
+   "start": 371,
+   "end": 407,
+   "box": [
+    259,
+    937,
+    821,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "i always hear people",
+   "start": 407,
+   "end": 443,
+   "box": [
+    327,
+    939,
+    753,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "stressing out about",
+   "start": 443,
+   "end": 468,
+   "box": [
+    340,
+    941,
+    740,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "\"the long drive\"",
+   "start": 468,
+   "end": 494,
+   "box": [
+    388,
+    942,
+    692,
+    976
+   ],
+   "hidden": false
+  },
+  {
+   "text": "like oh",
+   "start": 494,
+   "end": 520,
+   "box": [
+    466,
+    941,
+    614,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what do we do",
+   "start": 520,
+   "end": 534,
+   "box": [
+    384,
+    941,
+    696,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "with the bags?",
+   "start": 534,
+   "end": 560,
+   "box": [
+    390,
+    941,
+    690,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what if the map is wrong?",
+   "start": 560,
+   "end": 587,
+   "box": [
+    270,
+    941,
+    810,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what if we miss the exit?",
+   "start": 587,
+   "end": 617,
+   "box": [
+    286,
+    937,
+    794,
+    973
+   ],
+   "hidden": false
+  },
+  {
+   "text": "what if...",
+   "start": 617,
+   "end": 641,
+   "box": [
+    453,
+    941,
+    627,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "bro",
+   "start": 641,
+   "end": 655,
+   "box": [
+    505,
+    941,
+    575,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "relax",
+   "start": 655,
+   "end": 676,
+   "box": [
+    491,
+    941,
+    589,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you're in a heated truck",
+   "start": 676,
+   "end": 713,
+   "box": [
+    293,
+    941,
+    787,
+    981
+   ],
+   "hidden": false
+  },
+  {
+   "text": "cruising",
+   "start": 713,
+   "end": 736,
+   "box": [
+    456,
+    941,
+    624,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "there are snacks everywhere",
+   "start": 736,
+   "end": 764,
+   "box": [
+    234,
+    941,
+    846,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "all around you",
+   "start": 764,
+   "end": 797,
+   "box": [
+    392,
+    941,
+    688,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "who cares if the",
+   "start": 797,
+   "end": 829,
+   "box": [
+    372,
+    941,
+    708,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "road is closed",
+   "start": 829,
+   "end": 843,
+   "box": [
+    397,
+    941,
+    683,
+    974
+   ],
+   "hidden": false
+  },
+  {
+   "text": "for an hour?",
+   "start": 843,
+   "end": 867,
+   "box": [
+    416,
+    941,
+    664,
+    974
+   ],
+   "hidden": false
+  },
+  {
+   "text": "how can you get so",
+   "start": 867,
+   "end": 893,
+   "box": [
+    335,
+    943,
+    745,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "worked up",
+   "start": 893,
+   "end": 906,
+   "box": [
+    429,
+    941,
+    651,
+    983
+   ],
+   "hidden": false
+  },
+  {
+   "text": "about things",
+   "start": 906,
+   "end": 926,
+   "box": [
+    409,
+    940,
+    671,
+    982
+   ],
+   "hidden": false
+  },
+  {
+   "text": "that",
+   "start": 926,
+   "end": 933,
+   "box": [
+    498,
+    944,
+    582,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "do",
+   "start": 933,
+   "end": 943,
+   "box": [
+    514,
+    944,
+    566,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "not",
+   "start": 943,
+   "end": 953,
+   "box": [
+    504,
+    943,
+    576,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "matter",
+   "start": 953,
+   "end": 967,
+   "box": [
+    471,
+    945,
+    609,
+    977
+   ],
+   "hidden": false
+  },
+  {
+   "text": "i think that the more",
+   "start": 967,
+   "end": 988,
+   "box": [
+    326,
+    943,
+    754,
+    980
+   ],
+   "hidden": false
+  },
+  {
+   "text": "miles you drive",
+   "start": 988,
+   "end": 1016,
+   "box": [
+    382,
+    943,
+    698,
+    989
+   ],
+   "hidden": false
+  },
+  {
+   "text": "with real fear",
+   "start": 1016,
+   "end": 1039,
+   "box": [
+    402,
+    941,
+    678,
+    975
+   ],
+   "hidden": false
+  },
+  {
+   "text": "and real danger",
+   "start": 1039,
+   "end": 1065,
+   "box": [
+    368,
+    936,
+    712,
+    984
+   ],
+   "hidden": false
+  },
+  {
+   "text": "the less likely",
+   "start": 1065,
+   "end": 1099,
+   "box": [
+    399,
+    939,
+    681,
+    985
+   ],
+   "hidden": false
+  },
+  {
+   "text": "you are",
+   "start": 1099,
+   "end": 1120,
+   "box": [
+    453,
+    943,
+    627,
+    982
+   ],
+   "hidden": false
+  },
+  {
+   "text": "to make mountains out of molehills.",
+   "start": 1120,
+   "end": 1167,
+   "box": [
+    242,
+    949,
+    867,
+    980
+   ],
+   "hidden": false
+  },
+  {
+   "text": "",
+   "start": 1120,
+   "end": 1167,
+   "box": [
+    288,
+    940,
+    379,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1121,
+   "end": 1167,
+   "box": [
+    389,
+    940,
+    564,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1134,
+   "end": 1167,
+   "box": [
+    574,
+    940,
+    629,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1140,
+   "end": 1167,
+   "box": [
+    638,
+    940,
+    674,
+    980
+   ],
+   "hidden": true
+  },
+  {
+   "text": "",
+   "start": 1141,
+   "end": 1167,
+   "box": [
+    681,
+    940,
+    862,
+    980
+   ],
+   "hidden": true
+  }
+ ],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/home/user/reel-copier/targets/DZ0du4_x9jX.mp4"
+ },
+ "transitions": []
+}

@@ -1,0 +1,429 @@
+{
+ "version": 1,
+ "reference": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4",
+ "w": 1080,
+ "h": 1920,
+ "fps_num": 30,
+ "fps_den": 1,
+ "n_frames": 1167,
+ "slots": [
+  {
+   "index": 0,
+   "start": 0,
+   "end": 57
+  },
+  {
+   "index": 1,
+   "start": 57,
+   "end": 86
+  },
+  {
+   "index": 2,
+   "start": 86,
+   "end": 97
+  },
+  {
+   "index": 3,
+   "start": 97,
+   "end": 132
+  },
+  {
+   "index": 4,
+   "start": 132,
+   "end": 159
+  },
+  {
+   "index": 5,
+   "start": 159,
+   "end": 181
+  },
+  {
+   "index": 6,
+   "start": 181,
+   "end": 202
+  },
+  {
+   "index": 7,
+   "start": 202,
+   "end": 238
+  },
+  {
+   "index": 8,
+   "start": 238,
+   "end": 242
+  },
+  {
+   "index": 9,
+   "start": 242,
+   "end": 254
+  },
+  {
+   "index": 10,
+   "start": 254,
+   "end": 293
+  },
+  {
+   "index": 11,
+   "start": 293,
+   "end": 331
+  },
+  {
+   "index": 12,
+   "start": 331,
+   "end": 371
+  },
+  {
+   "index": 13,
+   "start": 371,
+   "end": 443
+  },
+  {
+   "index": 14,
+   "start": 443,
+   "end": 587
+  },
+  {
+   "index": 15,
+   "start": 587,
+   "end": 641
+  },
+  {
+   "index": 16,
+   "start": 641,
+   "end": 713
+  },
+  {
+   "index": 17,
+   "start": 713,
+   "end": 814
+  },
+  {
+   "index": 18,
+   "start": 814,
+   "end": 926
+  },
+  {
+   "index": 19,
+   "start": 926,
+   "end": 946
+  },
+  {
+   "index": 20,
+   "start": 946,
+   "end": 977
+  },
+  {
+   "index": 21,
+   "start": 977,
+   "end": 1035
+  },
+  {
+   "index": 22,
+   "start": 1035,
+   "end": 1120
+  },
+  {
+   "index": 23,
+   "start": 1120,
+   "end": 1167
+  }
+ ],
+ "transitions": [],
+ "hidden_cuts": [
+  238
+ ],
+ "fades": [],
+ "text": [
+  {
+   "colour": "black",
+   "start": 254,
+   "end": 258,
+   "shot_end": 293,
+   "box_small": [
+    229,
+    472,
+    315,
+    490
+   ],
+   "_area": 1548,
+   "box": [
+    448,
+    934,
+    631,
+    990
+   ],
+   "text": "rei vear",
+   "conf": 65.6,
+   "glyph_iou": 0.505,
+   "rgb": [
+    31,
+    29,
+    34
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 622,
+   "end": 626,
+   "shot_end": 641,
+   "box_small": [
+    433,
+    419,
+    448,
+    438
+   ],
+   "_area": 285,
+   "box": [
+    855,
+    834,
+    906,
+    878
+   ],
+   "text": "3.",
+   "conf": 52.3,
+   "glyph_iou": 0.518,
+   "rgb": [
+    226,
+    245,
+    233
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "white",
+   "start": 644,
+   "end": 655,
+   "shot_end": 713,
+   "box_small": [
+    254,
+    472,
+    287,
+    487
+   ],
+   "_area": 495,
+   "box": [
+    507,
+    943,
+    574,
+    973
+   ],
+   "text": "bro",
+   "conf": 74.8,
+   "glyph_iou": 0.496,
+   "rgb": [
+    253,
+    247,
+    244
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 644,
+   "end": 655,
+   "shot_end": 713,
+   "box_small": [
+    254,
+    472,
+    287,
+    487
+   ],
+   "_area": 495,
+   "box": [
+    507,
+    943,
+    574,
+    973
+   ],
+   "text": "bro",
+   "conf": 74.8,
+   "glyph_iou": 0.496,
+   "rgb": [
+    253,
+    247,
+    244
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 787,
+   "end": 793,
+   "shot_end": 814,
+   "box_small": [
+    334,
+    283,
+    370,
+    306
+   ],
+   "_area": 828,
+   "box": [
+    662,
+    565,
+    737,
+    611
+   ],
+   "text": "003",
+   "conf": 44.9,
+   "glyph_iou": 0.497,
+   "rgb": [
+    32,
+    23,
+    20
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "black",
+   "start": 800,
+   "end": 807,
+   "shot_end": 814,
+   "box_small": [
+    327,
+    284,
+    364,
+    306
+   ],
+   "_area": 814,
+   "box": [
+    653,
+    567,
+    728,
+    612
+   ],
+   "text": "003",
+   "conf": 47.4,
+   "glyph_iou": 0.467,
+   "rgb": [
+    32,
+    23,
+    20
+   ],
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 943,
+   "end": 946,
+   "shot_end": 946,
+   "box_small": [
+    255,
+    473,
+    286,
+    487
+   ],
+   "_area": 434,
+   "box": [
+    508,
+    944,
+    573,
+    973
+   ],
+   "text": "nct",
+   "conf": 71.0,
+   "glyph_iou": 0.462,
+   "rgb": [
+    240,
+    246,
+    235
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 953,
+   "end": 967,
+   "shot_end": 977,
+   "box_small": [
+    237,
+    473,
+    301,
+    487
+   ],
+   "_area": 896,
+   "box": [
+    474,
+    944,
+    608,
+    973
+   ],
+   "text": "mattet",
+   "conf": 81.0,
+   "glyph_iou": 0.453,
+   "rgb": [
+    239,
+    243,
+    241
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 1057,
+   "end": 1065,
+   "shot_end": 1120,
+   "box_small": [
+    189,
+    472,
+    316,
+    487
+   ],
+   "_area": 1905,
+   "box": [
+    377,
+    943,
+    631,
+    973
+   ],
+   "text": "and real can",
+   "conf": 83.4,
+   "glyph_iou": 0.462,
+   "rgb": [
+    243,
+    248,
+    245
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  }
+ ],
+ "audio": {
+  "source": "/workspace/rc-loop/targets/DZ0du4_x9jX.mp4",
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "swap": null
+ },
+ "pip": []
+}

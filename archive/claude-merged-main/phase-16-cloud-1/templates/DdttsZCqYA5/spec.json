@@ -1,0 +1,294 @@
+{
+ "version": 1,
+ "reference": "/home/user/reel-copier/targets/DdttsZCqYA5.mp4",
+ "w": 1080,
+ "h": 1920,
+ "fps_num": 60,
+ "fps_den": 1,
+ "n_frames": 764,
+ "slots": [
+  {
+   "index": 0,
+   "start": 0,
+   "end": 117
+  },
+  {
+   "index": 1,
+   "start": 117,
+   "end": 205
+  },
+  {
+   "index": 2,
+   "start": 205,
+   "end": 264
+  },
+  {
+   "index": 3,
+   "start": 264,
+   "end": 325
+  },
+  {
+   "index": 4,
+   "start": 325,
+   "end": 385
+  },
+  {
+   "index": 5,
+   "start": 385,
+   "end": 446
+  },
+  {
+   "index": 6,
+   "start": 446,
+   "end": 504
+  },
+  {
+   "index": 7,
+   "start": 504,
+   "end": 563
+  },
+  {
+   "index": 8,
+   "start": 563,
+   "end": 622
+  },
+  {
+   "index": 9,
+   "start": 622,
+   "end": 680
+  },
+  {
+   "index": 10,
+   "start": 680,
+   "end": 764
+  }
+ ],
+ "transitions": [],
+ "hidden_cuts": [],
+ "fades": [],
+ "text": [
+  {
+   "colour": "outlined",
+   "start": 58,
+   "end": 64,
+   "shot_end": 117,
+   "box_small": [
+    309,
+    592,
+    335,
+    610
+   ],
+   "_area": 468,
+   "box": [
+    614,
+    1182,
+    669,
+    1219
+   ],
+   "text": "Irlf",
+   "conf": 52.7,
+   "glyph_iou": 0.498,
+   "rgb": [
+    240,
+    247,
+    252
+   ],
+   "outline": {
+    "width": 3,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 325,
+   "end": 329,
+   "shot_end": 385,
+   "box_small": [
+    150,
+    298,
+    279,
+    316
+   ],
+   "_area": 2322,
+   "box": [
+    299,
+    595,
+    557,
+    633
+   ],
+   "text": "what we re",
+   "conf": 85.6,
+   "glyph_iou": 0.513,
+   "rgb": [
+    244,
+    245,
+    252
+   ],
+   "outline": {
+    "width": 3,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 335,
+   "end": 351,
+   "shot_end": 385,
+   "box_small": [
+    187,
+    302,
+    204,
+    317
+   ],
+   "_area": 255,
+   "box": [
+    372,
+    597,
+    416,
+    633
+   ],
+   "text": "at",
+   "conf": 66.6,
+   "glyph_iou": 0.559,
+   "rgb": [
+    242,
+    246,
+    253
+   ],
+   "outline": {
+    "width": 3,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 338,
+   "end": 355,
+   "shot_end": 385,
+   "box_small": [
+    258,
+    298,
+    318,
+    321
+   ],
+   "_area": 1026,
+   "box": [
+    514,
+    595,
+    637,
+    643
+   ],
+   "text": "really",
+   "conf": 83.4,
+   "glyph_iou": 0.536,
+   "rgb": [
+    235,
+    240,
+    247
+   ],
+   "outline": {
+    "width": 3,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 339,
+   "end": 351,
+   "shot_end": 385,
+   "box_small": [
+    200,
+    299,
+    235,
+    316
+   ],
+   "_area": 595,
+   "box": [
+    399,
+    597,
+    470,
+    632
+   ],
+   "text": "tw",
+   "conf": 66.5,
+   "glyph_iou": 0.475,
+   "rgb": [
+    239,
+    241,
+    251
+   ],
+   "outline": {
+    "width": 2,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  },
+  {
+   "colour": "outlined",
+   "start": 382,
+   "end": 385,
+   "shot_end": 385,
+   "box_small": [
+    187,
+    302,
+    264,
+    317
+   ],
+   "_area": 1155,
+   "box": [
+    372,
+    596,
+    532,
+    642
+   ],
+   "text": "at yuer",
+   "conf": 82.8,
+   "glyph_iou": 0.512,
+   "rgb": [
+    236,
+    235,
+    243
+   ],
+   "outline": {
+    "width": 3,
+    "rgb": [
+     0,
+     0,
+     0
+    ]
+   },
+   "font": "InterDisplay-Black"
+  }
+ ],
+ "audio": {
+  "source": "/home/user/reel-copier/targets/DdttsZCqYA5.mp4",
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "swap": null
+ },
+ "pip": []
+}
