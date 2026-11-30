@@ -26,6 +26,8 @@ from . import render as rd
 from . import template as tp
 from . import verify as vf
 
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(os.path.dirname(HERE), "web")
 TEMPLATES_SHIPPED = os.path.join(os.path.dirname(HERE), "templates")   # the layout catalog is read from these
@@ -184,16 +186,38 @@ def _job(fn, *a):
     return jid
 
 
-def make_handler(troot, token=None, max_upload=None, trust_loopback=True):
+# Added to the HTML pages only while a password is on (phone / --remote). Local serve
+# sends the files unchanged, so the Mac browser does not gain an install banner.
+PWA_HEAD = (
+    '<link rel="manifest" href="/manifest.webmanifest">\n'
+    '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+    '<meta name="apple-mobile-web-app-title" content="Reel Copier">\n'
+)
+ICON_FILES = {
+    "/icons/apple-touch-icon.png": "apple-touch-icon.png",
+    "/icons/icon-192.png": "icon-192.png",
+    "/icons/icon-512.png": "icon-512.png",
+}
+
+
+def make_handler(troot, token=None, max_upload=None, trust_loopback=True, login_limit=None):
     """token=None is local mode: no password. trust_loopback lets 127.0.0.1 skip the password
     when a token is set, which is how the Mac keeps working while the phone has to sign in.
     Tests pass trust_loopback=False so they can exercise the password from this machine."""
     token = (str(token).strip() if token else "") or None
     if max_upload is None:
         max_upload = access.DEFAULT_MAX_UPLOAD
+    if login_limit is None:
+        login_limit = access.AttemptLimit()
 
     def tdir(tid):
-        d = os.path.join(troot, _safe_name(tid))
+        clean = access.safe_id(tid)
+        if not clean:
+            raise FileNotFoundError(tid)
+        d = os.path.join(troot, clean)
         if not os.path.isfile(os.path.join(d, "template.json")):
             raise FileNotFoundError(tid)
         return d
@@ -284,8 +308,13 @@ def make_handler(troot, token=None, max_upload=None, trust_loopback=True):
     def pick(tpl, d, kind, ident, rel):
         """Put one uploaded clip (media/<file>) on a slot or layer: its best part, cropped (auto.fit_one)."""
         from . import auto
-        f = os.path.join(d, rel)
-        if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+        # Only media/<file> inside this template. `..`, an absolute path, and a symlink
+        # that leaves the folder all fail the same way.
+        if not isinstance(rel, str) or not rel.startswith("media/"):
+            raise KeyError(rel)
+        f = access.safe_child(d, rel)
+        inside = access.safe_child(os.path.join(d, "media"), rel[len("media/"):])
+        if not (f and inside == f and os.path.isfile(f)):
             raise KeyError(rel)
         auto.fit_one(tpl, kind, ident, f, cache_dir=os.path.join(d, ".cache"))
         for x in tpl["slots"] + tpl.get("overlays", []):
@@ -345,7 +374,17 @@ def make_handler(troot, token=None, max_upload=None, trust_loopback=True):
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
+            # No request log: a password in a header or a path must not land in a file.
             pass
+
+        def end_headers(self):
+            if not getattr(self, "_hardened", False):
+                self._hardened = True
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            super().end_headers()
 
         def _send(self, code, body, ctype="application/json"):
             if isinstance(body, (dict, list)):
@@ -456,20 +495,26 @@ def make_handler(troot, token=None, max_upload=None, trust_loopback=True):
             return self.rfile.read(n) if n else b""
 
         def _open(self):
-            if access.request_allowed(token, self.client_address[0], self.headers, trust_loopback):
+            ip = self.client_address[0]
+            local = trust_loopback and access.peer_is_loopback(ip)
+            if token and not local and login_limit.blocked(ip):
+                self._send(429, {"error": "too many tries. wait a few minutes"})
+                return False
+            if access.request_allowed(token, ip, self.headers, trust_loopback):
                 return True
+            # A guess is a wrong password. Loading the page with no password is not one.
+            if access.presented_token(self.headers):
+                login_limit.fail(ip)
             path = unquote(urlparse(self.path).path)
-            if path.startswith("/api") or path.startswith("/files") or path.startswith("/ref"):
+            if path.startswith("/api") or path.startswith("/files") or path.startswith("/ref") \
+                    or path.startswith("/icons") or path == "/manifest.webmanifest":
                 self._send(401, {"error": "sign in required"})
             else:
-                dest = "/login?next=" + quote(path if path.startswith("/") else "/quick", safe="/?=&")
-                self.send_response(302)
-                self.send_header("Location", dest)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+                # 401 with the form, so the status is a refusal and the phone still sees it.
+                self._login_page(nxt=path if path.startswith("/") else "/quick", status=401)
             return False
 
-        def _login_page(self, error="", nxt=None):
+        def _login_page(self, error="", nxt=None, status=None):
             if nxt is None:
                 q = parse_qs(urlparse(self.path).query)
                 nxt = access.safe_next((q.get("next") or ["/quick"])[0])
@@ -482,10 +527,14 @@ def make_handler(troot, token=None, max_upload=None, trust_loopback=True):
                 self.end_headers()
                 return
             err = f'<p class="err">{html.escape(error)}</p>' if error else ""
+            if status is None:
+                status = 401 if error else 200
             page = f"""<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+{PWA_HEAD}
 <title>Reel Copier · sign in</title>
 <style>
 body{{margin:0;background:#0a0a0a;color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}}
@@ -508,13 +557,16 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
 <button type="submit">Continue</button>
 </form>
 </main></body></html>"""
-            self._send(200 if not error else 401, page, "text/html; charset=utf-8")
+            self._send(status, page, "text/html; charset=utf-8")
 
         def _login_post(self):
             raw = self._body(limit=access.LOGIN_BODY_LIMIT)
             form = parse_qs(raw.decode("utf-8", "replace"), keep_blank_values=True)
             nxt = access.safe_next((form.get("next") or ["/quick"])[0])
             got = (form.get("token") or [""])[0]
+            ip = self.client_address[0]
+            if token and login_limit.blocked(ip):
+                return self._login_page("Too many tries. Wait a few minutes, then try again.", nxt, status=429)
             if not token:
                 self.send_response(303)
                 self.send_header("Location", nxt)
@@ -522,11 +574,50 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
                 self.end_headers()
                 return
             if not access.token_ok(got, token):
-                return self._login_page("That password is wrong.", nxt)
+                login_limit.fail(ip)
+                if login_limit.blocked(ip):
+                    return self._login_page("Too many tries. Wait a few minutes, then try again.", nxt, status=429)
+                # The page does not repeat what was typed, and the password is never put in the URL.
+                return self._login_page("That password is wrong.", nxt, status=401)
+            login_limit.success(ip)
             self.send_response(303)
             self.send_header("Set-Cookie",
                              f"{access.COOKIE}={quote(token, safe='')}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000")
             self.send_header("Location", nxt)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def _page(self, path):
+            """An HTML page. With a password on, the install tags are inserted.
+            Without one, the file is sent exactly as it is on disk."""
+            if not token:
+                return self._file(path)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            if 'rel="manifest"' not in text and "</head>" in text:
+                text = text.replace("</head>", PWA_HEAD + "</head>", 1)
+            return self._send(200, text, "text/html; charset=utf-8")
+
+        def do_HEAD(self):
+            if not self._open():
+                return
+            self.send_response(405)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_OPTIONS(self):
+            # No Access-Control-Allow-Origin: a page on another site cannot read this API.
+            if not self._open():
+                return
+            self.send_response(204)
+            self.send_header("Allow", "GET, HEAD, POST, PUT")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_DELETE(self):
+            if not self._open():
+                return
+            self.send_response(405)
             self.send_header("Content-Length", "0")
             self.end_headers()
 
@@ -540,13 +631,17 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
             try:
                 q = {k: v[0] for k, v in parse_qs(u.query).items()}
                 if p in ("/", "/index.html"):
-                    return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
+                    return self._page(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
                 if p in ("/simple", "/simple/"):
-                    return self._file(os.path.join(WEB, "simple.html"))    # Trim First editor (trim, phone view, delete scene)
+                    return self._page(os.path.join(WEB, "simple.html"))    # Trim First editor (trim, phone view, delete scene)
                 if p in ("/quick", "/quick/"):
-                    return self._file(os.path.join(WEB, "quick.html"))     # pick, upload, auto-assign, swap, render
+                    return self._page(os.path.join(WEB, "quick.html"))     # pick, upload, auto-assign, swap, render
                 if p in ("/classic", "/classic/"):
-                    return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
+                    return self._page(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
+                if p == "/manifest.webmanifest":
+                    return self._file(os.path.join(WEB, "manifest.webmanifest"))
+                if p in ICON_FILES:
+                    return self._file(os.path.join(WEB, "icons", ICON_FILES[p]))
                 if p == "/api/limits":
                     return self._send(200, {"max_upload": max_upload})
                 if p == "/api/templates":
@@ -591,8 +686,9 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
                 if m:      # a still of an uploaded clip at t seconds (the simple page's clip tiles), cached
                     d = tdir(m.group(1))
                     q = {k: v[0] for k, v in parse_qs(u.query).items()}
-                    f = os.path.join(d, q.get("file", ""))
-                    if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+                    rel = q.get("file", "")
+                    f = access.safe_child(os.path.join(d, "media"), rel[len("media/"):] if rel.startswith("media/") else rel)
+                    if not (f and os.path.isfile(f)):
                         return self._send(404, {"error": "no such clip"})
                     return self._file(thumb(d, f, float(q.get("t") or 0)))
                 m = re.match(r"^/api/t/([^/]+)/peaks$", p)
@@ -609,9 +705,11 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
                 m = re.match(r"^/files/([^/]+)/(.+)$", p)
                 if m:
                     d = tdir(m.group(1))
-                    f = os.path.join(d, m.group(2))
-                    if not _within(d, f):
+                    f = access.safe_child(d, m.group(2))
+                    if f is None:
                         return self._send(403, {"error": "outside the template"})
+                    if not os.path.isfile(f):
+                        return self._send(404, {"error": "not found"})
                     return self._file(f, download=q.get("download") == "1")
                 return self._send(404, {"error": "not found"})
             except FileNotFoundError as e:
@@ -681,10 +779,12 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
                     return self._send(200, {"job": _job(do_render, tid)})
                 if act == "carousel":
                     b = json.loads(self._body() or b"{}")
-                    return self._send(200, {"job": _job(do_carousel, tid, b.get("clips") or "", b.get("words") or "")})
+                    folder = access.confine_dir(b.get("clips") or "", d, self.client_address[0], trust_loopback)
+                    return self._send(200, {"job": _job(do_carousel, tid, folder, b.get("words") or "")})
                 if act == "auto":
                     b = json.loads(self._body() or b"{}")
-                    return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
+                    folder = access.confine_dir(b.get("clips") or "", d, self.client_address[0], trust_loopback)
+                    return self._send(200, {"job": _job(do_auto, tid, folder, b.get("words") or "")})
                 if act == "assign":
                     b = json.loads(self._body() or b"{}")
                     return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
@@ -811,9 +911,13 @@ button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;b
                                 pick(tpl, d, "slot", str(x["id"]), f)
                     elif act == "removemedia":
                         # delete one uploaded clip; slots / layers that used it are emptied
-                        f = os.path.join(d, q["file"])
-                        if not _within(os.path.join(d, "media"), f) or not os.path.isfile(f):
-                            raise KeyError(q["file"])
+                        rel = q["file"]
+                        if not isinstance(rel, str) or not rel.startswith("media/"):
+                            raise KeyError(rel)
+                        f = access.safe_child(d, rel)
+                        inside = access.safe_child(os.path.join(d, "media"), rel[len("media/"):])
+                        if not (f and inside == f and os.path.isfile(f)):
+                            raise KeyError(rel)
                         os.remove(f)
                         for x in tpl["slots"] + tpl.get("overlays", []):
                             if (x.get("fill") or {}).get("path") == q["file"]:

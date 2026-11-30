@@ -52,30 +52,31 @@ if [ -z "$token" ]; then
   exit 1
 fi
 export REEL_TOKEN="$token"
+chmod 600 "$tokenfile" 2>/dev/null || true
 lan=$(ipconfig getifaddr en0 2>/dev/null) || lan=$(ipconfig getifaddr en1 2>/dev/null) || lan=$(hostname -I 2>/dev/null | awk '{print $1}') || lan=
 ts=$(tailscale ip -4 2>/dev/null | head -n 1) || ts=
 echo ""
-echo "Phone access is ON. This Mac at http://127.0.0.1:8616 does not ask for a password."
-echo "Password: $token"
-echo ""
-echo "On the iPhone, same Wi-Fi as this Mac:"
-echo "  1. Leave this window open, and keep the Mac awake. If macOS asks, allow incoming connections for Python."
+echo "Phone access is ON."
+echo "This Mac:  http://127.0.0.1:8616/quick    (no password)"
+echo "Password:  $token"
 if [ -n "$lan" ]; then
-  echo "  2. Open Safari and go to http://$lan:8616/quick"
+  echo "Phone URL (same Wi-Fi):  http://$lan:8616/quick"
 else
-  echo "  2. Open Safari and go to http://<this Mac's Wi-Fi address>:8616/quick"
-  echo "     The address is in System Settings → Network → Wi-Fi → Details."
+  echo "Phone URL (same Wi-Fi):  http://<this Mac's Wi-Fi address>:8616/quick"
+  echo "  Find it in System Settings → Network → Wi-Fi → Details."
 fi
-echo "  3. Type the password above. The phone remembers it."
-echo "  4. Use Quick fill. When the render finishes, tap Save video. It goes to Files → Downloads."
-echo ""
 if [ -n "$ts" ]; then
-  echo "Away from home (Tailscale is on this Mac). Install Tailscale on the iPhone, same account, then:"
-  echo "  Safari → http://$ts:8616/quick    and the same password."
+  echo "Phone URL (Tailscale):   http://$ts:8616/quick"
 else
-  echo "Away from home: install Tailscale on this Mac and on the iPhone (free, same account)."
-  echo "Then run: tailscale ip -4"
-  echo "On the iPhone, Safari → http://<that address>:8616/quick    and the same password."
+  echo "Phone URL (Tailscale):   not running. Install Tailscale on this Mac and the iPhone, then: tailscale ip -4"
 fi
+echo "On the iPhone: open that URL in Safari, type the password, then Share → Add to Home Screen."
+echo "The home-screen icon keeps its own login. Type the password once inside the icon too."
+echo "Full steps: PHONE_SETUP.md"
 echo ""
+if command -v caffeinate >/dev/null 2>&1; then
+  echo "Keeping this Mac awake until you stop the server (Ctrl-C)."
+  exec caffeinate -dimsu -- "$PY" reelcopier16.py serve --port 8616 --remote
+fi
+echo "Keep this computer awake while the phone is using it. On a Mac that is: caffeinate -dimsu"
 exec "$PY" reelcopier16.py serve --port 8616 --remote

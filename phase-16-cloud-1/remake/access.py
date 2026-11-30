@@ -10,6 +10,9 @@ really lives in the repo's `targets/` folder or in this server's `_uploads/` fol
 """
 import hmac
 import os
+import re
+import threading
+import time
 from urllib.parse import unquote
 
 # A phone video of a few minutes fits; this stops a request from filling the disk.
@@ -156,3 +159,104 @@ def resolve_reel(path, repo, troot):
 def limit_message(limit):
     mb = max(1, int(limit // (1024 * 1024)))
     return f"that file is over the {mb} MB upload limit"
+
+
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
+
+
+def safe_id(tid):
+    """A template folder name. `.` and `..` are not names, so `/files/../…` cannot climb out."""
+    if not isinstance(tid, str) or not _ID.fullmatch(tid):
+        return None
+    if tid in (".", "..") or ".." in tid:
+        return None
+    return tid
+
+
+def safe_child(root, rel):
+    """Absolute path of `rel` inside `root`, or None.
+
+    Rejects absolute paths, backslashes, nulls, `..` segments, and symlinks whose
+    target leaves `root`. A missing file still returns its path when the path itself
+    stays inside, so the caller can 404 it.
+    """
+    if not isinstance(rel, str) or "\x00" in rel:
+        return None
+    rel = rel.replace("\\", "/").strip()
+    if not rel or rel.startswith("/") or re.match(r"^[A-Za-z]:", rel):
+        return None
+    parts = []
+    for part in rel.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            return None
+        parts.append(part)
+    if not parts:
+        return None
+    try:
+        root_real = os.path.realpath(root)
+        real = os.path.realpath(os.path.join(root_real, *parts))
+    except (OSError, ValueError):
+        return None
+    if not (real == root_real or real.startswith(root_real + os.sep)):
+        return None
+    return real
+
+
+def confine_dir(requested, template_dir, peer_ip, trust_loopback):
+    """A clips folder the auto/carousel jobs may read.
+
+    Empty or missing falls back to the template's own media folder. A phone may only
+    name a folder inside that template. The Mac at 127.0.0.1 may still name any folder
+    that exists, which is what the desktop 'type a folder' box does.
+    """
+    default = os.path.join(template_dir, "media")
+    if not requested:
+        return default
+    if not isinstance(requested, str) or "\x00" in requested or not os.path.isdir(requested):
+        return default
+    try:
+        real = os.path.realpath(requested)
+        root = os.path.realpath(template_dir)
+    except (OSError, ValueError):
+        raise ValueError("bad folder")
+    inside = real == root or real.startswith(root + os.sep)
+    if inside or (trust_loopback and peer_is_loopback(peer_ip)):
+        return real
+    raise ValueError("that folder is outside this template")
+
+
+class AttemptLimit:
+    """Wrong passwords from one address. After `max_fails` inside `window` seconds,
+    further tries wait `lock_for` seconds. A right password clears the count.
+    A request that sends no password is not a try (opening the page is not a guess)."""
+
+    def __init__(self, max_fails=8, window=600, lock_for=900):
+        self.max_fails = max_fails
+        self.window = window
+        self.lock_for = lock_for
+        self._times = {}
+        self._until = {}
+        self._mu = threading.Lock()
+
+    def blocked(self, ip, now=None):
+        now = time.time() if now is None else now
+        with self._mu:
+            return now < self._until.get(ip, 0)
+
+    def fail(self, ip, now=None):
+        now = time.time() if now is None else now
+        with self._mu:
+            recent = [t for t in self._times.get(ip, []) if now - t < self.window]
+            recent.append(now)
+            self._times[ip] = recent
+            if len(recent) >= self.max_fails:
+                self._until[ip] = now + self.lock_for
+                self._times[ip] = []
+            return now < self._until.get(ip, 0)
+
+    def success(self, ip):
+        with self._mu:
+            self._times.pop(ip, None)
+            self._until.pop(ip, None)
