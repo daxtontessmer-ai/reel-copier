@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "sounds": [
+    {
+      "id": "whoosh_soft",
+      "type": "whoosh",
+      "name": "Soft whoosh",
+      "file": "whoosh_soft.wav",
+      "duration": 0.9,
+      "anchor": 0.495,
+      "brightness_hz": 1500,
+      "description": "slow airy pass, for gentle transitions",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "whoosh_fast",
+      "type": "whoosh",
+      "name": "Fast whoosh",
+      "file": "whoosh_fast.wav",
+      "duration": 0.4,
+      "anchor": 0.2,
+      "brightness_hz": 3500,
+      "description": "quick bright swipe, for whip pans and fast cuts",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "whoosh_air",
+      "type": "whoosh",
+      "name": "Air swish",
+      "file": "whoosh_air.wav",
+      "duration": 0.6,
+      "anchor": 0.27,
+      "brightness_hz": 5500,
+      "description": "thin high swish, for text pops and slides",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "whoosh_deep",
+      "type": "whoosh",
+      "name": "Deep swoosh",
+      "file": "whoosh_deep.wav",
+      "duration": 1.2,
+      "anchor": 0.72,
+      "brightness_hz": 700,
+      "description": "heavy low pass, for big reveals",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "boom_deep",
+      "type": "boom",
+      "name": "Deep boom",
+      "file": "boom_deep.wav",
+      "duration": 1.8,
+      "anchor": 0.0,
+      "brightness_hz": 60,
+      "description": "cinematic sub drop for a title or reveal",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "boom_punch",
+      "type": "boom",
+      "name": "Punch hit",
+      "file": "boom_punch.wav",
+      "duration": 0.8,
+      "anchor": 0.0,
+      "brightness_hz": 110,
+      "description": "short punchy impact on a cut",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "boom_thud",
+      "type": "boom",
+      "name": "Soft thud",
+      "file": "boom_thud.wav",
+      "duration": 0.6,
+      "anchor": 0.0,
+      "brightness_hz": 80,
+      "description": "low soft thud, like something landing",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "click_tick",
+      "type": "click",
+      "name": "Tick",
+      "file": "click_tick.wav",
+      "duration": 0.03,
+      "anchor": 0.0,
+      "brightness_hz": 4000,
+      "description": "tiny UI tick",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "click_pop",
+      "type": "click",
+      "name": "Pop",
+      "file": "click_pop.wav",
+      "duration": 0.08,
+      "anchor": 0.0,
+      "brightness_hz": 1200,
+      "description": "mouth-pop style pop for text appearing",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "click_shutter",
+      "type": "click",
+      "name": "Shutter",
+      "file": "click_shutter.wav",
+      "duration": 0.12,
+      "anchor": 0.0,
+      "brightness_hz": 2500,
+      "description": "camera-shutter double click for photo moments",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "riser_noise",
+      "type": "riser",
+      "name": "Noise riser",
+      "file": "riser_noise.wav",
+      "duration": 2.5,
+      "anchor": 2.5,
+      "brightness_hz": 3000,
+      "description": "airy build that ends on the drop",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "riser_tone",
+      "type": "riser",
+      "name": "Tone riser",
+      "file": "riser_tone.wav",
+      "duration": 2.0,
+      "anchor": 2.0,
+      "brightness_hz": 900,
+      "description": "pitched sweep up, tense build",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "riser_short",
+      "type": "riser",
+      "name": "Short riser",
+      "file": "riser_short.wav",
+      "duration": 1.0,
+      "anchor": 1.0,
+      "brightness_hz": 2500,
+      "description": "one-second lift into a cut",
+      "license": "CC0-1.0"
+    }
+  ]
+}

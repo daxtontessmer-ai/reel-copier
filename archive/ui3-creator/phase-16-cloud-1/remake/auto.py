@@ -1,0 +1,821 @@
+"""Fill a template from a folder of the user's media, with no one choosing anything.
+
+plan(tpl, media) puts a clip (and the part of it to use, and where to crop it) in every slot and footage layer:
+
+* A-roll groups (footage that keeps coming back, e.g. a talking head) get the clip that looks most like a
+  talking head (`media.talking`). If it is long enough the slots stay in sync like the original (one in-point
+  offset for all); if not, each slot gets its own best stretch of it, in order.
+* Photo slots and photo layers get photos (best first, each used once before any repeats). With no photos,
+  a video's best frame range is used.
+* Every other video slot / layer gets the best stretch of any clip for its length (at its speed curve):
+  sample scores (not dark, sharp, motion, subject) averaged over the window, minus a penalty for reusing
+  the same clip back to back or the same part of a clip, so the B-roll varies. A slot that a cut-out
+  transition reveals prefers a window that starts with a person in it (the matte is cut from that person).
+* Crops: a landscape clip in a portrait slot (or a box of another shape) is cropped around the subject
+  (face, else where the picture moves) instead of the centre.
+
+words(tpl, text) swaps the template's words for the user's: never the original reel's words.
+"""
+import json
+import os
+import re
+
+import numpy as np
+
+from . import media as md
+from . import textrender as tr
+
+REUSE_SAME_CLIP_BACK_TO_BACK = 0.25
+REUSE_OVERLAP = 0.6
+REUSE_PER_USE = 0.04
+TALKING_MIN = 0.3            # below this no clip is a talking head (ChatGPT round 2: 0.107 was used)
+
+
+def _window(m, t0, dur):
+    s = m["samples"]
+    a, b = int(t0 * md.SAMPLE_FPS), max(int(t0 * md.SAMPLE_FPS) + 1, int(np.ceil((t0 + dur) * md.SAMPLE_FPS)))
+    w = s[a:min(b, len(s))]
+    return w
+
+
+def window_score(m, t0, dur):
+    w = _window(m, t0, dur)
+    if not w:
+        return -1.0
+    sc = np.array([x["score"] for x in w])
+    # one dark/blurry moment hurts more than the mean says: blend in the worst tenth
+    return float(0.7 * sc.mean() + 0.3 * np.percentile(sc, 10))
+
+
+def face_share(m, t0, dur):
+    w = _window(m, t0, dur)
+    return float(np.mean([bool(x["face"]) for x in w])) if w else 0.0
+
+
+def aroll_score(m, t0, dur):
+    """An A-roll window: good picture and, above all, the person on camera."""
+    return window_score(m, t0, dur) + 0.35 * face_share(m, t0, dur)
+
+
+def _usable(m):
+    return max(0.0, m.get("duration", 0) - 0.15)
+
+
+def _overlap(a0, a1, b0, b1):
+    return max(0.0, min(a1, b1) - max(a0, b0)) / max(1e-6, min(a1 - a0, b1 - b0))
+
+
+def crop_for(m, t0, dur, box_aspect):
+    """Crop fractions [x0, y0, x1, y1] of the source so it fills a box of aspect w/h, centred on the subject."""
+    sa = m["w"] / m["h"]
+    if abs(sa - box_aspect) < 0.02:
+        return None
+    w = _window(m, t0, dur) if m["kind"] == "video" else m["samples"]
+    cxs = [x["face"][1] for x in w if x.get("face")] or [x["cx"] for x in w] or [0.5]
+    cys = [x["face"][2] for x in w if x.get("face")]
+    if sa > box_aspect:                                 # source wider: crop the sides
+        fw = box_aspect / sa
+        cx = float(np.median(cxs))
+        cx = 0.5 + 0.8 * (cx - 0.5)                     # lean to the centre a little
+        x0 = float(np.clip(cx - fw / 2, 0, 1 - fw))
+        return [round(x0, 4), 0.0, round(x0 + fw, 4), 1.0]
+    fh = sa / box_aspect                                # source taller: crop top/bottom, keep faces
+    cy = float(np.median(cys)) + 0.1 if cys else 0.45
+    y0 = float(np.clip(cy - fh / 2, 0, 1 - fh))
+    return [0.0, round(y0, 4), 1.0, round(y0 + fh, 4)]
+
+
+class Planner:
+    def __init__(self, tpl, media):
+        self.tpl = tpl
+        self.videos = [m for m in media if m["kind"] == "video" and _usable(m) > 0.3]
+        self.photos = [m for m in media if m["kind"] == "photo"]
+        self.audio = [m for m in media if m["kind"] == "audio"]
+        self.used = {}              # path -> [(t0, t1)]
+        self.photo_uses = {}
+        self.last_clip = None
+        self.log = []
+        mv = sorted(x["motion"] for m in self.videos for x in m["samples"][1:])
+        self.motion_sorted = np.array(mv or [0.0])
+
+    def motion_level(self, w):
+        """Where a window's motion sits among all the user's footage: 0 = stillest, 1 = busiest."""
+        if not w:
+            return 0.5
+        v = float(np.mean([x["motion"] for x in w]))
+        return float(np.searchsorted(self.motion_sorted, v) / max(1, len(self.motion_sorted)))
+
+    @staticmethod
+    def disruptions(w):
+        """Moments a viewer reads as accidents: a camera swing (one sample moving far more than the rest of
+        the window) or the lens covered (a sample much darker / blurrier than its neighbours)."""
+        if len(w) < 3:
+            return 0.0
+        mo = np.array([x["motion"] for x in w])
+        sh = np.array([x["sharp"] for x in w])
+        br = np.array([x["bright"] for x in w])
+        med_m, med_s, med_b = np.median(mo), np.median(sh), np.median(br)
+        swing = float(np.sum(mo > 3 * med_m + 0.03))
+        covered = float(np.sum((sh < med_s - 1.2) | (np.abs(br - med_b) > 45)))
+        return swing + covered
+
+    # -- videos -------------------------------------------------------------------------------------------
+    def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
+                    no_people=False, lateral=0.0, arrive=False):
+        best = None
+        for m in self.videos:
+            if m["path"] in exclude:
+                continue
+            L = _usable(m)
+            d = min(dur, L)
+            for t0 in np.arange(0, max(0.0, L - d) + 1e-6, step):
+                sc = window_score(m, t0, d)
+                if d < dur:
+                    sc -= 0.5 * (1 - d / dur)               # clip too short: it will hold its last frame
+                if prefer_person:
+                    # a cut-out reveals this shot's person: a face must be there at the very start
+                    head = _window(m, t0, min(d, 0.5))
+                    share = np.mean([bool(x["face"]) or x.get("people", 0) > 0 for x in head]) if head else 0
+                    sc += 0.4 * share - (0.3 if share < 0.5 else 0)
+                    # ... and seen clearly (a blurred whip of a person is no one to cut out or recolour)
+                    med_sh = m.setdefault("_med_sharp", float(np.median([x["sharp"] for x in m["samples"]])))
+                    if head and np.mean([x["sharp"] for x in head]) < med_sh - 0.8:
+                        sc -= 0.35
+                if people:
+                    # nametags need people seen whole (heads in frame): as many as the original shows
+                    w_ = _window(m, t0, d)
+                    seen = np.mean([min(people, x.get("people", 0)) / people for x in w_]) if w_ else 0
+                    sc += 0.6 * seen
+                if arrive:
+                    # the teleport arrival recolours the people the moment the shot starts: a face must be seen
+                    # clearly in the first half second (a hand or a blur is no one to arrive)
+                    hd = _window(m, t0, min(d, 0.5))
+                    fs = np.mean([bool(x["face"]) for x in hd]) if hd else 0
+                    med_sh = m.setdefault("_med_sharp", float(np.median([x["sharp"] for x in m["samples"]])))
+                    sharp_ok = bool(hd) and np.mean([x["sharp"] for x in hd]) >= med_sh - 0.3
+                    sc += 0.8 * fs - (0.5 if fs < 0.5 else 0) - (0.3 if not sharp_ok else 0)
+                if level is not None or no_people:
+                    w_ = _window(m, t0, d)
+                if level is not None:
+                    # the original shot's motion (rank among its shots) vs this window's (rank among the user's
+                    # footage): a fast pass-by wants a busy window, a still wide shot a calm one
+                    sc -= 0.45 * abs(self.motion_level(w_) - level)
+                sc -= 0.12 * self.disruptions(_window(m, t0, d))
+                if lateral >= 0.15:
+                    # the original's shot moves sideways fast (a car passing): a window that moves sideways too
+                    w2 = _window(m, t0, d)
+                    lat = float(np.mean([abs(x.get("pan", [0, 0])[0]) for x in w2])) * md.SAMPLE_FPS if w2 else 0
+                    sc += 0.35 * min(1.0, lat / lateral) - 0.15
+                if no_people:
+                    # the empty landing shot of a teleport: scenery, nobody in it (the people arrive next)
+                    sc -= 0.5 * (np.mean([min(1, x.get("people", 0)) for x in w_]) if w_ else 0)
+                    sc -= 0.3 * face_share(m, t0, d)
+                if m["path"] == self.last_clip:
+                    sc -= REUSE_SAME_CLIP_BACK_TO_BACK
+                for a, b in self.used.get(m["path"], []):
+                    ov_ = _overlap(t0, t0 + d, a, b)
+                    sc -= REUSE_OVERLAP * ov_ + (0.6 if ov_ > 0.5 else 0)   # the same moment twice reads as a loop
+                sc -= REUSE_PER_USE * len(self.used.get(m["path"], []))
+                if near is not None:
+                    sc -= 0.02 * abs(t0 - near)
+                if best is None or sc > best[0]:
+                    best = (sc, m, float(t0))
+        return best
+
+    def take(self, m, t0, dur):
+        self.used.setdefault(m["path"], []).append((t0, t0 + dur))
+        self.last_clip = m["path"]
+
+    # -- photos -------------------------------------------------------------------------------------------
+    def best_photo(self, aspect):
+        if not self.photos:
+            return None
+        def key(m):
+            sa = m["w"] / m["h"]
+            fit = 1 - min(1.0, abs(np.log(sa / aspect)) / 1.5)          # less cropping is better
+            return m["quality"] + 0.25 * fit - 0.5 * self.photo_uses.get(m["path"], 0)
+        m = max(self.photos, key=key)
+        self.photo_uses[m["path"]] = self.photo_uses.get(m["path"], 0) + 1
+        return m
+
+
+def _hud_slots(tpl):
+    """Slots with game nametags: {slot index: how many people the original shows}."""
+    out = {}
+    for nt in (tpl.get("effects") or {}).get("people", []):
+        for s in tpl["slots"]:
+            if s["start"] < nt["end"] and nt["start"] < s["end"]:
+                out[s["index"]] = max(out.get(s["index"], 0), len(nt["people"]))
+    return out
+
+
+def reel_grade(tpl, log=None):
+    """A reel with a muted cinematic grade (DZ-In: colour spread a* 2.9 / b* 6.8 in Lab, where ordinary footage
+    is 5-9 / 9-22) gets that grade on the user's clips: their colour is pulled down to the reel's spread and
+    toward its tint. Other reels keep the user's own colour."""
+    L = [s_["look"] for s_ in tpl["slots"] if s_.get("look")]
+    if not L:
+        return
+    look = {"a_std": float(np.median([l_["std"][1] for l_ in L])), "b_std": float(np.median([l_["std"][2] for l_ in L])),
+            "a": float(np.median([l_["mean"][1] for l_ in L])), "b": float(np.median([l_["mean"][2] for l_ in L]))}
+    g = tpl.setdefault("grade", {})
+    g["reel_look"] = {k: round(v, 2) for k, v in look.items()}
+    g["match_reel"] = bool(look["a_std"] < 4.5 and look["b_std"] < 9)
+    if g["match_reel"] and log is not None:
+        log.append(f"grade: the reel's muted colour (Lab spread {look['a_std']:.1f}/{look['b_std']:.1f}) applied to every clip")
+
+
+def _motion_levels(tpl):
+    """Each slot's motion in the original as a rank among the reel's slots (0 = stillest, 1 = busiest), from
+    the template's per-frame picture change."""
+    mo = tpl.get("motion") or []
+    if not mo:
+        return {}
+    lv = {}
+    for s in tpl["slots"]:
+        m = mo[s["start"]:s["end"]]
+        if m:
+            lv[s["index"]] = float(np.mean([x.get("diff", 0) for x in m]))
+    order = sorted(lv, key=lv.get)
+    return {k: (i / max(1, len(order) - 1)) for i, k in enumerate(order)}
+
+
+def _lateral(tpl):
+    """Each slot's sideways speed in the original (frame widths per second, mean |dx|)."""
+    mo = tpl.get("motion") or []
+    fps = tpl.get("fps") or 30
+    return {s["index"]: float(np.mean([abs(x.get("dx", 0)) for x in mo[s["start"]:s["end"]]])) * fps
+            for s in tpl["slots"] if mo[s["start"]:s["end"]]}
+
+
+def _game_roles(tpl):
+    """Teleport roles: {slot: 'land'} for the shots where thrown pearls come down on an empty spot, and
+    {slot: 'arrive'} for the shot after it, where the people appear (the arrival effect needs them)."""
+    eff = tpl.get("effects") or {}
+    roles = {}
+    slot_of = {}
+    for s in tpl["slots"]:
+        for k in (s["start"],):
+            slot_of[k] = s["index"]
+    for pr in eff.get("pearls", []):
+        if pr.get("role") == "land" and not any(s["index"] == pr["slot"] and any(
+                nt["start"] < s["end"] and s["start"] < nt["end"] for nt in eff.get("people", []))
+                for s in tpl["slots"]):
+            roles[pr["slot"]] = "land"
+    for a in eff.get("hurt", []):
+        for s in tpl["slots"]:
+            if s["start"] <= a["start"] < s["end"]:
+                roles.setdefault(s["index"], "arrive")
+    return roles
+
+
+def _cutout_targets(tpl):
+    """Slots whose people matter: a cut-out reveals them, or game nametags/pearls follow them."""
+    out = {t["to_slot"] for t in tpl.get("transitions", []) if t.get("type") == "cutout"}
+    for nt in (tpl.get("effects") or {}).get("people", []):
+        for s in tpl["slots"]:
+            if s["start"] < nt["end"] and nt["start"] < s["end"]:
+                out.add(s["index"])
+    return out
+
+
+def plan(tpl, media):
+    """Fill tpl's slots and footage overlays in place. Returns a list of human-readable decisions."""
+    P = Planner(tpl, media)
+    W, H = tpl["w"], tpl["h"]
+    slot_aspect = W / H
+    cb = (tpl.get("canvas") or {}).get("box")            # slots play inside a box (letterbox / video on a card)
+    if cb:
+        slot_aspect = (cb[2] - cb[0]) * W / max(1e-6, (cb[3] - cb[1]) * H)
+    reel_grade(tpl, out_log := [])
+    cut_to = _cutout_targets(tpl)
+    hud = _hud_slots(tpl)
+    roles = _game_roles(tpl)
+    levels = _motion_levels(tpl)
+    lateral = _lateral(tpl)
+    cut_to |= {k for k, v in roles.items() if v == "arrive"}
+    out = list(out_log)
+    if not P.videos and not P.photos:
+        raise RuntimeError("no clips or photos found")
+    # 1. A-roll groups: the most talking-head-like clip
+    done = set()
+    for g in tpl.get("groups", []):
+        mem = [s for s in tpl["slots"] if s["index"] in g["slots"]]
+        cands = sorted(P.videos, key=lambda m: (-m["talking"], -m["quality"]))
+        cands = [m for m in cands if not any(m["path"] in u for u in [x for x in done])] or cands
+        if not cands:
+            continue
+        m = cands[0]
+        if m["talking"] < TALKING_MIN:
+            # nobody talks to the camera in these clips: no clip is passed off as the presenter. Each A-roll
+            # slot gets the steadiest window with a face in it (any clip), and the report says what is missing.
+            for s in mem:
+                d = s.get("needs_seconds", s["duration"])
+                best = None
+                for mv in P.videos:
+                    L = _usable(mv)
+                    dd = min(d, L)
+                    for t0 in np.arange(0, max(0.0, L - dd) + 1e-6, 0.25):
+                        w_ = _window(mv, t0, dd)
+                        sc = window_score(mv, t0, dd) + 0.5 * face_share(mv, t0, dd) - 0.5 * P.motion_level(w_) \
+                            - 0.12 * P.disruptions(w_) - (0.5 * (1 - dd / d) if dd < d else 0)
+                        for a, b in P.used.get(mv["path"], []):
+                            sc -= REUSE_OVERLAP * _overlap(t0, t0 + dd, a, b)
+                        if best is None or sc > best[0]:
+                            best = (sc, mv, float(t0))
+                _set(s, best[1], round(best[2], 3), d, slot_aspect, P)
+            out.append(f"{g['name']} ({len(mem)} slots): WARNING no clip looks like a talking head (best "
+                       f"{_name(m['path'])}, score {m['talking']} < {TALKING_MIN}); each slot uses the steadiest "
+                       f"window with a face. Add a clip of you talking to the camera for this template.")
+            P.last_clip = None
+            continue
+        span0 = mem[0]["t0"]
+        need = max(s["t0"] - span0 + s.get("needs_seconds", s["duration"]) for s in mem)
+        L = _usable(m)
+        if L >= need:
+            best = None
+            for base in np.arange(0, L - need + 1e-6, 0.25):
+                sc = np.mean([aroll_score(m, base + s["t0"] - span0, s.get("needs_seconds", s["duration"]))
+                              for s in mem])
+                if best is None or sc > best[0]:
+                    best = (sc, base)
+            for s in mem:
+                t0 = round(best[1] + s["t0"] - span0, 3)
+                _set(s, m, t0, s.get("needs_seconds", s["duration"]), slot_aspect, P)
+            out.append(f"{g['name']} ({len(mem)} slots): {_name(m['path'])} "
+                       f"(talking-head score {m['talking']}), in sync from {best[1]:.2f} s")
+        else:
+            # too short to stay in sync: each slot its own best stretch, in story order
+            cursor = 0.0
+            for s in mem:
+                d = min(s.get("needs_seconds", s["duration"]), L)
+                cands_t = np.arange(0, max(0.0, L - d) + 1e-6, 0.25)
+                def sc_of(t0):
+                    v = aroll_score(m, t0, d)
+                    for a, b in P.used.get(m["path"], []):
+                        v -= REUSE_OVERLAP * _overlap(t0, t0 + d, a, b)
+                    return v - (0.05 if t0 + 1e-6 < cursor else 0)
+                t0 = float(max(cands_t, key=sc_of))
+                _set(s, m, round(t0, 3), d, slot_aspect, P)
+                cursor = t0 + d
+            out.append(f"{g['name']} ({len(mem)} slots): {_name(m['path'])} "
+                       f"(talking-head score {m['talking']}); it is {L:.1f} s, the A-roll needs {need:.1f} s, "
+                       f"so each slot gets its own best part")
+        done.add(m["path"])
+        P.last_clip = None
+    # 2. base slots
+    for s in tpl["slots"]:
+        if s.get("fill"):
+            continue
+        if s.get("kind") == "card":
+            # a plain title card stays a plain card (its words come from the words file)
+            s["fill"] = {"path": s["card"]["path"], "in": 0.0, "auto": True, "card": True}
+            out.append(f"slot {s['id']} (plain card, {s['duration']:.2f} s): the card's own colour")
+            continue
+        need = s.get("needs_seconds", s["duration"])
+        if s.get("kind") == "photo" and P.photos:
+            m = P.best_photo(slot_aspect)
+            s["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
+            c = crop_for(m, 0, 0, slot_aspect)
+            if c:
+                s["fill"]["crop"] = c
+            # the cut itself is not the shot's motion: its first two frames are left out (with them, DZ0du's night
+            # bridge, a near-still hold that drifts, averaged 0.81 and stayed frozen; without, holds 0.28-0.36,
+            # true stills 0.13-0.14)
+            mo = (tpl.get("motion") or [])[s["start"] + 2:s["end"]]
+            if mo and not s.get("zoom") and np.mean([x.get("diff", 0) for x in mo]) > 0.2:
+                # the original shot is not frozen (a handheld hold): a photo gets a slow 4 % push-in, not a stop
+                s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.04}]
+            out.append(f"slot {s['id']} (photo, {s['duration']:.2f} s): {_name(m['path'])}"
+                       + (", slow push-in (the original shot moves a little)" if s.get("zoom") else ""))
+            continue
+        b = P.best_window(need, prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
+                          level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land",
+                          lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
+                          exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
+        if b is None:
+            m = P.best_photo(slot_aspect)
+            s["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
+            out.append(f"slot {s['id']}: no video left, photo {_name(m['path'])}")
+            continue
+        sc, m, t0 = b
+        _set(s, m, round(t0, 3), need, slot_aspect, P)
+        if s.get("pan"):
+            # the original's camera move is made by a crop-pan, unless the user's own window already moves so
+            w_ = _window(m, t0, need)
+            own = [sum(x.get("pan", [0, 0])[i] for x in w_) for i in (0, 1)]
+            want = (s["pan"]["dx"], s["pan"]["dy"])
+            same = sum(o * np.sign(v) for o, v in zip(own, want) if abs(v) >= 0.25)
+            s["pan_off"] = bool(same >= 0.5 * s["pan"]["travel"])
+        out.append(f"slot {s['id']} ({s['kind']}, needs {need:.2f} s): {_name(m['path'])} "
+                   f"{t0:.2f}-{t0 + need:.2f} s (score {sc:.2f})"
+                   + (", a person at the start for the cut-out" if s["index"] in cut_to and roles.get(s["index"]) != "arrive" else "")
+                   + (", people at the start for the teleport arrival" if roles.get(s["index"]) == "arrive" else "")
+                   + (", an empty spot for the pearls to land" if roles.get(s["index"]) == "land" else "")
+                   + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else ""))
+    # 3. footage layers (graphics stay)
+    for o in tpl.get("overlays", []):
+        if o.get("kind") == "card":
+            # a card is rebuilt from its own drawing; only its photo region (an avatar) takes the user's photo
+            o["fill"] = {"path": o["card"]["base"], "in": 0.0, "auto": True, "card": True}
+            if o["card"].get("photos") and P.photos:
+                m = P.best_photo(1.0)
+                o["card_photo"] = {"path": m["path"]}
+            out.append(f"layer {o['id']} (card: {len(o['card'].get('lines', []))} text lines"
+                       + (f", photo {_name(o['card_photo']['path'])}" if o.get("card_photo") else "") + ")")
+            continue
+        if o.get("kind") == "graphic" or o.get("fill"):
+            continue
+        k = o["keys"][0]
+        asp = k["w"] / max(1, k["h"])
+        n = sum(b - a for a, b in (o.get("appear") or [[o["frame0"], o["frame1"]]])) / tpl["fps"]
+        if o.get("kind") == "photo" and P.photos:
+            m = P.best_photo(asp)
+            o["fill"] = {"path": m["path"], "in": 0.0, "auto": True}
+            c = crop_for(m, 0, 0, asp)
+            if c:
+                o["fill"]["crop"] = c
+            out.append(f"layer {o['id']} (photo box {k['w']}x{k['h']}): {_name(m['path'])}")
+            continue
+        b = P.best_window(n)
+        if b is None:
+            continue
+        sc, m, t0 = b
+        P.take(m, t0, n)
+        o["fill"] = {"path": m["path"], "in": round(t0, 3), "auto": True}
+        c = crop_for(m, t0, n, asp)
+        if c:
+            o["fill"]["crop"] = c
+        out.append(f"layer {o['id']} (video box {k['w']}x{k['h']}, {n:.2f} s): {_name(m['path'])} "
+                   f"{t0:.2f} s")
+    return out
+
+
+def _name(p):
+    return re.sub(r"^\d{10,}_", "", os.path.basename(p))
+
+
+def _set(s, m, t0, need, aspect, P):
+    s["fill"] = {"path": m["path"], "in": t0, "auto": True}
+    c = crop_for(m, t0, need, aspect)
+    if c:
+        s["fill"]["crop"] = c
+    P.take(m, t0, need)
+
+
+# -- words ----------------------------------------------------------------------------------------------
+def read_words(path):
+    """A words file: free text (split into words, in order), or lines `#<n> = text` to set item n directly.
+    JSON: {"words": "...", "items": {"3": "text"}}."""
+    raw = open(path, encoding="utf-8").read()
+    if path.lower().endswith(".json"):
+        d = json.loads(raw)
+        return d.get("words", "").split(), {int(k): v for k, v in (d.get("items") or {}).items()}
+    words, items = [], {}
+    for line in raw.splitlines():
+        mm = re.match(r"^\s*#(\d+)\s*=\s*(.*)$", line)
+        em = re.match(r"^\s*@(name|title|chat|label|ui|card|post)(\d+)\s*=\s*(.*)$", line)
+        if em:                     # game HUD words: @name1 = Daxton, @title2 = Lake Tahoe | 1,897 m, @chat1 = ...
+            items[f"{em.group(1)}{int(em.group(2))}"] = em.group(3).strip().replace(" | ", "\n")
+        elif mm:
+            items[int(mm.group(1))] = mm.group(2).strip()
+        elif not line.strip().startswith("//"):
+            words += line.split()
+            if line.strip():
+                items.setdefault("_lines", []).append(line.strip())
+    return words, items
+
+
+def strip_original_words(tpl):
+    """The template as shipped: no original words. Each item keeps its look/place/timing; its old wording is
+    kept only as `original_text` (a hint in the editor, never drawn)."""
+    for i, it in enumerate(tpl.get("text", [])):
+        if "original_text" not in it:
+            it["original_text"] = it.get("text", "")
+            it["original_style"] = {k: it.get(k) for k in ("font", "size", "tracking", "lock_box")}
+        if not it.get("user_text"):
+            it["text"] = ""
+    return tpl
+
+
+def _font_for(it):
+    f = it.get("font") or tr.DEFAULT_FONT
+    return it.get("font_fallback") or tr.DEFAULT_FONT if f == "original" else f
+
+
+def reading_order(items):
+    """Item indices in reading order: by start time, then row (words whose boxes overlap vertically by half
+    their height are one row, whatever their exact tops: "Loremaxxing" sits 1 px lower than "with"), then x."""
+    bx = lambda i: items[i].get("original_box") or items[i]["box"]  # noqa: E731
+    rows = []                                   # (start, top, bottom, [indices])
+    for i in sorted(range(len(items)), key=lambda i: (items[i]["start"], bx(i)[1])):
+        x0, y0, x1, y1 = bx(i)
+        for r in rows:
+            if r[0] == items[i]["start"] and min(y1, r[2]) - max(y0, r[1]) >= 0.5 * min(y1 - y0, r[2] - r[1]):
+                r[3].append(i)
+                r[1], r[2] = min(r[1], y0), max(r[2], y1)
+                break
+        else:
+            rows.append([items[i]["start"], y0, y1, [i]])
+    rows.sort(key=lambda r: (r[0], r[1]))
+    return [i for r in rows for i in sorted(r[3], key=lambda i: bx(i)[0])]
+
+
+def apply_words(tpl, words, items=None, base=None):
+    """Put the user's words into the template's text items, in on-screen order. Lines of words (items on one
+    row at the same time) are laid out again so longer/shorter words keep the spacing and alignment.
+    Items left without a word are hidden. Returns (#used, #unused words)."""
+    items = items or {}
+    strip_original_words(tpl)
+    W = tpl["w"]
+    apply_hud_words(tpl, items)
+    items_s = {k: v for k, v in items.items() if isinstance(k, str)}
+    lines = items_s.pop("_lines", [])
+    items = {k: v for k, v in items.items() if isinstance(k, int)}
+    from .textroles import role_of
+    if lines and not items and _fill_by_lines(tpl, lines):
+        _relayout(tpl, W, base)
+        return sum(len(x.split()) for x in lines), 0
+    order = reading_order(tpl.get("text", []))
+    wi = 0
+    nrole = {}
+    for n, i in enumerate(order):
+        it = tpl["text"][i]
+        role = role_of(it)
+        if role in ("label", "ui"):
+            # labels and footage text take only their own words (@label1, @ui1), never caption words
+            nrole[role] = nrole.get(role, 0) + 1
+            it["text"] = items_s.get(f"{role}{nrole[role]}", "")
+        elif (n + 1) in items:
+            it["text"] = items[n + 1]
+        elif wi < len(words):
+            it["text"] = words[wi]
+            wi += 1
+        else:
+            it["text"] = ""
+        it["user_text"] = bool(it["text"])
+        it["auto_contrast"] = True
+        it["hidden"] = not it["text"]
+    _relayout(tpl, W, base)
+    return wi, max(0, len(words) - wi)
+
+
+def _merge_typeon(first, row, line, boxes):
+    """A typed line filled as one item: one reveal for the whole line from its words' reveals (the typed edge
+    across the line's box), the cursor likewise; the item starts with the line's first letter."""
+    if not any((q.get("animation") or {}).get("type") == "type-on" for q in row):
+        return
+    x0, x1 = line[0], line[2]
+    st0 = min(q["start"] for q in row)
+    end = max(q["end"] for q in row)
+    edge, cur = {}, {}
+    for q, bx in zip(row, boxes):
+        an = q.get("animation") or {}
+        rev = an.get("reveal") or [[0, 1.0]]
+        for k in range(q["start"], end):
+            v = 0.0
+            for off, sh in rev:
+                if k - q["start"] >= off:
+                    v = sh
+            if v > 0:
+                edge[k] = max(edge.get(k, x0), bx[0] + v * (bx[2] - bx[0]))
+        for off, c in an.get("cursor") or []:
+            if c is not None and c >= 0:
+                cur[q["start"] + off] = bx[0] + c * (bx[2] - bx[0])
+            else:
+                cur.setdefault(q["start"] + off, None)
+    rv, last = [], -1.0
+    for k in range(st0, end):
+        v = round(float(np.clip((edge.get(k, x0) - x0) / max(1, x1 - x0), 0, 1)), 3)
+        v = max(v, last)
+        if v - last >= 0.01:
+            rv.append([k - st0, v])
+            last = v
+    cv, lastc = [], "x"
+    for k in sorted(cur):
+        c = cur[k]
+        val = -1 if c is None else round((c - x0) / max(1, x1 - x0), 3)
+        if val != lastc:
+            cv.append([k - st0, val])
+            lastc = val
+    first["start"] = st0
+    first["end"] = end
+    first["animation"] = {"type": "type-on", "reveal": rv, "cursor": cv}
+
+
+def _fill_by_lines(tpl, lines):
+    """When the words file has exactly one line per caption line on screen (main words that sit on one row at the
+    same time: a static caption read as 2 or 4 OCR pieces), each line goes to its row as a whole: the row's first
+    item carries the line, the other pieces are hidden, and the relayout places it on the original baseline."""
+    from .textroles import role_of
+    txt = tpl.get("text", [])
+    main = [i for i in reading_order(txt) if role_of(txt[i]) == "main"]
+    rows = []
+    for i in main:
+        it = txt[i]
+        b = it.get("original_box") or it["box"]
+        for r in rows:
+            j = r[0]
+            bj = txt[j].get("original_box") or txt[j]["box"]
+            # one row: same start, or (a line that types on word by word) the same measured line box while both
+            # are on screen
+            same_line = it.get("line_box") and txt[j].get("line_box") == it.get("line_box") and \
+                it["start"] < txt[j]["end"] and txt[j]["start"] < it["end"]
+            if (txt[j]["start"] == it["start"] or same_line) and \
+                    min(b[3], bj[3]) - max(b[1], bj[1]) >= 0.4 * min(b[3] - b[1], bj[3] - bj[1]):
+                r.append(i)
+                break
+        else:
+            rows.append([i])
+    if len(rows) != len(lines) or (len(rows) == len(main) and not any(txt[i].get("line_item") for i in main)):
+        return False                       # not line-shaped: one word per item as before (a template whose
+        #                                    captions are whole-line items is line-shaped by itself)
+    for r, line in zip(rows, lines):
+        r = sorted(r, key=lambda i: (txt[i].get("original_box") or txt[i]["box"])[0])
+        for k, i in enumerate(r):
+            it = txt[i]
+            if k == 0:
+                bs = [(txt[q].get("original_box") or txt[q]["box"]) for q in r]
+                bs += [txt[q]["line_box"] for q in r if txt[q].get("line_box")]   # the whole inked line
+                lb = [min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs)]
+                # the words' own boxes, before the first word's box becomes the line's
+                _merge_typeon(it, [txt[q] for q in r], lb,
+                              [list(txt[q].get("original_box") or txt[q]["box"]) for q in r])
+                it["original_box"] = lb
+                it["original_text"] = " ".join(txt[q].get("original_text") or "" for q in r).strip() or it.get("original_text")
+                it.pop("orig_fit", None)
+                it["text"] = line
+            else:
+                it["text"] = ""
+            it["user_text"] = bool(it["text"])
+            it["auto_contrast"] = True
+            it["hidden"] = not it["text"]
+    for i in range(len(txt)):
+        if i not in main:
+            txt[i]["text"], txt[i]["hidden"] = txt[i].get("text", "") if txt[i].get("user_text") else "", \
+                not txt[i].get("user_text")
+    return True
+
+
+def apply_hud_words(tpl, items):
+    """@name / @title / @chat words into the game-HUD effects (names default to player1.., titles and chat
+    lines stay empty unless given)."""
+    eff = tpl.get("effects") or {}
+    names = [items[k] for k in sorted((k for k in items if isinstance(k, str) and k.startswith("name")),
+                                      key=lambda k: int(k[4:]))]
+    for nt in eff.get("people", []):
+        nt["names"] = [names[i] if i < len(names) else "" for i in range(len(nt["people"]))]
+    for i, tw in enumerate(eff.get("titles", [])):
+        tw["text"] = items.get(f"title{i + 1}", "")
+    for i, ch in enumerate(eff.get("chat", [])):
+        ch["text"] = items.get(f"chat{i + 1}", "")
+    for i, o in enumerate([o for o in tpl.get("overlays", []) if o.get("kind") == "card"]):
+        v = items.get(f"card{i + 1}", "")
+        o["card_text"] = [p.strip() for p in v.split("\n")] if v else []
+    # embedded posts' app chrome: @post1 = handle | likes | comments | reposts | shares
+    posts = [o for o in tpl.get("overlays", []) if o.get("chrome")]
+    for i, o in enumerate(posts):
+        v = items.get(f"post{i + 1}") or items.get("post1") or ""
+        parts = [p.strip() for p in v.split("\n")] if v else []
+        o["chrome"]["handle"] = parts[0] if parts else ""
+        o["chrome"]["counts"] = parts[1:5]
+
+
+def _vbox(text, size, font):
+    """Ink top / bottom of `text` relative to its baseline at `size` (PIL, anchor 'ls')."""
+    f = tr._font(tr.font_path(font), max(1, int(round(size))))
+    b = f.getbbox(text or "x", anchor="ls")
+    return b[1], b[3]
+
+
+def _relayout(tpl, W, base=None):
+    """New words in the measured places: same font size (fitted on the original word), natural width, on the
+    original word's baseline; each row of words that are on screen together keeps its left/centre alignment
+    and its word gap, so short/long words neither overlap nor leave holes."""
+    txt = [it for it in tpl.get("text", []) if not it.get("hidden") and it.get("text")]
+    for it in txt:
+        if "original_box" not in it:
+            it["original_box"] = list(it["box"])
+    rows = []
+    for it in sorted(txt, key=lambda i: (i["original_box"][3], i["original_box"][0])):
+        x0, y0, x1, y1 = it["original_box"]
+        for r in rows:
+            ry0 = min(o["original_box"][1] for o in r)
+            ry1 = max(o["original_box"][3] for o in r)
+            ov = min(y1, ry1) - max(y0, ry0)
+            if ov >= 0.45 * min(y1 - y0, ry1 - ry0) and it.get("track") == r[0].get("track") and \
+                    any(o["start"] < it["end"] and it["start"] < o["end"] for o in r):
+                r.append(it)
+                break
+        else:
+            rows.append([it])
+    # items far apart on one line are separate lines (two labels under two pictures), not one row of words
+    split = []
+    for r in rows:
+        r.sort(key=lambda i: i["original_box"][0])
+        cur = [r[0]]
+        for a, b in zip(r[:-1], r[1:]):
+            h_ = max(a["original_box"][3] - a["original_box"][1], b["original_box"][3] - b["original_box"][1])
+            if b["original_box"][0] - a["original_box"][2] > 1.5 * h_:
+                split.append(cur)
+                cur = []
+            cur.append(b)
+        split.append(cur)
+    rows = split
+    for r in rows:
+        r.sort(key=lambda i: i["original_box"][0])
+        ox0, ox1 = min(i["original_box"][0] for i in r), max(i["original_box"][2] for i in r)
+        gaps = [b["original_box"][0] - a["original_box"][2] for a, b in zip(r[:-1], r[1:])]
+        hs = [i["original_box"][3] - i["original_box"][1] for i in r]
+        gap = float(np.clip(np.median(gaps), 0.15 * np.median(hs), 0.6 * np.median(hs))) if gaps else 0.0
+        centred = abs((ox0 + ox1) / 2 - W / 2) < 0.06 * W
+        if any((i.get("animation") or {}).get("type") == "type-on" for i in r):
+            centred = False                 # a typed line grows from its left edge: keep that edge
+        lay = []
+        for it in r:                        # every word's fit first (the row median needs them all)
+            if "orig_fit" not in it:
+                o_ = "".join(c for c in (it.get("original_text") or it["text"]) if not tr.is_emoji(c)).strip() or "x"
+                b_ = it["original_box"]
+                sz_, tk_ = tr.fit(o_, b_[2] - b_[0], b_[3] - b_[1], _font_for(it))
+                it["orig_fit"] = [sz_, tk_]
+        for it in r:
+            orig = "".join(c for c in (it.get("original_text") or it["text"]) if not tr.is_emoji(c)).strip() or "x"
+            ob = it["original_box"]
+            font = _font_for(it)
+            if "orig_fit" not in it:
+                size, track = tr.fit(orig, ob[2] - ob[0], ob[3] - ob[1], font)
+                it["orig_fit"] = [size, track]
+            size, track = it["orig_fit"]
+            if len(r) >= 3:
+                # one row shares one size: a fit thrown off by a misread (DdttsZCqYA5 "we" read "wel", an
+                # ascender that is not there) takes the row's median
+                med = float(np.median([i["orig_fit"][0] for i in r]))
+                if abs(size - med) > 0.15 * med:
+                    size = med
+            if track < -0.02:
+                # the stand-in font is wider than the reel's: a smaller size, not letters (and the spaces between
+                # words) squeezed together ("whatifwemisstheexit?" at -0.05)
+                w_at = tr.draw_ink(orig, size, -0.02, font).width
+                size *= min(1.0, (ob[2] - ob[0]) / max(1, w_at))
+                track = -0.02
+            track = max(-0.05, min(0.1, track))
+            ink = tr.draw_ink(it["text"], size, track, font)
+            top_o, bot_o = _vbox(orig, size, font)
+            baseline = ob[3] - bot_o * (ob[3] - ob[1]) / max(1, bot_o - top_o)
+            top_n, bot_n = _vbox(it["text"], size, font)
+            lay.append((it, font, size, track, ink.width, baseline, top_n, bot_n))
+        total = sum(x[4] for x in lay) + gap * (len(r) - 1)
+        scale = min(1.0, 0.92 * W / max(1, total))
+        x = (W - total * scale) / 2 if centred else max(0.04 * W, min(ox0, W - total * scale - 0.04 * W))
+        for it, font, size, track, w, bl, tn, bn in lay:
+            it["font"] = font
+            it["size"], it["tracking"] = round(size * scale, 2), round(track, 4)
+            it["box"] = [int(round(x)), int(round(bl + tn * scale)), int(round(x + w * scale)),
+                         int(round(bl + bn * scale))]
+            it["lock_box"] = True
+            x += (w + gap) * scale
+
+
+def fit_one(tpl, kind, ident, path):
+    """The user dropped one file on a slot (kind "slot") or layer ("overlay"): pick its best part and crop.
+    A-roll slots all get the clip, in sync when it is long enough, else each its own best part."""
+    m = md.scan_file(path)
+    W, H = tpl["w"], tpl["h"]
+    if kind == "overlay":
+        o = next(o for o in tpl["overlays"] if str(o["id"]) == str(ident))
+        k = o["keys"][0]
+        asp = k["w"] / max(1, k["h"])
+        n = sum(b - a for a, b in (o.get("appear") or [[o["frame0"], o["frame1"]]])) / tpl["fps"]
+        t0 = 0.0
+        if m["kind"] == "video":
+            P = Planner(tpl, [m])
+            b = P.best_window(n)
+            t0 = b[2] if b else 0.0
+        o["fill"] = {"path": path, "in": round(t0, 3)}
+        c = crop_for(m, t0, n, asp)
+        if c:
+            o["fill"]["crop"] = c
+        return
+    s = next(s for s in tpl["slots"] if str(s["id"]) == str(ident))
+    mem = [x for x in tpl["slots"] if s.get("group") and x.get("group") == s["group"]] or [s]
+    for x in mem:
+        x["fill"] = None
+    if m["kind"] == "photo":
+        for x in mem:
+            x["fill"] = {"path": path, "in": 0.0}
+            c = crop_for(m, 0, 0, W / H)
+            if c:
+                x["fill"]["crop"] = c
+        return
+    sub = {k: v for k, v in tpl.items() if k != "groups"}
+    sub["groups"] = [{"name": s.get("group") or "drop", "slots": [x["index"] for x in mem]}] if len(mem) > 1 else []
+    sub["overlays"] = []
+    if len(mem) > 1:
+        plan(sub, [m])
+    else:
+        P = Planner(sub, [m])
+        b = P.best_window(s.get("needs_seconds", s["duration"]))
+        _set(s, m, round(b[2], 3) if b else 0.0, s.get("needs_seconds", s["duration"]), W / H, P)
+    for x in mem:
+        if x.get("fill"):
+            x["fill"].pop("auto", None)

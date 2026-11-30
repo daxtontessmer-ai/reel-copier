@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Templates</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1d1f23;--mute:#6b7078;--line:#e2e2de;--acc:#2f5fd0;--acc2:#e8eefc;--ok:#1f8a4c;--bad:#c0392b;--drop:#f0f4ff}
+@media (prefers-color-scheme:dark){:root{--bg:#141518;--card:#1d1f24;--ink:#e9eaec;--mute:#9aa0a8;--line:#30333a;--acc:#7aa2ff;--acc2:#24304d;--ok:#4cc38a;--bad:#ff7b6b;--drop:#1f2738}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 12px 0 0}
+main{padding:16px 20px;max-width:1280px;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+input[type=number]{width:78px}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.pill.on{background:var(--acc2);border-color:var(--acc)}
+.pill small{color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.top input.name{font-size:18px;font-weight:600;border:1px dashed transparent;padding:4px 8px;min-width:280px}
+.top input.name:hover,.top input.name:focus{border-color:var(--line)}
+.mute{color:var(--mute)}
+details{border-top:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:600;padding:4px 0;list-style:none;display:flex;gap:8px;align-items:center}
+summary::before{content:"▸";color:var(--mute);transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+summary .cnt{font-weight:400;color:var(--mute);font-size:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:middle;white-space:nowrap}
+th{color:var(--mute);font-weight:500}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.slot{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.slot img.th{width:100%;border-radius:6px;display:block;background:#0003;aspect-ratio:16/9;object-fit:cover}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:10px;text-align:center;color:var(--mute);background:var(--drop);cursor:pointer;font-size:12px}
+.drop.over{border-color:var(--acc);color:var(--acc)}
+.drop.filled{border-style:solid;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute)}
+.timeline{position:relative;height:46px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0 10px;background:var(--bg)}
+.timeline .seg{position:absolute;top:0;bottom:18px;border-right:1px solid var(--bg);font-size:10px;color:#fff;padding:2px 3px;overflow:hidden}
+.timeline .tr{position:absolute;bottom:0;height:16px;background:#e6a23c;opacity:.85;font-size:9px;color:#000;overflow:hidden}
+.timeline .ov{position:absolute;bottom:16px;height:6px;background:#9b59b6}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:160px}
+.bar>div{height:100%;background:var(--acc);width:0}
+video{max-width:100%;max-height:420px;border-radius:8px;background:#000}
+pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:8px;border-radius:8px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+@media (max-width:640px){main,header{padding:12px 16px}.top input.name{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reel templates</h1>
+  <select id="reelPick"><option value="">Copy a reel from targets/…</option></select>
+  <button id="copyBtn">Copy</button>
+  <label class="drop" id="reelDrop" style="padding:6px 12px">or drop a reel .mp4 here<input type="file" accept="video/*" hidden></label>
+  <span id="copyStatus" class="mute"></span>
+</header>
+<main>
+  <div class="pills" id="pills"></div>
+  <div id="editor"></div>
+</main>
+<script>
+const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let T=null, cur=null, fonts=[], saveTimer=null;
+const api=async(u,o={})=>{const r=await fetch(u,o); const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); return j};
+const fps=()=>T.fps_num/T.fps_den, sec=f=>(f/fps()).toFixed(3), fr=s=>Math.round(parseFloat(s)*fps());
+function save(){clearTimeout(saveTimer); saveTimer=setTimeout(()=>api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)}),300)}
+async function poll(job,onp){for(;;){const j=await api(`/api/job/${job}`); onp&&onp(j); if(j.state!=="running") return j; await new Promise(r=>setTimeout(r,700))}}
+
+async function loadPills(sel){
+  const ts=await api("/api/templates"); const el=$("#pills"); el.innerHTML="";
+  for(const t of ts){const p=document.createElement("div"); p.className="pill"+(t.id===cur?" on":""); p.dataset.id=t.id;
+    p.innerHTML=t.kind==="carousel"?`<b>${esc(t.name)}</b><small>photo carousel · ${t.slides} slides · ${t.panels} photo slots · 3:4</small>`
+      :`<b>${esc(t.name)}</b><small>${t.w}×${t.h} · ${t.duration.toFixed(1)} s · ${t.slots} slots${t.overlays?` · ${t.overlays} overlays`:""}${t.text?` · ${t.text} words`:""}</small>`;
+    p.onclick=()=>open(t.id); el.appendChild(p)}
+  if(!ts.length) el.innerHTML='<span class="mute">No templates yet: copy a reel above.</span>';
+  if(sel) open(sel);
+}
+async function open(id){
+  if(cur===id && T){cur=null;T=null;$("#editor").innerHTML="";document.querySelectorAll(".pill").forEach(p=>p.classList.remove("on"));return}
+  cur=id; T=await api(`/api/t/${id}`); document.querySelectorAll(".pill").forEach(p=>p.classList.toggle("on",p.dataset.id===id)); draw()
+}
+function dropZone(label, filled, onfile, accept="video/*,image/*"){
+  const d=document.createElement("label"); d.className="drop"+(filled?" filled":""); d.innerHTML=`${esc(label)}<input type="file" accept="${accept}" hidden>`;
+  d.ondragover=e=>{e.preventDefault();d.classList.add("over")}; d.ondragleave=()=>d.classList.remove("over");
+  d.ondrop=e=>{e.preventDefault();d.classList.remove("over"); if(e.dataTransfer.files[0]&&onfile) onfile(e.dataTransfer.files[0])};
+  $("input",d).onchange=e=>e.target.files[0]&&onfile&&onfile(e.target.files[0]); return d}
+async function upload(q,file){const d=await fetch(`/api/t/${cur}/upload?${q}`,{method:"POST",headers:{"X-Filename":file.name},body:file}); T=await d.json(); draw()}
+async function act(a,q=""){T=await api(`/api/t/${cur}/${a}${q?"?"+q:""}`,{method:"POST"}); draw()}
+function num(v,on,step=0.01){return `<input type="number" step="${step}" value="${v}" data-on="${on}">`}
+function fname(f){if(!f) return ""; const p=f.path.split("/").pop(); return f.original?"original clip (test)":p.replace(/^\d+_/,"")}
+
+function drawCarousel(){
+  const ed=$("#editor"), L=T.last_export, m=T.media_files||[];
+  ed.innerHTML=`<div class="panel">
+   <div class="top"><input class="name" value="${esc(T.name)}" id="tname" aria-label="Template name"><span class="mute">photo carousel · ${T.slides.length} slides · 1080×1440 (3:4)</span>
+     <span style="flex:1"></span><button class="primary" id="carBtn">Auto-fill &amp; Export</button><span id="rstat" class="mute"></span></div>
+   <div class="row" style="align-items:flex-start;gap:12px;margin:8px 0">
+     <div style="flex:1;min-width:220px"><div class="mute">1. Your photos &amp; clips (stills are taken from clips)</div><div id="mediaDrop"></div>
+       <div class="row"><input id="clipFolder" placeholder="or a folder path on this computer" value="${esc(T.auto_clips||"")}" style="flex:1"></div>
+       <div class="mute">${m.length?m.length+" files":"none yet"}</div></div>
+     <div style="flex:1;min-width:220px"><div class="mute">2. Your labels, one line per slide (the original's are shown as hints)</div>
+       <textarea id="script" rows="5" style="width:100%" placeholder="${esc(T.slides.filter(s=>s.label).map(s=>s.label.original_text).join("\n"))}">${esc(T.words_script||"")}</textarea></div></div>
+   <details open><summary>Slides <span class="cnt">${T.slides.length}</span></summary><div class="slots" id="slides"></div></details>
+   <details open><summary>Export</summary><div id="exp">${L?`<div class="mute">checks: ${Object.entries(L.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
+     <a href="/files/${cur}/${L.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${L.dir}/contact.jpg" style="max-width:100%" alt="contact sheet: original over yours"></a>
+     <div class="row">${L.slides.map(p=>`<a href="/files/${cur}/${L.dir}/${p}" download>${esc(p.split("/").pop())}</a>`).join(" ")}</div>`:'<p class="mute">not exported yet</p>'}</div></details></div>`;
+  const g=$("#slides");
+  for(const sl of T.slides){const c=document.createElement("div"); c.className="slot";
+    c.innerHTML=`<img class="th" src="/files/${cur}/${sl.thumb}" alt="original slide ${sl.id}" style="aspect-ratio:3/4"><div class="row"><b>Slide ${sl.id}</b><span class="tag">${esc(sl.layout)}</span></div>
+     <div class="row mute">${sl.label?`label: “${esc(sl.label.original_text)}” · ${esc(sl.label.font)} · ${sl.label.align}`:"no label"}</div>`;
+    sl.boxes.forEach((b,i)=>{c.appendChild(dropZone(b.fill?`panel ${i+1}: ${esc((b.fill.path||"").split("/").pop().replace(/^\d+_/,""))} (drop to replace)`:`drop a photo for panel ${i+1} (${b.box[2]-b.box[0]}×${b.box[3]-b.box[1]})`,!!b.fill,f=>upload(`kind=panel&slide=${sl.id}&box=${i}`,f),"image/*,video/*"))});
+    g.appendChild(c)}
+  const z=dropZone("drop all your photos and clips here",m.length>0,null,"video/*,image/*");
+  const many=async files=>{for(const f of files) await fetch(`/api/t/${cur}/upload?kind=media`,{method:"POST",headers:{"X-Filename":f.name},body:f}); T=await api(`/api/t/${cur}`); draw()};
+  z.ondrop=e=>{e.preventDefault(); many([...e.dataTransfer.files])}; const inp=$("input",z); inp.multiple=true; inp.onchange=e=>many([...e.target.files]);
+  $("#mediaDrop").appendChild(z);
+  $("#tname").onchange=e=>{T.name=e.target.value; save(); setTimeout(()=>loadPills(),400)};
+  $("#clipFolder").onchange=e=>{T.auto_clips=e.target.value; save()};
+  $("#script").onchange=e=>{T.words_script=e.target.value; save()};
+  $("#carBtn").onclick=async()=>{clearTimeout(saveTimer); await api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)}); $("#carBtn").disabled=true; $("#rstat").textContent="filling and exporting…";
+    const {job}=await api(`/api/t/${cur}/carousel`,{method:"POST",body:JSON.stringify({clips:T.auto_clips||"",words:T.words_script||""})});
+    const j=await poll(job); if(j.state==="done"){T=await api(`/api/t/${cur}`); draw(); $("#rstat").textContent="exported"} else {$("#carBtn").disabled=false; $("#rstat").innerHTML=`<span class="bad">${esc(j.error)}</span>`}};
+}
+function draw(){
+  if(T.kind==="carousel") return drawCarousel();
+  const ed=$("#editor"); const dur=T.duration, W=T.w, H=T.h;
+  ed.innerHTML=`<div class="panel">
+   <div class="top"><input class="name" value="${esc(T.name)}" id="tname" aria-label="Template name">
+     <span class="mute">${W}×${H} · ${T.fps} fps · ${dur.toFixed(2)} s</span>
+     <span style="flex:1"></span>
+     <button id="origBtn" title="Fill every slot with the reel's own clips, to test the template">Fill with original clips</button>
+     <button class="primary" id="renderBtn">Render</button><div class="bar"><div id="rbar"></div></div><span id="rstat" class="mute"></span></div>
+   <div class="auto" id="autoBox"></div>
+   <div class="timeline" id="tl"></div>
+   <details open id="secAudio"><summary>Audio <span class="cnt">${T.audio.swap?"your song":"original"}</span></summary></details>
+   <details id="secWords"><summary>Words &amp; font <span class="cnt">${(T.text||[]).length} items</span></summary></details>
+   <details open id="secClips"><summary>Clip timing <span class="cnt">${T.slots.length} slots · ${T.slots.filter(s=>s.fill&&!s.fill.original).length} filled with your clips</span></summary></details>
+   <details id="secEdit"><summary>Edit: overlays, PiP, transitions, speed <span class="cnt">${(T.overlays||[]).length} layers · ${T.timeline.filter(t=>t.type!=="cut").length} transitions</span></summary></details>
+   <details id="secColor"><summary>Color &amp; look</summary></details>
+   <details id="secExport"><summary>Aspect &amp; export</summary></details>
+   <details open id="secPreview"><summary>Preview &amp; verify</summary></details>
+  </div>`;
+  $("#tname").onchange=e=>{T.name=e.target.value; save(); setTimeout(()=>loadPills(),400)};
+  $("#origBtn").onclick=()=>act("originals");
+  $("#renderBtn").onclick=doRender;
+  drawAuto(); drawTimeline(); drawAudio(); drawWords(); drawClips(); drawEdit(); drawColor(); drawExport(); drawPreview();
+}
+function drawAuto(){
+  const b=$("#autoBox"), m=T.media_files||[];
+  b.innerHTML=`<div class="row" style="align-items:flex-start;gap:12px;margin:8px 0">
+   <div style="flex:1;min-width:220px"><div class="mute">1. Your clips &amp; photos (any number)</div><div id="mediaDrop"></div>
+     <div class="row"><input id="clipFolder" placeholder="or a folder path on this computer" value="${esc(T.auto_clips||"")}" style="flex:1"></div>
+     <div class="mute" id="mediaList">${m.length?m.length+" files: "+m.map(x=>esc(x.replace(/^\d+_/,""))).join(", "):"none yet"}</div></div>
+   <div style="flex:1;min-width:220px"><div class="mute">2. Your words (they replace the template's text, in order)</div>
+     <textarea id="script" rows="4" style="width:100%" placeholder="${(T.text||[]).length?"type or paste your script…":"this reel has no on-screen text"}">${esc(T.words_script||"")}</textarea></div>
+   <div><div class="mute">3. One click</div><button class="primary" id="autoBtn">Auto-fill &amp; Render</button>
+     <div class="mute" style="max-width:220px">picks the talking-head clip for the A-roll, photos for photo slots, the best part of each clip, cut-outs from your subject</div></div></div>`;
+  const z=dropZone("drop all your clips and photos here",m.length>0,null,"video/*,image/*,audio/*");
+  const many=async files=>{for(const f of files){$("#mediaList").textContent=`uploading ${f.name}…`;
+      await fetch(`/api/t/${cur}/upload?kind=media`,{method:"POST",headers:{"X-Filename":f.name},body:f})}
+    T=await api(`/api/t/${cur}`); draw()};
+  z.ondrop=e=>{e.preventDefault();z.classList.remove("over"); many([...e.dataTransfer.files])};
+  const inp=$("input",z); inp.multiple=true; inp.onchange=e=>many([...e.target.files]);
+  $("#mediaDrop").appendChild(z);
+  $("#clipFolder").onchange=e=>{T.auto_clips=e.target.value; save()};
+  $("#script").onchange=e=>{T.words_script=e.target.value; save()};
+  $("#autoBtn").onclick=()=>doAuto();
+}
+async function doAuto(){
+  clearTimeout(saveTimer); await api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)});
+  $("#autoBtn").disabled=$("#renderBtn").disabled=true; $("#rstat").textContent="auto-filling and rendering…";
+  const {job}=await api(`/api/t/${cur}/auto`,{method:"POST",body:JSON.stringify({clips:T.auto_clips||"",words:T.words_script||""})});
+  const j=await poll(job,j=>{$("#rbar").style.width=((j.progress||0)*100)+"%"});
+  if(j.state==="done"){T=await api(`/api/t/${cur}`); draw(); $("#rstat").textContent="rendered"}
+  else {$("#autoBtn").disabled=$("#renderBtn").disabled=false; $("#rstat").innerHTML=`<span class="bad">${esc(j.error)}</span>`}
+}
+function drawTimeline(){
+  const el=$("#tl"), n=T.n_frames, cols=["#3b6fd8","#2e9e6b","#c0573c","#7b55c7","#b08a1e","#1f8fa8"];
+  el.innerHTML=T.slots.map((s,i)=>`<div class="seg" title="${esc(s.label)}" style="left:${s.start/n*100}%;width:${(s.end-s.start)/n*100}%;background:${cols[i%cols.length]}">${s.id}</div>`).join("")
+   + T.timeline.filter(t=>t.type!=="cut").map(t=>`<div class="tr" title="${t.type} ${t.t0}-${t.t1} s" style="left:${t.start/n*100}%;width:${Math.max(.4,(t.end-t.start)/n*100)}%">${t.type}</div>`).join("")
+   + (T.overlays||[]).map(o=>`<div class="ov" title="${esc(o.label)}" style="left:${o.frame0/n*100}%;width:${(o.frame1-o.frame0)/n*100}%"></div>`).join("");
+}
+function drawAudio(){
+  const s=$("#secAudio"), a=T.audio; const box=document.createElement("div"); box.className="row";
+  box.innerHTML=`<div><div class="mute">Original (extracted)</div><audio controls src="/files/${cur}/${a.original}" preload="none"></audio></div>
+   <label><input type="checkbox" id="useOrig" ${a.use_original?"checked":""}> use the original song</label>
+   <label>offset (s) ${num(a.offset||0,"offset")}</label>`;
+  s.appendChild(box);
+  const z=dropZone(a.swap?`your song: ${a.swap.split("/").pop().replace(/^\d+_/,"")} (drop to replace)`:"drop your own song here (replaces the original)",!!a.swap,f=>upload("kind=audio",f),"audio/*,video/*");
+  z.style.marginTop="8px"; s.appendChild(z);
+  if(a.swap){const r=document.createElement("div"); r.className="row"; r.style.marginTop="6px";
+    r.innerHTML=`<audio controls src="/files/${cur}/${a.swap}" preload="none"></audio><button>Remove my song</button>
+     <label title="cuts that sat on a beat of the original song move to the nearest beat of yours (at most 4 frames); transitions move with them"><input type="checkbox" id="snapBeats" ${a.snap_beats?"checked":""}> snap cuts to my song's beats</label>`;
+    $("button",r).onclick=()=>act("clear","kind=audio"); s.appendChild(r);
+    $("#snapBeats").onchange=e=>{a.snap_beats=e.target.checked; save()};
+    if(T.beat_snap_last){const m=T.beat_snap_last.filter(x=>x.new!==x.frame);
+      r.insertAdjacentHTML("beforeend",`<div class="mute">last render: ${m.length} cut(s) moved to the beat${m.length?": "+m.map(x=>`${x.frame}&rarr;${x.new}`).join(", "):""}</div>`)}}
+  $("#useOrig").onchange=e=>{a.use_original=e.target.checked; save()};
+  $('[data-on="offset"]',s).onchange=e=>{a.offset=parseFloat(e.target.value)||0; save()};
+}
+function drawWords(){
+  const s=$("#secWords"), items=T.text||[];
+  if(!items.length){s.insertAdjacentHTML("beforeend",'<p class="mute">No on-screen text in this reel.</p>');}
+  const fopts=(f,it)=>(it.glyph?`<option value="original" ${f==="original"?"selected":""}>original (captured glyphs)</option>`:"")+
+    fonts.map(x=>`<option ${x===f?"selected":""}>${esc(x)}</option>`).join("");
+  const anims=["none","pop","fade","slide-up"];
+  const rows=items.map((it,i)=>{const [x0,y0,x1,y1]=it.box; const rgb=it.rgb||[255,255,255]; const hex="#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+    return `<tr data-i="${i}"><td><input value="${esc(it.text)}" placeholder="${esc(it.original_text||"")}" title="the original said: ${esc(it.original_text||"")}" data-k="text" size="12"></td>
+     <td>${num(sec(it.start),"start")}</td><td>${num(sec(it.end),"end")}</td>
+     <td>${num(x0,"x",1)}</td><td>${num(y0,"y",1)}</td><td>${x1-x0}×${y1-y0}</td>
+     <td><select data-k="font">${fopts(it.font||"InterDisplay-Black",it)}</select></td>
+     <td>${num(it.size||"","size",0.5)}</td><td><input type="color" value="${hex}" data-k="rgb"></td>
+     <td><select data-k="anim">${anims.map(a=>`<option ${((it.animation||{}).type||"none")===a?"selected":""}>${a}</option>`).join("")}</select></td>
+     <td><input type="checkbox" data-k="hidden" ${it.hidden?"":"checked"}></td></tr>`}).join("");
+  if(items.length) s.insertAdjacentHTML("beforeend",`<div class="scroll"><table><tr><th>word</th><th>in (s)</th><th>out (s)</th><th>x</th><th>y</th><th>box</th><th>font</th><th>size</th><th>color</th><th>animation</th><th>show</th></tr>${rows}</table></div>`);
+  s.querySelectorAll("tr[data-i]").forEach(tr=>{const it=items[+tr.dataset.i];
+    tr.querySelectorAll("input,select").forEach(inp=>inp.onchange=()=>{const k=inp.dataset.k||inp.dataset.on, v=inp.value;
+      if(k==="text"){it.text=v; it.user_text=!!v; it.hidden=!v; it.auto_contrast=true; it.lock_box=false; if(it.font==="original" && v!==it.glyph_text){it.font=it.font_fallback||"InterDisplay-Black"; inp.closest("tr").querySelector('[data-k="font"]').value=it.font}} else if(k==="start") it.start=fr(v); else if(k==="end") it.end=fr(v);
+      else if(k==="x"||k==="y"){const b=it.box, w=b[2]-b[0], h=b[3]-b[1]; if(k==="x"){b[0]=+v;b[2]=+v+w}else{b[1]=+v;b[3]=+v+h}}
+      else if(k==="font"){it.font=v; it.lock_box=(v==="original")} else if(k==="size"){it.size=parseFloat(v); it.lock_box=false}
+      else if(k==="rgb"){it.rgb=[1,3,5].map(j=>parseInt(v.substr(j,2),16))} else if(k==="anim"){it.animation={type:v,frames:4}}
+      else if(k==="hidden"){it.hidden=!inp.checked} save()})});
+  const rej=T.text_rejected||[];
+  if(rej.length){
+    const d=document.createElement("details"); d.style.marginTop="8px";
+    d.innerHTML=`<summary class="mute" style="font-weight:400">${rej.length} more candidates the reader was unsure of (restore the real ones)</summary><div class="scroll"><table>${
+      rej.map((it,i)=>`<tr><td>${esc(it.text)}</td><td>${sec(it.start)}–${sec(it.end)} s</td><td class="mute">${esc(it.rejected_because||"")}, conf ${it.conf}</td><td><button data-r="${i}">Restore</button></td></tr>`).join("")}</table></div>`;
+    d.querySelectorAll("button[data-r]").forEach(b=>b.onclick=()=>{const it=rej.splice(+b.dataset.r,1)[0]; delete it.rejected_because; T.text.push(it); T.text.sort((a,b)=>a.start-b.start); save(); draw()});
+    s.appendChild(d)}
+}
+function drawClips(){
+  const s=$("#secClips"); const g=document.createElement("div"); g.className="slots";
+  for(const sl of T.slots){const c=document.createElement("div"); c.className="slot";
+    c.innerHTML=`<img class="th" src="/files/${cur}/${sl.thumb}" alt="original slot ${sl.id}" style="aspect-ratio:${T.w}/${T.h}">
+     <div class="row"><b>Slot ${sl.id}</b><span class="tag">${sl.kind}</span><span class="tag">${sl.orientation}</span>${sl.speed_kind&&sl.speed_kind!=="normal"?`<span class="tag">${sl.speed_kind}</span>`:""}${sl.group?`<span class="tag" title="one clip fills every ${esc(sl.group)} slot, in sync">${esc(sl.group)}</span>`:""}</div>
+     <div class="row mute">in ${sl.t0.toFixed(3)} s → out ${sl.t1.toFixed(3)} s · ${sl.duration.toFixed(2)} s (${sl.frames} frames)${sl.kind==="video"?` · needs ≥ ${sl.needs_seconds} s of clip`:""}</div>
+     <div class="row">clip starts at ${num((sl.fill&&sl.fill.in)||0,"in")} s</div>`;
+    const z=dropZone(sl.fill?`${fname(sl.fill)} (drop to replace)`:`drop your ${sl.kind==="photo"?"photo (or clip)":"clip"} for slot ${sl.id}`,!!sl.fill,f=>upload(`kind=slot&slot=${sl.id}`,f));
+    c.appendChild(z);
+    if(sl.fill){const b=document.createElement("button"); b.textContent="Clear"; b.onclick=()=>act("clear",`slot=${sl.id}`); c.appendChild(b)}
+    $('[data-on="in"]',c).onchange=e=>{if(!sl.fill) return; sl.fill.in=parseFloat(e.target.value)||0; save()};
+    g.appendChild(c)}
+  s.appendChild(g);
+}
+function drawEdit(){
+  const s=$("#secEdit"); const ov=T.overlays||[];
+  s.insertAdjacentHTML("beforeend",`<h4 style="margin:8px 0 4px">Overlay &amp; PiP layers</h4>`);
+  if(!ov.length) s.insertAdjacentHTML("beforeend",'<p class="mute">No overlay layers found in this reel.</p>');
+  const g=document.createElement("div"); g.className="slots";
+  for(const o of ov){const k=(o.keys||[{}])[0]; const c=document.createElement("div"); c.className="slot";
+    c.innerHTML=`${o.thumb?`<img class="th" src="/files/${cur}/${o.thumb}" alt="">`:""}<div class="row"><b>Layer ${o.id}</b><span class="tag">${o.kind||"video"}</span><span class="tag">${o.role||"overlay"}</span>${(o.keys||[]).length>1?`<span class="tag">${o.keys.length} keyframes</span>`:""}</div>
+     <div class="row mute">${esc(o.label||"")}</div>
+     <div class="row">${(o.appear||[[o.frame0,o.frame1]]).length>1?`shown ${(o.appear).map(a=>sec(a[0])+"–"+sec(a[1])).join(", ")} s`:`in ${num(sec(o.frame0),"t0")} out ${num(sec(o.frame1),"t1")}`}</div>
+     <div class="row">x ${num(Math.round(k.x),"x",1)} y ${num(Math.round(k.y),"y",1)}</div>
+     <div class="row">w ${num(Math.round(k.w),"w",1)} h ${num(Math.round(k.h),"h",1)}</div>
+     <div class="row">radius ${num(o.radius||0,"radius",0.01)} border ${num(o.border||0,"border",1)} opacity ${num(k.opacity??1,"opacity",0.05)}</div>
+     <div class="row">crop x0,y0,x1,y1 <input data-on="crop" size="16" value="${(o.fill&&o.fill.crop||[0,0,1,1]).join(",")}"></div>`;
+    c.appendChild(dropZone(o.fill?`${fname(o.fill)} (drop to replace)`:`drop the ${o.kind==="photo"?"image":"clip"} for layer ${o.id}`,!!o.fill,f=>upload(`kind=overlay&id=${o.id}`,f)));
+    c.querySelectorAll("input[data-on]").forEach(inp=>inp.onchange=()=>{const n=inp.dataset.on, v=parseFloat(inp.value);
+      if(n==="t0"){o.frame0=fr(inp.value); if(o.appear&&o.appear.length===1) o.appear[0][0]=o.frame0} else if(n==="t1"){o.frame1=fr(inp.value); if(o.appear&&o.appear.length===1) o.appear[0][1]=o.frame1}
+      else if(["x","y","w","h","opacity"].includes(n)){const d=v-((o.keys[0][n])??(n==="opacity"?1:0)); for(const kk of o.keys) kk[n]=n==="opacity"?v:(kk[n]??0)+d}
+      else if(n==="crop"){if(o.fill) o.fill.crop=inp.value.split(",").map(parseFloat)} else o[n]=v; save()});
+    g.appendChild(c)}
+  s.appendChild(g);
+  const add=document.createElement("button"); add.textContent="+ Add a PiP layer"; add.style.margin="8px 0"; add.onclick=()=>act("addpip"); s.appendChild(add);
+  const types=["cut","whip","flash","fade","inset","panels","cutout"];
+  s.insertAdjacentHTML("beforeend",`<h4 style="margin:10px 0 4px">Transitions</h4><div class="scroll"><table><tr><th>#</th><th>type</th><th>from (s)</th><th>to (s)</th><th>details</th></tr>${
+   T.timeline.filter(t=>t.type!=="cut").map(t=>`<tr><td>${t.id}</td><td>${t.type}</td><td>${t.t0.toFixed(3)}</td><td>${t.t1.toFixed(3)}</td><td class="mute">${esc(t.label||(t.type==="whip"?`whip ${t.direction}, peak ${Math.round(Math.max(...t.shifts.map(Math.abs))*100)}% of width per frame`:t.type==="fade"?`fade ${t.kind} to black`:""))}</td></tr>`).join("")}</table></div>`);
+  s.insertAdjacentHTML("beforeend",`<h4 style="margin:10px 0 4px">Speed</h4><div class="scroll"><table><tr><th>slot</th><th>speed</th><th>rate keyframes (t:rate, comma separated)</th></tr>${
+   T.slots.map(sl=>`<tr data-s="${sl.id}"><td>${sl.id}</td><td>${sl.speed_kind}</td><td><input size="60" value="${sl.speed.map(k=>`${k.t}:${k.rate}`).join(", ")}"></td></tr>`).join("")}</table></div>`);
+  s.querySelectorAll("tr[data-s] input").forEach(inp=>inp.onchange=()=>{const sl=T.slots.find(x=>x.id==inp.closest("tr").dataset.s);
+    sl.speed=inp.value.split(",").map(p=>p.trim().split(":")).filter(p=>p.length===2).map(([t,r])=>({t:parseFloat(t),rate:parseFloat(r)})); save()});
+}
+function drawColor(){
+  const s=$("#secColor"), g=T.grade;
+  const sl=(k,min,max,st)=>`<label>${k} <input type="range" min="${min}" max="${max}" step="${st}" value="${g[k]}" data-g="${k}"> <span>${g[k]}</span></label>`;
+  s.insertAdjacentHTML("beforeend",`<div class="row">${sl("brightness",-0.3,0.3,0.01)}${sl("contrast",0.5,1.5,0.01)}${sl("saturation",0,2,0.01)}${sl("temperature",-1,1,0.05)}</div>
+   <label class="row" style="margin-top:6px"><input type="checkbox" id="matchLook" ${T.slots.every(x=>x.grade&&x.grade.match_original)?"checked":""}> match each slot to the original's colour look (mean/contrast per slot)</label>`);
+  s.querySelectorAll("[data-g]").forEach(r=>r.oninput=()=>{g[r.dataset.g]=parseFloat(r.value); r.nextElementSibling.textContent=r.value; save()});
+  $("#matchLook").onchange=e=>{T.slots.forEach(x=>{x.grade=x.grade||{}; x.grade.match_original=e.target.checked}); save()};
+}
+function drawExport(){
+  const s=$("#secExport"), e=T.export;
+  const asp={native:[T.w,T.h],"9:16":[1080,1920],"1:1":[1080,1080],"4:5":[1080,1350],"16:9":[1920,1080]};
+  s.insertAdjacentHTML("beforeend",`<div class="row"><label>aspect <select id="asp">${Object.keys(asp).map(k=>`<option ${e.aspect===k?"selected":""}>${k}</option>`).join("")}</select></label>
+   <span class="mute" id="dims">${e.width}×${e.height}</span><label>quality (CRF, lower = better) ${num(e.crf,"crf",1)}</label>
+   <span class="mute">frame rate ${T.fps} fps (the original's)</span></div>`);
+  $("#asp").onchange=ev=>{e.aspect=ev.target.value; [e.width,e.height]=asp[e.aspect]; $("#dims").textContent=`${e.width}×${e.height}`; save()};
+  $('[data-on="crf"]',s).onchange=ev=>{e.crf=parseInt(ev.target.value)||16; save()};
+}
+function drawPreview(){
+  const s=$("#secPreview");
+  s.insertAdjacentHTML("beforeend",`<div class="row" style="align-items:flex-start;gap:16px">
+   <div><div class="mute">Original</div><video controls preload="none" src="/ref/${cur}" id="vOrig"></video></div>
+   <div><div class="mute">Last render</div>${T.last_render?`<video controls preload="metadata" src="/files/${cur}/${T.last_render}" id="vOut"></video><div><a href="/files/${cur}/${T.last_render}" download>download</a></div>`:'<p class="mute">not rendered yet</p>'}</div></div>
+   ${T.last_auto?`<div style="margin-top:8px"><div class="mute">Auto render: what went where</div><ul class="mute" style="margin:4px 0">${T.last_auto.report.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+     <div class="mute">checks: ${Object.entries(T.last_auto.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
+     <div class="row" style="align-items:flex-start;gap:16px;margin-top:6px">${T.last_auto.compare?`<div><div class="mute">Side by side (original | yours)</div><video controls preload="none" style="max-width:480px" src="/files/${cur}/${T.last_auto.dir}/compare.mp4"></video></div>`:""}
+     ${T.last_auto.contact?`<div><div class="mute">Contact sheet</div><a href="/files/${cur}/${T.last_auto.dir}/contact.jpg" target="_blank"><img src="/files/${cur}/${T.last_auto.dir}/contact.jpg" style="max-width:480px" alt="contact sheet"></a></div>`:""}</div></div>`:""}
+   <div class="row" style="margin-top:8px"><button id="verBtn" ${T.last_render?"":"disabled"}>Verify last render against the original</button><label><input type="checkbox" id="ocr"> include OCR (slow)</label><span id="vstat" class="mute"></span></div><div id="vrep"></div>`);
+  $("#verBtn").onclick=async()=>{$("#vstat").textContent="checking…"; const {job}=await api(`/api/t/${cur}/verify?ocr=${$("#ocr").checked?1:0}`,{method:"POST"});
+    const j=await poll(job); $("#vstat").textContent=""; if(j.state!=="done"){$("#vrep").innerHTML=`<pre class="bad">${esc(j.error)}</pre>`;return}
+    const r=j.report, L=r.layers;
+    $("#vrep").innerHTML=`<p class="${r.pass&&L.pass?"ok":"bad"}"><b>${r.pass&&L.pass?"PASS":"FAIL"}</b> ${r.all_original_fills?"(rendered with the original clips)":"(rendered with your clips: low similarity is expected)"}</p><pre>${esc(r.summary)}</pre>
+     <div class="scroll"><table><tr><th>transition</th><th>template frames</th><th>render frames</th><th>matte IoU per frame</th><th></th></tr>${L.transitions.map(t=>`<tr><td>${t.id} ${t.type}</td><td>${t.template.join("–")}</td><td>${t.render?t.render.join("–"):"—"}</td><td>${t.matte_iou.join(" ")}</td><td class="${t.pass?"ok":"bad"}">${t.pass?"ok":"mismatch"}</td></tr>`).join("")}</table></div>
+     ${(L.overlays||[]).length?`<div class="scroll"><table><tr><th>layer</th><th>frames</th><th>content match</th><th>mean box IoU</th><th>min</th><th></th></tr>${L.overlays.map(o=>`<tr><td>${o.id}</td><td>${o.frames}</td><td>${o.content_match}</td><td>${o.mean_iou}</td><td>${o.min_iou}</td><td class="${o.pass?"ok":"bad"}">${o.pass?"ok":"mismatch"}</td></tr>`).join("")}</table></div>`:""}
+     <p class="mute">slot boundaries: ${L.slot_boundaries.pass?"all match":`missing ${L.slot_boundaries.missing}, extra ${L.slot_boundaries.extra}`}</p>`};
+}
+async function doRender(){
+  const empty=T.slots.some(s=>!s.fill)||(T.overlays||[]).some(o=>!o.fill);
+  if(empty&&((T.media_files||[]).length||T.auto_clips)) return doAuto();
+  clearTimeout(saveTimer); await api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)});
+  $("#renderBtn").disabled=true; $("#rstat").textContent="rendering…";
+  const {job}=await api(`/api/t/${cur}/render`,{method:"POST"});
+  const j=await poll(job,j=>{$("#rbar").style.width=((j.progress||0)*100)+"%"});
+  $("#renderBtn").disabled=false;
+  if(j.state==="done"){$("#rbar").style.width="100%"; $("#rstat").textContent="done"; T=await api(`/api/t/${cur}`); draw(); $("#rstat").textContent="rendered"}
+  else $("#rstat").innerHTML=`<span class="bad">${esc(j.error)}</span>`;
+}
+async function copy(path){
+  $("#copyStatus").textContent="analysing the reel (a minute or more)…";
+  const {job}=await api("/api/copy",{method:"POST",body:JSON.stringify({path})});
+  const j=await poll(job); $("#copyStatus").textContent=j.state==="done"?"":("failed: "+j.error); if(j.state==="done") loadPills(j.id);
+}
+(async()=>{
+  fonts=await api("/api/fonts");
+  const reels=await api("/api/reels"); $("#reelPick").insertAdjacentHTML("beforeend",reels.map(r=>`<option value="${esc(r)}">${esc(r.split("/").pop())}</option>`).join(""));
+  $("#copyBtn").onclick=()=>{const v=$("#reelPick").value; if(v) copy(v)};
+  const rd=$("#reelDrop"); rd.ondragover=e=>{e.preventDefault();rd.classList.add("over")}; rd.ondragleave=()=>rd.classList.remove("over");
+  const up=async f=>{$("#copyStatus").textContent="uploading…"; const r=await fetch(`/api/copy-upload?text=1`,{method:"POST",headers:{"X-Filename":f.name},body:f}); const {job}=await r.json();
+    $("#copyStatus").textContent="analysing…"; const j=await poll(job); $("#copyStatus").textContent=j.state==="done"?"":("failed: "+j.error); if(j.state==="done") loadPills(j.id)};
+  rd.ondrop=e=>{e.preventDefault();rd.classList.remove("over"); e.dataTransfer.files[0]&&up(e.dataTransfer.files[0])}; $("input",rd).onchange=e=>e.target.files[0]&&up(e.target.files[0]);
+  loadPills(new URLSearchParams(location.search).get("t"));
+})();
+</script>
+</body>
+</html>

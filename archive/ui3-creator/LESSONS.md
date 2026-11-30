@@ -1,0 +1,325 @@
+# Lessons (reel copier)
+
+Each lesson: what broke, the general rule now in the pipeline, and the check that guards it. Checks run on
+every target via `phase-16-cloud-1/regress.py` (exact remakes) and `reelcopier16.py auto` (user renders).
+
+## 1. Adjacent tilted panes collapsed into one rectangle
+- **Broke:** DboT 12.35–12.85 s shows the next clip through 3 slanted panes (added 2 frames apart). The matte
+  fitter closed holes before fitting, which bridged the thin gaps; the union was "close enough" to a box, so it
+  became one straight rectangle (ChatGPT round 1, item 4; Daxton's top fix).
+- **Rule:** `cuts.fit_shape` looks for separate tilted quads on the matte *before* hole-closing and keeps
+  them as polygons; a transition is `panels` only if ≥ 2 quads show in ≥ 30 % of its frames
+  (`template.classify_transition`); a single (even slightly tilted) box/band is an `inset`.
+- **Guard:** `structure.transition_check`: layers per frame (template vs original measured independently at
+  480 px) + mask IoU + type. Sabotage: the old template (one rectangle) FAILS (layers 1×12 vs
+  [1,1,2,2,3×8]). Also `regress.panes_check` on the render.
+
+## 2. A cut hidden inside a fast camera move was missed
+- **Broke:** DboT ~6.4 s: the sunglasses shot tilts up fast into the mountain shot. No single frame changes
+  "impulsively", so the cut detector merged two shots (item 2).
+- **Rule:** `cuts.motion_cuts`: a run of ≥ 3 frames where most blocks change, with unrelated content before
+  and after (colour histogram jump ≥ 0.4 and coarse picture change), contains a cut (at its biggest change).
+  Tilt-whips (vertical) are detected and rendered like pan-whips.
+- **Guard:** `structure.cut_check` recall: reference events include "window" changes (frames k−3 vs k+3).
+  Sabotage: the old template misses 152/160 → FAIL.
+
+## 3. Short reveals before a cut were missed
+- **Broke:** DboT 7.38 s (two people from the next shot appear over the mountains, 6 frames) and 9.51 s (a
+  hiker from the next shot over the sunset, 5 frames). Their first change is small (impulse 0.1), and the old
+  chain rule wanted the second impulse to cover *different* blocks, so both were dropped (item 3).
+- **Rule:** before every plain cut, look back ≤ 12 frames for a partial change and validate it by content
+  (`cuts._is_reveal`): inside the would-be matte the frame is clearly the next shot, outside it is still the
+  last one, for every frame.
+- **Guard:** `structure.cut_check`: reference "partial" events = a step in the share of cells that already
+  look like the next shot. Sabotage: the old template misses 177 and 228 → FAIL.
+
+## 4. Never invent a matte
+- **Broke:** on user clips without a person, the cut-out fell back to a soft oval (items 5 and 7: an oval
+  that is not in the original).
+- **Rule:** a cut-out on the user's clip is that clip's person (face or upper body → GrabCut, tracked); with
+  no person it plays as a hard cut at its end. The planner gives cut-out slots clips with a face at the very
+  start. Shape wipes/insets/panes keep the template's geometry.
+- **Guard:** `autorun.check`: `no_invented_mattes` (only `segment` or `none`), `layers_as_template`;
+  own-clips test: cut-out frames must show only A/B fill and B either a real subject (3–90 %) or nothing.
+
+## 5. Dissolve vs cut-out vs PiP vs wipe
+- **Rule:** a full-frame dissolve is a global blend (one α explains the frame better than any binary mask,
+  `cuts.dissolve_alpha`) and is stored as alpha keyframes, never as a mask; panes = several quads; inset =
+  boxes; wipe = a convex shape that grows; cut-out = a silhouette.
+- **Evidence (DboT 15.64–15.89 s):** ChatGPT called it a ghost dissolve. Measured: the binary-matte residual
+  is 3–5 vs 26–28 for the best global blend; frame 377 shows the next shot's tree and swing rider cut out over
+  the foggy shot, so it is a cut-out (the fog around them is the previous shot, not a ghost).
+- **Guard:** `structure.transition_check` type match (measured independently).
+
+## 6. "all_layers_filled" is not a structure check
+- **Rule:** file completeness says nothing about the edit. Every regression also runs `structure.check`: cut
+  events recall ≥ 0.95 / precision ≥ 0.9 (short beats included), per-transition type, layer count per frame,
+  mask IoU (≥ 0.7 geometric, ≥ 0.5 silhouettes), no matte where the original shows none; and on the render,
+  the same measurement must match the original's.
+
+## 7. A detector built for one reel must not fire on another
+- **Broke:** the game-HUD effect (pearls, nametags) was gated on "≥ 5 teal tracks"; DboT's water and sky
+  passed, and its template drew pixel pearls over a waterfall.
+- **Rule:** an effect family is switched on only by its unmistakable signature (heart bars ≥ 1 s for the
+  HUD); its parts (pearls, titles, chat) are only looked for inside it.
+- **Guard:** the own-clips test (synthetic fills: anything not from the fills or the template's graphics is
+  a leftover); regress on every target.
+
+## 8. "Footage that keeps coming back" needs structure, not just colour
+- **Broke:** DboT's similar landscapes (colour correlation 0.65–0.8) were chained into a false A-roll group,
+  so they would all have been filled with one clip.
+- **Rule:** `overlays.base_groups`: same footage = colour layout AND edge structure both match one hub slot
+  (no transitive chains). De_Aq's talking head stays one group of 5; DboT and DfBga have none.
+
+## 9. Whips go in any direction
+- **Rule:** whips are found on both axes and store the full per-frame move (dx, dy); the render blurs along
+  that vector, and the own-clips check measures smear along it.
+
+## 10. Camera zooms inside a shot are part of the edit
+- **Broke:** DboT 5.63–6.42 s pulls back from a close-up (−11 %) and the mountain shot pulls back 34 %; the
+  template kept only speed, so user clips played static (ChatGPT round 1, item 1).
+- **Rule:** `template.zoom_curve`: per-frame scale change = the radial part of the optical flow, integrated
+  between whips; ≥ 8 % in one direction (steady or accelerating) → zoom keyframes, rendered as a crop-zoom.
+- **Guard:** own-clips layout check still runs on zoom slots (barcode band excluded); regress exact remake.
+
+## 11. A check must test the rule, not a coincidence
+- **Broke:** the carousel's `no_original_words` compared each label to the original's text, so a user who
+  typed the same word failed. The rule is "every drawn label came from the user", tracked as `user: true`.
+
+## 12. A matte needs both halves to be true
+- **Broke:** De_Aq: a moving hand inside a screen recording looked "closer to the next shot" in colour, and a
+  cut inside the recording left the phone UI unchanged; both were taken for reveals. DdTe6: the teleport
+  arrival (a cut, then the people flash red) was taken for an inset box.
+- **Rule:** a reveal/matte transition must have the matte's inside within 28 (8-bit) of the next shot, the
+  outside still the previous shot, and the outside must differ between the two shots
+  (`cuts._is_reveal`, `cuts._outside_is_a`). Otherwise it is a cut, and any tint is an effect.
+- **Guard:** `structure.transition_check` `real_in_original` + type match; regress on every target.
+
+## 13. Cuts under a static layer
+- **Broke:** De_Aq frame 439: the video inside a phone UI cuts while ~25 % of the frame (the UI) never moves;
+  the impulse and motion tests ran on the whole frame and missed it.
+- **Rule:** cut and hidden-cut tests run on the blocks that move (static blocks over ±8 frames are left out).
+- **Guard:** `structure.cut_check` recall (window events) — De_Aq missed 436 before the fix.
+
+## 14. Fit what the window is, not a convenient shape
+- **Broke:** the three panes were fitted as rotated rectangles; the original's are parallelograms (sides
+  slanted ~10°, tops level), so the remake's panes tilted their tops and grew taller (Daxton, feedback 2).
+- **Rule:** `cuts.fit_quad`: a window is its convex hull reduced to 4 corners.
+- **Guard:** pane corner error ≤ 2 % of the width (template and render vs original); sabotage with rotated
+  rectangles → 0.021 FAIL.
+
+## 15. A cut-out is the person, traced
+- **Broke:** when GrabCut failed, its seed (a head-and-shoulders shape) was used as the matte: an oval.
+- **Rule:** people are traced by a local person-segmentation model (DeepLab-v3 via OpenCV DNN,
+  `remake/persons.py`); a component counts only if it is sizable and confidently a person; a seed or a
+  default shape is never a matte. No person → a hard cut.
+- **Guard:** `cutouts_trace_person` (matte vs person mask IoU ≥ 0.6); sabotage: oval → 0.00 FAIL; own-clips:
+  synthetic clips have no person, so cut-outs must show nothing of B.
+
+## 16. Every video in one place
+- **Rule (Daxton, ORGANIZE_OUTPUTS.md):** every original, remake and side-by-side is also copied to the flat
+  `ALL VIDEOS/` folder (`ORIGINAL - id`, `REMAKE - id - label`, `SIDE BY SIDE - id - label`, the newest per reel
+  prefixed `NEWEST - `, carousel slides in `Carousel <id> slides/`), with `README.txt`. `remake/allvideos.py`;
+  `autorun` and the carousel export publish automatically.
+- **Guard:** `in_all_videos` in every auto report (fails if the finished render / side-by-side has no
+  identical copy there); `allvideos.check()` over all targets and proofs.
+
+## 17. A short shot of its own is not a matte
+- **Broke:** DZ-In frames 56-66 are their own shot between two cuts; colours partly resembled both
+  neighbours, so the analysis made a 12-frame "cut-out" from the shot before into the shot after (render SSIM
+  0.72 there, and the remake lost the cut at 56).
+- **Rule:** every pixel of a matte frame must be explained by the old shot or the new one: mean
+  min(|F-A|, |F-B|) <= 22 (real mattes measure 2-19, the short shot 25-28); reveals need >= 3 frames
+  (1-2 frame "reveals" were motion-blur coincidences).
+- **Guard:** regress `cuts` (ffmpeg scene cuts render vs original caught the missing 56) and structure.
+
+## 18. Atomic outputs
+- **Broke:** a worker restart mid-render left a 0.1 s `reel.mp4` next to an older report.
+- **Rule:** renders and side-by-sides are written to `*.part.mp4` and renamed when complete.
+
+## 19. Footage in a box: compare only the box
+- **Broke:** DeDAuufgn2C (a square video on a black card under a static caption): the black bars and the caption
+  made every shot "look alike", so 5 of 8 unrelated shots became one false A-roll; ffmpeg's whole-frame scene
+  score missed the real cut at 229 (bars dilute it), so the structure check called it "extra"; the slot zoom
+  cropped the whole frame, so the bars and caption zoomed with the footage.
+- **Rule:** `canvas.detect` runs first in `template.build`; grouping (`overlays.footage_view`), scene scores
+  (`verify.scene_scores(box=)`), structure reference events and slot zooms (render, `Boxed`) all work inside
+  the canvas box.
+- **Guard:** regress `cuts` + `structure` use the box (DeDAu 7/7, recall/precision 1.0); the template shows no
+  groups.
+
+## 20. Text that never pops on
+- **Broke:** the DeDAu caption is on screen from frame 0 to the end; the word detector only finds text that
+  switches on, so the template had 0 text items (and later 7 unordered ones: words were sorted by their top
+  pixel, "with" 1 px above "Loremaxxing", so the user's words came out scrambled).
+- **Rule:** `statictext.py`: pixels that stay put across all shots and stand out from their surroundings ->
+  lines -> words split at the biggest gap-width jump -> each word read on its own; stand-in font = the
+  installed face that draws the words most alike (serif here). Reading order groups words into rows first
+  (`auto.reading_order`). Glyphs on a plain dark card keep thin anti-aliased strokes.
+- **Also:** older RapidOCR ignores `use_det/use_cls` and runs its detector + 180-degree classifier on a word
+  crop ("us:" read as ":sn", words dropped): `text._rapid_rec` calls the recognizer directly.
+- **Guard:** regress OCR on DeDAu (transcript F1 1.0); auto report `no_original_words`.
+
+## 21. Check the model, not just the code that uses it
+- **Broke:** the person model (DeepLab-v3 .tflite) was run by OpenCV's DNN importer, which silently computes garbage
+  for it (vertical streaks, no person shapes). Every cut-out matte, HUD anchor and "people in this clip" count
+  since cloud session 2 sat on that noise; the checks compared the matte with the same broken model, so they passed.
+  Separately, `rapidocr` pulled in OpenCV 5, which segfaults on the model.
+- **Rule:** the model runs on Google's LiteRT interpreter (`ai-edge-litert`); OpenCV-DNN is a fallback only.
+  `setup_env.sh` refuses an env whose cv2 is not 4.x or whose person model does not run on LiteRT.
+- **Guard:** `persons.self_test()` (three hikers found in DdTe6 frame 700, nothing in the sky), in
+  `tests/test_sabotage.py`; the OpenCV-DNN run of the same model FAILS it.
+
+## 22. An effect is an event, not a blob track
+- **Broke:** DdTe6's ender pearls were stored as teal blob tracks offset from a nametag, so on the user's clips they
+  floated over upholstery, one grew to fill the screen (scaled by a close-up's tag width), and the three landing
+  pearls were missed (a pearl read as 3-6 separate pieces). ChatGPT round 1: 4/10.
+- **Rule:** pearls are read as sprites (teal with a dark rim and bright core, convex hull, split at distance peaks),
+  linked with a velocity tracker, and stored as events: *held* (relative to the holder's person box, the person
+  found in the original frame), *released* (free flight from the user's release point along the original's path,
+  original sizes), *landing* (frame fractions, in the empty shot after the cut). The teleport *arrival* is a
+  duotone recolour of the people (dark -> blue, light -> magenta), fitted from the original's pixels.
+  The planner gives landing shots an empty view and arrival shots sharp people at the start.
+- **Guard:** sabotage tests 7 (three landing pearls at 1180; the old reader fails) and 10 (duotone on a person);
+  `game.check_render` (bars over people, pearls drawn, titles) in every auto report.
+
+## 23. Words go where they belong
+- **Broke:** De_Aq's words file filled every text item in screen order, so an embedded post's "11.7M views" became a
+  caption word frozen for 12 s, OCR specks ("ha", "4a") became huge words, and the arrow labels got caption words.
+- **Rule:** `textroles.classify`: main words (captions / build-up / static title) take the words file; labels take
+  `@label<n>`; text inside an embedded post or on screen >= 1 s while captions change is footage text (`@ui<n>`);
+  duplicates and specks are rejected.
+- **Guard:** sabotage test 8 (with roles stripped a caption word lands on the view count).
+
+## 24. A layer's TYPE is part of the edit
+- **Broke:** stat cards, a bar chart and a profile card were "photo" boxes, so the user's photos replaced them; two
+  embedded posts over a talking head were made full-frame B-roll, so the presenter vanished. `layers_as_template`
+  compared the template with itself (always PASS).
+- **Rule:** `insets.py`: a steady box over a slot whose margin looks like the A-roll -> the slot joins the A-roll and
+  the box becomes a footage layer with drawn app chrome (`social.py`). `cards.py`: a static layer that is mostly one
+  flat colour is a card, rebuilt from its own drawing with words and photos painted out; the user's words
+  (`@card<n>`) and photo are drawn on it.
+- **Guard:** auto report `layer_types` (cards render flat, posts keep the A-roll under them and show chrome);
+  sabotage test 9 (a photo in a card's place fails).
+
+## 25. Pick footage for what the shot does, and never for an accident in it
+- **Broke:** DeDAu 3.37-4.37 s (a car passing fast) got a still close-up; the picker scored quality only and took
+  windows with the lens covered (8.65 s) or a camera swing (10.4 s). De_Aq's A-roll went to a clip with
+  talking-head score 0.107.
+- **Rule:** each slot's motion rank in the original (picture change per frame, ranked among its shots) is matched to
+  the window's rank among the user's footage; windows with a swing (one sample >> the rest) or a covered lens (a
+  sample far darker/blurrier) are penalised; with no talking head (< 0.3) each A-roll slot takes the steadiest
+  face window and the report warns. Camera moves in the original (>= 0.25 of the frame at >= 0.12/s) are made
+  with a crop-pan unless the user's window already moves that way.
+
+## 26. Something crossing the lens is not a cut
+- **Broke:** Ddtts 5.9 / 6.1 s: a runner's legs filled the frame for a moment; the hidden-cut test (a run of big
+  changes with unrelated colour before/after) made two cuts, splitting one shot into three slots (one 2 frames long).
+- **Rule:** `cuts.motion_cuts`: if a part of the moving picture never jumps through the run (steady share
+  >= 0.22; occlusions 0.28-0.31, real hidden cuts 0.00-0.14), the shot carries on behind the occluder. No second
+  cut within 8 frames after a cut (its own blur).
+- **Guard:** sabotage test 11; regress `cuts` + structure recall/precision on every target.
+
+## 27. Text that stays for a while, then changes
+- **Broke:** Ddtts captions stay over 2-7 shots, DZ0du's phrase captions change every ~1 s independently of the cuts:
+  the pop-on reader and the reel-long static pass found 2-3 garbled words.
+- **Rule:** `statictext.caption_spans` (shots that share a still line, compared by ink) and `caption_segments` (the
+  caption band's mask changes) give spans; each is read on its clearest frame (whole-line OCR keeps the spaces);
+  polarity comes from the still ink; glyphs are captured as the per-pixel min over the span (no font needed).
+  A words file with one line per on-screen caption line fills them line by line.
+- **Guard:** regress OCR transcript F1 (Ddtts 0.903).
+
+## 28. A plain card is a card; a band that stays is a layer
+- **Broke:** DZ0du's three black title cards were grouped as a talking-head "A-roll"; DZ-In 3.47 s (a band of the
+  next shot under the old one) was called a person cut-out, and 9.67 s (the next shot taking the right half while
+  the old one plays on) was missed.
+- **Rule:** a slot of one flat colour is a card slot (solid colour, never user footage, never grouped);
+  a matte that is the same box in >= 60 % of its frames is an inset (the odd frames are fitting noise);
+  `insets.splits`: a partial impulse that fills its box and stays to the end of the shot is a split-screen layer.
+- **Guard:** regress structure recall (DZ-In 290 found); `layer_types`. Known limit: the independent structure
+  measure still calls DZ-In 3.47 s a cut-out because the old shot above the band keeps moving (frames 109-115
+  show the band intact: `reviews` / CLOUD_LOG).
+## 29. Someone passing the lens is not a cut
+- **Broke:** DdttsZCqYA5 325-385 is one shot of runners passing close to the camera; legs filling the frame
+  swing the colours, so `motion_cuts` added hidden cuts at 327/354/367 and the overlay pass made two "PiP"
+  layers of the legs.
+- **Rule:** a hidden cut needs the scene to change: frames before vs after the would-be cut (bounded by the
+  neighbouring cuts) must not match on >= 27 % of the picture outside layers that stay static for +-40 frames
+  (a phone UI). Passers-by 0.32-0.36, real hidden cuts <= 0.22.
+- **Guard:** sabotage 8 (Dtts none; disabled test -> false cuts return; DboT 154 and De_Aq 439 kept);
+  regress structure recall/precision.
+
+## 30. Captions held through a section
+- **Broke:** Dtts captions ("bro, i need a girlfriend", "same bro", "what we really need:") stay on for
+  several shots; neither the pop-on detector nor the whole-reel static pass found them. White text over a
+  bright busy shot failed a "differs from a smooth background" test; the font picker thresholded at 128 and
+  chose the heaviest face; glyphs taken from one frame baked a white shirt into "same bro".
+- **Rule:** `statictext` scans the whole reel and every shot span; ink = static + top-hat (thin strokes
+  brighter than their surroundings), light and dark text separately; words merged across spans (same box,
+  alike text), on/off walked by the word's own strokes and snapped to cuts; font picked on top-hat ink;
+  held-caption glyphs = per-pixel minimum over the word's frames. Words on one row share one size in the
+  user relayout (a misread "wel" no longer shrinks "we").
+- **Guard:** regress OCR (Dtts 0.889: still just under 0.90, reader noise on small text over moving shots,
+  see CLOUD_LOG), DeDAu OCR 1.0.
+
+## 31. Captions over bright, moving footage: find them with a text detector, not an ink mask
+- **Broke:** DZ0du's phrase captions over white water and pale rock: every ink-mask reader (static pixels,
+  top-hat marks present in 60 % of a segment) missed ~1/4 of them (2-3 s, 12.5-15 s, all of 31-37 s) and garbled
+  others ("secausefyudon't", "dosomething"). ChatGPT round 1 scored the reel 4/10 for it.
+- **Rule:** on a phrase-caption reel (>= 6 caption segments, >= 40 % of them not on a cut) `statictext.band_ocr`
+  runs the text DETECTOR + reader on the caption band every 4th frame; runs of alike reads are one caption, its
+  change frame is where the band's bright marks change most, its text the read most samples agree with (the
+  longest for a typed line). A run joins reads that are alike or that EXTEND the last one (typing); a shorter
+  line the last one starts with is a new caption ("what if..." after "what if we miss the flight?"). Each caption
+  LINE is one item boxed by the detector: word boxes split out of it (by letter count, or by ink gaps that water
+  speckle shifts) cut letters off the glyphs and off the painted-out plates. Its items replace the ink readers'
+  in the band. A short centred word needs less confidence ("bro", "do"); a shirt logo off to the side does not.
+- **Also:** in regress the plates have the captions painted out, and the template's text is drawn back. Text that
+  is not pixel-aligned (a font stand-in, an outline, a shifted glyph) doubles or cuts the letters and the reading
+  fails. So a held caption's glyph whose shape does not match its word (IoU < 0.55 with the font's drawing) keeps
+  only the captured pixels near the word's letters instead of switching to the font.
+- **Guard:** regress OCR transcript F1 (DZ0du); `text_drawn` render check (below).
+
+## 32. A line that types on is not a line that zooms in
+- **Broke:** DZ0du's end card types "to make mountains out of molehills." with a white cursor; the card reader
+  read the last frame (black: the reel fades out) and drew nothing. A first test ("share of the final ink
+  columns drawn") called the slowly zooming "to create fears out of nothing." card a typewriter too.
+- **Rule:** card text is read on the card's frame with the most ink; a line TYPES when its left edge and letter
+  height hold while its right edge grows from < 60 % of the line; each word gets `animation` type-on with the
+  measured reveal and cursor position; the render draws only the typed letters plus the cursor block. A typed
+  word's glyph is captured only from frames where it is whole.
+- **Guard:** `text_drawn` (a type-on word is checked on its last frame).
+
+## 33. Check the text in the RENDER, not in the template
+- **Broke:** `all_layers_filled` and `no_original_words` passed while whole caption runs were missing on screen.
+- **Rule:** `autorun.text_drawn`: at every text item's middle frame the render's pixels under the item's own
+  drawn ink are its colour in >= 50 % of them; >= 90 % of items must pass.
+
+## 34. A split screen can end before the cut
+- **Broke:** DZ-In 9.67 s: the right panel takes the whole frame at 10.50 s, a second before the cut; the template
+  kept both panels to 11.50 s (ChatGPT round 1 HIGH).
+- **Rule:** after a split starts, a second partial impulse whose changed blocks are outside the layer, after which
+  the old side is gone, keys the layer to full frame; a layer plate that changes size has the largest box.
+- **Guard:** regress DZ-In SSIM (p5 0.992 with the full-frame phase; 0.74 when the plate was the small box).
+
+## 35. The structure measure: an old shot that keeps moving is not a second layer
+- **Broke:** DZ-In 3.47 s band: the man above the band moves, so his edges look less unlike the next frame than
+  the frame before did: 2-3 "layers" and a cut-out label (two earlier fixes broke DboT's cut-out measurements).
+- **Rule:** pieces under 15 % of the biggest are not layers; a mask whose rows cover half the frame in one strip
+  that holds it is a band, unless pixels outside the strip really match the next shot (|F - B| within 4x the
+  strip's own) on >= 1 % of the mask: then a subject is stepping out of the band (DboT 246) and it is a cut-out.
+- **Guard:** sabotage 13 (DZ-In inset; DboT 246 cut-out; band test off -> DZ-In cut-out); every other template's
+  transitions measured exactly as before.
+
+## 36. Pick the stand-in font over many captions
+- **Broke:** DZ0du's plain sans captions got DejaVuSerif (retext) / InterDisplay-Black (shipped): the font was
+  scored on one frame of one caption over turbulent water. ChatGPT: "heavier, bolder captions".
+- **Rule:** `statictext.best_font_spread`: up to 8 captions spread over the reel, each on its own middle frame.
+
+## 37. Dropped items are events after a death, drawn as game art
+- **Broke:** DdTe6 28.1 s-end: the player's items burst out and lie bobbing on the rocks; nothing was drawn.
+- **Rule:** `game.drops`: saturated pixels that were not saturated just before the death (the chat line's start)
+  form blobs below the HUD; linked tracks that last >= 1 s and end at rest, bright and not brown/dark (lichen and
+  skin drift with the camera), are items; same-family tracks that continue each other are joined; one size for
+  all. Drawn as generated pixel-art icons by colour family with a soft shadow and a bob.
+- **Guard:** `hud_drawn` includes `drops` (the item's palette at its tracked place).
