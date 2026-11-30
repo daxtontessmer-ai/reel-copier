@@ -1,0 +1,627 @@
+"""Render an edit template (or a phase-16 remake spec) to a video.
+
+Base slots play their fill clips (speed curve applied unless the fill is `pretimed`), matte transitions
+(inset / cut-out) composite the next slot inside the matte, whip pans / flashes / fades are synthesised,
+overlay and PiP layers are placed in their (keyframed) boxes, then the text, the colour grade and the export
+size. Audio: the original song from t=0 (with offset), a swapped track, or none.
+"""
+import os
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from . import textrender as tr
+from .frames import Writer, probe, read_frames
+
+IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic")
+
+
+def cover(f, W, H, crop=None):
+    """Scale to cover WxH and centre-crop. `crop` = [x0,y0,x1,y1] fractions of the source to use first."""
+    if crop:
+        h, w = f.shape[:2]
+        x0, y0, x1, y1 = crop
+        f = f[int(y0 * h):max(int(y0 * h) + 1, int(y1 * h)), int(x0 * w):max(int(x0 * w) + 1, int(x1 * w))]
+    h, w = f.shape[:2]
+    if (w, h) == (W, H):
+        return f
+    s = max(W / w, H / h)
+    nw, nh = max(W, int(round(w * s))), max(H, int(round(h * s)))
+    r = cv2.resize(f, (nw, nh), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
+    x, y = (nw - W) // 2, (nh - H) // 2
+    return r[y:y + H, x:x + W]
+
+
+def placeholder(W, H, label):
+    im = Image.new("RGB", (W, H), (38, 42, 52))
+    d = ImageDraw.Draw(im)
+    try:
+        f = ImageFont.truetype(tr.font_path(), max(14, H // 12))
+    except Exception:
+        f = ImageFont.load_default()
+    d.text((W // 2, H // 2), label, font=f, fill=(170, 180, 200), anchor="mm")
+    return np.asarray(im)
+
+
+class Source:
+    """Frames of one slot's fill at output-frame offsets i (relative to the slot start); clamps at both ends."""
+
+    def __init__(self, fill, W, H, fps, base, label, speed=None):
+        self.W, self.H, self.fps = W, H, fps
+        self.speed = speed
+        self.crop = (fill or {}).get("crop")
+        self.still = None
+        self.alpha = None           # a transparent PNG (a graphic: arrow, label) keeps its own alpha
+        self.gen = None
+        self.fill = fill
+        if not fill or not fill.get("path"):
+            self.still = placeholder(W, H, label)
+            return
+        p = fill["path"] if os.path.isabs(fill["path"]) else os.path.join(base, fill["path"])
+        self.pretimed = bool(fill.get("pretimed"))
+        self.inp = float(fill.get("in", 0.0))
+        if p.lower().endswith(IMG_EXT):
+            im = Image.open(p)
+            if im.mode in ("RGBA", "LA") or "transparency" in im.info:
+                rgba = cover(np.asarray(im.convert("RGBA")), W, H, self.crop)
+                self.still, self.alpha = np.ascontiguousarray(rgba[..., :3]), rgba[..., 3].astype(np.float32) / 255
+            else:
+                self.still = cover(np.asarray(im.convert("RGB")), W, H, self.crop)
+            return
+        info = probe(p)
+        self.cfps = info["fps"]
+        self.gen = read_frames(p)
+        self.k, self.cur, self.done = -1, None, False
+        self._table = None
+
+    def _src_time(self, i):
+        if self.pretimed or not self.speed or all(abs(k["rate"] - 1) < 1e-6 for k in self.speed):
+            return self.inp + i / self.fps
+        if self._table is None:
+            from .template import rate_at
+            n = 1 + int(60 * self.fps)
+            acc, tab = 0.0, [0.0]
+            for j in range(1, n):
+                acc += rate_at(self.speed, (j - 0.5) / self.fps) / self.fps
+                tab.append(acc)
+            self._table = tab
+        if i <= 0:
+            return self.inp + i / self.fps
+        return self.inp + self._table[min(i, len(self._table) - 1)]
+
+    def get(self, i):
+        if self.still is not None:
+            return self.still
+        j = max(0, int(round(self._src_time(i) * self.cfps)))
+        while self.k < j and not self.done:
+            try:
+                self.cur = cover(next(self.gen), self.W, self.H, self.crop)
+                self.k += 1
+            except StopIteration:
+                self.done = True
+        return self.cur if self.cur is not None else placeholder(self.W, self.H, "")
+
+
+class Boxed:
+    """A slot that plays inside the template's canvas box (letterbox bars, a video on a black card): the fill
+    covers the box and the rest of the frame is the canvas colour. The original reel's own footage (plates,
+    cut from the full finished frame) is cropped to the box first, so the regression stays pixel-exact."""
+
+    def __init__(self, fill, W, H, fps, base, label, speed, canvas):
+        bx = canvas["box"]
+        self.x0, self.y0 = int(round(bx[0] * W)), int(round(bx[1] * H))
+        self.x1, self.y1 = int(round(bx[2] * W)), int(round(bx[3] * H))
+        if fill and _is_original_fill(fill) and not fill.get("crop"):
+            fill = dict(fill, crop=list(bx))
+        self.src = Source(fill, self.x1 - self.x0, self.y1 - self.y0, fps, base, label, speed)
+        self.bg = np.zeros((H, W, 3), np.uint8)
+        self.bg[:] = canvas.get("rgb", [0, 0, 0])
+        self.alpha = None
+        self.fill = self.src.fill
+
+    def get(self, i):
+        f = self.bg.copy()
+        f[self.y0:self.y1, self.x0:self.x1] = self.src.get(i)
+        return f
+
+
+def _matte(t, f, W, H, base):
+    fr = next(x for x in t["frames"] if x["frame"] == f)
+    if "alpha" in fr:                     # a dissolve: the whole frame at one opacity
+        return np.full((H, W), float(fr["alpha"]), np.float32)
+    if "rect" in fr:
+        m = np.zeros((H, W), np.float32)
+        x0, y0, x1, y1 = fr["rect"]
+        m[int(round(y0 * H)):int(round(y1 * H)), int(round(x0 * W)):int(round(x1 * W))] = 1
+        return m
+    if "polys" in fr:
+        m = np.zeros((H, W), np.float32)
+        for p in fr["polys"]:
+            cv2.fillPoly(m, [np.round(np.array(p) * [W, H]).astype(np.int32)], 1.0)
+        return m
+    im = Image.open(os.path.join(base, fr["raster"])).convert("L").resize((W, H), Image.BILINEAR)
+    return np.asarray(im, np.float32) / 255.0
+
+
+def _is_original_fill(fill):
+    p = ((fill or {}).get("path") or "").replace("\\", "/")
+    return bool((fill or {}).get("original")) or p.startswith("plates/") or "/targets/" in p
+
+
+def _user_matte(T, f, fb, W, H, base, B, cache):
+    """A cut-out frame (raster matte = the original's subject) on user footage: cut the matte from the user's
+    incoming frame instead (`segment.py`). The original's raster is kept when B plays the original footage,
+    or when the transition says `matte_source: "original"`."""
+    if T.get("type") != "cutout" or T.get("matte_source") == "original" or _is_original_fill(B.get("fill")):
+        return None
+    fr = next((x for x in T["frames"] if x["frame"] == f), None)
+    if fr is None or "raster" not in fr:
+        return None
+    key = id(T)
+    if key not in cache:
+        from .segment import UserMatte
+        cache[key] = UserMatte(T, W, H, _raster_area(fr, base))
+    m = cache[key].get(fb)
+    if T.get("_user_matte_mode") != "segment":       # found on any frame -> the subject was cut out
+        T["_user_matte_mode"] = cache[key].mode
+    if cache[key].sample is not None and "_matte_sample" not in T:
+        T["_matte_sample"] = cache[key].sample
+    return m
+
+
+def _raster_area(fr, base):
+    try:
+        im = Image.open(os.path.join(base, fr["raster"])).convert("L")
+        return float((np.asarray(im) > 127).mean())
+    except OSError:
+        return 0.3
+
+
+def _rounded(w, h, r):
+    m = np.ones((h, w), np.float32)
+    if r <= 0:
+        return m
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    cx = np.clip(xx, r, w - 1 - r)
+    cy = np.clip(yy, r, h - 1 - r)
+    d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
+    return np.clip(r + 0.5 - d, 0, 1).astype(np.float32)
+
+
+def _box_at(o, f, W, H):
+    """Overlay box (x, y, w, h) in pixels at output frame f, interpolating keyframes."""
+    keys = o.get("keys")
+    if keys:
+        if f <= keys[0]["frame"]:
+            k = keys[0]
+        elif f >= keys[-1]["frame"]:
+            k = keys[-1]
+        else:
+            a = max((k for k in keys if k["frame"] <= f), key=lambda k: k["frame"])
+            b = min((k for k in keys if k["frame"] >= f), key=lambda k: k["frame"])
+            if a.get("hold") and b["frame"] != f:
+                b = a
+            u = 0 if b["frame"] == a["frame"] else (f - a["frame"]) / (b["frame"] - a["frame"])
+            k = {c: a[c] + u * (b[c] - a[c]) for c in ("x", "y", "w", "h")}
+            k["opacity"] = a.get("opacity", 1) + u * (b.get("opacity", 1) - a.get("opacity", 1))
+        return int(round(k["x"])), int(round(k["y"])), max(2, int(round(k["w"]))), max(2, int(round(k["h"]))), \
+            float(k.get("opacity", o.get("opacity", 1.0)))
+    # PiP by corner / size / margin (fractions of the width)
+    w = int(round(o.get("size", 0.33) * W))
+    asp = o.get("aspect") or (W / H)
+    h = int(round(w / asp))
+    mx = int(round(o.get("margin", 0.04) * W))
+    corner = o.get("corner", "top-right")
+    if o.get("x") is not None and o.get("y") is not None:
+        x, y = int(round(o["x"] * W)), int(round(o["y"] * H))
+    else:
+        x = mx if "left" in corner else W - mx - w
+        y = mx if "top" in corner else H - mx - h
+    return x, y, w, h, float(o.get("opacity", 1.0))
+
+
+def _blend_into(frame, img, x, y, mask):
+    H, W = frame.shape[:2]
+    h, w = img.shape[:2]
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+    if x1 <= x0 or y1 <= y0:
+        return
+    sub = img[y0 - y:y1 - y, x0 - x:x1 - x].astype(np.float32)
+    m = mask[y0 - y:y1 - y, x0 - x:x1 - x][..., None]
+    reg = frame[y0:y1, x0:x1].astype(np.float32)
+    frame[y0:y1, x0:x1] = np.clip(reg * (1 - m) + sub * m + 0.5, 0, 255).astype(np.uint8)
+
+
+def _shift_blur(img, dx_px, blur_px):
+    M = np.float32([[1, 0, dx_px], [0, 1, 0]])
+    out = cv2.warpAffine(img, M, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REFLECT)
+    k = int(abs(blur_px))
+    if k >= 2:
+        ker = np.ones((1, k), np.float32) / k
+        out = cv2.filter2D(out, -1, ker, borderType=cv2.BORDER_REFLECT)
+    return out
+
+
+def _pan(frame, pan, tt):
+    """The template's camera move on the user's clip: a window PAN_MARGIN smaller than the frame slides along
+    the measured path."""
+    from .template import PAN_MARGIN
+    keys = pan["keys"]
+    x, y = keys[-1]["x"], keys[-1]["y"]
+    if tt <= keys[0]["t"]:
+        x, y = keys[0]["x"], keys[0]["y"]
+    for a, b in zip(keys[:-1], keys[1:]):
+        if a["t"] <= tt <= b["t"]:
+            u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
+            x, y = a["x"] + u * (b["x"] - a["x"]), a["y"] + u * (b["y"] - a["y"])
+            break
+    H, W = frame.shape[:2]
+    w, h = int(round(W / PAN_MARGIN)), int(round(H / PAN_MARGIN))
+    x0 = int(round((W - w) / 2 * (1 + x)))
+    y0 = int(round((H - h) / 2 * (1 + y)))
+    x0, y0 = min(max(0, x0), W - w), min(max(0, y0), H - h)
+    return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
+
+
+def _zoom(frame, keys, tt):
+    """Crop-zoom by the template's magnification at time tt (a push-in / pull-back on the user's clip)."""
+    m = keys[0]["mag"]
+    for a, b in zip(keys[:-1], keys[1:]):
+        if a["t"] <= tt <= b["t"]:
+            u = (tt - a["t"]) / max(1e-9, b["t"] - a["t"])
+            m = a["mag"] + u * (b["mag"] - a["mag"])
+            break
+    else:
+        if tt > keys[-1]["t"]:
+            m = keys[-1]["mag"]
+    if m <= 1.001:
+        return frame
+    H, W = frame.shape[:2]
+    w, h = int(round(W / m)), int(round(H / m))
+    x0, y0 = (W - w) // 2, (H - h) // 2
+    return cv2.resize(frame[y0:y0 + h, x0:x0 + w], (W, H), interpolation=cv2.INTER_LINEAR)
+
+
+def _vec_blur(img, ox, oy, bx, by):
+    """Shift by (ox, oy) px and motion-blur along (bx, by) px (a diagonal whip)."""
+    M = np.float32([[1, 0, ox], [0, 1, oy]])
+    out = cv2.warpAffine(img, M, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REFLECT)
+    L = int(np.hypot(bx, by))
+    if L >= 2:
+        k = np.zeros((2 * L + 1, 2 * L + 1), np.float32)
+        ux, uy = bx / max(1e-6, np.hypot(bx, by)), by / max(1e-6, np.hypot(bx, by))
+        for tt in np.linspace(-L / 2, L / 2, 2 * L + 1):
+            k[int(round(L + tt * uy)), int(round(L + tt * ux))] = 1
+        k /= k.sum()
+        out = cv2.filter2D(out, -1, k, borderType=cv2.BORDER_REFLECT)
+    return out
+
+
+def grade(frame, g):
+    if not g:
+        return frame
+    b, c, s, t = g.get("brightness", 0.0), g.get("contrast", 1.0), g.get("saturation", 1.0), g.get("temperature", 0.0)
+    if b == 0 and c == 1 and s == 1 and t == 0:
+        return frame
+    f = frame.astype(np.float32)
+    f = (f - 128) * c + 128 + b * 255
+    if s != 1:
+        gray = f.mean(axis=2, keepdims=True)
+        f = gray + (f - gray) * s
+    if t:
+        f[..., 0] += t * 25
+        f[..., 2] -= t * 25
+    return np.clip(f + 0.5, 0, 255).astype(np.uint8)
+
+
+def reel_look(frame, rl):
+    """The reel's grade on a user clip: Lab chroma scaled to the reel's spread (never boosted above 1.1x) and
+    shifted halfway toward the reel's tint."""
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB).astype(np.float32)
+    for c, ks, km in ((1, "a_std", "a"), (2, "b_std", "b")):
+        ch = lab[..., c]
+        m, sd = float(ch.mean()), float(ch.std()) + 1e-3
+        k = float(np.clip(rl[ks] / sd, 0.3, 1.1))
+        lab[..., c] = 128 + (ch - m) * k + (m - 128) * k + 0.5 * (rl[km] - 128 - (m - 128) * k)
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
+def match_look(frame, look):
+    """Reinhard colour transfer (Lab mean/std) toward the original slot's look."""
+    if not look:
+        return frame
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB).astype(np.float32)
+    m, s = lab.reshape(-1, 3).mean(0), lab.reshape(-1, 3).std(0) + 1e-3
+    lab = (lab - m) / s * np.array(look["std"], np.float32) + np.array(look["mean"], np.float32)
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
+def _text_alpha(it, f, fps):
+    an = (it.get("animation") or {})
+    typ, nfr = an.get("type", "none"), int(an.get("frames", 4))
+    k = f - it["start"]
+    if typ in ("fade", "fade-in") and k < nfr:
+        return (k + 1) / (nfr + 1), 0, 1.0
+    if typ == "pop" and k < nfr:
+        return 1.0, 0, 0.6 + 0.4 * (k + 1) / (nfr + 1)
+    if typ == "slide-up" and k < nfr:
+        return (k + 1) / (nfr + 1), int(30 * (1 - (k + 1) / (nfr + 1))), 1.0
+    if typ == "zoom" and an.get("scale"):          # measured growth (a card line zooming in), share of final size
+        v = an["scale"][0][1]
+        for off, sh in an["scale"]:
+            if k >= off:
+                v = sh
+            else:
+                break
+        return 1.0, 0, float(v)
+    return 1.0, 0, 1.0
+
+
+def _reveal(it, f):
+    """Share of a type-on word drawn at frame f (animation {"type": "type-on", "reveal": [[offset, share]]},
+    measured on the original); 1.0 for any other text."""
+    an = it.get("animation") or {}
+    rev = an.get("reveal")
+    if an.get("type") != "type-on" or not rev:
+        return 1.0
+    k = f - it["start"]
+    v = 0.0
+    for off, share in rev:
+        if k >= off:
+            v = share
+        else:
+            break
+    return float(v)
+
+
+def _cursor(it, f):
+    """Where the typing cursor stands at frame f, as a share of the word's box (None: not shown)."""
+    an = it.get("animation") or {}
+    cur = an.get("cursor")
+    if an.get("type") != "type-on" or not cur or f < it["start"]:
+        return None
+    v = -1
+    for off, x in cur:
+        if f - it["start"] >= off:
+            v = x
+        else:
+            break
+    return None if v is None or v < 0 else float(v)
+
+
+def _contrast(it, frame):
+    """Text over the user's footage must stay readable: if the text colour is too close to what is behind it
+    (the first frame it shows), give it an outline in the opposite colour."""
+    x0, y0, x1, y1 = [int(v) for v in it["box"]]
+    H, W = frame.shape[:2]
+    pad = max(4, (y1 - y0) // 3)
+    reg = frame[max(0, y0 - pad):min(H, y1 + pad), max(0, x0 - pad):min(W, x1 + pad)]
+    if reg.size == 0:
+        return
+    lum = reg.astype(np.float32) @ np.array([0.299, 0.587, 0.114], np.float32)
+    tl = float(np.dot(it.get("rgb", [255, 255, 255]), [0.299, 0.587, 0.114]))
+    bg_lo, bg_hi = float(np.percentile(lum, 10)), float(np.percentile(lum, 90))
+    if tl >= 128:
+        bad = tl - bg_hi < 70
+    else:
+        bad = bg_lo - tl < 70
+    if bad:
+        it["outline"] = {"width": max(2, int(round((y1 - y0) * 0.07))),
+                         "rgb": [0, 0, 0] if tl >= 128 else [255, 255, 255], "auto": True}
+
+
+def render(spec, out, base=None, crf=None, progress=None, info=None):
+    base = base or os.path.dirname(os.path.abspath(out))
+    tr.add_font_dir(os.path.join(base, "fonts"))
+    au = spec.get("audio") or {}
+    if au.get("swap") and au.get("snap_beats"):
+        # cuts that were on the original song's beats move to the swapped song's beats (remake/beats.py)
+        from . import beats
+        song = au["swap"] if os.path.isabs(au["swap"]) else os.path.join(base, au["swap"])
+        orig = au.get("original") and (au["original"] if os.path.isabs(au["original"]) else os.path.join(base, au["original"]))
+        spec, rows = beats.snap(spec, song, float(au.get("offset", 0.0)), orig if orig and os.path.isfile(orig) else None)
+        spec["audio"] = dict(au, snap_beats=False)
+        if info is not None:
+            info["beat_snap"] = rows
+    W, H, n = spec["w"], spec["h"], spec["n_frames"]
+    fps = spec["fps_num"] / spec["fps_den"]
+    slots = spec["slots"]
+    canvas = spec.get("canvas") if (spec.get("canvas") or {}).get("box") else None
+    if canvas:
+        src = {s["index"]: Boxed(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
+                                 s.get("speed"), canvas) for s in slots}
+    else:
+        src = {s["index"]: Source(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
+                                  s.get("speed")) for s in slots}
+    slot_at = [None] * n
+    for s in slots:
+        for f in range(s["start"], min(n, s["end"])):
+            slot_at[f] = s
+    last = slots[0]
+    for f in range(n):          # frames no slot claims (inside a matte transition): the slot that follows
+        if slot_at[f] is None:
+            slot_at[f] = next((s for s in slots if s["start"] > f), last)
+        last = slot_at[f]
+    mattes = {}
+    user_mattes = {}
+    for t in spec.get("transitions", []):
+        for f in range(t["start"], t["end"]):
+            mattes[f] = t
+    fx = {}
+    for t in spec.get("fx", []) + [dict(fd, type="fade") for fd in spec.get("fades", [])]:
+        if t["type"] == "cut":
+            continue
+        for f in range(t["start"], t["end"]):
+            fx.setdefault(f, []).append(t)
+    overlays = []
+    for o in list(spec.get("overlays", [])) + list(spec.get("pip", [])):
+        o = dict(o)
+        fill = o.get("fill") or ({"path": o["path"], "in": o.get("in", 0)} if o.get("path") else None)
+        if o.get("start") is not None and o.get("end") is not None and "frame0" not in o:
+            o["frame0"], o["frame1"] = int(round(o["start"] * fps)), int(round(min(o["end"], n / fps) * fps))
+        o["_src"] = None if o.get("hidden") else fill
+        o["_label"] = o.get("label", "Overlay")
+        overlays.append(o)
+    ov_src = {}
+    sprites = {}
+    game_state = {}
+    g_all = spec.get("grade") or {}
+    exp = spec.get("export") or {}
+    OW, OH = int(exp.get("width", W)), int(exp.get("height", H))
+    au = spec.get("audio") or {}
+    audio, aoff = None, float(au.get("offset", 0.0))
+    if au.get("swap"):
+        audio = au["swap"]
+    elif au.get("use_original", True):
+        audio = au.get("original") or au.get("source")
+    if audio and not os.path.isabs(audio):
+        audio = os.path.join(base, audio)
+    wr = Writer(out, OW, OH, spec["fps_num"], spec["fps_den"], crf=crf or int(exp.get("crf", 12)),
+                audio=audio, audio_offset=aoff)
+    for t in range(n):
+        s = slot_at[t]
+        if t in mattes:
+            T = mattes[t]
+            A, B = slots[T["from_slot"]], slots[T["to_slot"]]
+            fa = src[A["index"]].get(t - A["start"])
+            fb = src[B["index"]].get(t - B["start"])
+            m = _user_matte(T, t, fb, W, H, base, B, user_mattes)
+            if m is None:
+                m = _matte(T, t, W, H, base)
+            if info is not None:
+                info.setdefault("mattes", {})[t] = m          # what was drawn (the own-clips test checks it)
+            m = m[..., None]
+            frame = np.clip(fb.astype(np.float32) * m + fa.astype(np.float32) * (1 - m) + 0.5, 0, 255).astype(np.uint8)
+        else:
+            frame = src[s["index"]].get(t - s["start"]).copy()
+            if s.get("zoom") and not _is_original_fill(s.get("fill")):
+                sb = src[s["index"]]
+                if isinstance(sb, Boxed):         # zoom the footage inside its box, not the bars / caption
+                    frame[sb.y0:sb.y1, sb.x0:sb.x1] = _zoom(frame[sb.y0:sb.y1, sb.x0:sb.x1].copy(), s["zoom"],
+                                                            (t - s["start"]) / fps)
+                else:
+                    frame = _zoom(frame, s["zoom"], (t - s["start"]) / fps)
+            if s.get("pan") and not s.get("pan_off") and not _is_original_fill(s.get("fill")) \
+                    and not isinstance(src[s["index"]], Boxed):
+                frame = _pan(frame, s["pan"], (t - s["start"]) / fps)
+        if s.get("grade", {}).get("match_original") and s.get("look"):
+            frame = match_look(frame, s["look"])
+        elif g_all.get("match_reel") and g_all.get("reel_look") and not _is_original_fill(s.get("fill")):
+            frame = reel_look(frame, g_all["reel_look"])
+        for e in fx.get(t, []):
+            if e["type"] == "whip" and e.get("shifts_xy"):
+                c, sv = e["cut"], e["shifts_xy"]
+                i = t - e["start"]
+                if t < c:
+                    ox, oy = sum(v[0] for v in sv[: i + 1]), sum(v[1] for v in sv[: i + 1])
+                else:
+                    ox, oy = -sum(v[0] for v in sv[i + 1:]), -sum(v[1] for v in sv[i + 1:])
+                frame = _vec_blur(frame, ox * W, oy * H, sv[i][0] * W, sv[i][1] * H)
+                continue
+            if e["type"] == "whip":
+                c, sh = e["cut"], e["shifts"]
+                i = t - e["start"]
+                if t < c:
+                    off = sum(sh[: i + 1])
+                else:
+                    off = -sum(sh[i + 1:])
+                if e.get("axis") == "y":
+                    frame = np.ascontiguousarray(np.transpose(_shift_blur(np.ascontiguousarray(np.transpose(frame, (1, 0, 2))),
+                                                                            off * H, sh[i] * H), (1, 0, 2)))
+                else:
+                    frame = _shift_blur(frame, off * W, sh[i] * W)
+            elif e["type"] == "flash":
+                frame = np.clip(frame.astype(np.float32) * 0.2 + 255 * 0.8, 0, 255).astype(np.uint8)
+            elif e["type"] == "fade":
+                i = t - e["start"]
+                gn = e["gains"][i] if e.get("gains") else 1 - (i + 1) / (e["end"] - e["start"])
+                col = np.array(e.get("color", [0, 0, 0]), np.float32)
+                frame = np.clip(frame.astype(np.float32) * gn + col * (1 - gn) + 0.5, 0, 255).astype(np.uint8)
+        for j, o in enumerate(overlays):
+            if o["_src"] is None:
+                continue
+            spans = o.get("appear") or [[o.get("frame0", 0), o.get("frame1", n)]]
+            off, shown = None, 0
+            for a_, b_ in spans:
+                if a_ <= t < b_:
+                    off = shown + t - a_
+                    break
+                shown += b_ - a_
+            if off is None:
+                continue
+            x, y, w, h, op = _box_at(o, t, W, H)
+            key = (j, w, h)
+            if key not in ov_src:
+                ov_src[key] = Source(o["_src"], w, h, fps, base, o["_label"], o.get("speed"))
+            img = ov_src[key].get(off)
+            r = o.get("radius", 0)
+            rad = int(round(r * w)) if r < 1 else int(r)
+            bw = o.get("border", 0)
+            bw = int(round(bw * W)) if 0 < bw < 1 else int(bw)
+            if bw:
+                col = np.array(o.get("border_rgb", [255, 255, 255]), np.uint8)
+                bimg = np.empty((h + 2 * bw, w + 2 * bw, 3), np.uint8)
+                bimg[:] = col
+                _blend_into(frame, bimg, x - bw, y - bw, _rounded(w + 2 * bw, h + 2 * bw, rad + bw if rad else 0) * op)
+            am = _rounded(w, h, rad) * op
+            if ov_src[key].alpha is not None:
+                am = am * ov_src[key].alpha
+            _blend_into(frame, img, x, y, am)
+            if o.get("kind") == "card" and not _is_original_fill(o.get("fill")):
+                from . import cards                  # the user's words and photo on the rebuilt card
+                cards.draw(frame, (x, y, w, h), o, base)
+            if o.get("chrome") and not _is_original_fill(o.get("fill")):
+                from . import social                 # the embedded post's app frame, drawn (not copied)
+                social.draw_chrome(frame, (x, y, w, h), o["chrome"])
+        if spec.get("effects"):
+            from . import game
+            game.draw(frame, t, spec["effects"], game_state, fps, base_is_original=_is_original_fill(s.get("fill")))
+        for i, it in enumerate(spec.get("text", [])):
+            if it.get("hidden") or not it.get("text") or not (it["start"] <= t < it["end"]):
+                continue
+            if it.get("auto_contrast") and "outline" not in it and "shadow" not in it:
+                _contrast(it, frame)
+            key = (i, it["text"], it.get("size"), it.get("font"), tuple(it.get("rgb", [])), tuple(it["box"]),
+                   it.get("lock_box", True), it.get("glyph"))
+            if sprites.get(i, (None,))[0] != key:
+                sprites[i] = (key, tr.sprite(it, base=base))
+            spr, xy = sprites[i][1]
+            a, dy, sc = _text_alpha(it, t, fps)
+            rv = _reveal(it, t)
+            if rv < 1:                                   # typewriter: only the letters typed so far
+                spr = spr.copy()
+                cols = np.nonzero(spr[..., 3].max(axis=0) > 0)[0]
+                if len(cols):
+                    spr[:, int(cols[0] + rv * (cols[-1] + 1 - cols[0])):, 3] = 0
+            if a < 1 or dy or sc != 1:
+                spr = spr.copy()
+                if sc != 1:
+                    h0, w0 = spr.shape[:2]
+                    spr = cv2.resize(spr, (max(1, int(w0 * sc)), max(1, int(h0 * sc))))
+                    cen = (it.get("animation") or {}).get("center")
+                    if cen:                        # the whole line zooms about its centre, each word with it
+                        cx_ = cen[0] + (xy[0] + w0 / 2 - cen[0]) * sc
+                        cy_ = cen[1] + (xy[1] + h0 / 2 - cen[1]) * sc
+                        xy = (int(round(cx_ - spr.shape[1] / 2)), int(round(cy_ - spr.shape[0] / 2)))
+                    else:
+                        xy = (xy[0] + (w0 - spr.shape[1]) // 2, xy[1] + (h0 - spr.shape[0]) // 2)
+                spr[..., 3] *= a
+                xy = (xy[0], xy[1] + dy)
+            tr.composite(frame, spr, xy)
+            cx = _cursor(it, t)
+            if cx is not None:                           # the typing cursor: a white block just after the letters
+                x0, y0, x1, y1 = [int(v) for v in it["box"]]
+                wcur = max(2, int(0.45 * (y1 - y0)))
+                cols = np.nonzero(spr[..., 3].max(axis=0) > 0.3)[0] if rv < 1 else []
+                # after the typed edge (the user's line is not the original's width), else where it was measured
+                X = int(xy[0] + cols[-1] + 0.15 * (y1 - y0)) if len(cols) else int(x0 + cx * (x1 - x0)) - wcur // 2
+                frame[max(0, y0):max(0, y1), max(0, X):max(0, X + wcur)] = 255
+        frame = grade(frame, g_all)
+        if (OW, OH) != (W, H):
+            frame = cover(frame, OW, OH)
+        wr.write(frame)
+        if progress and t % 24 == 0:
+            progress(t / n)
+    wr.close()
+    return out

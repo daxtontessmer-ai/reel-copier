@@ -1,0 +1,62 @@
+{
+ "version": 1,
+ "reference": "/workspace/rc-loop/targets/DeDAuufgn2C.mp4",
+ "w": 1080,
+ "h": 1920,
+ "fps_num": 24,
+ "fps_den": 1,
+ "n_frames": 322,
+ "slots": [
+  {
+   "index": 0,
+   "start": 0,
+   "end": 56
+  },
+  {
+   "index": 1,
+   "start": 56,
+   "end": 81
+  },
+  {
+   "index": 2,
+   "start": 81,
+   "end": 105
+  },
+  {
+   "index": 3,
+   "start": 105,
+   "end": 131
+  },
+  {
+   "index": 4,
+   "start": 131,
+   "end": 191
+  },
+  {
+   "index": 5,
+   "start": 191,
+   "end": 229
+  },
+  {
+   "index": 6,
+   "start": 229,
+   "end": 267
+  },
+  {
+   "index": 7,
+   "start": 267,
+   "end": 322
+  }
+ ],
+ "transitions": [],
+ "hidden_cuts": [],
+ "fades": [],
+ "text": [],
+ "audio": {
+  "source": "/workspace/rc-loop/targets/DeDAuufgn2C.mp4",
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "swap": null
+ },
+ "pip": []
+}

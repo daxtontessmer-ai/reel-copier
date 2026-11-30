@@ -1,0 +1,16 @@
+# ChatGPT (Plus, Thinking high) review of auto-proof/DboTvwWBLWT (cloud-2 ef152d8), Nov 3 2026 3:17 PM CT
+Chat: https://chatgpt.com/c/6aea4c40-9234-83ea-8e4c-e37ea982997f
+Timestamps refer to compare.mp4 (original left | remake right). Overall fidelity: 6/10.
+
+1. 5.63-6.67 s MED: The original pulls back from an extreme close-up of reflective sunglasses (zoom progression within the shot). The remake holds a static wide vehicle-interior shot. Fix: scale keyframes, or pick a clip with similar motion and match the pullback rate.
+2. 6.67-7.33 s HIGH: The original cuts to a separate mountain landscape beat. The remake continues the same vehicle shot with no cut. Fix: split at ~6.67 s and insert a distinct shot.
+3. 7.33-7.63 s MED: In the original, two people suddenly enter in front of the mountains (a foreground reveal), then there's a cut at ~7.63 s. The remake has no comparable beat. Fix: add a foreground-action beat at ~7.33 s and keep the 7.63 s cut.
+4. 12.43-12.83 s HIGH: The original has THREE adjacent, slightly SLANTED vertical panels showing synchronized parts of the horseback clip, with narrow angled gaps revealing the sunset/mountain footage underneath, resolving to the full-screen horseback shot. The remake has one centered rectangle that enlarges. Fix: three synchronized layers of the incoming clip, each with a skewed quadrilateral mask and its own x position; match widths and spacing, animate the reveal, and go full screen at ~12.83 s. (all_layers_filled PASS does not check layer count or geometry.)
+5. 13.67-13.83 s HIGH: The original is a clean subject cut-out (cowboy, hat/head/shoulders/torso silhouette) over the horseback footage, then full screen. The remake uses a soft generic oval that includes background. Fix: a subject-segmentation alpha matte that traces the person.
+6. 15.63-15.90 s HIGH: The original is full frame from ~15.63 s with a translucent ghost of the previous scene (an opacity dissolve). The remake keeps the group photo as the background with an irregular masked view over it, and only goes full screen at ~15.90 s. Fix: full frame at 15.63 s with an opacity-keyframed ghost overlap, not a mask.
+7. 17.73-18.03 s HIGH: The original has NO oval; it holds the mountain shot until the 18.03 s cut. The remake shows an unwanted vertical oval inset. Fix: remove that matte.
+8. Throughout LOW: Color. The original has rich amber/pink sunsets, saturated landscapes, and strong contrast; the remake looks cooler and more neutral. Fix: per-clip color matching.
+Credited as good: cuts near 4.97, 5.63, 7.63, 8.77, 9.73, 14.50, 17.27, 18.03, 19.30, 19.77 s; the horizontal band ~10.3 s; rectangular overlays ~11.7 and 16.9 s.
+Top 3: (1) three slanted panes at 12.43-12.83; (2) missing beats 6.67-7.63; (3) masking/compositing: segmentation at 13.67, ghost dissolve at 15.63, remove the oval at 17.73.
+Reviewer's recommendation: the template must preserve layer multiplicity, mask geometry, and the distinction between dissolve, subject cut-out, and PiP reveal; validate those against the original at the transition frames, not just file completeness.
+Note from Daxton (Nov 3): keep the expand-to-full-frame on the beat drop after the panes; he likes it.

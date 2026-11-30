@@ -1,0 +1,13 @@
+// SAMPLE words for the proof render (stand-ins for what Daxton would type).
+// Game HUD: nametags left to right, then one typewriter title per location (" | " = new line), then chat lines.
+@name1 = daxton
+@name2 = sam
+@name3 = jake
+@title1 = Grand Teton | 4,199 m
+@title2 = Jenny Lake | 2,068 m
+@title3 = Hidden Falls | 2,200 m
+@title4 = Inspiration Point | 2,212 m
+@title5 = Signal Mountain | 2,348 m
+@title6 = Lamar Valley | 2,000 m
+@title7 = Old Faithful | 2,240 m
+@chat1 = daxton lost every scratch ticket

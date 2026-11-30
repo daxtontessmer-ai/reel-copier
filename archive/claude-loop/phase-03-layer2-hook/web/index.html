@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Copier · Template</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e6e8ee; --dim:#8a92a6;
+          --accent:#3b82f6; --cut:#ef4444; --beat:#facc15; --song:#22c55e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:10px 16px;
+           border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0 8px 0 0; }
+  button, select, input[type=text], input[type=number] { background:#232733; color:var(--text);
+           border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .dim { color:var(--dim); } .warn { color:#fbbf24; } .err { color:#f87171; } .ok { color:#4ade80; }
+  #time { font-variant-numeric:tabular-nums; min-width:210px; }
+  main { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px; }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; min-width:0; }
+  .col h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 8px; }
+  .stage { position:relative; height:min(58vh, 640px); aspect-ratio:9/16; margin:0 auto; background:#000;
+           border-radius:8px; overflow:hidden; }
+  .stage video, .stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .ph { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; text-align:center; font-weight:700; color:#fff; text-shadow:0 1px 3px #0008; }
+  .ph .big { font-size:28px; } .ph .small { font-size:13px; font-weight:500; opacity:.85; margin-top:4px; }
+  .endcard { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+             justify-content:center; gap:18px; padding:20px; text-align:center; }
+  .endcard img { position:static; width:60%; height:auto; max-height:45%; object-fit:contain; }
+  .endcard .txt { font-size:30px; font-weight:700; word-break:break-word; }
+  .endcard.anim { animation:fadein .4s ease-out; }
+  @keyframes fadein { from { opacity:0; transform:scale(1.04);} to { opacity:1; transform:scale(1);} }
+  .afterref { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+              color:var(--dim); background:#000c; font-size:13px; text-align:center; padding:12px; }
+  .timeline { position:relative; height:58px; margin-top:12px; background:#11141a; border:1px solid var(--line);
+              border-radius:6px; cursor:pointer; user-select:none; }
+  .blk { position:absolute; top:14px; bottom:4px; border-right:2px solid var(--cut); overflow:hidden;
+         font-size:11px; padding:2px 4px; color:#fff; white-space:nowrap; }
+  .blk.ref { background:#2b3242; } .blk.end { background:repeating-linear-gradient(45deg,#333 0 6px,#2a2a2a 6px 12px);
+         border-right:none; }
+  .blk.drop { outline:2px dashed #fff; outline-offset:-3px; }
+  .beat { position:absolute; top:0; height:12px; width:1px; background:var(--beat); opacity:.7; }
+  .songstart { position:absolute; top:0; bottom:0; width:2px; background:var(--song); }
+  .playhead { position:absolute; top:0; bottom:0; width:2px; background:#fff; pointer-events:none; }
+  .legend { font-size:11px; color:var(--dim); margin-top:4px; }
+  .legend i { display:inline-block; width:10px; height:3px; vertical-align:middle; margin:0 3px 0 10px; }
+  #slots { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; padding:0 16px 16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .card.active { border-color:#fff; }
+  .card h3 { margin:0 0 4px; font-size:13px; display:flex; justify-content:space-between; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  .dz { border:1.5px dashed #3a4150; border-radius:6px; padding:8px; margin:6px 0; min-height:54px;
+        font-size:12px; color:var(--dim); text-align:center; cursor:pointer; word-break:break-all; }
+  .dz.over { border-color:var(--accent); background:#1d2433; }
+  .dz.filled { border-style:solid; color:var(--text); }
+  .row { display:flex; gap:6px; align-items:center; font-size:12px; margin-top:4px; flex-wrap:wrap; }
+  .row input[type=number] { width:72px; padding:3px 6px; }
+  .row input[type=text] { flex:1; min-width:0; }
+  #actions { padding:0 16px 24px; display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  #result video { height:320px; aspect-ratio:9/16; background:#000; border-radius:6px; display:block; margin-top:6px; }
+  .hidden { display:none !important; }
+  .off .blk:not(.end), .off .beat, .off .songstart { display:none; }
+  /* ---- Layer 2: hook pattern ---- */
+  :root { --hook:#f59e0b; }
+  .hookband { position:absolute; top:0; bottom:0; left:0; background:rgba(245,158,11,.16);
+              border-right:2px dashed var(--hook); pointer-events:none; }
+  .hookband span { position:absolute; left:4px; top:0; font-size:10px; font-weight:700; color:var(--hook);
+                   white-space:nowrap; text-shadow:0 1px 2px #000; }
+  .cutmark { position:absolute; bottom:0; height:12px; width:12px; margin-left:-6px; font-size:9px; text-align:center;
+             color:#fff; background:var(--cut); border-radius:2px; pointer-events:none; }
+  #hookPanel { margin:0 16px 16px; background:var(--panel); border:1px solid var(--hook); border-radius:10px; padding:12px; }
+  #hookPanel h2 { margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--hook); }
+  .hookgrid { display:grid; grid-template-columns:minmax(260px,1fr) 2fr; gap:16px; }
+  .primary { font-size:20px; font-weight:800; color:#fde68a; text-transform:uppercase; margin-bottom:6px; }
+  .chip { display:inline-block; font-size:11px; padding:2px 8px; margin:0 4px 4px 0; border-radius:999px;
+          background:#2a2f3a; border:1px solid #3a4150; }
+  .chip.on { background:#78350f; border-color:var(--hook); }
+  .hk { font-size:12px; margin:4px 0; } .hk b { color:var(--dim); font-weight:600; }
+  #hookTips li { margin:3px 0; font-size:13px; }
+  .hooktag { font-size:10px; font-weight:700; color:#111; background:var(--hook); border-radius:3px; padding:1px 5px; margin-left:6px; }
+  .slottips { font-size:11px; color:#fcd34d; margin-top:4px; }
+  .textbox { position:absolute; border:2px dashed #fde047; pointer-events:none; }
+  .hookoff .hookband, .hookoff .cutmark, .hookoff .textbox, .hookoff .hooktag, .hookoff .slottips { display:none !important; }
+</style>
+</head>
+<body>
+<!--SNAPSHOT-->
+<header>
+  <h1>Reel Copier · Layer 2 (hook)</h1>
+  <span id="pickwrap"><select id="pick"></select>
+    <button id="uploadReelBtn">Upload reel…</button><input id="uploadReel" type="file" accept="video/*" hidden></span>
+  <button id="play" class="primary">▶ Play both</button>
+  <span id="time" class="dim">0.00 / 0.00</span>
+  <label><input type="checkbox" id="showBeats" checked> beat markers</label>
+  <label><input type="checkbox" id="layerOn" checked> Template layer</label>
+  <label><input type="checkbox" id="hookOn" checked> Hook layer</label>
+  <span id="status" class="dim"></span>
+</header>
+
+<main>
+  <section class="col">
+    <h2>Original</h2>
+    <div class="stage"><video id="ref" playsinline muted preload="auto"></video><div id="refBoxes"></div>
+      <div id="afterref" class="afterref">original has ended<br>(your end card plays on the right)</div></div>
+    <div id="refTl" class="timeline"></div>
+    <div class="legend"><i style="background:var(--cut)"></i>cut <i style="background:var(--beat)"></i>beat
+      <i style="background:var(--song)"></i>song start <span id="bpm"></span></div>
+  </section>
+  <section class="col">
+    <h2>Your Reel (live preview)</h2>
+    <div class="stage" id="stage"></div>
+    <div id="tplTl" class="timeline"></div>
+    <div class="legend">Drop clips on a slot (below or on this timeline). Empty slots render as the colour shown.</div>
+  </section>
+</main>
+
+<section id="hookPanel" class="hidden">
+  <h2>Hook pattern · first <span id="hookWin"></span> s</h2>
+  <div class="hookgrid">
+    <div>
+      <div class="primary" id="hookPrimary"></div>
+      <div id="hookLabels"></div>
+      <div class="hk" id="hookSummary"></div>
+      <div class="hk"><b>Cuts:</b> <span id="hookCuts"></span></div>
+      <div class="hk"><b>Zoom / camera:</b> <span id="hookZoom"></span></div>
+      <div class="hk"><b>On-screen text:</b> <span id="hookText"></span></div>
+      <div class="row"><input type="text" id="hookWording" placeholder="type the original's hook text, if any">
+      </div>
+      <div class="hk" id="hookWordingType"></div>
+    </div>
+    <div><b class="dim" style="font-size:12px">TIPS FOR FILLING THE HOOK</b><ul id="hookTips"></ul></div>
+  </div>
+</section>
+
+<div id="slots"></div>
+
+<div id="actions">
+  <div class="card" style="min-width:300px">
+    <h3>Render</h3>
+    <div class="row"><label><input type="checkbox" id="beatGuide"> beat-guide click track (preview only)</label></div>
+    <div class="row"><button id="renderBtn" class="primary">Render MP4</button><span id="renderMsg" class="dim"></span></div>
+    <div class="row"><input type="text" id="tplName" placeholder="template name, e.g. sunset reveal">
+      <button id="saveTpl">Save template</button></div>
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const SNAP = window.REEL_SNAPSHOT || null;
+const $ = id => document.getElementById(id);
+let T = null;            // template JSON from the server / snapshot
+let fills = {};          // slot index -> {url, kind, name, server, in, duration, el}
+let card = {};           // end card settings (editable)
+let clock = { t: 0, playing: false, last: 0 };
+let refRef = null;       // {src, name} of the reference on the server
+let lastSlotKey = null;
+
+const fmt = s => (Math.round(s * 100) / 100).toFixed(2);
+const fpsNum = () => { const [n, d] = T.template.fps.split("/").map(Number); return n / d; };
+const cardLen = () => (card.enabled ? T.template.end_card.duration : 0);
+const total = () => T.template.duration + cardLen();
+function status(msg, cls = "dim") { const s = $("status"); s.textContent = msg; s.className = cls; }
+function el(tag, attrs = {}, kids = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "style") e.style.cssText = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const c of kids) e.append(c);
+  return e;
+}
+
+// ------------------------------------------------------------ loading
+async function init() {
+  if (SNAP) {
+    $("pickwrap").classList.add("hidden");
+    $("renderBtn").disabled = true; $("saveTpl").disabled = true;
+    $("renderMsg").textContent = "static snapshot: run `reelcopier2.py serve` to render";
+    return load(SNAP);
+  }
+  const reels = await (await fetch("/api/reels")).json();
+  const pick = $("pick");
+  pick.innerHTML = "";
+  for (const r of reels) pick.append(el("option", { value: JSON.stringify(r), text: `${r.name} (${r.src})` }));
+  pick.onchange = () => loadServer(JSON.parse(pick.value));
+  if (reels.length) loadServer(reels[0]); else status("no reels yet: upload one");
+}
+
+async function loadServer(r) {
+  status("analysing " + r.name + "… (cuts + beats)");
+  const res = await fetch(`/api/template?src=${encodeURIComponent(r.src)}&name=${encodeURIComponent(r.name)}`);
+  const data = await res.json();
+  if (!res.ok) return status(data.error || "failed", "err");
+  refRef = r;
+  load(data);
+  status("");
+}
+
+function load(data) {
+  T = data;
+  Object.values(fills).forEach(f => f.el && f.el.remove());
+  fills = {};
+  card = Object.assign({}, T.template.end_card);
+  card.logoUrl = null; card.logoServer = null; card.audioServer = null;
+  for (const s of T.template.slots) {
+    if (s.fill && s.fill.url) setFill(s.index, { url: s.fill.url, kind: s.fill.kind,
+      name: s.fill.path.split("/").pop(), in: s.fill.in || 0 });
+  }
+  const ref = $("ref");
+  ref.src = T.reference_url || "";
+  const b = T.beats;
+  $("bpm").textContent = b ? ` · ~${b.bpm} bpm, song starts ${fmt(b.song_start)} s` : " · no audio";
+  clock.t = 0; clock.playing = false;
+  buildTimelines(); buildSlots(); buildHook(); update(true);
+}
+
+// ------------------------------------------------------------ timelines
+function buildTimelines() {
+  const tot = total();
+  for (const which of ["refTl", "tplTl"]) {
+    const tl = $(which); tl.innerHTML = "";
+    for (const s of T.template.slots) {
+      const blk = el("div", { class: "blk" + (which === "refTl" ? " ref" : ""),
+        style: `left:${s.start / tot * 100}%;width:${s.length / tot * 100}%;` +
+               (which === "tplTl" ? `background:${s.placeholder}` : ""),
+        title: `slot ${s.index}: ${fmt(s.start)}–${fmt(s.end)} s (${fmt(s.length)} s)`,
+        text: `${s.index} · ${fmt(s.length)}s` });
+      blk.dataset.slot = s.index;
+      if (which === "tplTl") dropTarget(blk, s.index);
+      tl.append(blk);
+    }
+    if (card.enabled) tl.append(el("div", { class: "blk end",
+      style: `left:${T.template.duration / tot * 100}%;width:${cardLen() / tot * 100}%`,
+      text: which === "tplTl" ? "end card" : "(end card)" }));
+    if (T.beats) {
+      for (const bt of T.beats.beats) tl.append(el("div", { class: "beat", style: `left:${bt / tot * 100}%` }));
+      tl.append(el("div", { class: "songstart", style: `left:${T.beats.song_start / tot * 100}%`,
+                             title: `song start ${fmt(T.beats.song_start)} s` }));
+    }
+    const H = T.hook;
+    if (H) {
+      tl.append(el("div", { class: "hookband", style: `width:${H.window.end / tot * 100}%`,
+                            title: `hook window 0–${fmt(H.window.end)} s: ${H.primary}` },
+                   [el("span", { text: "HOOK · " + H.primary })]));
+      for (const c of H.cuts.list.filter(c => c.type !== "cut")) tl.append(el("div", { class: "cutmark", text: c.type[0].toUpperCase(),
+        style: `left:${c.time / tot * 100}%`, title: `${fmt(c.time)} s: ${c.type}` }));
+    }
+    tl.append(el("div", { class: "playhead" }));
+    tl.onclick = e => { const r = tl.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * tot); };
+  }
+  paintSlotColours();
+}
+
+function paintSlotColours() {
+  document.querySelectorAll("#tplTl .blk[data-slot]").forEach(b => {
+    const f = fills[b.dataset.slot];
+    b.style.background = f ? "#475569" : T.template.slots[b.dataset.slot - 1].placeholder;
+    b.textContent = `${b.dataset.slot} · ${f ? f.name : fmt(T.template.slots[b.dataset.slot - 1].length) + "s"}`;
+  });
+}
+
+// ------------------------------------------------------------ slot cards
+function buildSlots() {
+  const box = $("slots"); box.innerHTML = "";
+  for (const s of T.template.slots) {
+    const dz = el("div", { class: "dz", id: `dz${s.index}`, text: "drop a clip or photo, or click" });
+    const input = el("input", { type: "file", accept: "video/*,image/*", hidden: "" });
+    input.onchange = () => input.files[0] && takeFile(s.index, input.files[0]);
+    dz.onclick = () => input.click();
+    dropTarget(dz, s.index);
+    const inPt = el("input", { type: "number", min: "0", step: String(1 / fpsNum()), value: "0", id: `in${s.index}` });
+    inPt.oninput = () => { if (fills[s.index]) { fills[s.index].in = Math.max(0, +inPt.value || 0); checkLen(s.index); update(true); } };
+    box.append(el("div", { class: "card", id: `card${s.index}` }, [
+      el("h3", {}, [el("span", {}, [el("span", { class: "swatch", style: `background:${s.placeholder}` }),
+                                    document.createTextNode(`Slot ${s.index}`)]),
+                    el("span", { class: "dim", text: `${fmt(s.length)} s · ${s.frames} fr` })]),
+      el("div", { class: "dim", style: "font-size:12px", text: `${fmt(s.start)} → ${fmt(s.end)} s` }),
+      dz, input,
+      el("div", { class: "row" }, [document.createTextNode("in-point"), inPt, document.createTextNode("s"),
+        el("button", { text: "clear", onclick: () => clearFill(s.index) })]),
+      el("div", { class: "row dim", id: `need${s.index}`, text: `video needs ≥ ${fmt(s.length)} s` }),
+      ...hookSlotInfo(s.index),
+    ]));
+    if (fills[s.index]) showFill(s.index);
+  }
+  // end card
+  const logoIn = el("input", { type: "file", accept: "image/png,image/jpeg", hidden: "" });
+  const audioIn = el("input", { type: "file", accept: "audio/*,.mp3,.wav,.m4a", hidden: "" });
+  logoIn.onchange = async () => {
+    const f = logoIn.files[0]; if (!f) return;
+    card.logoUrl = URL.createObjectURL(f); update(true);
+    if (!SNAP) card.logoServer = (await upload(f, "brand")).name;
+  };
+  audioIn.onchange = async () => {
+    const f = audioIn.files[0]; if (!f) return;
+    $("audioName").textContent = f.name;
+    if (!SNAP) card.audioServer = (await upload(f, "brand")).name;
+  };
+  const txt = el("input", { type: "text", value: card.text });
+  txt.oninput = () => { card.text = txt.value; update(true); };
+  const bg = el("input", { type: "color", value: card.background });
+  bg.oninput = () => { card.background = bg.value; update(true); };
+  const fg = el("input", { type: "color", value: card.text_color });
+  fg.oninput = () => { card.text_color = fg.value; update(true); };
+  const on = el("input", { type: "checkbox" }); on.checked = card.enabled;
+  on.onchange = () => { card.enabled = on.checked; buildTimelines(); update(true); };
+  box.append(el("div", { class: "card", id: "cardEnd" }, [
+    el("h3", {}, [el("span", { text: "Brand end card" }), el("span", { class: "dim", text: `${fmt(T.template.end_card.duration)} s` })]),
+    el("div", { class: "row" }, [el("label", {}, [on, document.createTextNode(" on")])]),
+    el("div", { class: "row" }, [document.createTextNode("text"), txt]),
+    el("div", { class: "row" }, [document.createTextNode("bg"), bg, document.createTextNode("text"), fg]),
+    el("div", { class: "row" }, [el("button", { text: "logo…", onclick: () => logoIn.click() }), logoIn,
+      el("button", { text: "sound…", onclick: () => audioIn.click(), ...(SNAP ? { disabled: "" } : {}) }), audioIn,
+      el("span", { id: "audioName", class: "dim" })]),
+  ]));
+}
+
+function dropTarget(node, idx) {
+  node.addEventListener("dragover", e => { e.preventDefault(); node.classList.add(node.classList.contains("dz") ? "over" : "drop"); });
+  node.addEventListener("dragleave", () => node.classList.remove("over", "drop"));
+  node.addEventListener("drop", e => {
+    e.preventDefault(); e.stopPropagation(); node.classList.remove("over", "drop");
+    const f = e.dataTransfer.files[0]; if (f) takeFile(idx, f);
+  });
+}
+
+async function takeFile(idx, file) {
+  const kind = file.type.startsWith("image/") ? "photo" : "video";
+  setFill(idx, { url: URL.createObjectURL(file), kind, name: file.name, in: 0 });
+  showFill(idx); paintSlotColours(); update(true);
+  if (!SNAP) {
+    $(`dz${idx}`).textContent = file.name + " (uploading…)";
+    try {
+      const info = await upload(file, "clip");
+      if (fills[idx] && fills[idx].name === file.name) { fills[idx].server = info.name; showFill(idx); }
+    } catch (e) { $(`dz${idx}`).textContent = file.name + " (upload failed: " + e.message + ")"; }
+  }
+}
+
+async function upload(file, kind) {
+  const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body: file,
+    headers: { "X-Filename": encodeURIComponent(file.name) } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "upload failed");
+  return data;
+}
+
+function setFill(idx, f) {
+  if (fills[idx] && fills[idx].el) fills[idx].el.remove();
+  if (f.kind === "photo") f.el = el("img", { src: f.url, alt: "" });
+  else {
+    f.el = el("video", { src: f.url, muted: "", playsinline: "", preload: "auto" });
+    f.el.muted = true;
+    f.el.addEventListener("loadedmetadata", () => { f.duration = f.el.duration; checkLen(idx); });
+  }
+  f.el.classList.add("hidden");
+  $("stage").append(f.el);
+  fills[idx] = f;
+}
+
+function showFill(idx) {
+  const f = fills[idx], dz = $(`dz${idx}`); if (!dz) return;
+  dz.className = "dz filled";
+  dz.textContent = `${f.kind === "photo" ? "PHOTO" : "VIDEO"}: ${f.name}` + (SNAP ? "" : (f.server ? " ✓" : ""));
+  $(`in${idx}`).value = f.in || 0;
+  checkLen(idx);
+}
+
+function checkLen(idx) {
+  const s = T.template.slots[idx - 1], f = fills[idx], need = $(`need${idx}`);
+  if (!need) return;
+  if (!f || f.kind === "photo" || !f.duration) {
+    need.className = "row dim"; need.textContent = `video needs ≥ ${fmt(s.length + (f ? f.in : 0))} s`; return;
+  }
+  const have = f.duration - f.in;
+  need.className = "row " + (have + 1e-3 >= s.length ? "ok" : "warn");
+  need.textContent = have + 1e-3 >= s.length ? `clip ${fmt(f.duration)} s, ok`
+    : `clip too short by ${fmt(s.length - have)} s (last frame is held)`;
+}
+
+function clearFill(idx) {
+  if (fills[idx]) { fills[idx].el.remove(); delete fills[idx]; }
+  const dz = $(`dz${idx}`); dz.className = "dz"; dz.textContent = "drop a clip or photo, or click";
+  checkLen(idx); paintSlotColours(); update(true);
+}
+
+// ------------------------------------------------------------ playback (synced)
+function slotAt(t) {
+  const fr = Math.floor(t * fpsNum() + 1e-6);
+  if (fr >= T.template.frames) return null;
+  return T.template.slots.find(s => fr >= s.start_frame && fr < s.start_frame + s.frames) || T.template.slots.at(-1);
+}
+
+function seek(t) { clock.t = Math.max(0, Math.min(total(), t)); syncRef(true); update(true); }
+
+function syncRef(force) {
+  const ref = $("ref"), dur = T.template.duration;
+  if (!ref.src) return;
+  if (clock.t < dur - 0.02) {
+    $("afterref").style.display = "none";
+    if (force || Math.abs(ref.currentTime - clock.t) > 0.2) ref.currentTime = clock.t;
+    if (clock.playing && ref.paused) ref.play().catch(() => {});
+    if (!clock.playing && !ref.paused) ref.pause();
+  } else {
+    if (!ref.paused) ref.pause();
+    $("afterref").style.display = card.enabled && clock.t >= dur ? "flex" : "none";
+  }
+}
+
+function update(force) {
+  if (!T) return;
+  const t = clock.t, s = slotAt(t), stage = $("stage");
+  const key = s ? `s${s.index}` : "end";
+  const on = $("layerOn").checked;
+  document.querySelectorAll(".timeline").forEach(tl => tl.classList.toggle("off", !on));
+  const beatsShown = $("showBeats").checked;
+  document.querySelectorAll(".beat,.songstart").forEach(b => b.style.display = beatsShown ? "" : "none");
+  // stage content
+  stage.querySelectorAll(".ph,.endcard").forEach(n => n.remove());
+  for (const [i, f] of Object.entries(fills)) {
+    const active = s && +i === s.index;
+    f.el.classList.toggle("hidden", !active);
+    if (!active && f.kind === "video" && !f.el.paused) f.el.pause();
+  }
+  if (s) {
+    const f = fills[s.index];
+    if (f && f.kind === "video") {
+      const want = (f.in || 0) + (t - s.start);
+      if (force || key !== lastSlotKey || Math.abs(f.el.currentTime - want) > 0.25)
+        try { f.el.currentTime = Math.min(want, (f.duration || want + 1) - 0.01); } catch (e) {}
+      if (clock.playing && f.el.paused) f.el.play().catch(() => {});
+      if (!clock.playing && !f.el.paused) f.el.pause();
+    } else if (!f) {
+      stage.append(el("div", { class: "ph", style: `background:${s.placeholder}` }, [
+        el("div", { class: "big", text: `SLOT ${s.index}` }),
+        el("div", { class: "small", text: `${fmt(s.length)} s · drop a clip` })]));
+    }
+  } else if (card.enabled) {
+    const ec = el("div", { class: "endcard" + (key !== lastSlotKey ? " anim" : ""),
+                           style: `background:${card.background};color:${card.text_color}` });
+    if (card.logoUrl) ec.append(el("img", { src: card.logoUrl, alt: "" }));
+    ec.append(el("div", { class: "txt", text: card.text }));
+    stage.append(ec);
+  }
+  document.querySelectorAll(".card.active").forEach(c => c.classList.remove("active"));
+  const c = $(s ? `card${s.index}` : "cardEnd"); if (c) c.classList.add("active");
+  lastSlotKey = key;
+  updateHookOverlay(t);
+  const tot = total();
+  document.querySelectorAll(".playhead").forEach(p => p.style.left = `${Math.min(t, tot) / tot * 100}%`);
+  $("time").textContent = `${fmt(t)} / ${fmt(tot)} s · ${s ? "slot " + s.index : "end card"}`;
+}
+
+function frameLoop(now) {
+  if (clock.playing) {
+    const ref = $("ref");
+    const dt = (now - clock.last) / 1000;
+    // while the original plays, it is the master clock; afterwards (end card) we keep time ourselves
+    if (ref.src && !ref.paused && ref.readyState >= 2 && clock.t < T.template.duration - 0.05) clock.t = ref.currentTime;
+    else clock.t += dt;
+    if (clock.t >= total()) { clock.t = total(); setPlaying(false); }
+    syncRef(false); update(false);
+  }
+  clock.last = now;
+  requestAnimationFrame(frameLoop);
+}
+
+function setPlaying(p) {
+  if (p && clock.t >= total() - 0.01) clock.t = 0;
+  clock.playing = p;
+  $("play").textContent = p ? "❚❚ Pause" : "▶ Play both";
+  syncRef(true); update(true);
+}
+
+$("play").onclick = () => T && setPlaying(!clock.playing);
+$("showBeats").onchange = () => update(true);
+$("layerOn").onchange = () => update(true);
+$("hookOn").onchange = () => { document.body.classList.toggle("hookoff", !$("hookOn").checked);
+                               $("hookPanel").classList.toggle("hidden", !$("hookOn").checked || !T || !T.hook); };
+document.addEventListener("keydown", e => {
+  if (!T || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!clock.playing); }
+  if (e.code === "ArrowRight") seek(clock.t + 1 / fpsNum());
+  if (e.code === "ArrowLeft") seek(clock.t - 1 / fpsNum());
+});
+
+// ------------------------------------------------------------ server actions
+$("uploadReelBtn").onclick = () => $("uploadReel").click();
+$("uploadReel").onchange = async () => {
+  const f = $("uploadReel").files[0]; if (!f) return;
+  status("uploading " + f.name + "…");
+  try { const info = await upload(f, "reel"); await init(); $("pick").value = JSON.stringify({ src: info.src, name: info.name }); loadServer(info); }
+  catch (e) { status(e.message, "err"); }
+};
+
+$("renderBtn").onclick = async () => {
+  const pending = Object.entries(fills).filter(([, f]) => !f.server);
+  if (pending.length) { $("renderMsg").textContent = "wait for uploads to finish"; return; }
+  const body = { reference: refRef, beat_guide: $("beatGuide").checked, fills: {},
+    end_card: { enabled: card.enabled, text: card.text, background: card.background,
+                text_color: card.text_color, logo: card.logoServer, audio: card.audioServer } };
+  for (const [i, f] of Object.entries(fills)) body.fills[i] = { name: f.server, in: f.in || 0 };
+  $("renderBtn").disabled = true; $("renderMsg").className = "dim"; $("renderMsg").textContent = "rendering…";
+  try {
+    const res = await fetch("/api/render", { method: "POST", body: JSON.stringify(body),
+      headers: { "Content-Type": "application/json" } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "render failed");
+    $("renderMsg").className = "ok";
+    $("renderMsg").textContent = `done: ${data.frames} frames, ${fmt(data.duration)} s`;
+    const r = $("result"); r.innerHTML = "";
+    r.append(el("div", { class: "dim", style: "font-size:12px;word-break:break-all", text: data.path }));
+    for (const w of data.warnings) r.append(el("div", { class: "warn", style: "font-size:12px", text: w }));
+    r.append(el("video", { src: data.url, controls: "", playsinline: "" }));
+    r.append(el("a", { href: data.url, download: "", text: "download MP4", style: "color:#93c5fd;margin-right:10px" }));
+    r.append(el("a", { href: data.cover, download: "", text: "cover JPG", style: "color:#93c5fd" }));
+  } catch (e) { $("renderMsg").className = "err"; $("renderMsg").textContent = e.message; }
+  $("renderBtn").disabled = false;
+};
+
+$("saveTpl").onclick = async () => {
+  const res = await fetch("/api/save-template", { method: "POST",
+    body: JSON.stringify({ name: $("tplName").value, reference: refRef,
+                           hook_wording: T && T.hook ? $("hookWording").value : null }), headers: { "Content-Type": "application/json" } });
+  const data = await res.json();
+  $("renderMsg").className = res.ok ? "ok" : "err";
+  $("renderMsg").textContent = res.ok ? "saved " + data.path : data.error;
+};
+
+// ------------------------------------------------------------ Layer 2: hook pattern
+function hookSlotInfo(idx) {
+  const H = T.hook; if (!H) return [];
+  const hs = H.slots.find(x => x.index === idx); if (!hs) return [];
+  return [el("div", { class: "slottips" }, [el("span", { class: "hooktag", text: "HOOK" }),
+          document.createTextNode(" " + hs.role)]),
+          el("div", { class: "slottips", id: `hooktips${idx}`, text: hs.tips.join(" ") })];
+}
+
+// Same rules as layers/hook.py classify_wording (word lists come from the template JSON).
+function classifyWording(text, rules) {
+  text = (text || "").trim(); if (!text) return [null, []];
+  const low = text.toLowerCase(), words = low.match(/[a-z0-9']+/g) || [], cues = [];
+  if (text.includes("?")) cues.push("question mark");
+  if (words.length && rules.question_words.includes(words[0])) cues.push(`opens with '${words[0]}'`);
+  if (cues.length) return ["question", cues];
+  if (text.includes("!")) cues.push("exclamation");
+  const padded = " " + words.join(" ") + " ";
+  for (const w of rules.bold_words) if (padded.includes(` ${w} `)) cues.push(`'${w}'`);
+  if (/\d/.test(text)) cues.push("number");
+  if ((text.match(/[A-Za-z]{2,}/g) || []).filter(w => w === w.toUpperCase()).length >= 2) cues.push("ALL CAPS");
+  return cues.length ? ["bold statement", cues] : ["statement", []];
+}
+
+function buildHook() {
+  const H = T.hook, panel = $("hookPanel");
+  panel.classList.toggle("hidden", !H || !$("hookOn").checked);
+  document.querySelectorAll(".hookband,.cutmark").forEach(n => n.style.display = H ? "" : "none");
+  if (!H) { if (T.hook_error) status("hook layer failed: " + T.hook_error, "warn"); return; }
+  $("hookWin").textContent = fmt(H.window.end);
+  $("hookPrimary").textContent = H.primary;
+  const lab = $("hookLabels"); lab.innerHTML = "";
+  for (const l of H.labels) lab.append(el("span", { class: "chip" + (H.primary.includes(l) ? " on" : ""), text: l }));
+  $("hookSummary").textContent = H.summary;
+  $("hookCuts").textContent = H.cuts.count ? `${H.cuts.count} (${H.cuts.pace}): ` +
+    H.cuts.list.map(c => `${fmt(c.time)} s ${c.type}`).join(", ") : `none (${H.cuts.pace})`;
+  $("hookZoom").textContent = H.zoom.shots.map(s => `${fmt(s.start)}–${fmt(s.end)} s: ` +
+    (s.fast_zooms.length ? s.fast_zooms.map(e => `${e.type} ×${e.scale.toFixed(2)}`).join(", ") : s.zoom === "none" ? "no zoom" : s.zoom) +
+    `, ${s.camera}`).join(" · ");
+  const tx = H.text;
+  $("hookText").textContent = tx.detected ? `${H.opening}; first seen ${fmt(tx.first_seen)} s` +
+    (tx.boxes.length ? ` (${tx.boxes[0].position})` : "") + (tx.title_card ? ", title card" : "") : "none found (" + H.opening + ")";
+  const w = $("hookWording");
+  w.value = tx.wording || "";
+  w.oninput = () => showWording(true);
+  showWording(false);
+}
+
+let wordingTimer = null;
+function showWording(changed) {
+  const H = T.hook, w = $("hookWording").value;
+  const [type, cues] = classifyWording(w, H.text.wording_rules);
+  $("hookWordingType").innerHTML = "";
+  $("hookWordingType").append(type ? el("span", { class: "chip on", text: type }) : el("span", { class: "dim",
+    text: H.text.detected ? "text was found on screen: type it here to label it (question / bold statement)" : "no text needed" }),
+    document.createTextNode(cues.length ? " " + cues.join(", ") : ""));
+  renderTips(H.tips);
+  if (changed && !SNAP && refRef) {   // server relabels with the full Python rules
+    clearTimeout(wordingTimer);
+    wordingTimer = setTimeout(async () => {
+      const res = await fetch("/api/hook-wording", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: refRef, wording: w }) });
+      if (res.ok) { T.hook = await res.json(); const keep = $("hookWording").value; buildTimelines(); buildHook();
+                    $("hookWording").value = keep; update(true);
+                    for (const s of T.hook.slots) { const n = $(`hooktips${s.index}`); if (n) n.textContent = s.tips.join(" "); } }
+    }, 400);
+  }
+}
+
+function renderTips(tips) {
+  const ul = $("hookTips"); ul.innerHTML = "";
+  for (const t of tips) ul.append(el("li", { text: t }));
+}
+
+function updateHookOverlay(t) {
+  const box = $("refBoxes"); if (!box) return;
+  box.innerHTML = "";
+  const H = T && T.hook; if (!H || !$("hookOn").checked) return;
+  for (const b of H.text.boxes) if (t >= b.start && t <= b.end)
+    box.append(el("div", { class: "textbox", title: "on-screen text found here",
+      style: `left:${b.x * 100}%;top:${b.y * 100}%;width:${b.w * 100}%;height:${b.h * 100}%` }));
+}
+
+requestAnimationFrame(frameLoop);
+init().catch(e => status(String(e), "err"));
+</script>
+</body>
+</html>

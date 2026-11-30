@@ -1,0 +1,9 @@
+Reel Copier built-in sound effects (sfx_library/*.wav)
+
+These sounds were synthesised from scratch by layers/sfx_library.py (filtered noise, swept sine
+waves and envelopes; no samples or recordings of any kind went into them).
+
+To the extent possible under law, the author has waived all copyright and related or neighboring
+rights to these sound files, dedicating them to the public domain under the Creative Commons CC0 1.0
+Universal Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/).
+You can copy, modify and use them, including commercially, without asking permission or giving credit.

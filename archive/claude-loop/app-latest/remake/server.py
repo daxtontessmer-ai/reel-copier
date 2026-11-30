@@ -1,0 +1,434 @@
+"""Web UI for edit templates (stdlib http.server; binds 127.0.0.1 unless --host is given).
+
+/ is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html).
+
+Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
+"""
+import json
+import mimetypes
+import os
+import re
+import shutil
+import threading
+import time
+import traceback
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote, urlparse
+
+from . import render as rd
+from . import template as tp
+from . import verify as vf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+WEB = os.path.join(os.path.dirname(HERE), "web")
+REPO = os.path.dirname(os.path.dirname(HERE))
+JOBS = {}
+LOCK = threading.Lock()
+MAX_BODY = 2 * 1024 * 1024 * 1024  # 2 GB cap on any single request body: blocks runaway uploads filling RAM/disk
+
+
+def _safe_name(s):
+    s = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.basename(s))[:80]
+    return s or "file"
+
+
+def _within(root, path):
+    root = os.path.realpath(root)
+    p = os.path.realpath(path)
+    return p == root or p.startswith(root + os.sep)
+
+
+def fonts():
+    from .textrender import FONT_DIRS
+    out = set()
+    for d in FONT_DIRS:
+        for r, _, fs in os.walk(d):
+            for f in fs:
+                if f.lower().endswith((".ttf", ".otf")):
+                    out.add(os.path.splitext(f)[0])
+    return sorted(out)
+
+
+def _job(fn, *a):
+    jid = uuid.uuid4().hex[:10]
+    JOBS[jid] = {"state": "running", "progress": 0.0, "started": time.time()}
+
+    def run():
+        try:
+            JOBS[jid].update(fn(jid, *a) or {})
+            JOBS[jid]["state"] = "done"
+        except Exception as e:
+            traceback.print_exc()   # keep the stack trace in the server log, not in the client reply
+            JOBS[jid].update(state="error", error=str(e))
+    threading.Thread(target=run, daemon=True).start()
+    return jid
+
+
+def make_handler(troot, allow_hosts):
+    def tdir(tid):
+        d = os.path.join(troot, _safe_name(tid))
+        if not os.path.isfile(os.path.join(d, "template.json")):
+            raise FileNotFoundError(tid)
+        return d
+
+    def do_render(jid, tid):
+        d = tdir(tid)
+        from . import assets
+        with LOCK:
+            tpl = tp.load(d)
+            # a fresh checkout: rebuild the audio / graphics (and the plates if an original fill is used)
+            if assets.ensure(tpl, d, plates=any(assets.is_original(d, x.get("fill"))
+                                                for x in tpl["slots"] + (tpl.get("overlays") or []))):
+                tp.save(tpl, d)
+        os.makedirs(os.path.join(d, "renders"), exist_ok=True)
+        name = time.strftime("render_%Y%m%d_%H%M%S.mp4")
+        out = os.path.join(d, "renders", name)
+        snap = {}
+        rd.render(tpl, out, base=d, progress=lambda p: JOBS[jid].update(progress=round(p, 3)), info=snap)
+        with LOCK:
+            tpl = tp.load(d)
+            tpl["beat_snap_last"] = snap.get("beat_snap")
+            tpl["last_render"] = "renders/" + name
+            tpl["last_render_all_original"] = all((s.get("fill") or {}).get("original") for s in tpl["slots"])
+            tp.save(tpl, d)
+        return {"out": f"/files/{tid}/renders/{name}"}
+
+    def do_auto(jid, tid, clips, words):
+        """Zero-touch: fill every empty slot/layer from a clips folder (default: the clips dropped into this
+        template), the words typed (or none), render, side-by-side + contact sheet."""
+        from . import autorun
+        d = tdir(tid)
+        folder = clips if clips and os.path.isdir(clips) else os.path.join(d, "media")
+        if not os.path.isdir(folder) or not os.listdir(folder):
+            raise RuntimeError("no clips: drop clips into 'Your clips' or give a folder path")
+        name = time.strftime("auto_%Y%m%d_%H%M%S")
+        out_dir = os.path.join(d, "renders", name)
+        with LOCK:
+            rep = autorun.run(d, folder, out_dir, words_text=words, keep_fills=True, save_template=True,
+                              progress=lambda p: JOBS[jid].update(progress=round(p, 3)), log=lambda *a: None)
+            tpl = tp.load(d)
+            tpl["last_render"] = f"renders/{name}/reel.mp4"
+            tpl["last_auto"] = {"dir": f"renders/{name}", "report": rep["decisions"], "checks": rep["checks"],
+                                "compare": bool(rep.get("compare")), "contact": bool(rep.get("contact"))}
+            if words:
+                tpl["words_script"] = words
+            tp.save(tpl, d)
+        return {"out": f"/files/{tid}/renders/{name}/reel.mp4", "report": rep["decisions"]}
+
+    def do_carousel(jid, tid, clips, words):
+        """Fill every empty panel from the clips (photos + video stills), labels from the words, export
+        numbered 3:4 JPGs + a contact sheet (original over yours)."""
+        from . import carousel
+        d = tdir(tid)
+        folder = clips if clips and os.path.isdir(clips) else os.path.join(d, "media")
+        if not os.path.isdir(folder) or not os.listdir(folder):
+            raise RuntimeError("no photos: drop photos/clips or give a folder path")
+        name = time.strftime("export_%Y%m%d_%H%M%S")
+        out = os.path.join(d, "renders", name)
+        os.makedirs(out, exist_ok=True)
+        wpath = None
+        if words.strip():
+            wpath = os.path.join(out, "words.txt")
+            with open(wpath, "w", encoding="utf-8") as f:
+                f.write(words)
+        with LOCK:
+            tpl = tp.load(d)
+            keep = {(s["id"], i): b["fill"] for s in tpl["slides"] for i, b in enumerate(s["boxes"])
+                    if b.get("fill") and not b["fill"].get("auto")}
+        rep = carousel.auto(d, folder, out, words=wpath, keep=keep, log=lambda *a: None)
+        with LOCK:
+            tpl = tp.load(d)
+            tpl["last_export"] = {"dir": f"renders/{name}", "slides": rep["slides"], "checks": rep["checks"],
+                                  "decisions": rep["decisions"]}
+            if words:
+                tpl["words_script"] = words
+            tp.save(tpl, d)
+        return {"out": f"/files/{tid}/renders/{name}/contact.jpg"}
+
+    def do_verify(jid, tid, ocr):
+        d = tdir(tid)
+        tpl = tp.load(d)
+        if not tpl.get("last_render"):
+            raise RuntimeError("render first")
+        out = os.path.join(d, tpl["last_render"])
+        from . import assets
+        res = vf.verify(assets.reference(tpl), out, ocr=ocr, box=(tpl.get("canvas") or {}).get("box"))
+        res["layers"] = vf.layer_report(tpl, out, base=d)
+        res.pop("_ssim_all", None)
+        res["summary"] = vf.summary(res)
+        res["all_original_fills"] = tpl.get("last_render_all_original", False)
+        with open(os.path.join(d, "verify.json"), "w") as f:
+            json.dump(res, f, indent=1)
+        return {"report": res}
+
+    def do_copy(jid, path, name, text):
+        from reelcopier16 import copy_reel
+        tpl, wd = copy_reel(path, troot, name=name, do_text=text)
+        return {"id": tpl["id"]}
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _guard(self):
+            # Only answer requests whose Host (and Origin, if present) is one we expect. This blocks
+            # DNS-rebinding and cross-site (CSRF) calls: a random website pointed at this server sends
+            # its own hostname, not ours, so it gets a 403. Returns True when the request is allowed.
+            h = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+            if h and h not in allow_hosts:
+                self._send(403, {"error": "bad host"})
+                return False
+            o = self.headers.get("Origin")
+            if o and (urlparse(o).hostname or "").lower() not in allow_hosts:
+                self._send(403, {"error": "bad origin"})
+                return False
+            return True
+
+        def _send(self, code, body, ctype="application/json"):
+            if isinstance(body, (dict, list)):
+                body = json.dumps(body).encode()
+            elif isinstance(body, str):
+                body = body.encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _file(self, path):
+            if not os.path.isfile(path):
+                return self._send(404, {"error": "not found"})
+            size = os.path.getsize(path)
+            ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            rng = self.headers.get("Range")
+            start, end = 0, size - 1
+            if rng and rng.startswith("bytes="):
+                a, _, b = rng[6:].partition("-")
+                start = int(a) if a else max(0, size - int(b))
+                end = int(b) if a and b else size - 1
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+
+        def _body(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            return self.rfile.read(n) if n else b""
+
+        def do_GET(self):
+            if not self._guard():
+                return
+            try:
+                u = urlparse(self.path)
+                p = unquote(u.path)
+                if p in ("/", "/index.html"):
+                    return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
+                if p in ("/classic", "/classic/"):
+                    return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
+                if p == "/api/templates":
+                    out = []
+                    for tid in sorted(os.listdir(troot)) if os.path.isdir(troot) else []:
+                        f = os.path.join(troot, tid, "template.json")
+                        if os.path.isfile(f):
+                            t = tp.load(os.path.dirname(f))
+                            if t.get("kind") == "carousel":
+                                out.append({"id": tid, "name": t["name"], "kind": "carousel", "w": t["w"], "h": t["h"],
+                                            "slides": len(t["slides"]),
+                                            "panels": sum(len(x["boxes"]) for x in t["slides"]),
+                                            "thumb": (t["slides"][0].get("thumb") if t["slides"] else None)})
+                                continue
+                            out.append({"id": tid, "name": t["name"], "w": t["w"], "h": t["h"],
+                                        "duration": t["duration"], "slots": len(t["slots"]),
+                                        "overlays": len(t.get("overlays", [])), "text": len(t.get("text", [])),
+                                        "thumb": (t["slots"][0].get("thumb") if t["slots"] else None)})
+                    return self._send(200, out)
+                if p == "/api/fonts":
+                    return self._send(200, fonts())
+                if p == "/api/reels":
+                    tg = os.path.join(REPO, "targets")
+                    return self._send(200, sorted(os.path.join(tg, f) for f in os.listdir(tg) if f.endswith(".mp4")))
+                m = re.match(r"^/api/t/([^/]+)$", p)
+                if m:
+                    d = tdir(m.group(1))
+                    t = tp.load(d)
+                    md_ = os.path.join(d, "media")
+                    t["media_files"] = sorted(os.listdir(md_)) if os.path.isdir(md_) else []
+                    return self._send(200, t)
+                m = re.match(r"^/api/job/([0-9a-f]+)$", p)
+                if m:
+                    return self._send(200, JOBS.get(m.group(1), {"state": "unknown"}))
+                m = re.match(r"^/ref/([^/]+)$", p)
+                if m:
+                    from . import assets
+                    return self._file(assets.reference(tp.load(tdir(m.group(1)))))
+                m = re.match(r"^/files/([^/]+)/(.+)$", p)
+                if m:
+                    d = tdir(m.group(1))
+                    f = os.path.join(d, m.group(2))
+                    if not _within(d, f):
+                        return self._send(403, {"error": "outside the template"})
+                    return self._file(f)
+                return self._send(404, {"error": "not found"})
+            except FileNotFoundError as e:
+                return self._send(404, {"error": f"no template {e}"})
+
+        def do_PUT(self):
+            if not self._guard():
+                return
+            if int(self.headers.get("Content-Length") or 0) > MAX_BODY:
+                return self._send(413, {"error": "request too large"})
+            m = re.match(r"^/api/t/([^/]+)$", urlparse(self.path).path)
+            if not m:
+                return self._send(404, {"error": "not found"})
+            d = tdir(m.group(1))
+            tpl = json.loads(self._body() or b"{}")
+            with LOCK:
+                old = tp.load(d)
+                tpl.pop("media_files", None)
+                for k in ("reference", "id", "motion"):     # not editable
+                    tpl[k] = old.get(k)
+                tp.save(tpl, d)
+            return self._send(200, {"ok": True})
+
+        def do_POST(self):
+            if not self._guard():
+                return
+            if int(self.headers.get("Content-Length") or 0) > MAX_BODY:
+                return self._send(413, {"error": "request too large"})
+            u = urlparse(self.path)
+            p = unquote(u.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            try:
+                if p == "/api/copy":
+                    b = json.loads(self._body() or b"{}")
+                    path = b.get("path")
+                    if b.get("upload"):
+                        pass
+                    if not path or not os.path.isfile(path):
+                        return self._send(400, {"error": "no such reel file"})
+                    return self._send(200, {"job": _job(do_copy, path, b.get("name"), bool(b.get("text", True)))})
+                if p == "/api/copy-upload":
+                    os.makedirs(os.path.join(troot, "_uploads"), exist_ok=True)
+                    fn = os.path.join(troot, "_uploads", _safe_name(unquote(self.headers.get("X-Filename", "reel.mp4"))))
+                    with open(fn, "wb") as f:
+                        f.write(self._body())
+                    return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
+                m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel)$", p)
+                if not m:
+                    return self._send(404, {"error": "not found"})
+                tid, act = m.groups()
+                d = tdir(tid)
+                if act == "render":
+                    return self._send(200, {"job": _job(do_render, tid)})
+                if act == "carousel":
+                    b = json.loads(self._body() or b"{}")
+                    return self._send(200, {"job": _job(do_carousel, tid, b.get("clips") or "", b.get("words") or "")})
+                if act == "auto":
+                    b = json.loads(self._body() or b"{}")
+                    return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
+                if act == "verify":
+                    return self._send(200, {"job": _job(do_verify, tid, q.get("ocr") == "1")})
+                with LOCK:
+                    tpl = tp.load(d)
+                    if act == "upload":
+                        md = os.path.join(d, "media")
+                        os.makedirs(md, exist_ok=True)
+                        fn = f"{int(time.time() * 1000)}_{_safe_name(unquote(self.headers.get('X-Filename', 'clip')))}"
+                        with open(os.path.join(md, fn), "wb") as f:
+                            f.write(self._body())
+                        rel = "media/" + fn
+                        kind = q.get("kind", "slot")
+                        if kind == "audio":
+                            tpl["audio"]["swap"] = rel
+                        elif kind == "media":
+                            pass                    # into the template's clip folder, for Auto-fill
+                        elif kind == "panel":       # a carousel panel: the photo, cropped around its subject
+                            from . import carousel, media as md_
+                            sl = next(x for x in tpl["slides"] if str(x["id"]) == q["slide"])
+                            b = sl["boxes"][int(q["box"])]
+                            m = md_.scan_file(os.path.join(d, rel))
+                            x0, y0, x1, y1 = b["box"]
+                            from .auto import crop_for
+                            if m["kind"] == "video":
+                                t_ = max(m["samples"], key=lambda x: x["score"])["t"]
+                                b["fill"] = {"path": rel, "t": t_, "crop": crop_for(dict(m, kind="photo", samples=[max(m["samples"], key=lambda x: x["score"])]), 0, 0, (x1 - x0) / (y1 - y0))}
+                            else:
+                                b["fill"] = {"path": rel, "t": None, "crop": crop_for(m, 0, 0, (x1 - x0) / (y1 - y0))}
+                        else:
+                            # the best part of the dropped clip (not dark, sharp, motion, subject), cropped
+                            # around the subject; an A-roll drop fills every slot of the group
+                            from . import auto
+                            ident = q["id"] if kind == "overlay" else q["slot"]
+                            auto.fit_one(tpl, "overlay" if kind == "overlay" else "slot", ident,
+                                         os.path.join(d, rel))
+                            for x in tpl["slots"] + tpl.get("overlays", []):
+                                if x.get("fill") and x["fill"].get("path") == os.path.join(d, rel):
+                                    x["fill"]["path"] = rel
+                    elif act == "originals":
+                        from reelcopier16 import use_originals
+                        use_originals(tpl)
+                    elif act == "clear":
+                        if q.get("kind") == "audio":
+                            tpl["audio"]["swap"] = None
+                        elif q.get("kind") == "overlay":
+                            next(o for o in tpl["overlays"] if str(o["id"]) == q["id"])["fill"] = None
+                        else:
+                            next(s for s in tpl["slots"] if str(s["id"]) == q["slot"])["fill"] = None
+                    elif act == "addpip":
+                        ids = [o["id"] for o in tpl.get("overlays", [])]
+                        W, H = tpl["w"], tpl["h"]
+                        w = int(W * 0.33)
+                        h = int(w * 16 / 9) if H >= W else int(w * 9 / 16)
+                        o = {"id": (max(ids) + 1) if ids else 1, "kind": "video", "role": "pip",
+                             "frame0": 0, "frame1": tpl["n_frames"], "t0": 0.0, "t1": tpl["duration"],
+                             "keys": [{"frame": 0, "x": W - w - int(0.04 * W), "y": int(0.04 * W), "w": w, "h": h,
+                                       "opacity": 1.0}],
+                             "radius": 0.0, "border": 0, "border_rgb": [255, 255, 255], "fill": None,
+                             "label": "PiP (added)"}
+                        tpl.setdefault("overlays", []).append(o)
+                    tp.save(tpl, d)
+                return self._send(200, tpl)
+            except FileNotFoundError as e:
+                return self._send(404, {"error": f"no template {e}"})
+            except (KeyError, StopIteration) as e:
+                return self._send(400, {"error": f"bad request {e}"})
+
+    return H
+
+
+def serve(port, troot, host="127.0.0.1"):
+    os.makedirs(troot, exist_ok=True)
+    # Hostnames this server will answer to. Localhost always; when bound wider (e.g. for a phone on the
+    # same network) also this machine's own names/IPs, so a rebinding/CSRF attempt from another site fails.
+    import socket
+    allow = {"127.0.0.1", "localhost", "::1"}
+    if host not in ("127.0.0.1", "localhost"):
+        allow.add(host.lower())
+        try:
+            hn = socket.gethostname()
+            allow.add(hn.lower())
+            for info in socket.getaddrinfo(hn, None):
+                allow.add(str(info[4][0]).lower())
+        except Exception:
+            pass
+        print("WARNING: this server has no password. Bound to a network address, anyone who can reach "
+              f"{host}:{port} can use it. Prefer 127.0.0.1 and an SSH/Tailscale tunnel for phone access.",
+              flush=True)
+    srv = ThreadingHTTPServer((host, port), make_handler(troot, allow))
+    print(f"edit templates: http://{host}:{port}/  (classic UI: /classic)  ({troot})", flush=True)
+    srv.serve_forever()
