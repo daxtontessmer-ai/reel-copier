@@ -23,7 +23,9 @@ same edit with Daxton's own clips and words. It measures the original; it never 
 2. Fill: `media.py` scans clips (4 samples/s: bright, sharp, motion, face, subject x; cached in
    `<template>/.cache/media_cache.json`, pre-scanned in the background after upload); `auto.plan` = Auto-assign;
    `auto.fit_one` = one clip dropped on one shot; `apply_words`; `hooks.py`.
-3. `render.py render`: per frame: slot clip (speed, crop / canvas box) → matte transition → zoom/pan → colour → whip /
+3. `render.py render`: per frame: slot clip (speed, crop / canvas box; on a canvas template the user's clip keeps its
+   own shape: horizontal = full-width 16:9 box, vertical = that box flipped, no crop, `render._clip_box`; original
+   footage keeps the original box; `tests/test_canvas_clip_box.py`) → matte transition → zoom/pan → colour → whip /
    flash / fade → overlays → game HUD → text sprites → grade → ffmpeg. Audio = original song or swap (beat-snapped).
 4. Checks: `verify.py`, `structure.py`, `ownclips.py`, `regress.py` (all 8 shipped templates), `tests/test_sabotage.py`.
 

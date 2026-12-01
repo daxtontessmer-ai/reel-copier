@@ -205,7 +205,12 @@ onto another runs `swap`: the two shots trade clips and each re-picks the best p
 For every output frame *t* (322 frames for DeDAu: 13.4 s at 24 fps), in this order:
 
 1. **Which shot**: the slot that owns frame *t*. Its clip is read at `in + (t - slot start)`, through the
-   speed curve, scaled to cover and cropped (`Source`), or into the canvas box on the card (`Boxed`).
+   speed curve, scaled to cover and cropped (`Source`), or into the canvas box on the card (`Boxed`). On a
+   canvas template **your** clip keeps its own shape: a horizontal clip plays full width at 16:9 (DeDAu:
+   1080 × 608, right under the caption), a vertical one in that box flipped on its side (608 × 1080), with
+   nothing cropped. The original reel's own footage keeps the original box (DeDAu's 1080 × 1080 square), so
+   the exact-remake checks still match. A template can keep the original box for everyone with
+   `"canvas": {"fit": "box"}`.
 2. **Matte transition**: if *t* is inside one, shot B is drawn inside the matte and shot A outside. For
    cut-outs the matte is traced again on *your* clip, then the outline stroke is added.
 3. **Zoom / pan** measured from the original, applied to your footage.

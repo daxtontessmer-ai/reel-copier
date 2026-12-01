@@ -114,6 +114,17 @@ class Boxed:
         self.x1, self.y1 = int(round(bx[2] * W)), int(round(bx[3] * H))
         if fill and _is_original_fill(fill) and not fill.get("crop"):
             fill = dict(fill, crop=list(bx))
+        elif fill and fill.get("path") and canvas.get("fit", "clip") == "clip":
+            # The user's own clip keeps its own shape instead of being cut to the original's box (DeDAu's box is a
+            # 1080 x 1080 square, so every horizontal clip came out square). A horizontal clip gets a box as wide
+            # as the original box's long side (1080 x 608 for 16:9); a vertical clip gets that box flipped on its
+            # side (608 x 1080). The box hangs from the original box's top edge (right under the caption on the
+            # bars) and is centred across. The whole picture shows: no crop. canvas["fit"] = "box" keeps the
+            # original box (and the planner's crop) for a template that wants it.
+            box = _clip_box(fill, base, self.x0, self.y0, self.x1, self.y1, W, H)
+            if box:
+                self.x0, self.y0, self.x1, self.y1 = box
+                fill = {k: v for k, v in fill.items() if k != "crop"}
         self.src = Source(fill, self.x1 - self.x0, self.y1 - self.y0, fps, base, label, speed)
         self.bg = np.zeros((H, W, 3), np.uint8)
         self.bg[:] = canvas.get("rgb", [0, 0, 0])
@@ -124,6 +135,46 @@ class Boxed:
         f = self.bg.copy()
         f[self.y0:self.y1, self.x0:self.x1] = self.src.get(i)
         return f
+
+
+def clip_aspect(path):
+    """Width / height of a clip or photo as it is shown (phone rotation and EXIF orientation applied), or None."""
+    try:
+        if path.lower().endswith(IMG_EXT):
+            with Image.open(path) as im:
+                w, h = im.size
+                if (im.getexif() or {}).get(0x0112) in (5, 6, 7, 8):      # EXIF orientation: turned 90 degrees
+                    w, h = h, w
+        else:
+            info = probe(path)
+            w, h = info["w"], info["h"]
+        return w / h if w and h else None
+    except Exception:
+        return None
+
+
+def _clip_box(fill, base, x0, y0, x1, y1, W, H):
+    """The box a user's clip plays in on a canvas template: its own shape, the original box's long side as its
+    long side, hanging from the original box's top edge, centred across (see Boxed). None = keep the box."""
+    p = fill["path"] if os.path.isabs(fill["path"]) else os.path.join(base, fill["path"])
+    a = clip_aspect(p)
+    if not a:
+        return None
+    bw, bh = x1 - x0, y1 - y0
+    if abs(a - bw / max(1, bh)) < 0.03:              # the clip already has the box's shape
+        return None
+    L = max(bw, bh)
+    if a >= 1:                                       # horizontal: wide box (flat side down)
+        w = min(L, W)
+        h = min(H, int(round(w / a)))
+    else:                                            # vertical: the same box flipped on its side
+        h = min(L, H)
+        w = min(W, int(round(h * a)))
+    w, h = max(2, w - w % 2), max(2, h - h % 2)
+    cx = (x0 + x1) // 2
+    nx0 = min(max(0, cx - w // 2), W - w)
+    ny0 = min(max(0, y0), H - h)
+    return nx0, ny0, nx0 + w, ny0 + h
 
 
 def _matte(t, f, W, H, base):
