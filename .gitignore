@@ -5,3 +5,20 @@ __pycache__/
 test_reels/*.mp4
 **/outputs/
 .scratch/
+
+# Generated and personal media. Rebuilt locally; do not commit.
+# browser-previews/ is a transcoded copy of uploaded clips for the browser.
+# .cache/ holds scan thumbs, audio peaks, and media_cache.json.
+# templates/_uploads/ holds reels uploaded through the server.
+# renders/ holds render output (under a template, or phase-16-cloud-1/renders/).
+# Ignoring a path does not untrack files already committed. Still tracked, and
+# safe to `git rm --cached` later:
+#   phase-16-cloud-1/renders/ownclips_DboTvwWBLWT.mp4
+#   phase-16-cloud-1/renders/ownclips_DboTvwWBLWT_beatsnap.mp4
+#   phase-16-cloud-1/renders/ownclips_De_AqYOTedK.mp4
+#   phase-16-cloud-1/renders/ownclips_DfBga-4xuEQ.mp4
+**/templates/*/browser-previews/
+**/templates/*/.cache/
+**/templates/_uploads/
+**/renders/
+**/.regress/
