@@ -1,11 +1,13 @@
-"""Web UI for edit templates (stdlib http.server; binds 127.0.0.1 unless --host is given).
+"""Web UI for edit templates (stdlib http.server).
 
+Binds 127.0.0.1 with no password unless `--remote` is set (see remake/access.py).
 / is UI 3 "Creator" (web/ui3.html, responsive desktop + phone); /classic is the previous editor (web/editor.html);
 /simple is the Trim First editor (web/simple.html: trim each clip, phone view, delete scene).
 /quick is the upload/replace-clips page (web/quick.html: pick, upload, auto-assign, swap, render).
 
 Every copied reel is a template folder under TEMPLATES/<id>/template.json and shows as a pill.
 """
+import html
 import json
 import mimetypes
 import os
@@ -17,11 +19,14 @@ import time
 import traceback
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
+from . import access
 from . import render as rd
 from . import template as tp
 from . import verify as vf
+
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(os.path.dirname(HERE), "web")
@@ -181,9 +186,38 @@ def _job(fn, *a):
     return jid
 
 
-def make_handler(troot):
+# Added to the HTML pages only while a password is on (phone / --remote). Local serve
+# sends the files unchanged, so the Mac browser does not gain an install banner.
+PWA_HEAD = (
+    '<link rel="manifest" href="/manifest.webmanifest">\n'
+    '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">\n'
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+    '<meta name="apple-mobile-web-app-title" content="Reel Copier">\n'
+)
+ICON_FILES = {
+    "/icons/apple-touch-icon.png": "apple-touch-icon.png",
+    "/icons/icon-192.png": "icon-192.png",
+    "/icons/icon-512.png": "icon-512.png",
+}
+
+
+def make_handler(troot, token=None, max_upload=None, trust_loopback=True, login_limit=None):
+    """token=None is local mode: no password. trust_loopback lets 127.0.0.1 skip the password
+    when a token is set, which is how the Mac keeps working while the phone has to sign in.
+    Tests pass trust_loopback=False so they can exercise the password from this machine."""
+    token = (str(token).strip() if token else "") or None
+    if max_upload is None:
+        max_upload = access.DEFAULT_MAX_UPLOAD
+    if login_limit is None:
+        login_limit = access.AttemptLimit()
+
     def tdir(tid):
-        d = os.path.join(troot, _safe_name(tid))
+        clean = access.safe_id(tid)
+        if not clean:
+            raise FileNotFoundError(tid)
+        d = os.path.join(troot, clean)
         if not os.path.isfile(os.path.join(d, "template.json")):
             raise FileNotFoundError(tid)
         return d
@@ -274,8 +308,13 @@ def make_handler(troot):
     def pick(tpl, d, kind, ident, rel):
         """Put one uploaded clip (media/<file>) on a slot or layer: its best part, cropped (auto.fit_one)."""
         from . import auto
-        f = os.path.join(d, rel)
-        if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+        # Only media/<file> inside this template. `..`, an absolute path, and a symlink
+        # that leaves the folder all fail the same way.
+        if not isinstance(rel, str) or not rel.startswith("media/"):
+            raise KeyError(rel)
+        f = access.safe_child(d, rel)
+        inside = access.safe_child(os.path.join(d, "media"), rel[len("media/"):])
+        if not (f and inside == f and os.path.isfile(f)):
             raise KeyError(rel)
         auto.fit_one(tpl, kind, ident, f, cache_dir=os.path.join(d, ".cache"))
         for x in tpl["slots"] + tpl.get("overlays", []):
@@ -335,7 +374,17 @@ def make_handler(troot):
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
+            # No request log: a password in a header or a path must not land in a file.
             pass
+
+        def end_headers(self):
+            if not getattr(self, "_hardened", False):
+                self._hardened = True
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            super().end_headers()
 
         def _send(self, code, body, ctype="application/json"):
             if isinstance(body, (dict, list)):
@@ -356,11 +405,33 @@ def make_handler(troot):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-        def _file(self, path):
+        def _file(self, path, download=False):
             if not os.path.isfile(path):
                 return self._send(404, {"error": "not found"})
             size = os.path.getsize(path)
             ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            # iPhone Safari plays an mp4 link instead of saving it, and it ignores the
+            # <a download> attribute for video. ?download=1 sends the bytes as a file
+            # (octet-stream + attachment) so Files keeps the .mp4. Playback URLs omit
+            # the flag and still answer Range requests, which the player needs to scrub.
+            if download:
+                name = os.path.basename(path).replace("\\", "").replace('"', "").replace("\r", "").replace("\n", "")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+                self.send_header("Content-Length", str(size))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                with open(path, "rb") as f:
+                    left = size
+                    while left > 0:
+                        chunk = f.read(min(1 << 20, left))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        left -= len(chunk)
+                return
             start, end = 0, size - 1
             partial = False
             rng = self.headers.get("Range", "")
@@ -403,8 +474,9 @@ def make_handler(troot):
 
         def _save_body(self, fn):
             """Write the request body straight to fn, 1 MB at a time (a phone video never sits whole in memory).
-            The bytes land in fn + ".part" first, so a half-sent upload never shows up as a clip."""
-            n = int(self.headers.get("Content-Length") or 0)
+            The bytes land in fn + ".part" first, so a half-sent upload never shows up as a clip.
+            A Content-Length over the cap is refused before any of it is read."""
+            n = access.check_length(self.headers.get("Content-Length"), max_upload)
             part = fn + ".part"
             with open(part, "wb") as f:
                 while n > 0:
@@ -418,22 +490,160 @@ def make_handler(troot):
                 raise ValueError("the upload was cut off")
             os.replace(part, fn)
 
-        def _body(self):
-            n = int(self.headers.get("Content-Length") or 0)
+        def _body(self, limit=access.JSON_BODY_LIMIT):
+            n = access.check_length(self.headers.get("Content-Length"), limit)
             return self.rfile.read(n) if n else b""
 
+        def _open(self):
+            ip = self.client_address[0]
+            local = trust_loopback and access.peer_is_loopback(ip)
+            if token and not local and login_limit.blocked(ip):
+                self._send(429, {"error": "too many tries. wait a few minutes"})
+                return False
+            if access.request_allowed(token, ip, self.headers, trust_loopback):
+                return True
+            # A guess is a wrong password. Loading the page with no password is not one.
+            if access.presented_token(self.headers):
+                login_limit.fail(ip)
+            path = unquote(urlparse(self.path).path)
+            if path.startswith("/api") or path.startswith("/files") or path.startswith("/ref") \
+                    or path.startswith("/icons") or path == "/manifest.webmanifest":
+                self._send(401, {"error": "sign in required"})
+            else:
+                # 401 with the form, so the status is a refusal and the phone still sees it.
+                self._login_page(nxt=path if path.startswith("/") else "/quick", status=401)
+            return False
+
+        def _login_page(self, error="", nxt=None, status=None):
+            if nxt is None:
+                q = parse_qs(urlparse(self.path).query)
+                nxt = access.safe_next((q.get("next") or ["/quick"])[0])
+            else:
+                nxt = access.safe_next(nxt)
+            if access.request_allowed(token, self.client_address[0], self.headers, trust_loopback):
+                self.send_response(302)
+                self.send_header("Location", nxt)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            err = f'<p class="err">{html.escape(error)}</p>' if error else ""
+            if status is None:
+                status = 401 if error else 200
+            page = f"""<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+{PWA_HEAD}
+<title>Reel Copier · sign in</title>
+<style>
+body{{margin:0;background:#0a0a0a;color:#fff;font:16px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}}
+main{{max-width:420px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom))}}
+h1{{font-size:26px;margin:8px 0 8px}}
+label{{display:block;color:#a3a3a3;font-size:14px;margin-top:14px}}
+input{{width:100%;box-sizing:border-box;font-size:16px;padding:14px;border-radius:12px;border:1px solid #333;background:#141414;color:#fff;margin-top:6px}}
+button{{width:100%;margin-top:16px;font-size:17px;font-weight:800;padding:14px;border:0;border-radius:14px;color:#fff;
+  background:linear-gradient(90deg,#f58529,#dd2a7b,#8134af)}}
+.err{{color:#f87171;margin:8px 0 0}}
+.mute{{color:#a3a3a3}}
+</style></head><body><main>
+<h1>Reel Copier</h1>
+<p class="mute">Type the password printed in Terminal on the Mac. It is the line that starts with Password.</p>
+{err}
+<form method="post" action="/login">
+<input type="hidden" name="next" value="{html.escape(nxt, quote=True)}">
+<label for="token">Password</label>
+<input id="token" name="token" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+<button type="submit">Continue</button>
+</form>
+</main></body></html>"""
+            self._send(status, page, "text/html; charset=utf-8")
+
+        def _login_post(self):
+            raw = self._body(limit=access.LOGIN_BODY_LIMIT)
+            form = parse_qs(raw.decode("utf-8", "replace"), keep_blank_values=True)
+            nxt = access.safe_next((form.get("next") or ["/quick"])[0])
+            got = (form.get("token") or [""])[0]
+            ip = self.client_address[0]
+            if token and login_limit.blocked(ip):
+                return self._login_page("Too many tries. Wait a few minutes, then try again.", nxt, status=429)
+            if not token:
+                self.send_response(303)
+                self.send_header("Location", nxt)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if not access.token_ok(got, token):
+                login_limit.fail(ip)
+                if login_limit.blocked(ip):
+                    return self._login_page("Too many tries. Wait a few minutes, then try again.", nxt, status=429)
+                # The page does not repeat what was typed, and the password is never put in the URL.
+                return self._login_page("That password is wrong.", nxt, status=401)
+            login_limit.success(ip)
+            self.send_response(303)
+            self.send_header("Set-Cookie",
+                             f"{access.COOKIE}={quote(token, safe='')}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000")
+            self.send_header("Location", nxt)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def _page(self, path):
+            """An HTML page. With a password on, the install tags are inserted.
+            Without one, the file is sent exactly as it is on disk."""
+            if not token:
+                return self._file(path)
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            if 'rel="manifest"' not in text and "</head>" in text:
+                text = text.replace("</head>", PWA_HEAD + "</head>", 1)
+            return self._send(200, text, "text/html; charset=utf-8")
+
+        def do_HEAD(self):
+            if not self._open():
+                return
+            self.send_response(405)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_OPTIONS(self):
+            # No Access-Control-Allow-Origin: a page on another site cannot read this API.
+            if not self._open():
+                return
+            self.send_response(204)
+            self.send_header("Allow", "GET, HEAD, POST, PUT")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_DELETE(self):
+            if not self._open():
+                return
+            self.send_response(405)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
         def do_GET(self):
+            u = urlparse(self.path)
+            p = unquote(u.path)
+            if p in ("/login", "/login/"):
+                return self._login_page()
+            if not self._open():
+                return
             try:
-                u = urlparse(self.path)
-                p = unquote(u.path)
+                q = {k: v[0] for k, v in parse_qs(u.query).items()}
                 if p in ("/", "/index.html"):
-                    return self._file(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
+                    return self._page(os.path.join(WEB, "ui3.html"))       # UI 3 "Creator" (responsive)
                 if p in ("/simple", "/simple/"):
-                    return self._file(os.path.join(WEB, "simple.html"))    # Trim First editor (trim, phone view, delete scene)
+                    return self._page(os.path.join(WEB, "simple.html"))    # Trim First editor (trim, phone view, delete scene)
                 if p in ("/quick", "/quick/"):
-                    return self._file(os.path.join(WEB, "quick.html"))     # pick, upload, auto-assign, swap, render
+                    return self._page(os.path.join(WEB, "quick.html"))     # pick, upload, auto-assign, swap, render
                 if p in ("/classic", "/classic/"):
-                    return self._file(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
+                    return self._page(os.path.join(WEB, "editor.html"))    # the previous editor, unchanged
+                if p == "/manifest.webmanifest":
+                    return self._file(os.path.join(WEB, "manifest.webmanifest"))
+                if p in ICON_FILES:
+                    return self._file(os.path.join(WEB, "icons", ICON_FILES[p]))
+                if p == "/api/limits":
+                    return self._send(200, {"max_upload": max_upload})
                 if p == "/api/templates":
                     out = []
                     for tid in sorted(os.listdir(troot)) if os.path.isdir(troot) else []:
@@ -461,8 +671,10 @@ def make_handler(troot):
                 if p == "/api/fonts":
                     return self._send(200, fonts())
                 if p == "/api/reels":
+                    # Names only. The old list was absolute paths on this computer (`/Users/…/targets/x.mp4`),
+                    # which /api/copy then opened. A signed-in phone does not need to learn those paths.
                     tg = os.path.join(REPO, "targets")
-                    return self._send(200, sorted(os.path.join(tg, f) for f in os.listdir(tg) if f.endswith(".mp4")))
+                    return self._send(200, sorted(f for f in os.listdir(tg) if f.endswith(".mp4")))
                 m = re.match(r"^/api/t/([^/]+)$", p)
                 if m:
                     d = tdir(m.group(1))
@@ -474,8 +686,9 @@ def make_handler(troot):
                 if m:      # a still of an uploaded clip at t seconds (the simple page's clip tiles), cached
                     d = tdir(m.group(1))
                     q = {k: v[0] for k, v in parse_qs(u.query).items()}
-                    f = os.path.join(d, q.get("file", ""))
-                    if not (_within(os.path.join(d, "media"), f) and os.path.isfile(f)):
+                    rel = q.get("file", "")
+                    f = access.safe_child(os.path.join(d, "media"), rel[len("media/"):] if rel.startswith("media/") else rel)
+                    if not (f and os.path.isfile(f)):
                         return self._send(404, {"error": "no such clip"})
                     return self._file(thumb(d, f, float(q.get("t") or 0)))
                 m = re.match(r"^/api/t/([^/]+)/peaks$", p)
@@ -492,20 +705,29 @@ def make_handler(troot):
                 m = re.match(r"^/files/([^/]+)/(.+)$", p)
                 if m:
                     d = tdir(m.group(1))
-                    f = os.path.join(d, m.group(2))
-                    if not _within(d, f):
+                    f = access.safe_child(d, m.group(2))
+                    if f is None:
                         return self._send(403, {"error": "outside the template"})
-                    return self._file(f)
+                    if not os.path.isfile(f):
+                        return self._send(404, {"error": "not found"})
+                    return self._file(f, download=q.get("download") == "1")
                 return self._send(404, {"error": "not found"})
             except FileNotFoundError as e:
                 return self._send(404, {"error": f"no template {e}"})
 
         def do_PUT(self):
+            if not self._open():
+                return
             m = re.match(r"^/api/t/([^/]+)$", urlparse(self.path).path)
             if not m:
                 return self._send(404, {"error": "not found"})
+            try:
+                raw = self._body()
+            except access.UploadTooLarge as e:
+                self.close_connection = True
+                return self._send(413, {"error": access.limit_message(e.limit)})
             d = tdir(m.group(1))
-            tpl = json.loads(self._body() or b"{}")
+            tpl = json.loads(raw or b"{}")
             with LOCK:
                 old = tp.load(d)
                 tpl.pop("media_files", None)
@@ -517,21 +739,36 @@ def make_handler(troot):
         def do_POST(self):
             u = urlparse(self.path)
             p = unquote(u.path)
+            if p == "/login":
+                try:
+                    return self._login_post()
+                except access.UploadTooLarge as e:
+                    self.close_connection = True
+                    return self._send(413, {"error": access.limit_message(e.limit)})
+            if not self._open():
+                return
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             try:
                 if p == "/api/copy":
                     b = json.loads(self._body() or b"{}")
-                    path = b.get("path")
-                    if b.get("upload"):
-                        pass
-                    if not path or not os.path.isfile(path):
+                    # Only a reel in targets/ or an upload. A path like /etc/passwd is the same
+                    # answer as a missing file, and the file is never opened.
+                    path = access.resolve_reel(b.get("path"), REPO, troot)
+                    if not path:
                         return self._send(400, {"error": "no such reel file"})
                     return self._send(200, {"job": _job(do_copy, path, b.get("name"), bool(b.get("text", True)))})
                 if p == "/api/copy-upload":
                     os.makedirs(os.path.join(troot, "_uploads"), exist_ok=True)
                     fn = os.path.join(troot, "_uploads", _safe_name(unquote(self.headers.get("X-Filename", "reel.mp4"))))
-                    with open(fn, "wb") as f:
-                        f.write(self._body())
+                    # Streamed to disk under the same size cap as a clip upload. The old handler
+                    # did f.write(self._body()), which held the whole reel in memory.
+                    self._save_body(fn)
+                    if not os.path.isfile(fn) or os.path.getsize(fn) == 0:
+                        try:
+                            os.remove(fn)
+                        except OSError:
+                            pass
+                        return self._send(400, {"error": "empty upload"})
                     return self._send(200, {"job": _job(do_copy, fn, q.get("name"), q.get("text", "1") == "1")})
                 m = re.match(r"^/api/t/([^/]+)/(upload|originals|clear|render|verify|addpip|auto|carousel|layout|removelayer|assign|pick|swap|removemedia|hook)$", p)
                 if not m:
@@ -542,10 +779,12 @@ def make_handler(troot):
                     return self._send(200, {"job": _job(do_render, tid)})
                 if act == "carousel":
                     b = json.loads(self._body() or b"{}")
-                    return self._send(200, {"job": _job(do_carousel, tid, b.get("clips") or "", b.get("words") or "")})
+                    folder = access.confine_dir(b.get("clips") or "", d, self.client_address[0], trust_loopback)
+                    return self._send(200, {"job": _job(do_carousel, tid, folder, b.get("words") or "")})
                 if act == "auto":
                     b = json.loads(self._body() or b"{}")
-                    return self._send(200, {"job": _job(do_auto, tid, b.get("clips") or "", b.get("words") or "")})
+                    folder = access.confine_dir(b.get("clips") or "", d, self.client_address[0], trust_loopback)
+                    return self._send(200, {"job": _job(do_auto, tid, folder, b.get("words") or "")})
                 if act == "assign":
                     b = json.loads(self._body() or b"{}")
                     return self._send(200, {"job": _job(do_assign, tid, b.get("words") or "", bool(b.get("keep")))})
@@ -672,9 +911,13 @@ def make_handler(troot):
                                 pick(tpl, d, "slot", str(x["id"]), f)
                     elif act == "removemedia":
                         # delete one uploaded clip; slots / layers that used it are emptied
-                        f = os.path.join(d, q["file"])
-                        if not _within(os.path.join(d, "media"), f) or not os.path.isfile(f):
-                            raise KeyError(q["file"])
+                        rel = q["file"]
+                        if not isinstance(rel, str) or not rel.startswith("media/"):
+                            raise KeyError(rel)
+                        f = access.safe_child(d, rel)
+                        inside = access.safe_child(os.path.join(d, "media"), rel[len("media/"):])
+                        if not (f and inside == f and os.path.isfile(f)):
+                            raise KeyError(rel)
                         os.remove(f)
                         for x in tpl["slots"] + tpl.get("overlays", []):
                             if (x.get("fill") or {}).get("path") == q["file"]:
@@ -695,6 +938,9 @@ def make_handler(troot):
                         tpl.setdefault("overlays", []).append(o)
                     tp.save(tpl, d)
                 return self._send(200, tpl)
+            except access.UploadTooLarge as e:
+                self.close_connection = True
+                return self._send(413, {"error": access.limit_message(e.limit)})
             except FileNotFoundError as e:
                 return self._send(404, {"error": f"no template {e}"})
             except (KeyError, StopIteration, ValueError) as e:
@@ -708,8 +954,24 @@ def make_handler(troot):
     return H
 
 
-def serve(port, troot, host="127.0.0.1"):
+def serve(port, troot, host="127.0.0.1", token=None, max_upload=None):
+    token = (str(token).strip() if token else "") or None
+    if not access.loopback_host(host) and not token:
+        raise SystemExit(
+            f"Refusing to listen on {host} without a password.\n"
+            "On the Mac, keep using:  sh start.sh\n"
+            "To open it for the iPhone:  sh start.sh --remote\n"
+            "That writes a password to phase-16-cloud-1/.reel-token and listens on every interface.")
     os.makedirs(troot, exist_ok=True)
-    srv = ThreadingHTTPServer((host, port), make_handler(troot))
-    print(f"edit templates: http://{host}:{port}/  (classic UI: /classic)  ({troot})", flush=True)
+    srv = ThreadingHTTPServer((host, port), make_handler(troot, token=token, max_upload=max_upload,
+                                                         trust_loopback=True))
+    where = f"http://{host}:{port}/"
+    print(f"edit templates: {where}  (quick fill: /quick, classic UI: /classic)  ({troot})", flush=True)
+    if token and not access.loopback_host(host):
+        mb = (max_upload if max_upload is not None else access.DEFAULT_MAX_UPLOAD) // (1024 * 1024)
+        print(f"Phone access is on. This Mac at http://127.0.0.1:{port}/quick does not ask for the password.",
+              flush=True)
+        print("Any other device opens /quick and types the password from .reel-token.", flush=True)
+        print(f"A reel copy only reads files in targets/ or an upload. Uploads over {mb} MB are refused.",
+              flush=True)
     srv.serve_forever()

@@ -5,3 +5,4 @@ __pycache__/
 test_reels/*.mp4
 **/outputs/
 .scratch/
+.reel-token

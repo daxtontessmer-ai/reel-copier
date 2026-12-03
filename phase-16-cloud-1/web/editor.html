@@ -71,7 +71,7 @@ pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:8px;border-
 <script>
 const $=(s,r=document)=>r.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let T=null, cur=null, fonts=[], saveTimer=null;
-const api=async(u,o={})=>{const r=await fetch(u,o); const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); return j};
+const api=async(u,o={})=>{const r=await fetch(u,o); if(r.status===401){location.href="/login?next="+encodeURIComponent(location.pathname+location.search); throw new Error("sign in required")} const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); return j};
 const fps=()=>T.fps_num/T.fps_den, sec=f=>(f/fps()).toFixed(3), fr=s=>Math.round(parseFloat(s)*fps());
 function save(){clearTimeout(saveTimer); saveTimer=setTimeout(()=>api(`/api/t/${cur}`,{method:"PUT",body:JSON.stringify(T)}),300)}
 async function poll(job,onp){for(;;){const j=await api(`/api/job/${job}`); onp&&onp(j); if(j.state!=="running") return j; await new Promise(r=>setTimeout(r,700))}}
@@ -302,7 +302,7 @@ function drawPreview(){
   const s=$("#secPreview");
   s.insertAdjacentHTML("beforeend",`<div class="row" style="align-items:flex-start;gap:16px">
    <div><div class="mute">Original</div><video controls preload="none" src="/ref/${cur}" id="vOrig"></video></div>
-   <div><div class="mute">Last render</div>${T.last_render?`<video controls preload="metadata" src="/files/${cur}/${T.last_render}" id="vOut"></video><div><a href="/files/${cur}/${T.last_render}" download>download</a></div>`:'<p class="mute">not rendered yet</p>'}</div></div>
+   <div><div class="mute">Last render</div>${T.last_render?`<video controls preload="metadata" src="/files/${cur}/${T.last_render}" id="vOut"></video><div><a href="/files/${cur}/${T.last_render}?download=1" download>download</a></div>`:'<p class="mute">not rendered yet</p>'}</div></div>
    ${T.last_auto?`<div style="margin-top:8px"><div class="mute">Auto render: what went where</div><ul class="mute" style="margin:4px 0">${T.last_auto.report.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
      <div class="mute">checks: ${Object.entries(T.last_auto.checks).map(([k,v])=>`${k} <b class="${v?"ok":"bad"}">${v?"PASS":"FAIL"}</b>`).join(" · ")}</div>
      <div class="row" style="align-items:flex-start;gap:16px;margin-top:6px">${T.last_auto.compare?`<div><div class="mute">Side by side (original | yours)</div><video controls preload="none" style="max-width:480px" src="/files/${cur}/${T.last_auto.dir}/compare.mp4"></video></div>`:""}

@@ -14,17 +14,21 @@ class PreviewError(RuntimeError):
 
 
 def probe(path):
+    """ffprobe's JSON. Warnings on stderr are ignored: a library notice must not be parsed as JSON."""
     try:
-        raw = subprocess.check_output(
+        proc = subprocess.run(
             ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
-            stderr=subprocess.STDOUT,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, check=False,
         )
-        return json.loads(raw)
-    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError) as exc:
-        detail = getattr(exc, "output", b"")
-        if isinstance(detail, bytes):
-            detail = detail.decode("utf-8", "replace").strip()
-        raise PreviewError(f"ffprobe could not read {pathlib.Path(path).name}: {detail or exc}") from exc
+    except OSError as exc:
+        raise PreviewError(f"ffprobe could not read {pathlib.Path(path).name}: {exc}") from exc
+    if proc.returncode != 0 or not proc.stdout.strip():
+        detail = (proc.stderr or b"").decode("utf-8", "replace").strip()
+        raise PreviewError(f"ffprobe could not read {pathlib.Path(path).name}: {detail or proc.returncode}")
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise PreviewError(f"ffprobe could not read {pathlib.Path(path).name}: {exc}") from exc
 
 
 def _browser_video(stream):
