@@ -28,6 +28,7 @@ from . import textrender as tr
 REUSE_SAME_CLIP_BACK_TO_BACK = 0.25
 REUSE_OVERLAP = 0.6
 REUSE_PER_USE = 0.04
+MOTION_LEVEL_W = 0.7          # a window loses this x the gap between its motion level and the original shot's (0.45 before Dec 4 iteration 015)
 RESERVED_OVERLAP = 3.0          # a window overlapping a hand-picked / kept moment: last resort only
 TALKING_MIN = 0.3            # below this no clip is a talking head (ChatGPT round 2: 0.107 was used)
 
@@ -215,7 +216,7 @@ class Planner:
                 if level is not None:
                     # the original shot's motion (rank among its shots) vs this window's (rank among the user's
                     # footage): a fast pass-by wants a busy window, a still wide shot a calm one
-                    sc -= 0.45 * abs(self.motion_level(w_) - level)
+                    sc -= MOTION_LEVEL_W * abs(self.motion_level(w_) - level)
                 sc -= 0.12 * self.disruptions(_window(m, t0, d))
                 if text_bands:
                     # the template's words sit on this shot: black words want a light background behind them,
