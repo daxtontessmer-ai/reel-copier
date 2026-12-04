@@ -71,3 +71,10 @@ measured score, and when it does, that is worth reading.
 - On DeDAuufgn2C, a horizontal clip plays full width at 16:9 inside the black bars (commit `6c23b4d`, on purpose:
   "your clips keep their own shape"). The original fills a square. This lowers Own SSIM a little and is not "fixed".
 - OCR can misread a word. The same reader and settings are used every time, so the error is the same each run.
+  Example: the DdttsZCqYA5 rebuild's "words read back" part stays near 0.78 because OCR reads the original as
+  "girifriend", "sarme", "samearo" in some frames and the rebuild correctly in others (checked in iteration 005's
+  run: `regress.json` mismatched frames). It is not a copy error.
+- Motion on a true still photo: DdttsZCqYA5 shot 8 is a still photo in the original too (no zoom or pan in the
+  template; its 0.1-0.15 "motion" is video compression noise). The copy shows the user's photo perfectly still
+  (0.0), which looks the same, but the motion ratio counts it as a near-total miss for that one shot (about 0.01
+  of 1). Left as it is, so every iteration is scored the same way.
