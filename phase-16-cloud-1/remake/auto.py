@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None, people_like=None, orig_bands=None, orig_parea=None):
+                    text_bands=None, subject_area=None, people_like=None, orig_bands=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -233,13 +233,6 @@ class Planner:
                     w3 = _window(m, t0, d)
                     have = float(np.mean([min(1, x.get("people", 0)) for x in w3])) if w3 else 0.0
                     sc -= PEOPLE_MATCH_W * abs(have - people_like)
-                if orig_parea is not None and not prefer_person:
-                    # how much of the frame people fill: a face close-up stays a close-up, a figure on a ridge
-                    # stays small (DboT 6.0 s: a sunglasses close-up got rock texture; the person count rule
-                    # skips people bigger than 45 % of the frame) - Dec 4 iteration 007
-                    w4 = _window(m, t0, d)
-                    pa = float(np.mean([x.get("parea", 0.0) or 0.0 for x in w4])) if w4 else 0.0
-                    sc -= PAREA_W * min(1.0, abs(np.log2((pa + 0.02) / (orig_parea + 0.02))) / 3.0)
                 if orig_bands:
                     # sky over land stays sky over land: the original's light layout (DboT: bright sunset skies
                     # over dark ground) - Dec 4 iteration 004
@@ -380,7 +373,7 @@ def original_people(tpl, base=None):
     out = {}
     import cv2
     for s in tpl["slots"]:
-        hits, bands, pareas = [], [], []
+        hits, bands = [], []
         for q in (0.25, 0.5, 0.75):
             t = (s["start"] + q * (s["end"] - s["start"])) / fps
             raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", ref, "-frames:v", "1",
@@ -389,15 +382,12 @@ def original_people(tpl, base=None):
             if len(raw) < aw * ah * 3:
                 continue
             f = np.frombuffer(raw[:aw * ah * 3], np.uint8).reshape(ah, aw, 3)
-            c_, _, pa_ = md_._people(f, box=True)
-            hits.append(min(1, c_))
-            pareas.append(pa_)
+            hits.append(min(1, md_._people(f)))
             g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
             bands.append([float(g[k * ah // 3:(k + 1) * ah // 3].mean()) for k in range(3)])
         if hits:
             out[s["index"]] = float(np.mean(hits))
             tpl.setdefault("_orig_bands", {})[s["index"]] = [round(float(v), 1) for v in np.mean(bands, axis=0)]
-            tpl.setdefault("_orig_parea", {})[s["index"]] = round(float(np.mean(pareas)), 4)
         # the shot's motion in the clip scan's own units (grey change over 1 / SAMPLE_FPS s at the scan's size),
         # measured on two frames of the original inside the shot (the cut's own frames left out)
         a = s["start"] + 2
@@ -416,7 +406,6 @@ def original_people(tpl, base=None):
     return out
 
 
-PAREA_W = 0.3             # how much a window loses when people fill a very different share of the frame
 BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
 
 
@@ -1092,7 +1081,6 @@ def _plan(tpl, media, base, force):
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           people_like=orig_people.get(s["index"]),
                           orig_bands=(tpl.get("_orig_bands") or {}).get(s["index"]),
-                          orig_parea=(tpl.get("_orig_parea") or {}).get(s["index"]),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
