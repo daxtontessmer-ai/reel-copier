@@ -20,9 +20,11 @@ IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic")
 def cover(f, W, H, crop=None):
     """Scale to cover WxH and centre-crop. `crop` = [x0,y0,x1,y1] fractions of the source to use first."""
     if crop:
+        # edges rounded to the nearest pixel: int() made DeDAu's 1080 px box (0.2188-0.7812 of 1920) 1079 px, so
+        # every frame was stretched by one pixel and came out soft
         h, w = f.shape[:2]
-        x0, y0, x1, y1 = crop
-        f = f[int(y0 * h):max(int(y0 * h) + 1, int(y1 * h)), int(x0 * w):max(int(x0 * w) + 1, int(x1 * w))]
+        x0, y0, x1, y1 = (int(round(v * s)) for v, s in zip(crop, (w, h, w, h)))
+        f = f[y0:max(y0 + 1, y1), x0:max(x0 + 1, x1)]
     h, w = f.shape[:2]
     if (w, h) == (W, H):
         return f
