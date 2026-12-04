@@ -15,3 +15,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [008](008/notes.md) | Dec 04 01:32 | Higher clip-reuse penalty (better motion/events, but cuts + panel check fell) | **7.24** | 6.0 | 0.727 | 0.667 | 0.287 | 7.9 | 0.74 | 11/12 | 350.5 | PASS | reverted |
 | [009](009/notes.md) | Dec 04 01:42 | Panel transition: next shot must stand out from the one under it (same render as 006) | **7.36** | 5.5 | 0.842 | 0.600 | 0.283 | 7.9 | 0.54 | 12/12 | 350.2 | PASS | kept |
 | [010](010/notes.md) | Dec 04 01:49 | Higher clip-reuse penalty again (same result as 008) | **7.24** | 6.0 | 0.727 | 0.667 | 0.287 | 7.9 | 0.74 | 11/12 | 357.0 | PASS | reverted |
+| [011](011/notes.md) | Dec 04 01:57 | Smooth slow motion: blend neighbouring frames in speed ramps | **7.37** | 6.0 | 0.842 | 0.612 | 0.284 | 7.9 | 0.54 | 12/12 | 339.0 | PASS | kept |
