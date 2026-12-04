@@ -432,18 +432,26 @@ def reel_look(frame, rl):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
-def shot_look(frame, look, strength=None):
+def look_stats(frame):
+    """Lab mean and spread of a frame (worked out on a quarter-size copy: same numbers, much faster)."""
+    small = frame[::4, ::4]
+    flat = cv2.cvtColor(np.ascontiguousarray(small), cv2.COLOR_RGB2LAB).astype(np.float32).reshape(-1, 3)
+    return flat.mean(0), flat.std(0) + 1e-3
+
+
+def shot_look(frame, look, strength=None, stats=None):
     """Part of the original shot's look on a user clip: Lab mean moved `strength` of the way to the shot's,
-    contrast / colour spread scaled toward it within limits (never flattened or boosted hard)."""
+    contrast / colour spread scaled toward it within limits (never flattened or boosted hard).
+    `stats`: the clip's (mean, spread) measured once for the whole shot, so the grade does not change from
+    frame to frame (a per-frame grade made a moving rock texture jump: DboT shot 6, Dec 4 iteration 001)."""
     if strength is None:
         from .auto import SHOT_LOOK
         strength = SHOT_LOOK
-    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB).astype(np.float32)
-    flat = lab.reshape(-1, 3)
-    m, sd = flat.mean(0), flat.std(0) + 1e-3
+    m, sd = stats if stats is not None else look_stats(frame)
     tm, ts = np.array(look["mean"], np.float32), np.array(look["std"], np.float32)
-    k = np.clip(ts / sd, [0.75, 0.6, 0.6], [1.35, 1.5, 1.5])
+    k = np.clip(ts / sd, [0.85, 0.6, 0.6], [1.15, 1.5, 1.5])
     k = 1 + (k - 1) * strength
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB).astype(np.float32)
     lab = (lab - m) * k + m + (tm - m) * strength
     return cv2.cvtColor(np.clip(lab + 0.5, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
@@ -615,6 +623,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
     contrast_groups = {}                  # build-up block -> its one outline decision (_contrast)
     game_state = {}
     g_all = spec.get("grade") or {}
+    look_cache = {}                       # slot index -> the user clip's Lab (mean, spread), see shot_look
     exp = spec.get("export") or {}
     OW, OH = int(exp.get("width", W)), int(exp.get("height", H))
     au = spec.get("audio") or {}
@@ -660,7 +669,9 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
         elif g_all.get("match_reel") and g_all.get("reel_look") and not _is_original_fill(s.get("fill")):
             frame = reel_look(frame, g_all["reel_look"])
         elif g_all.get("match_shots") and s.get("look") and s.get("fill") and not _is_original_fill(s.get("fill")):
-            frame = shot_look(frame, s["look"])
+            if s["index"] not in look_cache:       # the shot's first frame sets the grade for the whole shot
+                look_cache[s["index"]] = look_stats(frame)
+            frame = shot_look(frame, s["look"], stats=look_cache[s["index"]])
         for e in fx.get(t, []):
             if e["type"] == "whip" and e.get("shifts_xy"):
                 c, sv = e["cut"], e["shifts_xy"]
