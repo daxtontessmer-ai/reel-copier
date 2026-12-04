@@ -458,8 +458,8 @@ def match_look(frame, look):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
-LOOK_L = 0.6          # share of the way a user clip's mean lightness moves toward the original shot's
-LOOK_AB = 0.4         # ... and its mean colour (Lab a/b)
+LOOK_L = 0.8          # share of the way a user clip's mean lightness moves toward the original shot's
+LOOK_AB = 0.55        # ... and its mean colour (Lab a/b)
 LOOK_AB_MAX = 12.0    # the colour shift never exceeds this (OpenCV Lab units): a tint, not a recolour
 LOOK_C = 0.5          # share of the way a clip's contrast (lightness spread) moves toward the original shot's
 LOOK_C_RANGE = (0.75, 1.25)   # the contrast factor stays inside this: phone footage, not a re-exposure
