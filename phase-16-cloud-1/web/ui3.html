@@ -289,6 +289,16 @@ async function reload(){T=await api(`api/t/${enc(cur)}`); draw()}
 function draw(){ T.kind==="carousel"?drawCarousel():drawVideo() }
 function setAR(w,h){const s=$("#stage"); s.style.setProperty("--ar",`${w}/${h}`); s.style.setProperty("--arn",w/h)}
 
+// caption rows in reading order, the same rule as remake/auto.py reading_order(): by start, then words whose boxes
+// overlap vertically by half their height are one row, then left to right
+function readingRows(items){
+  const bx=t=>t.original_box||t.box||[0,0,0,0], rows=[];
+  [...items].sort((a,b)=>a.start-b.start||bx(a)[1]-bx(b)[1]).forEach(t=>{
+    const [,y0,,y1]=bx(t), r=rows.find(r=>r.start===t.start&&Math.min(y1,r.y1)-Math.max(y0,r.y0)>=0.5*Math.min(y1-y0,r.y1-r.y0));
+    if(r){r.items.push(t); r.y0=Math.min(r.y0,y0); r.y1=Math.max(r.y1,y1)} else rows.push({start:t.start,y0,y1,items:[t]})});
+  rows.sort((a,b)=>a.start-b.start||a.y0-b.y0); rows.forEach(r=>r.items.sort((a,b)=>bx(a)[0]-bx(b)[0]));
+  return rows;
+}
 function drawVideo(){
   const ed=$("#editor"), land=T.w>T.h, n=T.slots.length, words=(T.text||[]).filter(t=>!t.hook);
   ed.innerHTML=`<div class="ed ${land?"land":""}">
@@ -311,7 +321,7 @@ function drawVideo(){
      <h4>1 · Your clips &amp; photos</h4><div id="mediaDrop"></div><div class="files" id="mediaList"></div>
      <h4>2 · Your words</h4>
      <textarea id="script" rows="4" placeholder="${words.length?"type or paste your script… (it replaces the reel's on-screen text, in order)":"this reel has no on-screen text"}">${esc(T.words_script||"")}</textarea>
-     ${words.length?`<div class="mute" style="font-size:12.5px;margin-top:4px">the original shows ${words.length} words: “${esc(words.slice(0,14).map(t=>t.original_text).join(" "))}${words.length>14?" …":""}” · type about as many (extra words may be dropped)</div>`:""}
+     ${words.length?`<div class="mute" id="wordHint" style="font-size:12.5px;margin-top:4px">the original shows ${words.length} words: “${esc(readingRows(words).flatMap(r=>r.items).slice(0,14).map(t=>t.original_text).join(" "))}${words.length>14?" …":""}” · <span id="wordCount"></span></div>`:""}
      <button class="cta" id="autoBtn">Auto-make my reel ✦</button>
      <div class="mute" style="font-size:12.5px;margin-top:6px">Picks the best part of each clip (not dark, sharp, moving, subject in frame), photos for photo shots, the talking-head clip for A-roll, then renders with the reel's exact cuts, text and song.</div>
      <div class="btns"><button class="btn" id="renderBtn" title="Render with the clips assigned below (empty shots are auto-filled from your clips first)">Render</button>
@@ -331,6 +341,9 @@ function drawVideo(){
   setAR(T.w,T.h);
   $("#tname").onchange=e=>{T.name=e.target.value; $("#crumb").textContent=nice(T.name); save(); LIST=[]};
   $("#script").onchange=e=>{T.words_script=e.target.value; save()};
+  if(words.length){ const lines=readingRows(words).length, cnt=()=>{const m=$("#script").value.split(/\s+/).filter(Boolean).length;
+      $("#wordCount").textContent=(m?`you typed ${m}`:"type about as many")+(lines>1&&lines<words.length?` · more words are spread over its ${lines} lines`:" · extra words may be dropped")};
+    $("#script").addEventListener("input",cnt); cnt() }
   $("#autoBtn").onclick=doAuto; $("#renderBtn").onclick=doRender; $("#origBtn").onclick=()=>act("originals");
   $$("#views button").forEach(b=>b.onclick=()=>{view=b.dataset.v; drawStage()});
   drawFormula(); fillSkills(); drawStrip(); drawTimeline(); drawMedia(); drawResult(); drawStage(); pick(sel);
