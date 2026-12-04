@@ -27,7 +27,7 @@ PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".tif", ".tiff")
 AUDIO_EXT = (".m4a", ".mp3", ".wav", ".aac", ".flac", ".ogg")
 SAMPLE_FPS = 4.0
 AW = 320
-VERSION = 9   # 9: person mask area (parea: a flooded trace is no match for the original's subject); 8: mean Lab colour (object reveals match the original shot's colour); 7: brightness of the top / middle / bottom thirds (text contrast); 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
+VERSION = 10  # 10: 3x3 grid of brightness (light layout, Dec 4 iteration 014); 9: person mask area (parea: a flooded trace is no match for the original's subject); 8: mean Lab colour (object reveals match the original shot's colour); 7: brightness of the top / middle / bottom thirds (text contrast); 4: person counts from the fixed person model (LiteRT), pan per sample; 5: person box (pbox); 6: on every sample
 
 
 _CASCADES = {}
@@ -99,9 +99,11 @@ def _frame_stats(rgb, prev_gray=None):
     if face:
         cx = face[1]
     bands = [round(float(g[k * h // 3:(k + 1) * h // 3].mean()), 1) for k in range(3)]
+    grid = [round(float(g[r * h // 3:(r + 1) * h // 3, c * w // 3:(c + 1) * w // 3].mean()), 1)
+            for r in range(3) for c in range(3)]
     lab = cv2.cvtColor(rgb[::4, ::4], cv2.COLOR_RGB2LAB).reshape(-1, 3).mean(0)     # same scale as a slot's `look`
     return g, {"bright": round(bright, 1), "sharp": round(sharp, 3), "motion": round(motion, 4),
-               "face": face, "cx": round(cx, 3), "pan": pan, "bands": bands, "lab": [round(float(v), 1) for v in lab]}
+               "face": face, "cx": round(cx, 3), "pan": pan, "bands": bands, "grid": grid, "lab": [round(float(v), 1) for v in lab]}
 
 
 def _people(f, box=False):
