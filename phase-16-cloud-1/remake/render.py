@@ -461,11 +461,16 @@ def match_look(frame, look):
 LOOK_L = 0.6          # share of the way a user clip's mean lightness moves toward the original shot's
 LOOK_AB = 0.4         # ... and its mean colour (Lab a/b)
 LOOK_AB_MAX = 12.0    # the colour shift never exceeds this (OpenCV Lab units): a tint, not a recolour
+LOOK_C = 0.5          # share of the way a clip's contrast (lightness spread) moves toward the original shot's
+LOOK_C_RANGE = (0.75, 1.25)   # the contrast factor stays inside this: phone footage, not a re-exposure
 
 
 def _lab_stats(frames):
-    px = np.concatenate([cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2LAB).reshape(-1, 3) for f in frames])
-    return px.astype(np.float64).mean(axis=0)
+    """[L, a, b, lightness spread]: the mean colour over all frames, and the mean per-frame spread of L."""
+    labs = [cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2LAB).reshape(-1, 3).astype(np.float64)
+            for f in frames]
+    mean = np.concatenate(labs).mean(axis=0)
+    return np.append(mean, np.mean([x[:, 0].std() for x in labs]))
 
 
 def original_looks(spec, base):
@@ -511,8 +516,10 @@ def _user_frames(src, n_frames):
 
 def shot_look(src, want, n_frames):
     """The colour step for one user clip: a lightness curve (a gamma, so blacks stay black and highlights do not
-    clip) that moves the clip's mean lightness LOOK_L of the way to the original shot's, and a/b shifted LOOK_AB of
-    the way (at most LOOK_AB_MAX). Returns (L lookup table, da, db) or None."""
+    clip) that moves the clip's mean lightness LOOK_L of the way to the original shot's, then a stretch about that
+    mean that moves its contrast LOOK_C of the way (car-interior clips are darker and harsher than the outdoor
+    originals: DdttsZCqYA5 shot 7 spread 34 vs 19), and a/b shifted LOOK_AB of the way (at most LOOK_AB_MAX).
+    Returns (L lookup table, da, db) or None."""
     fr = _user_frames(src, n_frames)
     if not fr:
         return None
@@ -520,7 +527,15 @@ def shot_look(src, want, n_frames):
     goal_l = have[0] + LOOK_L * (want[0] - have[0])
     mu = float(np.clip(have[0], 8, 247)) / 255.0
     g = float(np.clip(np.log(np.clip(goal_l, 8, 247) / 255.0) / np.log(mu), 0.55, 1.6))
-    lut = np.clip(255.0 * (np.arange(256) / 255.0) ** g + 0.5, 0, 255).astype(np.uint8)
+    curve = 255.0 * (np.arange(256) / 255.0) ** g
+    # where the clip's pixels land after the gamma: the stretch and the final offset are measured there
+    ls = [curve[cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2LAB)[..., 0]] for f in fr]
+    m_g = float(np.mean([x.mean() for x in ls]))
+    s_g = float(np.mean([x.std() for x in ls]))
+    k = 1.0
+    if len(want) > 3 and s_g > 1:
+        k = float(np.clip((s_g + LOOK_C * (want[3] - s_g)) / s_g, *LOOK_C_RANGE))
+    lut = np.clip(goal_l + k * (curve - m_g) + 0.5, 0, 255).astype(np.uint8)
     da, db = (float(np.clip(LOOK_AB * (want[c] - have[c]), -LOOK_AB_MAX, LOOK_AB_MAX)) for c in (1, 2))
     return lut, da, db
 
