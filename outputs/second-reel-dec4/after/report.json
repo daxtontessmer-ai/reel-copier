@@ -1,0 +1,43 @@
+{
+ "template": "DeDAuufgn2C Template",
+ "template_dir": "/agent/repos/reel-copier/phase-16-cloud-1/templates/DeDAuufgn2C",
+ "clips_dir": "/agent/repos/reel-copier/user_clips",
+ "decisions": [
+  "audio: the template's own copy of the original song",
+  "grade: each shot pulled 85 % toward the original shot's light and colour",
+  "slot 1 (video, needs 2.33 s): C0129.mp4 15.00-17.33 s (score 0.42), motion rank 0.00 in the original",
+  "slot 2 (video, needs 1.04 s): C0128.mp4 14.00-15.04 s (score 0.54), motion rank 0.30 in the original",
+  "slot 3 (video, needs 1.00 s): C0132.mp4 11.25-12.25 s (score 0.58), motion rank 0.82 in the original",
+  "slot 4 (photo, 1.08 s): DAX09630.jpg, slow push-in (the original shot moves a little)",
+  "slot 5 (video, needs 2.50 s): C0130.mp4 13.75-16.25 s (score 0.49), motion rank 0.71 in the original",
+  "slot 6 (video, needs 1.58 s): C0133.mp4 16.00-17.58 s (score 0.56), motion rank 0.46 in the original",
+  "slot 7 (video, needs 1.58 s): C0131.mp4 16.25-17.83 s (score 0.42), motion rank 0.35 in the original",
+  "slot 8 (video, needs 2.29 s): C0129.mp4 17.50-19.79 s (score 0.40), motion rank 0.14 in the original",
+  "words: none given, so the template's 7 text items stay empty (add a words.txt to the folder)"
+ ],
+ "cover": {
+  "path": "/agent/repos/reel-copier/outputs/second-reel-dec4/after/cover.jpg",
+  "t": 8.05
+ },
+ "contact": "/agent/repos/reel-copier/outputs/second-reel-dec4/after/contact.jpg",
+ "compare": "/agent/repos/reel-copier/outputs/second-reel-dec4/after/compare.mp4",
+ "reel": "/agent/repos/reel-copier/outputs/second-reel-dec4/after/reel.mp4",
+ "size_mb": 5.15,
+ "seconds": 117.0,
+ "checks": {
+  "all_slots_filled": true,
+  "all_layers_filled": true,
+  "no_original_footage": true,
+  "no_original_words": true,
+  "captions_filled": false,
+  "frames_ok": true,
+  "cutouts_trace_person": true,
+  "no_invented_mattes": true,
+  "layers_as_template": true,
+  "under_45mb": true,
+  "pass": false
+ },
+ "subject_transitions": [],
+ "layouts": [],
+ "trace_ious": {}
+}

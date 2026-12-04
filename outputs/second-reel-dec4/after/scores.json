@@ -1,0 +1,235 @@
+{
+ "ref": "targets/DeDAuufgn2C.mp4",
+ "render_file": "reel.mp4",
+ "format": {
+  "ref": [
+   1080,
+   1920,
+   24.0
+  ],
+  "render": [
+   1080,
+   1920,
+   24.0
+  ]
+ },
+ "cuts": {
+  "ref": [
+   57,
+   192,
+   268
+  ],
+  "render": [
+   57,
+   132,
+   268
+  ],
+  "matched_1fr": 2,
+  "missing": [
+   192
+  ],
+  "extra": [
+   132
+  ],
+  "f1": 0.6667,
+  "mean_err_frames": 0.0
+ },
+ "events": {
+  "ref": [
+   57,
+   78,
+   83,
+   107,
+   129,
+   192,
+   268
+  ],
+  "render": [
+   57,
+   104,
+   132,
+   188,
+   268
+  ],
+  "matched": 2,
+  "missing": [
+   78,
+   83,
+   107,
+   129,
+   192
+  ],
+  "extra": [
+   104,
+   132,
+   188
+  ],
+  "recall": 0.2857,
+  "precision": 0.4,
+  "f1": 0.3333
+ },
+ "audio": {
+  "lag_ms": 0.0,
+  "corr": 0.9998
+ },
+ "frames": {
+  "ref": 322,
+  "render": 322
+ },
+ "layout_ssim": {
+  "mean": 0.1744,
+  "p5": 0.0962
+ },
+ "ssim_full": {
+  "mean": 0.6348,
+  "p5": 0.5868,
+  "note": "ffmpeg SSIM at full size; low by nature, the footage is different"
+ },
+ "colour": {
+  "mean_deltaE": 5.41,
+  "note": "CIELAB distance of each shot's average colour, frame-weighted"
+ },
+ "motion": {
+  "spearman": 0.8095,
+  "mean_abs_log2_ratio": 0.7512
+ },
+ "shots": [
+  {
+   "id": 1,
+   "frames": [
+    0,
+    56
+   ],
+   "deltaE": 6.48,
+   "L_ref": 35.0,
+   "L_render": 28.6,
+   "motion_ref": 0.61,
+   "motion_render": 0.43
+  },
+  {
+   "id": 2,
+   "frames": [
+    56,
+    81
+   ],
+   "deltaE": 4.19,
+   "L_ref": 27.4,
+   "L_render": 23.7,
+   "motion_ref": 1.12,
+   "motion_render": 1.97
+  },
+  {
+   "id": 3,
+   "frames": [
+    81,
+    105
+   ],
+   "deltaE": 5.11,
+   "L_ref": 30.4,
+   "L_render": 25.4,
+   "motion_ref": 13.59,
+   "motion_render": 6.63
+  },
+  {
+   "id": 4,
+   "frames": [
+    105,
+    131
+   ],
+   "deltaE": 4.41,
+   "L_ref": 26.9,
+   "L_render": 22.7,
+   "motion_ref": 0.14,
+   "motion_render": 0.55
+  },
+  {
+   "id": 5,
+   "frames": [
+    131,
+    191
+   ],
+   "deltaE": 6.55,
+   "L_ref": 24.8,
+   "L_render": 21.4,
+   "motion_ref": 6.17,
+   "motion_render": 3.32
+  },
+  {
+   "id": 6,
+   "frames": [
+    191,
+    229
+   ],
+   "deltaE": 5.57,
+   "L_ref": 35.4,
+   "L_render": 30.0,
+   "motion_ref": 4.28,
+   "motion_render": 4.21
+  },
+  {
+   "id": 7,
+   "frames": [
+    229,
+    267
+   ],
+   "deltaE": 6.11,
+   "L_ref": 34.8,
+   "L_render": 29.4,
+   "motion_ref": 1.09,
+   "motion_render": 3.63
+  },
+  {
+   "id": 8,
+   "frames": [
+    267,
+    322
+   ],
+   "deltaE": 3.66,
+   "L_ref": 23.8,
+   "L_render": 20.1,
+   "motion_ref": 0.45,
+   "motion_render": 0.92
+  }
+ ],
+ "clean": {
+  "black_frames": 0,
+  "frozen_frames": 0,
+  "black_at": [],
+  "frozen_at": []
+ },
+ "checks": {
+  "passed": 9,
+  "total": 10,
+  "failed": [
+   "captions_filled"
+  ]
+ },
+ "render_seconds": 117.0,
+ "variety": {
+  "reused_fraction": 0.0,
+  "video_seconds": 12.33
+ },
+ "subscores": {
+  "cuts": 0.6667,
+  "events": 0.3333,
+  "audio": 1.0,
+  "layout": 0.1488,
+  "colour": 0.8196,
+  "motion": 0.717,
+  "clean": 1.0,
+  "checks": 0.9,
+  "variety": 1.0
+ },
+ "weights": {
+  "cuts": 0.2,
+  "events": 0.1,
+  "audio": 0.1,
+  "layout": 0.15,
+  "colour": 0.15,
+  "motion": 0.1,
+  "clean": 0.05,
+  "checks": 0.1,
+  "variety": 0.05
+ },
+ "copy_fidelity": 6.74
+}
