@@ -388,6 +388,21 @@ def original_people(tpl, base=None):
         if hits:
             out[s["index"]] = float(np.mean(hits))
             tpl.setdefault("_orig_bands", {})[s["index"]] = [round(float(v), 1) for v in np.mean(bands, axis=0)]
+        # the shot's motion in the clip scan's own units (grey change over 1 / SAMPLE_FPS s at the scan's size),
+        # measured on two frames of the original inside the shot (the cut's own frames left out)
+        a = s["start"] + 2
+        b = min(a + int(round(fps / md_.SAMPLE_FPS)), s["end"] - 1)
+        if b > a:
+            fr = []
+            for k in (a, b):
+                raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{k / fps:.4f}", "-i", ref, "-frames:v",
+                                      "1", "-vf", f"scale={aw}:{ah}:flags=area", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                                     capture_output=True).stdout
+                if len(raw) >= aw * ah:
+                    fr.append(np.frombuffer(raw[:aw * ah], np.uint8).reshape(ah, aw))
+            if len(fr) == 2:
+                mv = float(cv2.absdiff(fr[0], fr[1]).mean() / 255) * (fps / md_.SAMPLE_FPS) / (b - a)
+                tpl.setdefault("_orig_motion", {})[s["index"]] = round(mv, 4)
     return out
 
 
@@ -451,6 +466,10 @@ def _motion_levels(tpl, P=None):
         # grey levels per frame -> the media samples' unit (0-1, change over 1 / SAMPLE_FPS s); motion adds up
         # less than linearly over frames, so this is an upper estimate (it never makes a shot look calmer)
         same_units = v * fps / md.SAMPLE_FPS / 255.0
+        if k in (tpl.get("_orig_motion") or {}):
+            # measured on the original in the scan's own units (Dec 4 iteration 006): the estimate above runs
+            # high, so calm shots asked for busy handheld windows (DboT: the copy moved more in 17 of 19 shots)
+            same_units = tpl["_orig_motion"][k]
         pct = float(np.searchsorted(P.motion_sorted, same_units) / len(P.motion_sorted))
         out[k] = min(rank[k], pct + 0.25)
     return out
@@ -934,8 +953,8 @@ def _plan(tpl, media, base, force):
     obj_to = _object_targets(tpl) - cut_to
     hud = _hud_slots(tpl)
     roles = _game_roles(tpl)
-    levels = _motion_levels(tpl, P)
     orig_people = original_people(tpl, tdir)
+    levels = _motion_levels(tpl, P)
     lateral = _lateral(tpl)
     cut_to |= {k for k, v in roles.items() if v == "arrive"}
     out = list(out_log)
