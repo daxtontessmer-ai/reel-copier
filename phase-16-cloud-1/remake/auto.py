@@ -391,8 +391,7 @@ def original_people(tpl, base=None):
             f = np.frombuffer(raw[:aw * ah * 3], np.uint8).reshape(ah, aw, 3)
             hits.append(min(1, md_._people(f)))
             g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
-            bands.append([float(g[r * ah // 3:(r + 1) * ah // 3, c * aw // 3:(c + 1) * aw // 3].mean())
-                          for r in range(3) for c in range(3)])
+            bands.append([float(g[k * ah // 3:(k + 1) * ah // 3].mean()) for k in range(3)])
         if hits:
             out[s["index"]] = float(np.mean(hits))
             tpl.setdefault("_orig_bands", {})[s["index"]] = [round(float(v), 1) for v in np.mean(bands, axis=0)]
@@ -424,9 +423,8 @@ def bands_gap(w, ob):
     is from the original shot's."""
     if not w or not ob:
         return 0.0
+    u = np.mean([x["bands"] for x in w if x.get("bands")] or [[0, 0, 0]], axis=0)
     o = np.asarray(ob, float)
-    key = "grid" if len(o) == 9 else "bands"          # 3x3 grid since Dec 4 iteration 014, 3 rows before
-    u = np.mean([x[key] for x in w if x.get(key)] or [[0.0] * len(o)], axis=0)
     return float(min(1.0, np.abs((u - u.mean()) - (o - o.mean())).mean() / 40.0))
 
 
