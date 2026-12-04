@@ -73,6 +73,7 @@ class Source:
         self.cfps = info["fps"]
         self.gen = read_frames(p)
         self.k, self.cur, self.done = -1, None, False
+        self.prev = None
         self._table = None
 
     def _src_time(self, i):
@@ -90,17 +91,36 @@ class Source:
             return self.inp + i / self.fps
         return self.inp + self._table[min(i, len(self._table) - 1)]
 
+    def _slow(self, i):
+        """True while the slot's speed curve plays the clip clearly slower than real time (a ramp's slow part)."""
+        if self.pretimed or not self.speed or i < 0:
+            return False
+        from .template import rate_at
+        return rate_at(self.speed, i / self.fps) < 0.9
+
     def get(self, i):
         if self.still is not None:
             return self.still
-        j = max(0, int(round(self._src_time(i) * self.cfps)))
+        x = max(0.0, self._src_time(i) * self.cfps)
+        slow = self._slow(i)
+        # slow motion: blend the two clip frames around the wanted moment instead of showing each one several
+        # times and then jumping (a 30 fps clip at 0.1x showed every frame ~8 times: a stutter; Dec 4 iter 011)
+        j = int(np.floor(x)) + 1 if slow else int(round(x))
         while self.k < j and not self.done:
             try:
-                self.cur = cover(next(self.gen), self.W, self.H, self.crop)
+                nxt = cover(next(self.gen), self.W, self.H, self.crop)
+                self.prev, self.cur = self.cur, nxt
                 self.k += 1
             except StopIteration:
                 self.done = True
-        return self.cur if self.cur is not None else placeholder(self.W, self.H, "")
+        if self.cur is None:
+            return placeholder(self.W, self.H, "")
+        if slow and self.k == j and getattr(self, "prev", None) is not None:
+            a = float(x - np.floor(x))
+            if 0.02 < a < 0.98:
+                return cv2.addWeighted(self.prev, 1.0 - a, self.cur, a, 0.0)
+            return self.cur if a >= 0.98 else self.prev
+        return self.cur
 
 
 class Boxed:
