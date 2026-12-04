@@ -43,3 +43,4 @@ Job times (s): own_DeDAuufgn2C 276.1, rebuild_DeDAuufgn2C 296.1, own_DdttsZCqYA5
 
 - `scores.json`: every measured number.
 - `compare.jpg`: the app's contact sheets for both own-clip reels (original on top, copy below, one frame per shot).
+- `frames445-450_ddtt_copy.jpg`: frames 445-450 of the DdttsZCqYA5 copy (60 fps). The cut is at 446; the hand-over-lens whip at 447-448 is what the detector counted as an extra cut.
