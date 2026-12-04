@@ -11,7 +11,7 @@ shot_look() in remake/render.py: after the gamma that moves a clip's mean lightn
 
 ## Why
 
-Light and colour was the weakest measured part (0.55). The per-shot numbers in 004 showed the copies about 10 lightness points darker than the originals and often much harsher (spread 34 vs 19 on DdttsZCqYA5 shot 7, 34 vs 17 on DeDAuufgn2C shot 8). The gamma limit (0.55) also kept some shots from reaching their planned lightness. Side effect: both cut detections are now perfect (frame 191 on DeDAuufgn2C is found again, and the false cut at frame 448 on DdttsZCqYA5 is gone), because the clips' brightness now steps the way the originals do.
+Light and colour was the weakest measured part (0.55). The per-shot numbers in 004 showed the copies about 10 lightness points darker than the originals and often much harsher (spread 34 vs 19 on DdttsZCqYA5 shot 7, 34 vs 17 on DeDAuufgn2C shot 8). The gamma limit (0.55) also kept some shots from reaching their planned lightness. Side effect: both cut detections are now perfect (frame 191 on DeDAuufgn2C is found again, and the false cut at frame 448 on DdttsZCqYA5 is gone). The plans did not change, so this comes from the detector seeing the new brightness; I did not check further why.
 
 ## Measured parts (0 to 1)
 
