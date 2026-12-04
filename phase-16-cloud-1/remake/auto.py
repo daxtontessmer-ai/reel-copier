@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None, people_like=None, orig_bands=None):
+                    text_bands=None, subject_area=None, people_like=None, orig_bands=None, look=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -233,6 +233,10 @@ class Planner:
                     w3 = _window(m, t0, d)
                     have = float(np.mean([min(1, x.get("people", 0)) for x in w3])) if w3 else 0.0
                     sc -= PEOPLE_MATCH_W * abs(have - people_like)
+                if look:
+                    # a window already near the original shot's colour cast needs less of a grade (a blue rock
+                    # pushed to a golden sunset turns mauve: DboT Dec 4 iteration 001) - iteration 005
+                    sc -= SHOT_HUE_W * min(1.0, hue_gap(look, _window(m, t0, d)) / 30.0)
                 if orig_bands:
                     # sky over land stays sky over land: the original's light layout (DboT: bright sunset skies
                     # over dark ground) - Dec 4 iteration 004
@@ -391,6 +395,7 @@ def original_people(tpl, base=None):
     return out
 
 
+SHOT_HUE_W = 0.25         # how much a window loses when its colour cast is far from the original shot's
 BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
 
 
@@ -1062,6 +1067,7 @@ def _plan(tpl, media, base, force):
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           people_like=orig_people.get(s["index"]),
                           orig_bands=(tpl.get("_orig_bands") or {}).get(s["index"]),
+                          look=s.get("look"),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
