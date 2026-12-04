@@ -1190,6 +1190,9 @@ def apply_words(tpl, words, items=None, base=None):
         finally:
             tpl["text"] = tpl["text"] + hook_items
     items = items or {}
+    if base:
+        # the template ships its fonts; a fresh computer has none of them installed (Caladea, InterDisplay)
+        tr.add_font_dir(os.path.join(base, "fonts"))
     strip_original_words(tpl)
     W = tpl["w"]
     apply_hud_words(tpl, items)
