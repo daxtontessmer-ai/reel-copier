@@ -337,6 +337,9 @@ def _hud_slots(tpl):
     return out
 
 
+SHOT_LOOK = 0.7          # how far a user clip moves toward the original shot's look (0 = not at all)
+
+
 def reel_grade(tpl, log=None):
     """A reel with a muted cinematic grade (DZ-In: colour spread a* 2.9 / b* 6.8 in Lab, where ordinary footage
     is 5-9 / 9-22) gets that grade on the user's clips: their colour is pulled down to the reel's spread and
@@ -351,6 +354,11 @@ def reel_grade(tpl, log=None):
     g["match_reel"] = bool(look["a_std"] < 4.5 and look["b_std"] < 9)
     if g["match_reel"] and log is not None:
         log.append(f"grade: the reel's muted colour (Lab spread {look['a_std']:.1f}/{look['b_std']:.1f}) applied to every clip")
+    # every other reel: each shot gets part of the original shot's own look (its light and colour cast), so a
+    # golden-hour reel stays golden with cool footage (DboT Dec 4 benchmark: Delta E 24.9 per shot without it)
+    g["match_shots"] = not g["match_reel"]
+    if g["match_shots"] and log is not None:
+        log.append(f"grade: each shot pulled {int(SHOT_LOOK * 100)} % toward the original shot's light and colour")
 
 
 def _motion_levels(tpl, P=None):

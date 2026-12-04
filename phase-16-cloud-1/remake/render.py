@@ -432,6 +432,22 @@ def reel_look(frame, rl):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
+def shot_look(frame, look, strength=None):
+    """Part of the original shot's look on a user clip: Lab mean moved `strength` of the way to the shot's,
+    contrast / colour spread scaled toward it within limits (never flattened or boosted hard)."""
+    if strength is None:
+        from .auto import SHOT_LOOK
+        strength = SHOT_LOOK
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB).astype(np.float32)
+    flat = lab.reshape(-1, 3)
+    m, sd = flat.mean(0), flat.std(0) + 1e-3
+    tm, ts = np.array(look["mean"], np.float32), np.array(look["std"], np.float32)
+    k = np.clip(ts / sd, [0.75, 0.6, 0.6], [1.35, 1.5, 1.5])
+    k = 1 + (k - 1) * strength
+    lab = (lab - m) * k + m + (tm - m) * strength
+    return cv2.cvtColor(np.clip(lab + 0.5, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
 def match_look(frame, look):
     """Reinhard colour transfer (Lab mean/std) toward the original slot's look."""
     if not look:
@@ -643,6 +659,8 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             frame = match_look(frame, s["look"])
         elif g_all.get("match_reel") and g_all.get("reel_look") and not _is_original_fill(s.get("fill")):
             frame = reel_look(frame, g_all["reel_look"])
+        elif g_all.get("match_shots") and s.get("look") and s.get("fill") and not _is_original_fill(s.get("fill")):
+            frame = shot_look(frame, s["look"])
         for e in fx.get(t, []):
             if e["type"] == "whip" and e.get("shifts_xy"):
                 c, sv = e["cut"], e["shifts_xy"]
