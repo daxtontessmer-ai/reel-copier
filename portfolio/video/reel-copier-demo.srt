@@ -1,0 +1,40 @@
+1
+00:00:00,000 --> 00:00:05,700
+A real reel we want to copy (the DeDAuufgn2C template)
+
+2
+00:00:05,700 --> 00:00:10,100
+Reel Copier copies the edit, not the footage: copy, auto-fill, render, check
+
+3
+00:00:10,100 --> 00:00:17,118
+Open the app and pick the template
+
+4
+00:00:17,118 --> 00:00:22,011
+It shows the formula: 8 shots, hard cuts, 7 words, zooms
+
+5
+00:00:22,011 --> 00:00:31,355
+Add your own clips and photos, then type your words
+
+6
+00:00:31,355 --> 00:00:34,051
+Click "Auto-make my reel"
+
+7
+00:00:34,051 --> 00:00:40,050
+Rendering on this computer: 105 s of real time, sped up 16x
+
+8
+00:00:40,050 --> 00:00:47,779
+Done: every self-check passes (12 of 12)
+
+9
+00:00:47,779 --> 00:01:02,185
+Original (left) vs. mine (right): same cuts, same caption spot
+
+10
+00:01:02,185 --> 00:01:07,885
+Real tests: 12/12 checks, 10/10 cuts, SSIM 0.989. Known bug: extra words dropped.
+
