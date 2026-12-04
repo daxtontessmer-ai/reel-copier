@@ -1,0 +1,7 @@
+# Progress: Reel Copier copy fidelity, Dec 4 run
+
+Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. Copy Fidelity is measured by `score.py`; Judge is Claude's own opinion from the frames.
+
+| Iter | Time (CT) | Change | Copy Fidelity /10 | Judge /10 (AI opinion) | Cuts F1 | Events F1 | Layout SSIM | Colour dE | Motion rho | Checks | Render s | Gate | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [000](000/notes.md) | Dec 04 00:37 | Baseline: unchanged claude head b238283 | **5.96** | 4.0 | 0.667 | 0.638 | 0.241 | 24.9 | 0.65 | 11/12 | 176.2 | PASS | baseline |
