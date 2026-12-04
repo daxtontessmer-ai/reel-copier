@@ -419,7 +419,7 @@ def original_people(tpl, base=None):
 
 
 PANES_CONTRAST_W = 0.4    # a panel transition's next shot loses this when it looks like the shot under it
-BANDS_W = 0.5             # how much a window loses when its light layout (top / middle / bottom) differs (0.3 before Dec 4 iteration 020)
+BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
 
 
 def bands_gap(w, ob):
