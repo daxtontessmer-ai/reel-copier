@@ -55,6 +55,8 @@ class Source:
         self.alpha = None           # a transparent PNG (a graphic: arrow, label) keeps its own alpha
         self.gen = None
         self.fill = fill
+        self.tf = None              # the shot's colour step (shot_look), applied to every decoded frame
+        self._base = base
         if not fill or not fill.get("path"):
             self.still = placeholder(W, H, label)
             return
@@ -94,13 +96,22 @@ class Source:
         if self.still is not None:
             return self.still
         j = max(0, int(round(self._src_time(i) * self.cfps)))
+        fresh = False
         while self.k < j and not self.done:
             try:
                 self.cur = cover(next(self.gen), self.W, self.H, self.crop)
                 self.k += 1
+                fresh = True
             except StopIteration:
                 self.done = True
+        if fresh and self.tf is not None:
+            self.cur = apply_look(self.cur, self.tf)
         return self.cur if self.cur is not None else placeholder(self.W, self.H, "")
+
+    def set_look(self, tf):
+        self.tf = tf
+        if self.still is not None and tf is not None:
+            self.still = apply_look(self.still, tf)
 
 
 class Boxed:
@@ -135,6 +146,9 @@ class Boxed:
         f = self.bg.copy()
         f[self.y0:self.y1, self.x0:self.x1] = self.src.get(i)
         return f
+
+    def set_look(self, tf):
+        self.src.set_look(tf)
 
 
 def clip_aspect(path):
@@ -442,6 +456,82 @@ def match_look(frame, look):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
+LOOK_L = 0.6          # share of the way a user clip's mean lightness moves toward the original shot's
+LOOK_AB = 0.4         # ... and its mean colour (Lab a/b)
+LOOK_AB_MAX = 12.0    # the colour shift never exceeds this (OpenCV Lab units): a tint, not a recolour
+
+
+def _lab_stats(frames):
+    px = np.concatenate([cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2LAB).reshape(-1, 3) for f in frames])
+    return px.astype(np.float64).mean(axis=0)
+
+
+def original_looks(spec, base):
+    """{slot index: Lab mean of the original shot's footage}: the reference reel, every 3rd frame of each shot,
+    inside the canvas box only (the template's own `look` includes the black bars: DeDAu's lightness spread 93).
+    {} when the reference reel is not on this computer."""
+    from . import assets
+    try:
+        ref = assets.reference(spec)
+    except (FileNotFoundError, KeyError, TypeError):
+        return {}
+    W, H = spec["w"], spec["h"]
+    sw = 90
+    sh = int(round(sw * H / W / 2)) * 2
+    bx = (spec.get("canvas") or {}).get("box") or [0, 0, 1, 1]
+    x0, y0, x1, y1 = int(bx[0] * sw), int(bx[1] * sh), max(int(bx[0] * sw) + 1, int(bx[2] * sw)), \
+        max(int(bx[1] * sh) + 1, int(bx[3] * sh))
+    per = {}
+    by_frame = {}
+    for s in spec["slots"]:
+        for k in range(s["start"] + 1, s["end"], 3):
+            by_frame[k] = s["index"]
+    for k, f in enumerate(read_frames(ref, sw, sh)):
+        if k in by_frame:
+            per.setdefault(by_frame[k], []).append(f[y0:y1, x0:x1])
+    return {i: _lab_stats(fs) for i, fs in per.items() if fs}
+
+
+def _user_frames(src, n_frames):
+    """A few frames of a slot's fill as it will be shown (cropped / covered), without touching src's decoder."""
+    if src.still is not None:
+        return [src.still[::8, ::8]]
+    p = src.fill["path"] if os.path.isabs(src.fill["path"]) else os.path.join(src._base, src.fill["path"])
+    t0 = max(0.0, src._src_time(0))
+    dur = max(1.0 / src.fps, src._src_time(max(1, n_frames - 1)) - t0)
+    out = []
+    step = max(1, int(round(dur * src.cfps / 6)))
+    for j, f in enumerate(read_frames(p, start=t0, count=int(np.ceil(dur * src.cfps)) + 1)):
+        if j % step == 0:
+            out.append(cover(f, src.W, src.H, src.crop)[::8, ::8])
+    return out
+
+
+def shot_look(src, want, n_frames):
+    """The colour step for one user clip: a lightness curve (a gamma, so blacks stay black and highlights do not
+    clip) that moves the clip's mean lightness LOOK_L of the way to the original shot's, and a/b shifted LOOK_AB of
+    the way (at most LOOK_AB_MAX). Returns (L lookup table, da, db) or None."""
+    fr = _user_frames(src, n_frames)
+    if not fr:
+        return None
+    have = _lab_stats(fr)
+    goal_l = have[0] + LOOK_L * (want[0] - have[0])
+    mu = float(np.clip(have[0], 8, 247)) / 255.0
+    g = float(np.clip(np.log(np.clip(goal_l, 8, 247) / 255.0) / np.log(mu), 0.55, 1.6))
+    lut = np.clip(255.0 * (np.arange(256) / 255.0) ** g + 0.5, 0, 255).astype(np.uint8)
+    da, db = (float(np.clip(LOOK_AB * (want[c] - have[c]), -LOOK_AB_MAX, LOOK_AB_MAX)) for c in (1, 2))
+    return lut, da, db
+
+
+def apply_look(frame, tf):
+    lut, da, db = tf
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB)
+    lab[..., 0] = cv2.LUT(lab[..., 0], lut)
+    ab = lab[..., 1:].astype(np.int16) + np.array([round(da), round(db)], np.int16)
+    lab[..., 1:] = np.clip(ab, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+
+
 def _text_alpha(it, f, fps):
     an = (it.get("animation") or {})
     typ, nfr = an.get("type", "none"), int(an.get("frames", 4))
@@ -565,6 +655,18 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
     else:
         src = {s["index"]: Source(s.get("fill"), W, H, fps, base, f"Slot {s.get('id', s['index'] + 1)}",
                                   s.get("speed")) for s in slots}
+    if skills.enabled(spec, "color") and not (spec.get("grade") or {}).get("match_reel"):
+        # the user's clip in each shot is pulled toward that shot's light and colour in the original
+        want = None
+        for s in slots:
+            f = s.get("fill") or {}
+            if not f.get("path") or _is_original_fill(f) or f.get("card") or s.get("kind") == "card" \
+                    or (s.get("grade") or {}).get("match_original"):
+                continue
+            want = original_looks(spec, base) if want is None else want
+            sx = src[s["index"]]
+            if s["index"] in want:
+                sx.set_look(shot_look(sx.src if isinstance(sx, Boxed) else sx, want[s["index"]], s["end"] - s["start"]))
     slot_at = [None] * n
     for s in slots:
         for f in range(s["start"], min(n, s["end"])):
