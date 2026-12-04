@@ -69,6 +69,14 @@ class Source:
             else:
                 self.still = cover(np.asarray(im.convert("RGB")), W, H, self.crop)
             return
+        if fill.get("still"):
+            # one frame of a video held for the whole shot (a photo shot filled from a clip)
+            g_ = read_frames(p, start=self.inp if self.inp > 0 else None, count=1)
+            fr = next(g_, None)
+            g_.close()
+            if fr is not None:
+                self.still = cover(fr, W, H, self.crop)
+                return
         info = probe(p)
         self.cfps = info["fps"]
         self.gen = read_frames(p)

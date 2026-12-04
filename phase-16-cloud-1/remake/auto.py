@@ -1129,6 +1129,20 @@ def _plan(tpl, media, base, force):
                            f"slow push-in")
                 continue
         _set(s, m, round(t0, 3), need, slot_aspect, P)
+        still_note = ""
+        if s.get("kind") == "photo" and enabled(tpl, "photo_video"):
+            # a photo shot with no photo uploaded: one sharp frame of the clip, held, like the original's still
+            # (DboT 15.3, 17.3, 19.3 s moved 3-10 grey levels a frame in the copy vs 0.1 in the original; Dec 4
+            # iteration 013). The same slow push-in a photo gets when the original's still drifts a little.
+            w_ = _window(m, t0, need)
+            if w_:
+                k = int(np.argmax([x["sharp"] - 20 * x["motion"] for x in w_]))
+                s["fill"]["in"] = round(t0 + k / md.SAMPLE_FPS, 3)
+            s["fill"]["still"] = True
+            mo = (tpl.get("motion") or [])[s["start"] + 2:s["end"]]
+            if mo and not s.get("zoom") and np.mean([x.get("diff", 0) for x in mo]) > 0.2:
+                s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.04}]
+            still_note = f", held as a still at {s['fill']['in']:.2f} s (the original shot is a photo)"
         if s.get("pan"):
             # the original's camera move is made by a crop-pan, unless the user's own window already moves so
             w_ = _window(m, t0, need)
@@ -1142,7 +1156,8 @@ def _plan(tpl, media, base, force):
                    + (f" (subject box match {subject_fit(m, t0 + sat[0], sb, sat[1]):.2f} IoU with the original's)" if sb else "")
                    + (", people at the start for the teleport arrival" if roles.get(s["index"]) == "arrive" else "")
                    + (", an empty spot for the pearls to land" if roles.get(s["index"]) == "land" else "")
-                   + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else ""))
+                   + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else "")
+                   + still_note)
     seg = out[seg0:]
     out[seg0:] = sorted(seg, key=lambda x: int(x.split()[1].rstrip(":")) if x.startswith("slot ") and
                         x.split()[1].rstrip(":").isdigit() else 10 ** 6)
