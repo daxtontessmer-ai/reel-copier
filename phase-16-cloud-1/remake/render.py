@@ -692,7 +692,7 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
         elif g_all.get("match_reel") and g_all.get("reel_look") and not _is_original_fill(s.get("fill")):
             frame = reel_look(frame, g_all["reel_look"])
         elif g_all.get("match_shots") and s.get("look") and s.get("fill") and not _is_original_fill(s.get("fill")):
-            frame = shot_look(frame, s["look"])
+            frame = shot_look(frame, s["look"], g_all.get("shot_strength"))
         for e in fx.get(t, []):
             if e["type"] == "whip" and e.get("shifts_xy"):
                 c, sv = e["cut"], e["shifts_xy"]

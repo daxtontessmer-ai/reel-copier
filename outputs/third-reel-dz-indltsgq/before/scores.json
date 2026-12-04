@@ -1,0 +1,297 @@
+{
+ "ref": "targets/DZ-InDltsgq.mp4",
+ "render_file": "reel.mp4",
+ "format": {
+  "ref": [
+   1916,
+   1078,
+   30.0
+  ],
+  "render": [
+   1916,
+   1078,
+   30.0
+  ]
+ },
+ "cuts": {
+  "ref": [
+   56,
+   68,
+   84,
+   117,
+   154,
+   179,
+   204,
+   243,
+   346,
+   378
+  ],
+  "render": [
+   56,
+   68,
+   84,
+   117,
+   154,
+   179,
+   204,
+   243,
+   291,
+   316,
+   346,
+   378
+  ],
+  "matched_1fr": 10,
+  "missing": [],
+  "extra": [
+   291,
+   316
+  ],
+  "f1": 0.9091,
+  "mean_err_frames": 0.0
+ },
+ "events": {
+  "ref": [
+   56,
+   68,
+   84,
+   117,
+   154,
+   179,
+   204,
+   243,
+   290,
+   346,
+   378
+  ],
+  "render": [
+   56,
+   58,
+   68,
+   84,
+   92,
+   114,
+   117,
+   154,
+   179,
+   204,
+   243,
+   288,
+   291,
+   316,
+   346,
+   378
+  ],
+  "matched": 11,
+  "missing": [],
+  "extra": [
+   58,
+   92,
+   114,
+   288,
+   316
+  ],
+  "recall": 1.0,
+  "precision": 0.6875,
+  "f1": 0.8148
+ },
+ "audio": {
+  "lag_ms": 0.0,
+  "corr": 0.9996
+ },
+ "frames": {
+  "ref": 422,
+  "render": 422
+ },
+ "layout_ssim": {
+  "mean": 0.182,
+  "p5": 0.1102
+ },
+ "ssim_full": {
+  "mean": 0.6426,
+  "p5": 0.5649,
+  "note": "ffmpeg SSIM at full size; low by nature, the footage is different"
+ },
+ "colour": {
+  "mean_deltaE": 15.89,
+  "note": "CIELAB distance of each shot's average colour, frame-weighted"
+ },
+ "motion": {
+  "spearman": 0.5182,
+  "mean_abs_log2_ratio": 1.7568
+ },
+ "shots": [
+  {
+   "id": 1,
+   "frames": [
+    0,
+    55
+   ],
+   "deltaE": 14.68,
+   "L_ref": 57.9,
+   "L_render": 46.0,
+   "motion_ref": 2.68,
+   "motion_render": 5.13
+  },
+  {
+   "id": 2,
+   "frames": [
+    55,
+    67
+   ],
+   "deltaE": 13.25,
+   "L_ref": 44.0,
+   "L_render": 30.8,
+   "motion_ref": 4.59,
+   "motion_render": 20.29
+  },
+  {
+   "id": 3,
+   "frames": [
+    67,
+    83
+   ],
+   "deltaE": 1.83,
+   "L_ref": 33.5,
+   "L_render": 33.2,
+   "motion_ref": 3.74,
+   "motion_render": 6.06
+  },
+  {
+   "id": 4,
+   "frames": [
+    83,
+    104
+   ],
+   "deltaE": 22.57,
+   "L_ref": 50.0,
+   "L_render": 29.5,
+   "motion_ref": 4.64,
+   "motion_render": 5.49
+  },
+  {
+   "id": 5,
+   "frames": [
+    116,
+    153
+   ],
+   "deltaE": 8.23,
+   "L_ref": 36.8,
+   "L_render": 29.2,
+   "motion_ref": 0.71,
+   "motion_render": 1.25
+  },
+  {
+   "id": 6,
+   "frames": [
+    153,
+    178
+   ],
+   "deltaE": 11.57,
+   "L_ref": 36.4,
+   "L_render": 30.8,
+   "motion_ref": 0.25,
+   "motion_render": 5.02
+  },
+  {
+   "id": 7,
+   "frames": [
+    178,
+    203
+   ],
+   "deltaE": 19.56,
+   "L_ref": 51.2,
+   "L_render": 32.8,
+   "motion_ref": 0.79,
+   "motion_render": 10.07
+  },
+  {
+   "id": 8,
+   "frames": [
+    203,
+    242
+   ],
+   "deltaE": 24.96,
+   "L_ref": 58.9,
+   "L_render": 36.0,
+   "motion_ref": 0.75,
+   "motion_render": 8.53
+  },
+  {
+   "id": 9,
+   "frames": [
+    242,
+    345
+   ],
+   "deltaE": 12.11,
+   "L_ref": 48.4,
+   "L_render": 38.4,
+   "motion_ref": 3.61,
+   "motion_render": 8.91
+  },
+  {
+   "id": 10,
+   "frames": [
+    345,
+    377
+   ],
+   "deltaE": 20.07,
+   "L_ref": 49.1,
+   "L_render": 29.1,
+   "motion_ref": 0.67,
+   "motion_render": 3.35
+  },
+  {
+   "id": 11,
+   "frames": [
+    377,
+    422
+   ],
+   "deltaE": 24.47,
+   "L_ref": 52.2,
+   "L_render": 28.3,
+   "motion_ref": 1.84,
+   "motion_render": 9.13
+  }
+ ],
+ "clean": {
+  "black_frames": 0,
+  "frozen_frames": 1,
+  "black_at": [],
+  "frozen_at": [
+   103
+  ]
+ },
+ "checks": {
+  "passed": 11,
+  "total": 11,
+  "failed": []
+ },
+ "render_seconds": 143.2,
+ "variety": {
+  "reused_fraction": 0.0,
+  "video_seconds": 13.67
+ },
+ "subscores": {
+  "cuts": 0.9091,
+  "events": 0.8148,
+  "audio": 1.0,
+  "layout": 0.164,
+  "colour": 0.4702,
+  "motion": 0.3199,
+  "clean": 0.9526,
+  "checks": 1.0,
+  "variety": 1.0
+ },
+ "weights": {
+  "cuts": 0.2,
+  "events": 0.1,
+  "audio": 0.1,
+  "layout": 0.15,
+  "colour": 0.15,
+  "motion": 0.1,
+  "clean": 0.05,
+  "checks": 0.1,
+  "variety": 0.05
+ },
+ "copy_fidelity": 6.88
+}

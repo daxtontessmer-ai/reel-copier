@@ -1,0 +1,182 @@
+{
+ "slots": [
+  {
+   "id": 1,
+   "kind": "video",
+   "t0": 0.0,
+   "t1": 1.833,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0129.mp4",
+    "in": 7.5,
+    "auto": true
+   }
+  },
+  {
+   "id": 2,
+   "kind": "video",
+   "t0": 1.833,
+   "t1": 2.233,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0132.mp4",
+    "in": 11.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 3,
+   "kind": "video",
+   "t0": 2.233,
+   "t1": 2.767,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0128.mp4",
+    "in": 15.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 4,
+   "kind": "video",
+   "t0": 2.767,
+   "t1": 3.467,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0133.mp4",
+    "in": 18.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 5,
+   "kind": "video",
+   "t0": 3.867,
+   "t1": 5.1,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0132.mp4",
+    "in": 7.25,
+    "auto": true
+   }
+  },
+  {
+   "id": 6,
+   "kind": "video",
+   "t0": 5.1,
+   "t1": 5.933,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0130.mp4",
+    "in": 7.0,
+    "auto": true
+   }
+  },
+  {
+   "id": 7,
+   "kind": "video",
+   "t0": 5.933,
+   "t1": 6.767,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0133.mp4",
+    "in": 16.75,
+    "auto": true
+   }
+  },
+  {
+   "id": 8,
+   "kind": "video",
+   "t0": 6.767,
+   "t1": 8.067,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0131.mp4",
+    "in": 3.0,
+    "auto": true,
+    "crop": [
+     0.1525,
+     0.0,
+     1.0,
+     0.8475
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "kind": "video",
+   "t0": 8.067,
+   "t1": 11.5,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0128.mp4",
+    "in": 2.5,
+    "auto": true,
+    "crop": [
+     0.0,
+     0.0,
+     0.8475,
+     0.8475
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "kind": "video",
+   "t0": 11.5,
+   "t1": 12.567,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0133.mp4",
+    "in": 11.25,
+    "auto": true,
+    "crop": [
+     0.1525,
+     0.1525,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "kind": "video",
+   "t0": 12.567,
+   "t1": 14.067,
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0129.mp4",
+    "in": 1.5,
+    "auto": true,
+    "crop": [
+     0.0,
+     0.0864,
+     0.8475,
+     0.9339
+    ]
+   }
+  }
+ ],
+ "overlays": [
+  {
+   "id": 1,
+   "kind": "video",
+   "fill": {
+    "path": "/agent/repos/reel-copier/user_clips/C0133.mp4",
+    "in": 8.0,
+    "auto": true,
+    "crop": [
+     0.0403,
+     0.0,
+     0.6028,
+     1.0
+    ]
+   }
+  }
+ ],
+ "text": [],
+ "audio": {
+  "original": "audio/original.m4a",
+  "use_original": true,
+  "swap": null,
+  "offset": 0.0,
+  "gain_db": 0.0,
+  "source": "/home/user/reel-copier/targets/DZ-InDltsgq.mp4"
+ },
+ "transitions": [
+  {
+   "id": 4,
+   "type": "inset",
+   "matte": null
+  }
+ ]
+}

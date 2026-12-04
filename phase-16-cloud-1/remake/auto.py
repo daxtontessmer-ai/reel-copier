@@ -434,9 +434,14 @@ def bands_gap(w, ob):
 
 
 def reel_grade(tpl, log=None):
-    """A reel with a muted cinematic grade (DZ-In: colour spread a* 2.9 / b* 6.8 in Lab, where ordinary footage
-    is 5-9 / 9-22) gets that grade on the user's clips: their colour is pulled down to the reel's spread and
-    toward its tint. Other reels keep the user's own colour."""
+    """Match each shot to the original shot's light and colour.
+
+    A muted reel (DZ-In: colour spread a* 2.9 / b* 6.8 in Lab, where ordinary footage is 5-9 / 9-22)
+    used to get one reel-wide tint. On DZ-InDltsgq filled with user_clips that grade scored worse than
+    matching every shot all the way to the original shot (Copy Fidelity 6.72 with the tint, 7.61 at 85%,
+    7.73 at 100%). A muted reel therefore takes a full per-shot match. Every other reel stays at the
+    85% per-shot match locked by the Dec 4 benchmark (100% there scored 7.92 -> 7.84 and was reverted).
+    """
     L = [s_["look"] for s_ in tpl["slots"] if s_.get("look")]
     if not L:
         return
@@ -444,14 +449,15 @@ def reel_grade(tpl, log=None):
             "a": float(np.median([l_["mean"][1] for l_ in L])), "b": float(np.median([l_["mean"][2] for l_ in L]))}
     g = tpl.setdefault("grade", {})
     g["reel_look"] = {k: round(v, 2) for k, v in look.items()}
-    g["match_reel"] = bool(look["a_std"] < 4.5 and look["b_std"] < 9)
-    if g["match_reel"] and log is not None:
-        log.append(f"grade: the reel's muted colour (Lab spread {look['a_std']:.1f}/{look['b_std']:.1f}) applied to every clip")
-    # every other reel: each shot gets part of the original shot's own look (its light and colour cast), so a
-    # golden-hour reel stays golden with cool footage (DboT Dec 4 benchmark: Delta E 24.9 per shot without it)
-    g["match_shots"] = not g["match_reel"]
-    if g["match_shots"] and log is not None:
-        log.append(f"grade: each shot pulled {int(SHOT_LOOK * 100)} % toward the original shot's light and colour")
+    muted = bool(look["a_std"] < 4.5 and look["b_std"] < 9)
+    g["match_reel"] = False
+    g["match_shots"] = True
+    if muted:
+        g["shot_strength"] = 1.0
+    strength = g.get("shot_strength", SHOT_LOOK)
+    if log is not None:
+        extra = f" (muted reel, Lab spread {look['a_std']:.1f}/{look['b_std']:.1f})" if muted else ""
+        log.append(f"grade: each shot pulled {int(round(strength * 100))} % toward the original shot's light and colour{extra}")
 
 
 def _motion_levels(tpl, P=None):
