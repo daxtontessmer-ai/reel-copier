@@ -379,9 +379,7 @@ def _motion_levels(tpl, P=None):
         # less than linearly over frames, so this is an upper estimate (it never makes a shot look calmer)
         same_units = v * fps / md.SAMPLE_FPS / 255.0
         pct = float(np.searchsorted(P.motion_sorted, same_units) / len(P.motion_sorted))
-        # halfway between the rank and the absolute level: the rank alone asked for medium handheld motion on
-        # DdttsZCqYA5's fast hiking shots (busier than nearly all the user's footage) and on DeDAu's calm waterfall
-        out[k] = min(0.5 * (rank[k] + pct), pct + 0.25)
+        out[k] = min(rank[k], pct + 0.25)
     return out
 
 
