@@ -22,3 +22,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [015](015/notes.md) | Dec 04 02:24 | Stronger motion-matching weight (motion did not improve) | **7.83** | 6.5 | 0.783 | 0.769 | 0.282 | 4.2 | 0.79 | 12/12 | 337.2 | PASS | reverted |
 | [016](016/notes.md) | Dec 04 02:32 | Reframe people toward where the original's person stands | **7.92** | 6.5 | 0.818 | 0.720 | 0.292 | 4.5 | 0.83 | 12/12 | 345.2 | PASS | kept |
 | [017](017/notes.md) | Dec 04 02:37 | Faster colour match (render 345 s -> 235 s) | **7.92** | 6.5 | 0.818 | 0.720 | 0.292 | 4.4 | 0.83 | 12/12 | 234.8 | PASS | kept |
+| [018](018/notes.md) | Dec 04 02:42 | Higher clip-reuse penalty, third try (same trade-off) | **7.68** | 6.5 | 0.696 | 0.775 | 0.293 | 4.3 | 0.89 | 11/12 | 247.7 | PASS | reverted |
