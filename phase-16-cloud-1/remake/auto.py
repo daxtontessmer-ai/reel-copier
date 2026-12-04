@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None, people_like=None, orig_bands=None):
+                    text_bands=None, subject_area=None, people_like=None, orig_bands=None, contrast_with=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -233,6 +233,13 @@ class Planner:
                     w3 = _window(m, t0, d)
                     have = float(np.mean([min(1, x.get("people", 0)) for x in w3])) if w3 else 0.0
                     sc -= PEOPLE_MATCH_W * abs(have - people_like)
+                if contrast_with is not None:
+                    # the next shot of a tilted-panel transition shows in panes over the previous one: alike in
+                    # colour and light, the panes vanish (the copy draws no frame of its own, and neither does
+                    # the original, where cool mountains sit over a warm sunset) - Dec 4 iteration 009
+                    w5 = _window(m, t0, d)
+                    lab = np.mean([x["lab"] for x in w5 if x.get("lab")] or [contrast_with], axis=0)
+                    sc -= PANES_CONTRAST_W * max(0.0, 1.0 - float(np.linalg.norm(lab - np.asarray(contrast_with))) / 30.0)
                 if orig_bands:
                     # sky over land stays sky over land: the original's light layout (DboT: bright sunset skies
                     # over dark ground) - Dec 4 iteration 004
@@ -406,6 +413,7 @@ def original_people(tpl, base=None):
     return out
 
 
+PANES_CONTRAST_W = 0.4    # a panel transition's next shot loses this when it looks like the shot under it
 BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
 
 
@@ -868,6 +876,7 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None, force=None):
         if s.get("fill") or s.get("kind") == "photo" or s["index"] not in cut_to or roles.get(s["index"]) == "arrive":
             continue
         sb, sat = _subject_target(tpl, s)
+        contrast = _panes_under(tpl, s, P)
         if not sb:
             continue
         b = P.best_window(s.get("needs_seconds", s["duration"]), prefer_person=True, subject_box=sb, subject_at=sat,
@@ -1081,6 +1090,7 @@ def _plan(tpl, media, base, force):
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           people_like=orig_people.get(s["index"]),
                           orig_bands=(tpl.get("_orig_bands") or {}).get(s["index"]),
+                          contrast_with=contrast,
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
@@ -1204,6 +1214,23 @@ def text_clash(w, bands):
 
 def _name(p):
     return re.sub(r"^\d{10,}_", "", os.path.basename(p))
+
+
+def _panes_under(tpl, s, P):
+    """Mean Lab colour of the clip window already under shot `s` when `s` is the next shot of a tilted-panel
+    transition (its panes show over that clip), else None."""
+    for t in tpl.get("transitions", []):
+        if t.get("type") != "panels" or t.get("to_slot") != s["index"]:
+            continue
+        a = next((x for x in tpl["slots"] if x["index"] == t.get("from_slot")), None)
+        f = (a or {}).get("fill") or {}
+        m = next((v for v in P.videos if v["path"] == f.get("path")), None)
+        if m is None:
+            return None
+        w = _window(m, float(f.get("in", 0)), a.get("needs_seconds", a["duration"]))
+        labs = [x["lab"] for x in w if x.get("lab")]
+        return np.mean(labs, axis=0) if labs else None
+    return None
 
 
 def _set(s, m, t0, need, aspect, P):
