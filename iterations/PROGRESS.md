@@ -13,3 +13,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [006](006/notes.md) | Dec 04 01:18 | Original shot motion measured in the clip scan's units | **7.36** | 5.5 | 0.842 | 0.600 | 0.283 | 7.9 | 0.54 | 12/12 | 348.3 | PASS | kept |
 | [007](007/notes.md) | Dec 04 01:25 | Auto-assign matches how much of the frame people fill (no gain) | **7.34** | 5.5 | 0.800 | 0.588 | 0.282 | 8.2 | 0.67 | 12/12 | 348.9 | PASS | reverted |
 | [008](008/notes.md) | Dec 04 01:32 | Higher clip-reuse penalty (better motion/events, but cuts + panel check fell) | **7.24** | 6.0 | 0.727 | 0.667 | 0.287 | 7.9 | 0.74 | 11/12 | 350.5 | PASS | reverted |
+| [009](009/notes.md) | Dec 04 01:42 | Panel transition: next shot must stand out from the one under it (same render as 006) | **7.36** | 5.5 | 0.842 | 0.600 | 0.283 | 7.9 | 0.54 | 12/12 | 350.2 | PASS | kept |
