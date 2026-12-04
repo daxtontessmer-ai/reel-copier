@@ -358,7 +358,7 @@ def _hud_slots(tpl):
 SHOT_LOOK = 0.85         # how far a user clip moves toward the original shot's look (0 = not at all; 0.7 before iteration 012)
 
 
-PEOPLE_MATCH_W = 0.35     # how much a window loses when its people / no people differs from the original shot
+PEOPLE_MATCH_W = 0.6      # how much a window loses when its people / no people differs from the original shot (0.35 before Dec 4 iteration 022)
 
 
 def original_people(tpl, base=None):
