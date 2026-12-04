@@ -380,7 +380,7 @@ def original_people(tpl, base=None):
     out = {}
     import cv2
     for s in tpl["slots"]:
-        hits, bands = [], []
+        hits, bands, pboxes = [], [], []
         for q in (0.25, 0.5, 0.75):
             t = (s["start"] + q * (s["end"] - s["start"])) / fps
             raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", ref, "-frames:v", "1",
@@ -389,12 +389,17 @@ def original_people(tpl, base=None):
             if len(raw) < aw * ah * 3:
                 continue
             f = np.frombuffer(raw[:aw * ah * 3], np.uint8).reshape(ah, aw, 3)
-            hits.append(min(1, md_._people(f)))
+            c_, pb_, _ = md_._people(f, box=True)
+            hits.append(min(1, c_))
+            if pb_:
+                pboxes.append(pb_)
             g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
             bands.append([float(g[k * ah // 3:(k + 1) * ah // 3].mean()) for k in range(3)])
         if hits:
             out[s["index"]] = float(np.mean(hits))
             tpl.setdefault("_orig_bands", {})[s["index"]] = [round(float(v), 1) for v in np.mean(bands, axis=0)]
+            if len(pboxes) >= 2:
+                tpl.setdefault("_orig_pbox", {})[s["index"]] = [round(float(v), 3) for v in np.median(pboxes, axis=0)]
         # the shot's motion in the clip scan's own units (grey change over 1 / SAMPLE_FPS s at the scan's size),
         # measured on two frames of the original inside the shot (the cut's own frames left out)
         a = s["start"] + 2
@@ -1130,6 +1135,10 @@ def _plan(tpl, media, base, force):
                 continue
         _set(s, m, round(t0, 3), need, slot_aspect, P)
         still_note = ""
+        rc = None if s["fill"].get("crop") else reframe_to(tpl, s, m, t0, need)
+        if rc:
+            s["fill"]["crop"] = rc
+            still_note += ", reframed so the person sits where the original's does"
         if s.get("kind") == "photo" and enabled(tpl, "photo_video"):
             # a photo shot with no photo uploaded: one sharp frame of the clip, held, like the original's still
             # (DboT 15.3, 17.3, 19.3 s moved 3-10 grey levels a frame in the copy vs 0.1 in the original; Dec 4
@@ -1246,6 +1255,32 @@ def _panes_under(tpl, s, P):
         labs = [x["lab"] for x in w if x.get("lab")]
         return np.mean(labs, axis=0) if labs else None
     return None
+
+
+REFRAME_ZOOM = 1.18      # a reframe crops to 1 / 1.18 of the clip (85 %) so the person can move toward the original's spot
+
+
+def reframe_to(tpl, s, m, t0, need):
+    """Crop [x0, y0, x1, y1] that moves the person in this clip window toward where the original shot has its
+    person (a friend on the left third stays on the left third), or None when either has no person, they
+    already line up, or the shot takes part in a transition (its mattes are traced on the uncropped frame)."""
+    ob = (tpl.get("_orig_pbox") or {}).get(s["index"])
+    if not ob or s.get("zoom") or any(t.get("from_slot") == s["index"] or t.get("to_slot") == s["index"]
+                                      for t in tpl.get("transitions", [])):
+        return None
+    w = [x for x in _window(m, t0, need) if x.get("pbox") and x.get("people", 0) > 0]
+    if len(w) < max(1, len(_window(m, t0, need)) // 2):
+        return None
+    ub = np.median([x["pbox"] for x in w], axis=0)
+    ucx, ucy = (ub[0] + ub[2]) / 2, (ub[1] + ub[3]) / 2
+    ocx, ocy = (ob[0] + ob[2]) / 2, (ob[1] + ob[3]) / 2
+    if abs(ucx - ocx) < 0.08 and abs(ucy - ocy) < 0.08:
+        return None
+    f = 1.0 / REFRAME_ZOOM
+    # the crop's own place for the person = the original's place: x0 + ocx * f = ucx
+    x0 = float(np.clip(ucx - ocx * f, 0, 1 - f))
+    y0 = float(np.clip(ucy - ocy * f, 0, 1 - f))
+    return [round(x0, 4), round(y0, 4), round(x0 + f, 4), round(y0 + f, 4)]
 
 
 def _set(s, m, t0, need, aspect, P):
