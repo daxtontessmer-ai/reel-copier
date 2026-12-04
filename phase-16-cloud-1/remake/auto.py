@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None, people_like=None, orig_bands=None, contrast_with=None):
+                    text_bands=None, subject_area=None, people_like=None, orig_bands=None, contrast_with=None, cut_from=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -240,6 +240,13 @@ class Planner:
                     w5 = _window(m, t0, d)
                     lab = np.mean([x["lab"] for x in w5 if x.get("lab")] or [contrast_with], axis=0)
                     sc -= PANES_CONTRAST_W * max(0.0, 1.0 - float(np.linalg.norm(lab - np.asarray(contrast_with))) / 30.0)
+                if cut_from is not None:
+                    # a hard cut in the original (ffmpeg's scene score > 0.3 there): the new shot should not look
+                    # like the one before it, or the cut melts into a jump inside one shot (DboT 415 and 433 went
+                    # missing whenever two alike clips met there) - Dec 4 iteration 019
+                    w6 = _window(m, t0, min(d, 0.5))
+                    lab = np.mean([x["lab"] for x in w6 if x.get("lab")] or [cut_from], axis=0)
+                    sc -= CUT_CONTRAST_W * max(0.0, 1.0 - float(np.linalg.norm(lab - np.asarray(cut_from))) / 25.0)
                 if orig_bands:
                     # sky over land stays sky over land: the original's light layout (DboT: bright sunset skies
                     # over dark ground) - Dec 4 iteration 004
@@ -418,6 +425,7 @@ def original_people(tpl, base=None):
     return out
 
 
+CUT_CONTRAST_W = 0.3      # a shot after one of the original's hard cuts loses this when it looks like the shot before
 PANES_CONTRAST_W = 0.4    # a panel transition's next shot loses this when it looks like the shot under it
 BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
 
@@ -1089,13 +1097,14 @@ def _plan(tpl, media, base, force):
             continue
         sb, sat = _subject_target(tpl, s)
         contrast = _panes_under(tpl, s, P)
+        cut_from = _before_hard_cut(tpl, s, P)
         b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           subject_box=sb, subject_at=sat, subject_area=subject_area(tpl, s, tdir),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           people_like=orig_people.get(s["index"]),
                           orig_bands=(tpl.get("_orig_bands") or {}).get(s["index"]),
-                          contrast_with=contrast,
+                          contrast_with=contrast, cut_from=cut_from,
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
@@ -1238,6 +1247,36 @@ def text_clash(w, bands):
 
 def _name(p):
     return re.sub(r"^\d{10,}_", "", os.path.basename(p))
+
+
+def _hard_cuts(tpl):
+    """Frames where the original has a hard cut (ffmpeg's scene score > 0.3), measured once per plan."""
+    if "_hard_cuts" not in tpl:
+        from . import assets
+        from .verify import scene_cuts
+        try:
+            tpl["_hard_cuts"] = scene_cuts(assets.reference(tpl))
+        except Exception:
+            tpl["_hard_cuts"] = []
+    return tpl["_hard_cuts"]
+
+
+def _before_hard_cut(tpl, s, P):
+    """Mean Lab colour of the last half second of the clip already on the shot before `s` when the original
+    cuts hard into `s` (no transition in between), else None."""
+    if not any(abs(c - s["start"]) <= 1 for c in _hard_cuts(tpl)):
+        return None
+    if any(t.get("to_slot") == s["index"] for t in tpl.get("transitions", [])):
+        return None
+    a = next((x for x in tpl["slots"] if x["index"] == s["index"] - 1), None)
+    f = (a or {}).get("fill") or {}
+    m = next((v for v in P.videos if v["path"] == f.get("path")), None)
+    if m is None:
+        return None
+    need = a.get("needs_seconds", a["duration"])
+    w = _window(m, float(f.get("in", 0)) + max(0.0, need - 0.5), min(need, 0.5))
+    labs = [x["lab"] for x in w if x.get("lab")]
+    return np.mean(labs, axis=0) if labs else None
 
 
 def _panes_under(tpl, s, P):
