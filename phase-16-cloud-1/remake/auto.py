@@ -876,7 +876,6 @@ def subject_photos(tpl, P, cut_to, roles, aspect, base=None, force=None):
         if s.get("fill") or s.get("kind") == "photo" or s["index"] not in cut_to or roles.get(s["index"]) == "arrive":
             continue
         sb, sat = _subject_target(tpl, s)
-        contrast = _panes_under(tpl, s, P)
         if not sb:
             continue
         b = P.best_window(s.get("needs_seconds", s["duration"]), prefer_person=True, subject_box=sb, subject_at=sat,
@@ -1084,6 +1083,7 @@ def _plan(tpl, media, base, force):
                        f"matches {vfit:.2f}), slow push-in")
             continue
         sb, sat = _subject_target(tpl, s)
+        contrast = _panes_under(tpl, s, P)
         b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           subject_box=sb, subject_at=sat, subject_area=subject_area(tpl, s, tdir),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
