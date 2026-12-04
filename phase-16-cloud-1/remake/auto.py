@@ -1203,6 +1203,14 @@ def apply_words(tpl, words, items=None, base=None):
     if lines and not items and _fill_by_lines(tpl, lines):
         _relayout(tpl, W, base)
         return sum(len(x.split()) for x in lines), 0
+    if not items and words:
+        # more words than the caption has word boxes: one word per box would drop the rest ("hit" of
+        # "me and the boys before finals week hit" on DeDAu's 7 boxes), so the words are split into the caption's
+        # rows instead, each row about as long as the original's
+        bal = _balance_lines(tpl, words)
+        if bal and _fill_by_lines(tpl, bal):
+            _relayout(tpl, W, base)
+            return len(words), 0
     order = reading_order(tpl.get("text", []))
     blocks = {} if items else {b[0]: b for b in buildup_blocks(tpl["text"], order)}
     wi = 0
@@ -1394,10 +1402,8 @@ def _merge_typeon(first, row, line, boxes):
     first["animation"] = {"type": "type-on", "reveal": rv, "cursor": cv}
 
 
-def _fill_by_lines(tpl, lines):
-    """When the words file has exactly one line per caption line on screen (main words that sit on one row at the
-    same time: a static caption read as 2 or 4 OCR pieces), each line goes to its row as a whole: the row's first
-    item carries the line, the other pieces are hidden, and the relayout places it on the original baseline."""
+def _caption_rows(tpl):
+    """The main words grouped into caption rows (items on one row at the same time), in reading order."""
     from .textroles import role_of
     txt = tpl.get("text", [])
     main = [i for i in reading_order(txt) if role_of(txt[i]) == "main"]
@@ -1408,8 +1414,6 @@ def _fill_by_lines(tpl, lines):
         for r in rows:
             j = r[0]
             bj = txt[j].get("original_box") or txt[j]["box"]
-            # one row: same start, or (a line that types on word by word) the same measured line box while both
-            # are on screen
             same_line = it.get("line_box") and txt[j].get("line_box") == it.get("line_box") and \
                 it["start"] < txt[j]["end"] and txt[j]["start"] < it["end"]
             if (txt[j]["start"] == it["start"] or same_line) and \
@@ -1418,6 +1422,40 @@ def _fill_by_lines(tpl, lines):
                 break
         else:
             rows.append([i])
+    return main, rows
+
+
+def _balance_lines(tpl, words):
+    """The user's words split into the caption's rows when one word per word box would leave words over: each
+    row gets a run of words whose length (letters and spaces) is about the original row's share of the caption.
+    None when every word fits a box, or the caption has one row only (nothing to balance)."""
+    txt = tpl.get("text", [])
+    main, rows = _caption_rows(tpl)
+    if len(rows) < 2 or len(words) <= len(main) or len(words) < len(rows):
+        return None
+    want = [max(1, len(" ".join(txt[i].get("original_text") or "x" for i in r))) for r in rows]
+    tot = float(sum(want))
+    cum_w = np.cumsum([len(w) + 1 for w in words]) - 1
+    out, a = [], 0
+    for k in range(1, len(rows)):
+        goal = sum(want[:k]) / tot * cum_w[-1]
+        # the end of this row: the word boundary closest to the goal, leaving a word for every later row
+        lo, hi = a + 1, len(words) - (len(rows) - k)
+        b = min(range(lo, hi + 1), key=lambda e: abs(cum_w[e - 1] - goal))
+        out.append(" ".join(words[a:b]))
+        a = b
+    out.append(" ".join(words[a:]))
+    return out
+
+
+def _fill_by_lines(tpl, lines):
+    """When the words file has exactly one line per caption line on screen (main words that sit on one row at the
+    same time: a static caption read as 2 or 4 OCR pieces), each line goes to its row as a whole: the row's first
+    item carries the line, the other pieces are hidden, and the relayout places it on the original baseline.
+    One row = the same start, or (a line that types on word by word) the same measured line box while both are
+    on screen (`_caption_rows`)."""
+    txt = tpl.get("text", [])
+    main, rows = _caption_rows(tpl)
     if len(rows) != len(lines) or (len(rows) == len(main) and not any(txt[i].get("line_item") for i in main)):
         return False                       # not line-shaped: one word per item as before (a template whose
         #                                    captions are whole-line items is line-shaped by itself)
