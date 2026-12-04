@@ -458,5 +458,8 @@
   "score": 5.0,
   "label": "AI opinion, not a measurement",
   "reason": "Warmer and closer in light to the original in most shots (11.1 s, 14.2 s, 20.6 s now read as golden hour), but the blue rock shots (9.1 s, 18.3 s) turned an odd mauve, and the contrast lift makes the rock texture in shot 6 jumpy."
- }
+ },
+ "change": "Each shot pulled 70 % toward the original shot's light and colour",
+ "result": "kept",
+ "logged_ct": "Dec 04 00:44"
 }

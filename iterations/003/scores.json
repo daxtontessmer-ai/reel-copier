@@ -446,5 +446,8 @@
   "score": 5.5,
   "label": "AI opinion, not a measurement",
   "reason": "People now land where the original has people (handshake shot 9.1 s, the pair at 14.9 s, the man at 19.0 s), and no more rock-texture shots in people shots. But one clip (the shirtless guy by the car) now fills three shots, so the copy feels repetitive."
- }
+ },
+ "change": "Auto-assign matches people / no people to the original shot",
+ "result": "kept",
+ "logged_ct": "Dec 04 00:56"
 }

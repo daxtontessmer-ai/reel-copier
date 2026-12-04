@@ -440,5 +440,8 @@
   "label": "AI opinion, not a measurement",
   "reason": "Cut rhythm, transition shapes and the song follow the original, but the look is far off: the original is warm golden-hour orange and teal, the copy is cool and blue; two shots (9.1 s, 18.3 s) are flat blue rock texture where the original has people, and still 'photo' shots move."
  },
- "iteration": "000"
+ "iteration": "000",
+ "change": "Baseline: unchanged claude head b238283",
+ "result": "baseline",
+ "logged_ct": "Dec 04 00:37"
 }

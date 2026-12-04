@@ -25,6 +25,8 @@ def main():
            f"{s['colour']['mean_deltaE']:.1f} | {s['motion']['spearman']:.2f} | "
            f"{s['checks']['passed']}/{s['checks']['total']} | {s.get('render_seconds')} | "
            f"{'PASS' if g.get('pass') else 'FAIL'} | {result} |\n")
+    s["iteration"], s["change"], s["result"], s["logged_ct"] = it, change, result, t
+    json.dump(s, open(os.path.join(HERE, it, "scores.json"), "w"), indent=1)
     p = os.path.join(HERE, "PROGRESS.md")
     if not os.path.isfile(p):
         with open(p, "w") as f:

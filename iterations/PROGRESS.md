@@ -10,3 +10,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [003](003/notes.md) | Dec 04 00:56 | Auto-assign matches people / no people to the original shot | **7.07** | 5.5 | 0.737 | 0.549 | 0.271 | 7.6 | 0.63 | 12/12 | 317.2 | PASS | kept |
 | [004](004/notes.md) | Dec 04 01:03 | Auto-assign matches each shot's light layout (top / middle / bottom) | **7.31** | 5.5 | 0.800 | 0.583 | 0.281 | 8.2 | 0.74 | 12/12 | 322.4 | PASS | kept |
 | [005](005/notes.md) | Dec 04 01:09 | Auto-assign prefers clips near each shot's colour (worse overall) | **7.05** | 5.5 | 0.667 | 0.694 | 0.280 | 6.6 | 0.55 | 11/12 | 322.4 | PASS | reverted |
+| [006](006/notes.md) | Dec 04 01:18 | Original shot motion measured in the clip scan's units | **7.36** | 5.5 | 0.842 | 0.600 | 0.283 | 7.9 | 0.54 | 12/12 | 348.3 | PASS | kept |

@@ -444,5 +444,8 @@
   "score": 5.5,
   "label": "AI opinion, not a measurement",
   "reason": "More varied (the car clip is used once) and colour sits closer, but the 20.6 s meadow is now a close-up of a backpack and the 18.3 s cliff is a hot spring; about as close overall as 004."
- }
+ },
+ "change": "Auto-assign prefers clips near each shot's colour (worse overall)",
+ "result": "reverted",
+ "logged_ct": "Dec 04 01:09"
 }

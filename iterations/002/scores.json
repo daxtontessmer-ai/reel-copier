@@ -456,5 +456,8 @@
   "score": 5.0,
   "label": "AI opinion, not a measurement",
   "reason": "Looks about the same as 001: still golden in most shots; the rock shot is a little less harsh but still mauve and still jumpy, so the jumps come from the clip itself, not the grade."
- }
+ },
+ "change": "One grade per shot + gentler contrast (worse colour)",
+ "result": "reverted",
+ "logged_ct": "Dec 04 00:49"
 }

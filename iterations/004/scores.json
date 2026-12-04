@@ -440,5 +440,8 @@
   "score": 5.5,
   "label": "AI opinion, not a measurement",
   "reason": "The 9.1 s handshake shot is now two people standing in a wide frame with sky over ground, closer to the original's framing; the car clip is down from three shots to two. But the last shot (20.6 s) is now flat grey rock where the original is a wide meadow, and the fire at 18.3 s does not fit a cliff shot."
- }
+ },
+ "change": "Auto-assign matches each shot's light layout (top / middle / bottom)",
+ "result": "kept",
+ "logged_ct": "Dec 04 01:03"
 }
