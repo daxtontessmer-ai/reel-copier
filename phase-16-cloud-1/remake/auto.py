@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None, people_like=None):
+                    text_bands=None, subject_area=None, people_like=None, orig_bands=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -233,6 +233,10 @@ class Planner:
                     w3 = _window(m, t0, d)
                     have = float(np.mean([min(1, x.get("people", 0)) for x in w3])) if w3 else 0.0
                     sc -= PEOPLE_MATCH_W * abs(have - people_like)
+                if orig_bands:
+                    # sky over land stays sky over land: the original's light layout (DboT: bright sunset skies
+                    # over dark ground) - Dec 4 iteration 004
+                    sc -= BANDS_W * bands_gap(_window(m, t0, d), orig_bands)
                 if no_people:
                     # the empty landing shot of a teleport: scenery, nobody in it (the people arrive next)
                     sc -= 0.5 * (np.mean([min(1, x.get("people", 0)) for x in w_]) if w_ else 0)
@@ -367,8 +371,9 @@ def original_people(tpl, base=None):
     aw = md_.AW if W >= H else int(md_.AW * W / H) // 2 * 2
     ah = int(round(aw * H / W / 2)) * 2
     out = {}
+    import cv2
     for s in tpl["slots"]:
-        hits = []
+        hits, bands = [], []
         for q in (0.25, 0.5, 0.75):
             t = (s["start"] + q * (s["end"] - s["start"])) / fps
             raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", ref, "-frames:v", "1",
@@ -378,9 +383,26 @@ def original_people(tpl, base=None):
                 continue
             f = np.frombuffer(raw[:aw * ah * 3], np.uint8).reshape(ah, aw, 3)
             hits.append(min(1, md_._people(f)))
+            g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
+            bands.append([float(g[k * ah // 3:(k + 1) * ah // 3].mean()) for k in range(3)])
         if hits:
             out[s["index"]] = float(np.mean(hits))
+            tpl.setdefault("_orig_bands", {})[s["index"]] = [round(float(v), 1) for v in np.mean(bands, axis=0)]
     return out
+
+
+BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
+
+
+def bands_gap(w, ob):
+    """0-1: how different a window's light layout (brightness of the top, middle and bottom thirds, each minus
+    the frame's own average, so a dark clip with a bright sky still matches a bright sunset with a bright sky)
+    is from the original shot's."""
+    if not w or not ob:
+        return 0.0
+    u = np.mean([x["bands"] for x in w if x.get("bands")] or [[0, 0, 0]], axis=0)
+    o = np.asarray(ob, float)
+    return float(min(1.0, np.abs((u - u.mean()) - (o - o.mean())).mean() / 40.0))
 
 
 def reel_grade(tpl, log=None):
@@ -1039,6 +1061,7 @@ def _plan(tpl, media, base, force):
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
                           people_like=orig_people.get(s["index"]),
+                          orig_bands=(tpl.get("_orig_bands") or {}).get(s["index"]),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
