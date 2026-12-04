@@ -20,3 +20,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [013](013/notes.md) | Dec 04 02:11 | Photo shots filled from a video hold one sharp frame still | **7.91** | 6.5 | 0.818 | 0.720 | 0.290 | 4.6 | 0.84 | 12/12 | 343.6 | PASS | kept |
 | [014](014/notes.md) | Dec 04 02:18 | Light-layout match on a 3x3 grid (layout got worse) | **7.81** | 6.5 | 0.818 | 0.654 | 0.287 | 4.5 | 0.83 | 12/12 | 342.1 | PASS | reverted |
 | [015](015/notes.md) | Dec 04 02:24 | Stronger motion-matching weight (motion did not improve) | **7.83** | 6.5 | 0.783 | 0.769 | 0.282 | 4.2 | 0.79 | 12/12 | 337.2 | PASS | reverted |
+| [016](016/notes.md) | Dec 04 02:32 | Reframe people toward where the original's person stands | **7.92** | 6.5 | 0.818 | 0.720 | 0.292 | 4.5 | 0.83 | 12/12 | 345.2 | PASS | kept |
