@@ -68,6 +68,14 @@ def jobs(n):
     return js
 
 
+def _commit():
+    """The app code being measured: HEAD, plus "+uncommitted" if phase-16-cloud-1 has changes not committed."""
+    c = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "phase-16-cloud-1"], cwd=REPO, capture_output=True,
+                           text=True).stdout.strip()
+    return c + ("+uncommitted" if dirty else "")
+
+
 def run(n):
     out = os.path.join(SCRATCH, n)
     if os.path.isdir(out):
@@ -76,6 +84,7 @@ def run(n):
     procs = {}
     t0 = {}
     env = dict(os.environ, RC_NO_PUBLISH="1")
+    json.dump(_commit(), open(os.path.join(out, "commit.json"), "w"))
     for name, cmd in jobs(n).items():
         os.makedirs(os.path.join(out, name), exist_ok=True)
         log = open(os.path.join(out, name, "log.txt"), "w")
@@ -346,15 +355,14 @@ def score(n):
     reb = {t: rebuild_metrics(n, t) for t in TEMPLATES}
     parts = parts_for(own, reb)
     jobs_ = json.load(open(os.path.join(SCRATCH, n, "jobs.json"))) if os.path.isfile(os.path.join(SCRATCH, n, "jobs.json")) else {}
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    dirty = bool(subprocess.run(["git", "status", "--porcelain", "phase-16-cloud-1"], cwd=REPO, capture_output=True,
-                                text=True).stdout.strip())
+    cpath = os.path.join(SCRATCH, n, "commit.json")
+    commit = json.load(open(cpath)) if os.path.isfile(cpath) else _commit()
     out_dir = os.path.join(HERE, n)
     os.makedirs(out_dir, exist_ok=True)
     prev = os.path.join(out_dir, "scores.json")
     judge = json.load(open(prev)).get("judge") if os.path.isfile(prev) else None
     res = {"iteration": n, "scored_at_utc": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()),
-           "code_commit": commit + ("+uncommitted" if dirty else ""),
+           "code_commit": commit,
            "copy_fidelity": fidelity(parts), "parts": parts, "weights": WEIGHTS,
            "own": own, "rebuild": reb, "jobs": jobs_, "judge": judge}
     json.dump(res, open(prev, "w"), indent=1)
