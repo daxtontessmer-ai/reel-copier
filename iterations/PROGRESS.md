@@ -5,3 +5,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | Iter | Time (CT) | Change | Copy Fidelity /10 | Judge /10 (AI opinion) | Cuts F1 | Events F1 | Layout SSIM | Colour dE | Motion rho | Checks | Render s | Gate | Result |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | [000](000/notes.md) | Dec 04 00:37 | Baseline: unchanged claude head b238283 | **5.96** | 4.0 | 0.667 | 0.638 | 0.241 | 24.9 | 0.65 | 11/12 | 176.2 | PASS | baseline |
+| [001](001/notes.md) | Dec 04 00:44 | Each shot pulled 70 % toward the original shot's light and colour | **6.76** | 5.0 | 0.609 | 0.566 | 0.279 | 8.1 | 0.66 | 11/12 | 268.1 | PASS | kept |
