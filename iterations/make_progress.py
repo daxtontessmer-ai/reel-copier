@@ -103,7 +103,7 @@ def main():
     rows = load()
     base = rows[0]
     kept = [r for r in rows if r.get("result") != "reverted"]
-    best = max(kept, key=lambda r: (r["copy_fidelity"], r["iteration"]))   # a tie goes to the later one
+    best = max(kept, key=lambda r: r["copy_fidelity"])
     n_kept = sum(1 for r in rows[1:] if r.get("result") == "kept")
     n_rev = sum(1 for r in rows[1:] if r.get("result") == "reverted")
     bj, wj = (base.get("judge") or {}).get("score"), (best.get("judge") or {}).get("score")
