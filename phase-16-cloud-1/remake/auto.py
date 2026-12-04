@@ -27,7 +27,7 @@ from . import textrender as tr
 
 REUSE_SAME_CLIP_BACK_TO_BACK = 0.25
 REUSE_OVERLAP = 0.6
-REUSE_PER_USE = 0.12          # each earlier use of the same clip (0.04 before Dec 4 iteration 008: one clip filled 3 DboT shots)
+REUSE_PER_USE = 0.04
 RESERVED_OVERLAP = 3.0          # a window overlapping a hand-picked / kept moment: last resort only
 TALKING_MIN = 0.3            # below this no clip is a talking head (ChatGPT round 2: 0.107 was used)
 
