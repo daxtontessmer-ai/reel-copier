@@ -26,3 +26,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [019](019/notes.md) | Dec 04 02:47 | Avoid look-alike clips across the original's hard cuts (no gain) | **7.92** | 6.5 | 0.818 | 0.720 | 0.292 | 4.4 | 0.83 | 12/12 | 234.9 | PASS | reverted |
 | [020](020/notes.md) | Dec 04 02:52 | Stronger light-layout weight (layout up, motion down) | **7.82** | 6.5 | 0.783 | 0.760 | 0.298 | 4.3 | 0.72 | 12/12 | 231.5 | PASS | reverted |
 | [021](021/notes.md) | Dec 04 02:57 | Full colour match, 100 % (cuts blur, looks painted) | **7.84** | 6.0 | 0.727 | 0.640 | 0.299 | 1.3 | 0.83 | 12/12 | 231.4 | PASS | reverted |
+| [022](022/notes.md) | Dec 04 03:02 | Stronger people-matching weight (no visible gain) | **7.91** | 6.5 | 0.818 | 0.720 | 0.288 | 4.5 | 0.83 | 12/12 | 228.6 | PASS | reverted |
