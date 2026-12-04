@@ -148,7 +148,7 @@ input[type=range]{{width:100%;accent-color:#dd2a7b}}
 .note{{font-size:13px;color:var(--mute)}}
 @media (max-width:600px){{h1{{font-size:21px}} .tile b{{font-size:22px}}}}
 </style></head><body>
-<div class="top"><span class="logo">reelcopier ✦</span><span class="mute">progress · Dec 4, 2026 iteration run</span></div>
+<div class="top"><span class="logo">reelcopier ✦</span><span class="mute">progress · 5-hour iteration run</span></div>
 <main>
 <h1>Copy fidelity, iteration by iteration</h1>
 <p class="mute">Benchmark: the first reel Reel Copier copied (DboTvwWBLWT, 21.4 s, 19 shots) rebuilt from Daxton's own 11 camera clips.

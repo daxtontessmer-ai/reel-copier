@@ -2,7 +2,7 @@
 
 - **Result:** REVERTED. Copy Fidelity 7.92 -> **7.91** (vs iteration 017).
 - **Judge (AI opinion):** 6.5 -> **6.5** / 10. One opening shot changed; the 6.0 s rock texture is still there (that window has a person at its right edge, so it already counts as 'people'). No visible gain.
-- **Code commit:** `f203c5f` (the benchmark ran on this code). Logged Dec 04, 2026 03:02 CT.
+- **Code commit:** `f203c5f` (the benchmark ran on this code). Logged 03:02 CT.
 
 ## What changed
 

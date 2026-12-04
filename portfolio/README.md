@@ -15,11 +15,11 @@ Everything below is real: screenshots and footage were captured from the running
 | 6 | **AI tools log:** 3 tried, 2 used, what was fixed by hand | [AI_TOOLS_LOG.md](AI_TOOLS_LOG.md) |
 | 7 | **Reflection** (282 words) | [REFLECTION.md](REFLECTION.md) |
 | – | Raw evidence: output files from the test runs | [evidence/](evidence/) |
-| 8 | **5-hour iteration run (Dec 4, 2026):** chart of both scores, table, before/after viewer | [../iterations/progress.html](../iterations/progress.html) |
+| 8 | **5-hour iteration run:** chart of both scores, table, before/after viewer | [../iterations/progress.html](../iterations/progress.html) |
 | 9 | **Before and after** on the first reel with Daxton's own clips (real numbers, frames, app screenshots) | [../iterations/BEFORE_AFTER.md](../iterations/BEFORE_AFTER.md) · [every row](../iterations/PROGRESS.md) |
 
-Items 1 to 7 are **documented at `5f3a46e`** (Nov 13). They were not re-run on the Dec 4 code, so they do not show the
-Dec 4 changes. Items 8 and 9 come from the Dec 4 run on branch `iterate-dec4-claude`.
+Items 1 to 7 are **documented at `5f3a46e`** (Nov 13). They were not re-run on the iteration-run code, so they do not show its
+changes. Items 8 and 9 come from the 5-hour iteration run on branch `iterate-dec4-claude`.
 
 ![How Reel Copier works](diagram/how-it-works.png)
 
@@ -34,7 +34,7 @@ Dec 4 changes. Items 8 and 9 come from the Dec 4 run on branch `iterate-dec4-cla
 - On GitHub, the Markdown files render with their images. To use the interactive website, download `website/index.html` and open it in a browser. It's fully self-contained, with images embedded.
 - The website is also a local `index.html` hub: open [index.html](index.html) after cloning.
 
-## Daxton's notes on the Dec 4 iteration run
+## Daxton's notes on the 5-hour iteration run
 
 - What I thought of the run and the result: [DAXTON INPUT]
 - How useful each AI tool was this time (rating and why): [DAXTON INPUT]

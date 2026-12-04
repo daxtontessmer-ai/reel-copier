@@ -1,11 +1,11 @@
 # Changelog
 
-The Nov 13 entries cover the version tested for this portfolio: branch `claude`, commit `5f3a46e`. The Dec 4 entry
+The Nov 13 entries cover the version tested for this portfolio: branch `claude`, commit `5f3a46e`. The iteration-run entry
 covers the 5-hour iteration run on branch `iterate-dec4-claude` (based on `claude` @ `b238283`). The guide, tests and
-video below are **documented at `5f3a46e`** and were not re-run on the Dec 4 code.
+video below are **documented at `5f3a46e`** and were not re-run on the iteration-run code.
 Entries come from the git history and `CLOUD_LOG.md`. Items marked **(found Nov 13)** were discovered while packaging and testing for this portfolio.
 
-## [Iteration run] - 2026-12-04 (branch `iterate-dec4-claude`, 00:31 to 03:15 CT)
+## [Iteration run] (branch `iterate-dec4-claude`, 00:31 to 03:15 CT)
 
 One fixed test: the first reel copied (`DboTvwWBLWT`) filled with Daxton's own 11 clips by Auto-assign, then rendered
 and scored by `iterations/score.py`. **Copy Fidelity 5.96 -> 7.92 / 10** (measured), Judge 4 -> 6.5 / 10 (AI opinion).
@@ -90,11 +90,11 @@ and scored by `iterations/score.py`. **Copy Fidelity 5.96 -> 7.92 / 10** (measur
 | Brown or leather dropped items are rejected on DdTe6VgI2Zh | Low | `CLOUD_LOG.md` |
 | Cold first renders of long templates can be very slow (104 min logged for De_Aq under memory pressure) | Medium | `CLOUD_LOG.md` run 30 |
 | Only runs locally. There's no hosted version to share with a link | By design for now | `README.md` |
-| Copied shots line up only loosely in shape with the original (layout SSIM 0.29 on the Dec 4 test) | Footage-dependent | **found Dec 4**, `iterations/024` |
-| 4 extra cuts on the Dec 4 test come from fast changes inside the clips, not the edit | Low | **found Dec 4**, `iterations/024` |
-| The panel self-check can fail on busy textures even when the panes are visible | Low | **found Dec 4**, `iterations/010/panes_298-305.jpg` |
-| Tight face close-ups (DboT 6.0 s sunglasses) still get a texture clip: the people finder misses close-ups | Medium | **found Dec 4**, `iterations/007`, `022` |
-| Rendering the Dec 4 test is slower than before the run (176 s -> 244 s) because of the shot colour match and smooth slow motion | Low | **found Dec 4**, `iterations/000`, `024` |
+| Copied shots line up only loosely in shape with the original (layout SSIM 0.29 on the iteration-run test) | Footage-dependent | **found in the iteration run**, `iterations/024` |
+| 4 extra cuts on the iteration-run test come from fast changes inside the clips, not the edit | Low | **found in the iteration run**, `iterations/024` |
+| The panel self-check can fail on busy textures even when the panes are visible | Low | **found in the iteration run**, `iterations/010/panes_298-305.jpg` |
+| Tight face close-ups (DboT 6.0 s sunglasses) still get a texture clip: the people finder misses close-ups | Medium | **found in the iteration run**, `iterations/007`, `022` |
+| Rendering the iteration-run test is slower than before the run (176 s -> 244 s) because of the shot colour match and smooth slow motion | Low | **found in the iteration run**, `iterations/000`, `024` |
 
 ---
 

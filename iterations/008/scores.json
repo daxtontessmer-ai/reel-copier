@@ -445,5 +445,5 @@
  },
  "change": "Higher clip-reuse penalty (better motion/events, but cuts + panel check fell)",
  "result": "reverted",
- "logged_ct": "Dec 04 01:32"
+ "logged_ct": "01:32"
 }

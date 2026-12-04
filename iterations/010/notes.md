@@ -2,7 +2,7 @@
 
 - **Result:** REVERTED. Copy Fidelity 7.36 -> **7.24** (vs iteration 009).
 - **Judge (AI opinion):** 5.5 -> **6.0** / 10. Same render as 008: the most varied copy so far, calmer pace. The three tilted panes at 12.4 s are plainly visible (fire panes over a car interior), even though the panel self-check says they are not.
-- **Code commit:** `a6fad6b` (the benchmark ran on this code). Logged Dec 04, 2026 01:49 CT.
+- **Code commit:** `a6fad6b` (the benchmark ran on this code). Logged 01:49 CT.
 
 ## What changed
 

@@ -6,7 +6,7 @@
   1916x1078, 23.976 fps, 21.4 s, 19 shots, 12 cut-out / layered / panel / inset transitions, no on-screen words.
 - **Template:** `phase-16-cloud-1/templates/DboTvwWBLWT` (shipped, not rebuilt).
 - **Clips:** Daxton's 11 Sony camera clips (C0103, C0124, C0141, C0172, C0177, C0191, C0192, C0260, C0297,
-  C0364, C0414), uploaded to the project on Dec 4. They are 1920x1080 59.94 fps with PCM audio, 34 to 155 MB each,
+  C0364, C0414), uploaded to the project. They are 1920x1080 59.94 fps with PCM audio, 34 to 155 MB each,
   too big to keep in git, so each was shrunk once with:
 
   ```sh

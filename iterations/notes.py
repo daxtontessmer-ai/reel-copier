@@ -25,7 +25,7 @@ def main():
     it, prev, title, what, why, commit, result = sys.argv[1:8]
     extra = sys.argv[8] if len(sys.argv) > 8 else ""
     s, p = load(it), load(prev)
-    now = datetime.now(ZoneInfo("America/Chicago")).strftime("%b %d, %Y %H:%M CT")
+    now = datetime.now(ZoneInfo("America/Chicago")).strftime("%H:%M CT")
     t = f"# Iteration {it}: {title}\n\n"
     t += f"- **Result:** {result.upper()}. Copy Fidelity {p['copy_fidelity']:.2f} -> **{s['copy_fidelity']:.2f}** (vs iteration {prev}).\n"
     t += f"- **Judge (AI opinion):** {p.get('judge', {}).get('score', '-')} -> **{s.get('judge', {}).get('score', '-')}** / 10. {s.get('judge', {}).get('reason', '')}\n"

@@ -445,5 +445,5 @@
  },
  "change": "Higher clip-reuse penalty again (same result as 008)",
  "result": "reverted",
- "logged_ct": "Dec 04 01:49"
+ "logged_ct": "01:49"
 }

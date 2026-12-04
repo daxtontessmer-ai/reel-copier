@@ -1,7 +1,7 @@
 # Iteration 000: baseline
 
 - **Code:** unchanged `claude` head `b238283` (Dec 3, phone mode merged).
-- **Run:** Dec 4, 2026, 00:31-00:35 CT, in a cloud Linux VM (4 cores), app run locally only (no `--remote`).
+- **Run:** 00:31-00:35 CT, in a cloud Linux VM (4 cores), app run locally only (no `--remote`).
 - **Benchmark:** DboTvwWBLWT + Daxton's 11 clips, see [../SCORING.md](../SCORING.md).
 
 ## Scores

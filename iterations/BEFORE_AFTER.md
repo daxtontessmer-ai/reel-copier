@@ -6,7 +6,7 @@ copied (1916x1078, 21.4 s, 19 shots, cut-out and panel transitions, no text). Th
 [clips_sha256.txt](clips_sha256.txt)). Each run does what the Quick fill page does with zero touches: Auto-assign, then
 Render, then the app's own self-checks. How the score is worked out: [SCORING.md](SCORING.md).
 
-- **Before** = iteration [000](000/notes.md), the `claude` branch as it was (commit `b238283`), run Dec 4, 2026 00:31 CT.
+- **Before** = iteration [000](000/notes.md), the `claude` branch as it was (commit `b238283`), run at 00:31 CT.
 - **After** = iterations [023](023/notes.md) and [024](024/notes.md), the final code (commit `48aecc7`), run twice at the
   end. Both runs made a byte-for-byte identical video, the same video iteration [017](017/notes.md) made.
 
@@ -61,7 +61,7 @@ with sound). Compare [000/side_by_side.mp4](000/side_by_side.mp4) with [024/side
 - Panel transition (iteration 010, a reverted try): [010/panes_298-305.jpg](010/panes_298-305.jpg) shows why the
   panel self-check can fail on a busy texture even when the panes are visible.
 
-## The app doing it (real screenshots, final code, Dec 4, 2026 about 03:12-03:15 CT)
+## The app doing it (real screenshots, final code, about 03:12-03:15 CT)
 
 Taken with a headless browser on the app running locally (`reelcopier16.py serve`, Quick fill page), using the same 11
 clips. Nothing was edited in these images.
