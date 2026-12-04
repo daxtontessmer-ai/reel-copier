@@ -1,0 +1,113 @@
+{
+ "iteration": "000",
+ "scored_at_utc": "2026-12-04 06:28:48",
+ "code_commit": "e1bbc54",
+ "copy_fidelity": 2.26,
+ "parts": {
+  "rebuild_cuts": 1.0,
+  "rebuild_ssim": 0.7639,
+  "rebuild_text": 0.8923,
+  "rebuild_audio": 0.9999,
+  "own_cuts": 0.0,
+  "own_motion": 0.0,
+  "own_look": 0.0,
+  "own_caption_place": 0.0,
+  "own_words": 0.0,
+  "own_audio": 0.0,
+  "own_checks": 0.0,
+  "own_ssim": 0.0
+ },
+ "weights": {
+  "rebuild_cuts": 7,
+  "rebuild_ssim": 8,
+  "rebuild_text": 5,
+  "rebuild_audio": 5,
+  "own_cuts": 15,
+  "own_motion": 15,
+  "own_look": 10,
+  "own_caption_place": 10,
+  "own_words": 10,
+  "own_audio": 5,
+  "own_checks": 5,
+  "own_ssim": 5
+ },
+ "own": {
+  "DeDAuufgn2C": {
+   "failed": true,
+   "error": "FileNotFoundError: Caladea-Regular"
+  },
+  "DdttsZCqYA5": {
+   "failed": true,
+   "error": "FileNotFoundError: InterDisplay-SemiBold"
+  }
+ },
+ "rebuild": {
+  "DeDAuufgn2C": {
+   "pass": true,
+   "cuts": {
+    "ref": 7,
+    "test": 7,
+    "matched": 7,
+    "missing": [],
+    "extra": [],
+    "max_err": 0
+   },
+   "ssim": {
+    "mean": 0.9641,
+    "p5": 0.9434,
+    "min": 0.9363
+   },
+   "audio": {
+    "lag_ms": 0.0,
+    "corr": 0.9998
+   },
+   "text_f1": 1.0,
+   "layers_pass": true
+  },
+  "DdttsZCqYA5": {
+   "pass": false,
+   "cuts": {
+    "ref": 10,
+    "test": 10,
+    "matched": 10,
+    "missing": [],
+    "extra": [],
+    "max_err": 0
+   },
+   "ssim": {
+    "mean": 0.9892,
+    "p5": 0.985,
+    "min": 0.9822
+   },
+   "audio": {
+    "lag_ms": 0.0,
+    "corr": 1.0
+   },
+   "text_f1": 0.7846,
+   "layers_pass": true
+  }
+ },
+ "jobs": {
+  "own_DeDAuufgn2C": {
+   "seconds": 128.1,
+   "exit": 1
+  },
+  "own_DdttsZCqYA5": {
+   "seconds": 128.1,
+   "exit": 1
+  },
+  "rebuild_DeDAuufgn2C": {
+   "seconds": 238.1,
+   "exit": 0
+  },
+  "rebuild_DdttsZCqYA5": {
+   "seconds": 322.1,
+   "exit": 0
+  }
+ },
+ "judge": {
+  "score": 0.0,
+  "reason": "No reel was made: both Auto-make runs crashed before rendering, so there is nothing to compare. The rebuild-from-original-clips renders look identical to the originals.",
+  "note": "AI judgment (Claude looking at original vs copy frames side by side). Not a measurement."
+ }
+}
