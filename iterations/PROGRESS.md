@@ -18,3 +18,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [011](011/notes.md) | Dec 04 01:57 | Smooth slow motion: blend neighbouring frames in speed ramps | **7.37** | 6.0 | 0.842 | 0.612 | 0.284 | 7.9 | 0.54 | 12/12 | 339.0 | PASS | kept |
 | [012](012/notes.md) | Dec 04 02:04 | Stronger shot colour match (70 % -> 85 %) | **7.53** | 6.0 | 0.762 | 0.720 | 0.291 | 4.6 | 0.56 | 12/12 | 341.3 | PASS | kept |
 | [013](013/notes.md) | Dec 04 02:11 | Photo shots filled from a video hold one sharp frame still | **7.91** | 6.5 | 0.818 | 0.720 | 0.290 | 4.6 | 0.84 | 12/12 | 343.6 | PASS | kept |
+| [014](014/notes.md) | Dec 04 02:18 | Light-layout match on a 3x3 grid (layout got worse) | **7.81** | 6.5 | 0.818 | 0.654 | 0.287 | 4.5 | 0.83 | 12/12 | 342.1 | PASS | reverted |
