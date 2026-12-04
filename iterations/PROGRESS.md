@@ -17,3 +17,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 | [010](010/notes.md) | Dec 04 01:49 | Higher clip-reuse penalty again (same result as 008) | **7.24** | 6.0 | 0.727 | 0.667 | 0.287 | 7.9 | 0.74 | 11/12 | 357.0 | PASS | reverted |
 | [011](011/notes.md) | Dec 04 01:57 | Smooth slow motion: blend neighbouring frames in speed ramps | **7.37** | 6.0 | 0.842 | 0.612 | 0.284 | 7.9 | 0.54 | 12/12 | 339.0 | PASS | kept |
 | [012](012/notes.md) | Dec 04 02:04 | Stronger shot colour match (70 % -> 85 %) | **7.53** | 6.0 | 0.762 | 0.720 | 0.291 | 4.6 | 0.56 | 12/12 | 341.3 | PASS | kept |
+| [013](013/notes.md) | Dec 04 02:11 | Photo shots filled from a video hold one sharp frame still | **7.91** | 6.5 | 0.818 | 0.720 | 0.290 | 4.6 | 0.84 | 12/12 | 343.6 | PASS | kept |
