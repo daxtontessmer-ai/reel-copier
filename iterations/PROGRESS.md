@@ -6,3 +6,4 @@ Benchmark and formula: [SCORING.md](SCORING.md). Each row links to its folder. C
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | [000](000/notes.md) | Dec 04 00:37 | Baseline: unchanged claude head b238283 | **5.96** | 4.0 | 0.667 | 0.638 | 0.241 | 24.9 | 0.65 | 11/12 | 176.2 | PASS | baseline |
 | [001](001/notes.md) | Dec 04 00:44 | Each shot pulled 70 % toward the original shot's light and colour | **6.76** | 5.0 | 0.609 | 0.566 | 0.279 | 8.1 | 0.66 | 11/12 | 268.1 | PASS | kept |
+| [002](002/notes.md) | Dec 04 00:49 | One grade per shot + gentler contrast (worse colour) | **6.65** | 5.0 | 0.583 | 0.641 | 0.274 | 10.2 | 0.63 | 11/12 | 236.4 | PASS | reverted |
