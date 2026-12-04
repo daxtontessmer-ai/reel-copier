@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None):
+                    text_bands=None, subject_area=None, people_like=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -226,6 +226,13 @@ class Planner:
                     w2 = _window(m, t0, d)
                     lat = float(np.mean([abs(x.get("pan", [0, 0])[0]) for x in w2])) * md.SAMPLE_FPS if w2 else 0
                     sc += 0.35 * min(1.0, lat / lateral) - 0.15
+                if people_like is not None and not prefer_person and not no_people:
+                    # people in the original shot (share of its frames) vs people in this window: a shot of two
+                    # friends at sunset wants people, a landscape wants none (DboT shot 6, Dec 4 iteration 002:
+                    # a close-up of rock filled the handshake shot)
+                    w3 = _window(m, t0, d)
+                    have = float(np.mean([min(1, x.get("people", 0)) for x in w3])) if w3 else 0.0
+                    sc -= PEOPLE_MATCH_W * abs(have - people_like)
                 if no_people:
                     # the empty landing shot of a teleport: scenery, nobody in it (the people arrive next)
                     sc -= 0.5 * (np.mean([min(1, x.get("people", 0)) for x in w_]) if w_ else 0)
@@ -338,6 +345,42 @@ def _hud_slots(tpl):
 
 
 SHOT_LOOK = 0.7          # how far a user clip moves toward the original shot's look (0 = not at all)
+
+
+PEOPLE_MATCH_W = 0.35     # how much a window loses when its people / no people differs from the original shot
+
+
+def original_people(tpl, base=None):
+    """{slot index: share of the original shot that shows people (0-1)}, from 3 frames per shot of the original
+    reel, with the same person model and frame size the clip scan uses. {} when the original is not on disk."""
+    from . import assets
+    from . import media as md_
+    try:
+        ref = assets.reference(tpl)
+    except Exception:
+        return {}
+    if not ref or not os.path.isfile(ref):
+        return {}
+    import subprocess
+    fps = tpl["fps_num"] / tpl["fps_den"]
+    W, H = tpl["w"], tpl["h"]
+    aw = md_.AW if W >= H else int(md_.AW * W / H) // 2 * 2
+    ah = int(round(aw * H / W / 2)) * 2
+    out = {}
+    for s in tpl["slots"]:
+        hits = []
+        for q in (0.25, 0.5, 0.75):
+            t = (s["start"] + q * (s["end"] - s["start"])) / fps
+            raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", ref, "-frames:v", "1",
+                                  "-vf", f"scale={aw}:{ah}:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                                 capture_output=True).stdout
+            if len(raw) < aw * ah * 3:
+                continue
+            f = np.frombuffer(raw[:aw * ah * 3], np.uint8).reshape(ah, aw, 3)
+            hits.append(min(1, md_._people(f)))
+        if hits:
+            out[s["index"]] = float(np.mean(hits))
+    return out
 
 
 def reel_grade(tpl, log=None):
@@ -870,6 +913,7 @@ def _plan(tpl, media, base, force):
     hud = _hud_slots(tpl)
     roles = _game_roles(tpl)
     levels = _motion_levels(tpl, P)
+    orig_people = original_people(tpl, tdir)
     lateral = _lateral(tpl)
     cut_to |= {k for k, v in roles.items() if v == "arrive"}
     out = list(out_log)
@@ -994,6 +1038,7 @@ def _plan(tpl, media, base, force):
                           subject_box=sb, subject_at=sat, subject_area=subject_area(tpl, s, tdir),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
+                          people_like=orig_people.get(s["index"]),
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
