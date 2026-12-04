@@ -14,6 +14,7 @@ The jobs (inputs never change between iterations, see SCORING.md):
 Big files (renders) go to .scratch/bench/NNN/ (git-ignored). Only small files go into iterations/NNN/.
 Run it with the app's Python: PY=$(sh phase-16-cloud-1/setup_env.sh); $PY iterations/score.py run 001
 """
+import calendar
 import json
 import os
 import re
@@ -434,8 +435,42 @@ def row(n, change, kept):
                 f"{j.get('score', '–')} | {key_metrics(d)} | {kept} |\n")
 
 
+PART_NAMES = {
+    "rebuild_cuts": "Rebuild: cuts", "rebuild_ssim": "Rebuild: SSIM", "rebuild_text": "Rebuild: text (OCR)",
+    "rebuild_audio": "Rebuild: audio", "own_cuts": "Own clips: cuts", "own_motion": "Own clips: motion",
+    "own_look": "Own clips: look (colour)", "own_caption_place": "Own clips: caption place",
+    "own_words": "Own clips: words readable", "own_audio": "Own clips: audio", "own_checks": "Own clips: self-checks",
+    "own_ssim": "Own clips: SSIM"}
+
+
+def notes(n, prev, title, what, why, kept):
+    """iterations/NNN/notes.md: the change in plain words, then the measured numbers next to iteration `prev`."""
+    d = json.load(open(os.path.join(HERE, n, "scores.json")))
+    p = json.load(open(os.path.join(HERE, prev, "scores.json")))
+    j, pj = d.get("judge") or {}, p.get("judge") or {}
+    L = [f"# Iteration {n}: {title}", "",
+         f"- **Code commit measured:** `{d['code_commit']}` (scored {d['scored_at_utc']} UTC = "
+         f"{time.strftime('%H:%M', time.gmtime(calendar.timegm(time.strptime(d['scored_at_utc'], '%Y-%m-%d %H:%M:%S')) - 6 * 3600))} CT, Dec 4 2026)",
+         f"- **Copy Fidelity:** {p['copy_fidelity']:.2f} (iteration {prev}) → **{d['copy_fidelity']:.2f}**",
+         f"- **Judge (AI opinion, not measured):** {pj.get('score', '–')} → **{j.get('score', '–')}**. {j.get('reason', '')}",
+         f"- **Kept or reverted:** {kept}", "", "## What changed", "", what, "", "## Why", "", why, "",
+         "## Measured parts (0 to 1)", "", f"| Part | Weight | {prev} | {n} |", "|---|---|---|---|"]
+    for k in WEIGHTS:
+        a, b = p["parts"][k], d["parts"][k]
+        mark = " ▲" if b > a + 0.005 else " ▼" if b < a - 0.005 else ""
+        L.append(f"| {PART_NAMES[k]} | {WEIGHTS[k]} | {a:.3f} | {b:.3f}{mark} |")
+    L += ["", "## Key numbers", "", key_metrics(d).replace("; ", "  \n"), "",
+          "Job times (s): " + ", ".join(f"{k} {v['seconds']}" for k, v in (d.get("jobs") or {}).items()), "",
+          "## Files", "", "- `scores.json`: every measured number.",
+          "- `compare.jpg`: the app's contact sheets for both own-clip reels (original on top, copy below, one frame per shot)."]
+    open(os.path.join(HERE, n, "notes.md"), "w").write("\n".join(L) + "\n")
+
+
 if __name__ == "__main__":
     cmd, n = sys.argv[1], sys.argv[2]
+    if cmd == "notes":
+        notes(n, *sys.argv[3:8])
+        sys.exit(0)
     if cmd == "row":
         row(n, sys.argv[3], sys.argv[4])
         sys.exit(0)
