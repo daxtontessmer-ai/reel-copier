@@ -6,6 +6,7 @@ Three AI tools were tried on this project. Two were used for real work, and the 
 |---|---|---|---|
 | **Claude Code** (Anthropic) | **Used** | Wrote most of the app (analysis, rendering, checks, the Creator UI). For this portfolio it ran the real app, drove the browser to capture screenshots, ran both tests, drew the diagram, cut the demo video with ffmpeg, and drafted the site, guide, test report and changelog. | 64 commits authored "Claude" (`git log --format=%an`); `CLOUD_LOG.md`; this `portfolio/` folder |
 | **ChatGPT** (Plus, "Thinking" effort) | **Used** | 1) Independent frame-by-frame reviews of each remake. Claude then had to answer every point. 2) Built features on the `chatgpt` branch (Trim First editor, Phone Editor, Sony PCM audio previews, scene delete/undo), which were merged into `claude` on Nov 12. | `reviews/*_chatgpt_*.md` (7 reviews); merge commit `3cba6a1`; `REVIEW_PROTOCOL.md` |
+| **Codex** (OpenAI) | **Used** | Named by Daxton as one of the two AI tools he used on this project, alongside Claude (see [reflection.md](reflection.md)). | Daxton's own account. No Codex-authored commits are in the repo, so the repo cannot show which work it did. |
 | **Cursor Agent** | **Tried** | Asked to make the app run in a GitHub Codespace (dev container plus a forwarded port) so it could be opened from a phone. The pull request was opened but never merged into `main` or `claude`. | PR #1, branch `cursor/codespaces-reel-ui-97a2`, commit `3fb57e8` (author "Cursor Agent") |
 
 Non-AI tools used alongside them: Playwright and Chromium (driving the browser for screenshots and screen recording), ffmpeg (video editing for the demo), git and GitHub.
@@ -33,14 +34,13 @@ Non-AI tools used alongside them: Playwright and Chromium (driving the browser f
 |---|---|---|---|
 | **Claude Code** | **Used** | Ran the 5-hour iteration run: wrote `score.py`, made 22 one-change attempts (10 kept, 12 reverted), ran the final benchmark twice, captured real app screenshots, wrote the before/after write-up, and ran the second-reel before/after. | branch `iterate-dec4-claude` (PR 6), branch `second-reel-dec4-claude`; [before-after.md](before-after.md) |
 | **Cursor Agent** | **Tried again** | Given the same brief in parallel. It pushed its own branches (`iterate-dec4`, `second-reel-dec4`). Its second-reel run used the older `user_clips` set instead of the 11 benchmark clips, so its numbers are not comparable and were not used. | branches `iterate-dec4`, `second-reel-dec4` (author "Cursor Agent") |
-| **ChatGPT** | Planned reviewer | Asked to check the iteration run's results afterwards. | [DAXTON INPUT]: did this happen, and what did it say? |
+| **ChatGPT** | Planned reviewer | Asked to check the iteration run's results afterwards. | Not confirmed in the repo. |
 
-## How useful each tool was [DAXTON INPUT]
+## How useful each tool was (Daxton's own words, from the reflection)
 
-The rubric asks how useful each tool was. That is your judgment, so it is left for you:
-
-| Tool | Usefulness (1-5) | Why |
-|---|---|---|
-| Claude Code | [DAXTON INPUT] | [DAXTON INPUT] |
-| ChatGPT | [DAXTON INPUT] | [DAXTON INPUT] |
-| Cursor Agent | [DAXTON INPUT] | [DAXTON INPUT] |
+| Tool | How useful |
+|---|---|
+| Claude / Claude Code | Most useful. It found extra cuts the code was putting into videos and missing cuts the edit needed, which were hard to see because the edit blended together. |
+| Codex | Used alongside Claude. |
+| ChatGPT | Reviews and branch features, per the records above. |
+| Cursor Agent | Tried, not adopted: its pull request was never merged. |
