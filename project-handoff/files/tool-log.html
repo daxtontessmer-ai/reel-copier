@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Reel Copier tool-log</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font:15px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#15121c;max-width:820px;margin:0 auto;padding:28px 20px;background:#fff}
+h1{font-size:30px;margin:0 0 8px;color:#1b0b2e}h2{font-size:21px;margin:28px 0 8px;padding-top:10px;border-top:2px solid #e2407a33;color:#3b1360}
+img{max-width:100%;border:1px solid #ddd;border-radius:8px;display:block;margin:10px 0}
+code{background:#f3eef8;padding:1px 4px;border-radius:4px;font-size:.9em}pre{background:#f3eef8;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6f2fa}
+details{border:1px solid #e6dfee;border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}
+figure{margin:10px 0}figcaption{font-size:13px;color:#5e5470}
+@media print{h2{break-after:avoid}img,figure,table,details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1 id="tool-log">Tool log</h1>
+<p>Three AI tools were tried on this project. Two were used for real
+work, and the third was tried once and not adopted. Each claim below
+points to evidence in the repo.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Tried / used</th>
+<th>What it was used for</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Claude Code</strong> (Anthropic)</td>
+<td><strong>Used</strong></td>
+<td>Wrote most of the app (analysis, rendering, checks, the Creator UI).
+For this portfolio it ran the real app, drove the browser to capture
+screenshots, ran both tests, drew the diagram, cut the demo video with
+ffmpeg, and drafted the site, guide, test report and changelog.</td>
+<td>64 commits authored &quot;Claude&quot; (<code>git log --format=%an</code>);
+<code>CLOUD_LOG.md</code>; this <code>portfolio/</code> folder</td>
+</tr>
+<tr class="even">
+<td><strong>ChatGPT</strong> (Plus, &quot;Thinking&quot; effort)</td>
+<td><strong>Used</strong></td>
+<td>1) Independent frame-by-frame reviews of each remake. Claude then
+had to answer every point. 2) Built features on the <code>chatgpt</code>
+branch (Trim First editor, Phone Editor, Sony PCM audio previews, scene
+delete/undo), which were merged into <code>claude</code> on Nov 12.</td>
+<td><code>reviews/*_chatgpt_*.md</code> (7 reviews); merge commit
+<code>3cba6a1</code>; <code>REVIEW_PROTOCOL.md</code></td>
+</tr>
+<tr class="odd">
+<td><strong>Codex</strong> (OpenAI)</td>
+<td><strong>Used</strong></td>
+<td>Named by Daxton as one of the two AI tools he used on this project,
+alongside Claude (see <a href="reflection.html">reflection.md</a>).</td>
+<td>Daxton&#39;s own account. No Codex-authored commits are in the repo, so
+the repo cannot show which work it did.</td>
+</tr>
+<tr class="even">
+<td><strong>Cursor Agent</strong></td>
+<td><strong>Tried</strong></td>
+<td>Asked to make the app run in a GitHub Codespace (dev container plus
+a forwarded port) so it could be opened from a phone. The pull request
+was opened but never merged into <code>main</code> or
+<code>claude</code>.</td>
+<td>PR #1, branch <code>cursor/codespaces-reel-ui-97a2</code>, commit
+<code>3fb57e8</code> (author &quot;Cursor Agent&quot;)</td>
+</tr>
+</tbody>
+</table>
+<p>Non-AI tools used alongside them: Playwright and Chromium (driving
+the browser for screenshots and screen recording), ffmpeg (video editing
+for the demo), git and GitHub.</p>
+<h2 id="what-had-to-be-fixed-by-hand">What had to be fixed by hand</h2>
+<h3 id="during-the-project-from-the-repos-own-records">During the
+project (from the repo&#39;s own records)</h3>
+<ul>
+<li><strong>Direction and priorities came from a person, not the
+AI.</strong> <code>FEEDBACK_DABO1.md</code>,
+<code>FEEDBACK_DABO2.md</code> and <code>PRIORITIES_NOV5.md</code> are
+human feedback that redirected the work. One example: &quot;carried-over
+subject transitions&quot; became the top priority after the AI had been
+polishing other things.</li>
+<li><strong>Merge damage.</strong> The Nov 5 merges silently deleted
+three functions (<code>captions_filled</code>, <code>card_text</code>&#39;s
+<code>best = {}</code>, and <code>best_font</code>&#39;s return type), which
+broke every auto run. They had to be found and restored
+(<code>CLOUD_LOG.md</code>, Cloud session 6 part 2).</li>
+<li><strong>AI reviews had to be checked against frames.</strong>
+Several ChatGPT review points turned out to be footage limits rather
+than code bugs (for example, &quot;all six video clips in user_clips are car
+interiors&quot;), and were answered with frame evidence in
+<code>reviews/evidence/</code> instead of code changes.</li>
+<li><strong>A wrong environment.</strong> A pinned Python environment
+had OpenCV 5, which segfaulted. The fix was a guard in the CLI
+(<code>LESSONS.md</code> lesson 61).</li>
+</ul>
+<h3 id="during-this-packaging-session-mistakes-caught-and-corrected-before-publishing">During
+this packaging session (mistakes caught and corrected before
+publishing)</h3>
+<ul>
+<li><strong>The first run launched the wrong version.</strong>
+<code>app-latest/</code> on <code>main</code> served the 2-button
+version chooser instead of the app. Switching to the <code>claude</code>
+branch, where the real Creator UI lives, fixed it. This is also logged
+as a bug in the changelog.</li>
+<li><strong>The OpenCV install was broken twice.</strong> Plain
+<code>pip</code> left two OpenCV packages fighting. A manual uninstall
+and a pinned reinstall fixed it. A later check showed the project&#39;s own
+<code>setup_env.sh</code> repairs this automatically, so the guide now
+points there.</li>
+<li><strong>The Test 2 script waited on the wrong thing.</strong> It
+assumed &quot;Fill with original clips&quot; renders, and sat idle for 10 minutes.
+After reading the UI code (<code>act(&quot;originals&quot;)</code> only fills the
+slots), the test was redone as Fill → Render → Verify.</li>
+<li><strong>The site&#39;s diagram clashed with the page CSS.</strong>
+Inlining the SVG would have let its internal class names
+(<code>.sub</code>, <code>.b</code>) restyle the page. The rendered PNG
+is embedded instead.</li>
+<li><strong>Every claim in the site and guide was checked against the
+code or a real run.</strong> Features that weren&#39;t re-run (Copy a new
+reel, Quick Fill, Trim First, hooks) are labelled &quot;in repo, not
+re-tested&quot; instead of being claimed as working.</li>
+</ul>
+<blockquote>
+<p><strong>Daxton: before submitting, add anything <em>you</em>
+personally changed by hand</strong> (for example, wording you rewrote in
+the reflection, or screenshots you re-took). The grader asks what
+<em>you</em> had to fix.</p>
+</blockquote>
+<h2 id="iteration-run-and-second-reel-after-the-nov-13-package">Iteration
+run and second reel (after the Nov 13 package)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>Tried / used</th>
+<th>What it did</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Claude Code</strong></td>
+<td><strong>Used</strong></td>
+<td>Ran the 5-hour iteration run: wrote <code>score.py</code>, made 22
+one-change attempts (10 kept, 12 reverted), ran the final benchmark
+twice, captured real app screenshots, wrote the before/after write-up,
+and ran the second-reel before/after.</td>
+<td>branch <code>iterate-dec4-claude</code> (PR 6), branch
+<code>second-reel-dec4-claude</code>; <a href="before-after.html">before-after.md</a></td>
+</tr>
+<tr class="even">
+<td><strong>Cursor Agent</strong></td>
+<td><strong>Tried again</strong></td>
+<td>Given the same brief in parallel. It pushed its own branches
+(<code>iterate-dec4</code>, <code>second-reel-dec4</code>). Its
+second-reel run used the older <code>user_clips</code> set instead of
+the 11 benchmark clips, so its numbers are not comparable and were not
+used.</td>
+<td>branches <code>iterate-dec4</code>, <code>second-reel-dec4</code>
+(author &quot;Cursor Agent&quot;)</td>
+</tr>
+<tr class="odd">
+<td><strong>ChatGPT</strong></td>
+<td>Planned reviewer</td>
+<td>Asked to check the iteration run&#39;s results afterwards.</td>
+<td>Not confirmed in the repo.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-useful-each-tool-was-daxtons-own-words-from-the-reflection">How
+useful each tool was (Daxton&#39;s own words, from the reflection)</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Tool</th>
+<th>How useful</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Claude / Claude Code</td>
+<td>Most useful. It found extra cuts the code was putting into videos
+and missing cuts the edit needed, which were hard to see because the
+edit blended together.</td>
+</tr>
+<tr class="even">
+<td>Codex</td>
+<td>Used alongside Claude.</td>
+</tr>
+<tr class="odd">
+<td>ChatGPT</td>
+<td>Reviews and branch features, per the records above.</td>
+</tr>
+<tr class="even">
+<td>Cursor Agent</td>
+<td>Tried, not adopted: its pull request was never merged.</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

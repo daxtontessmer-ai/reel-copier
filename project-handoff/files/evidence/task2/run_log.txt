@@ -1,0 +1,12 @@
+01:09:42 clips summary Every shot
+11 shots · 0 with your clips
+01:09:53 {"s":"rendering… 10s","busy":true}
+01:10:23 {"s":"rendering… 40s","busy":true}
+01:10:53 {"s":"rendering… 70s","busy":true}
+01:11:23 {"s":"rendering… 101s","busy":true}
+01:11:53 {"s":"rendering… 131s","busy":true}
+01:12:23 {"s":"rendered ✓","busy":false}
+01:12:23 final {"s":"rendered ✓","busy":false}
+01:12:23 render s 161.413
+01:12:34 {"s":"checking…","r":""}
+01:12:54 verify s 27.172

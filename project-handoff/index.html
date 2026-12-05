@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reel Copier Handoff</title>
+<style>
+:root{--bg:#0d0b12;--card:#17131f;--ink:#f3eff8;--muted:#b0a4c4;--line:#33294a;--accent:#ff6fa3;--ok:#4ade80;--todo:#fbbf24;--grad:linear-gradient(90deg,#f7893b,#e2407a 50%,#8e3bd8)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:radial-gradient(circle at 30% 0%,#3b0764,#0d0b12 60%) fixed #0d0b12;color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:36px max(16px,4vw) 60px}
+h1{font-size:clamp(30px,5vw,44px);margin:0 0 6px;letter-spacing:-.02em}.bar{height:6px;width:180px;border-radius:3px;background:var(--grad);margin-bottom:14px}
+h2{font-size:22px;margin:34px 0 10px}p{color:var(--muted);max-width:72ch}a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;color:var(--ink)}
+a.card:hover,a.card:focus-visible{border-color:var(--accent)}a.card b{display:block;font-size:17px;margin:2px 0}a.card span{color:var(--muted);font-size:14px}
+.n{font-size:12px;font-weight:800;color:var(--accent)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{color:var(--muted)}
+.ok{color:var(--ok);font-weight:700;white-space:nowrap}.todo{color:var(--todo);font-weight:700;white-space:nowrap}
+img{width:100%;border-radius:14px;border:1px solid var(--line);margin-top:12px}
+.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.vids figure{margin:0}.vids video{width:100%;max-height:560px;background:#000;border-radius:12px;display:block}.vids figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+</style></head><body><main>
+<h1>Reel Copier: project handoff</h1><div class="bar"></div>
+<p>Reel Copier copies the <i>edit</i> of a finished Instagram reel (cuts, shot lengths, transitions, text boxes, the song) into a template, then rebuilds that same edit with your own clips and words. It runs locally on your computer. This page links every part of the handoff. Everything here is real output from the running app; anything not re-run is labelled.</p>
+<p><b>Open this page from inside the unzipped <code>project-handoff</code> folder</b> so the links work. <a href="files/overview.html">overview.html</a> and <a href="guide.pdf">guide.pdf</a> also work on their own.</p>
+<p><b>Versions:</b> the guide, tests and video are <b>documented at commit 5f3a46e</b> (branch <code>claude</code>). The before/after and the score chart come from the later iteration run (branch <code>iterate-dec4-claude</code>), which started from commit <code>b238283</code>.</p>
+
+<h2>Videos</h2>
+<div class="vids">
+<figure><video controls preload="metadata" src="showcase.mp4"></video><figcaption><b>Showcase (68 s):</b> the problem, using the app, the result</figcaption></figure>
+<figure><video controls preload="metadata" src="files/evidence/before-after-reel1/three_way_original_before_after.mp4"></video><figcaption><b>Before and after:</b> the original reel (top), the copy before the iteration run (middle, 5.96/10) and after it (bottom, 7.92/10), made from Daxton's own clips</figcaption></figure>
+</div>
+<p>Everything else (documents, screenshots, evidence, source) is in the <code>files</code> folder and linked below.</p>
+
+<h2>1 · Visualize</h2>
+<div class="grid">
+<a class="card" href="files/infographic.png"><span class="n">INFOGRAPHIC</span><b>How Reel Copier works</b><span>PNG export · <u>SVG source</u> in infographic.svg</span></a>
+<a class="card" href="files/infographic-prompts.html"><span class="n">PROMPTS + FACT-CHECK</span><b>How the infographic was made</b><span>Saved prompt and every label checked against the code</span></a>
+<a class="card" href="files/overview.html"><span class="n">INTERACTIVE OVERVIEW</span><b>What, who, works now, not yet, next</b><span>Self-contained · audience tabs, expandable lists, saved checklist, theme switch</span></a>
+<a class="card" href="files/how-it-copies.html"><span class="n">HOW IT COPIES</span><b>What the app measures, step by step</b><span>To-scale reel timeline, every measurement explained</span></a>
+<a class="card" href="files/text-vs-visual.html"><span class="n">TEXT VS VISUAL</span><b>The same information two ways</b><span>Where each answer is, what each version leaves out</span></a>
+</div>
+
+<h2>2 · Document</h2>
+<div class="grid">
+<a class="card" href="guide.pdf"><span class="n">TUTORIAL (PDF)</span><b>How to make your first reel</b><span>Setup, 9 numbered steps with expected results, troubleshooting, FAQ, 8 real screenshots</span></a>
+<a class="card" href="files/guide.html"><span class="n">TUTORIAL (HTML)</span><b>Same guide, standalone web page</b><span>Images built in · <u>guide.md</u> is the text source</span></a>
+<a class="card" href="files/screenshots/index.html"><span class="n">SCREENSHOTS</span><b>28 real app screenshots</b><span>guide/ (9), tests/ (12), iteration-run/ (7)</span></a>
+</div>
+
+<h2>3 · Showcase</h2>
+<div class="grid">
+<a class="card" href="showcase.mp4"><span class="n">VIDEO · 68 s</span><b>Problem → using it → result</b><span>Real screen footage, captions burned in · <u>showcase.srt</u></span></a>
+<a class="card" href="files/showcase-notes.html"><span class="n">SCENE LIST</span><b>What is in each scene, and its source</b><span>Every clip traced to a real recording</span></a>
+</div>
+
+<h2>4 · Prove</h2>
+<div class="grid">
+<a class="card" href="files/test-report.html"><span class="n">TESTS</span><b>2 real workflows tested</b><span>Setup, version, steps, expected vs actual, pass/fail, screenshots</span></a>
+<a class="card" href="files/before-after.html"><span class="n">BEFORE / AFTER</span><b>Copy Fidelity 5.96 → 7.92</b><span>Same reel, same 11 clips, real frames, numbers and app screenshots</span></a>
+<a class="card" href="files/evidence/before-after-reel1/progress.html"><span class="n">SCORE CHART</span><b>All 25 iterations</b><span>Chart, table, before/after slider</span></a>
+<a class="card" href="files/evidence/index.html"><span class="n">EVIDENCE</span><b>Raw outputs</b><span>Test runs, both before/after reels, videos, scores</span></a>
+<a class="card" href="files/changelog.html"><span class="n">CHANGELOG</span><b>Added, fixed, still broken</b><span>Dates or times and commit hashes · <u>changelog-update-prompt.md</u></span></a>
+</div>
+
+<h2>Across all parts</h2>
+<div class="grid">
+<a class="card" href="files/tool-log.html"><span class="n">TOOL LOG</span><b>4 tools tried, 3 used</b><span>Claude, Codex, ChatGPT used · Cursor Agent tried</span></a>
+<a class="card" href="files/reflection.html"><span class="n">REFLECTION</span><b>200-300 words</b><span>In Daxton's own words, 273 words</span></a>
+<a class="card" href="files/source/README.md"><span class="n">SOURCE</span><b>Where the code lives</b><span>Repo, branches, commits, scoring scripts</span></a>
+</div>
+
+<h2>Checklist</h2>
+<div class="tw"><table>
+<tr><th>Requirement</th><th>Where</th><th>Status</th></tr>
+<tr><td>Infographic exported; labels fact-checked</td><td>infographic.png / .svg, infographic-prompts.md</td><td class="ok">done</td></tr>
+<tr><td>Self-contained HTML overview opens locally; two interactions work</td><td>overview.html (4 interactions, tested in a browser)</td><td class="ok">done</td></tr>
+<tr><td>Text and visual/interactive versions of the same information, compared</td><td>guide.pdf vs overview.html + infographic; text-vs-visual.md</td><td class="ok">done</td></tr>
+<tr><td>User guide: end-to-end workflow, troubleshooting, personally validated steps</td><td>guide.pdf</td><td class="ok">done (validated by Daxton)</td></tr>
+<tr><td>At least five authentic, annotated screenshots</td><td>guide.pdf (8), test-report.md (11), before-after.md (7)</td><td class="ok">done</td></tr>
+<tr><td>30-90 s MP4, three scenes, motion, real footage</td><td>showcase.mp4 (68 s)</td><td class="ok">done</td></tr>
+<tr><td>Two documented workflows with real visual evidence</td><td>test-report.md</td><td class="ok">done</td></tr>
+<tr><td>Before/after pair clearly documented</td><td>before-after.md (+ a second reel)</td><td class="ok">done</td></tr>
+<tr><td>Evidence-based changelog and repeatable update prompt</td><td>changelog.md, changelog-update-prompt.md</td><td class="ok">done</td></tr>
+<tr><td>Tool log: 3 investigated, 2 used</td><td>tool-log.md</td><td class="ok">done</td></tr>
+<tr><td>200-300 word reflection</td><td>reflection.md</td><td class="ok">done (your words)</td></tr>
+<tr><td>One index, working relative links, no secrets</td><td>this page</td><td class="ok">done (links checked)</td></tr>
+</table></div>
+
+<img src="files/infographic.png" alt="Diagram of how Reel Copier works: Copy, Auto-fill, Render, Check">
+</main></body></html>

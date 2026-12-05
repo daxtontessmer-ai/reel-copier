@@ -1,0 +1,413 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>How Reel Copier Copies a Reel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* layout: one reading column like a lab report; each measurement is an "instrument card" with method, threshold and the field it writes;
+   a to-scale reel timeline (the app's own track colours) is the page's one bold visual */
+:root{
+  --bg:#f4f5f8; --panel:#ffffff; --sunk:#eceef3; --fg:#15171d; --mute:#5b6070; --line:#dcdfe7;
+  --accent:#c21f6a; --accent-ink:#ffffff; --ok:#0f7a43;
+  --t-cut:#8a90a0; --t-whip:#d98a00; --t-cutout:#d1246e; --t-layered:#7c3aed; --t-panels:#0e8f86; --t-inset:#2563eb; --t-fade:#4b5160;
+  --t-video:#334155; --t-photo:#0f766e; --t-ramp:#d98a00;
+  --display:"Bricolage Grotesque","Space Grotesk",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e0f14; --panel:#171920; --sunk:#1f222b; --fg:#eef0f5; --mute:#a2a7b6; --line:#2b2f3a;
+  --accent:#f0559a; --accent-ink:#14060c; --ok:#4ade80;
+  --t-cut:#7d8496; --t-whip:#f5a524; --t-cutout:#f0559a; --t-layered:#a78bfa; --t-panels:#2dd4bf; --t-inset:#60a5fa; --t-fade:#8b92a5;
+  --t-video:#475569; --t-photo:#14b8a6; --t-ramp:#f5a524; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e0f14; --panel:#171920; --sunk:#1f222b; --fg:#eef0f5; --mute:#a2a7b6; --line:#2b2f3a;
+  --accent:#f0559a; --accent-ink:#14060c; --ok:#4ade80;
+  --t-cut:#7d8496; --t-whip:#f5a524; --t-cutout:#f0559a; --t-layered:#a78bfa; --t-panels:#2dd4bf; --t-inset:#60a5fa; --t-fade:#8b92a5;
+  --t-video:#475569; --t-photo:#14b8a6; --t-ramp:#f5a524; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.62 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 72px}
+main{max-width:900px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.1;letter-spacing:-.015em;margin:0}
+h1{font-size:clamp(38px,7vw,64px);font-weight:800;margin:44px 0 14px}
+h2{font-size:clamp(26px,4vw,34px);font-weight:800;margin:0 0 10px}
+h3{font-size:20px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+ul,ol{margin:0 0 12px;padding-left:22px;max-width:68ch}
+li{margin:3px 0}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.lede{font-size:19px;color:var(--mute);max-width:62ch}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;display:block}
+section.part{padding:52px 0 8px;border-top:1px solid var(--line);margin-top:40px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.toc a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--fg);font-size:14px;background:var(--panel)}
+.toc a:hover{border-color:var(--accent)}
+.toc b{font:600 11px var(--mono);color:var(--accent);margin-right:6px}
+
+/* the measured reel */
+.reel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;margin:30px 0 8px}
+.reelhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.reelhead b{font:600 15px var(--display)}
+.reelhead span{font:12px var(--mono);color:var(--mute)}
+.tlscroll{overflow-x:auto}
+.tlbox{min-width:640px;position:relative}
+.trk{position:relative;height:40px;margin:4px 0;border-radius:6px;background:var(--sunk)}
+.trk.fx{height:26px}
+.lbl{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-top:10px}
+.shot{position:absolute;top:2px;bottom:2px;border-radius:5px;background:var(--t-video);color:#fff;font:600 11px var(--mono);padding:3px 4px;overflow:hidden;white-space:nowrap;border:1px solid #ffffff22}
+.shot.photo{background:var(--t-photo)}
+.shot .ramp{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--t-ramp)}
+.shot .z{position:absolute;right:3px;top:3px;font-size:9px;opacity:.9}
+.fxm{position:absolute;top:3px;bottom:3px;border-radius:4px;min-width:5px}
+.ruler{position:relative;height:18px;font:10px var(--mono);color:var(--mute);border-top:1px solid var(--line);margin-top:6px}
+.ruler span{position:absolute;top:3px;transform:translateX(-50%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.cap{font-size:13.5px;color:var(--mute);margin-top:6px}
+
+/* instrument cards */
+.inst{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;margin:18px 0}
+.inst .tag{font:600 11px var(--mono);color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.inst h3{margin:4px 0 8px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;margin:10px 0 12px;font-size:14.5px}
+.kv dt{font:600 12px var(--mono);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding-top:3px}
+.kv dd{margin:0;min-width:0}
+@media (max-width:560px){.kv{grid-template-columns:1fr}.kv dt{padding-top:8px}}
+.thr{font-family:var(--mono);font-size:.86em;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--fg);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.tbl{overflow-x:auto;margin:12px 0 14px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+td.f{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:12.5px}
+pre{font:12.5px/1.6 var(--mono);background:var(--sunk);padding:14px 16px;border-radius:10px;overflow-x:auto;margin:10px 0 14px}
+pre .c{color:var(--mute)}
+.ex{border-left:3px solid var(--accent);padding:6px 0 6px 14px;margin:12px 0;font-size:14.5px}
+.ex b{font-family:var(--display)}
+.note{background:var(--sunk);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:15px}
+
+/* block grid diagram */
+.grids{display:flex;flex-wrap:wrap;gap:18px;margin:12px 0}
+.grid{min-width:0}
+.cells{display:grid;grid-template-columns:repeat(16,14px);gap:2px}
+.cells i{width:14px;height:10px;border-radius:2px;background:var(--sunk);display:block}
+.cells i.on{background:var(--accent)}
+.grid p{font-size:13px;color:var(--mute);margin-top:6px;max-width:240px}
+
+/* render order */
+ol.steps{counter-reset:s;list-style:none;padding:0;max-width:none}
+ol.steps li{counter-increment:s;position:relative;padding:9px 0 9px 46px;border-bottom:1px dashed var(--line);margin:0}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--mono);background:var(--sunk);border:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.toc a{transition:border-color .15s}}
+</style>
+
+<main>
+<header>
+  <span class="eyebrow">Reel Copier · the copying process</span>
+  <h1>How Reel Copier Copies a Reel</h1>
+  <p class="lede">Reel Copier never reuses the original video. It watches the reel frame by frame and writes down measurements: where every cut lands, how each shot moves, how the shots hand off, where every word sits and when, and what the song is. Those numbers become a template with numbered slots. Your videos go into the slots, and the renderer draws the same edit again from the numbers.</p>
+  <ul class="toc">
+    <li><a href="#measure"><b>1</b>What it measures</a></li>
+    <li><a href="#template"><b>2</b>Building the template</a></li>
+    <li><a href="#fill"><b>3</b>Putting your videos in</a></li>
+    <li><a href="#render"><b>4</b>Drawing the reel again</a></li>
+    <li><a href="#check"><b>5</b>Checking the copy</a></li>
+  </ul>
+
+  <div class="reel" aria-label="DboTvwWBLWT measured timeline">
+    <div class="reelhead"><b>One reel, as the copier measured it</b><span>DboTvwWBLWT · 1916×1078 · 23.976 fps · 21.36 s · 512 frames</span></div>
+    <div class="tlscroll"><div class="tlbox" id="tl">
+      <div class="lbl">Shots (slots)</div><div class="trk" id="shots"></div>
+      <div class="lbl">Transitions and effects</div><div class="trk fx" id="fx"></div>
+      <div class="ruler" id="ruler"></div>
+    </div></div>
+    <div class="legend">
+      <span><i style="background:var(--t-video)"></i>video shot</span><span><i style="background:var(--t-photo)"></i>photo shot</span>
+      <span><i style="background:var(--t-ramp)"></i>speed ramp (bar under the shot)</span><span>Z zoom · P pan</span>
+      <span><i style="background:var(--t-whip)"></i>whip</span><span><i style="background:var(--t-cutout)"></i>cut-out</span>
+      <span><i style="background:var(--t-layered)"></i>layered</span><span><i style="background:var(--t-panels)"></i>panels</span>
+      <span><i style="background:var(--t-inset)"></i>inset</span><span><i style="background:var(--t-fade)"></i>fade</span>
+    </div>
+    <p class="cap">Drawn to scale from the template's own numbers. 19 shots (3 of them photos), 6 plain cuts, 2 whip pans, 5 person cut-outs, 3 layered reveals, a 3-pane reveal, an inset box and a fade-out. Shots 3, 5 and 6 have speed ramps; shots 3 and 4 zoom; 4 and 19 pan.</p>
+  </div>
+</header>
+
+<section class="part" id="measure">
+  <span class="eyebrow">Part 1</span>
+  <h2>What it measures when it copies a reel</h2>
+  <p>Command: <code>reelcopier16.py copy reel.mp4</code> (the app's copy button runs the same code). The reel is decoded twice at small sizes so the math is fast: <b>160 px wide</b> for cuts and motion, <b>480 px wide</b> for transition shapes. Text is read on frames at half size. Every measurement below is stored in frame numbers of the original, so it lines up exactly.</p>
+
+  <div class="inst" id="m-format">
+    <span class="tag">Measurement 1 · analyze.py</span>
+    <h3>The reel's format</h3>
+    <dl class="kv">
+      <dt>Records</dt><dd>width and height (phone rotation applied), frame rate as an exact fraction, total frame count, duration</dd>
+      <dt>Stored as</dt><dd><code>w</code>, <code>h</code>, <code>fps_num</code>/<code>fps_den</code>, <code>n_frames</code>, <code>duration</code>, plus the <code>export</code> size</dd>
+      <dt>Why</dt><dd>The remake comes out at the original's exact size and frame rate, so every cut can land on the same frame.</dd>
+    </dl>
+  </div>
+
+  <div class="inst" id="m-cuts">
+    <span class="tag">Measurement 2 · cuts.py</span>
+    <h3>Where every shot starts and ends</h3>
+    <p>Each 160 px frame is split into a <b>16 × 9 grid</b> of blocks (144 blocks). For every block the copier measures how much its average colour changed from the previous frame.</p>
+    <div class="grids">
+      <div class="grid"><div class="cells" id="g-cut"></div><p><b>Hard cut:</b> most blocks change suddenly in this one frame.</p></div>
+      <div class="grid"><div class="cells" id="g-part"></div><p><b>Reveal starting:</b> only part of the picture switches (a box, a band, a person).</p></div>
+      <div class="grid"><div class="cells" id="g-none"></div><p><b>Whip pan:</b> blocks change a lot, but over several frames, so it's not counted as a cut.</p></div>
+    </div>
+    <dl class="kv">
+      <dt>Sudden change</dt><dd>a block counts as "impulsive" in frame <i>k</i> when its change is over <span class="thr">18</span> colour levels <i>and</i> over <span class="thr">2.2× + 4</span> the change into the frames on either side</dd>
+      <dt>Event</dt><dd>at least <span class="thr">12 %</span> of blocks are impulsive</dd>
+      <dt>Hard cut</dt><dd><span class="thr">≥ 50 %</span> of blocks impulsive, or <span class="thr">≥ 60 %</span> changed a lot with a colour-histogram jump <span class="thr">≥ 0.3</span></dd>
+      <dt>Cut under a layer</dt><dd>if a phone UI, frame or caption stays still over the cut, only the moving blocks are judged (still part <span class="thr">≥ 15 %</span>, moving blocks <span class="thr">≥ 60 %</span> impulsive)</dd>
+      <dt>Hidden cuts</dt><dd>a cut buried in fast camera motion: ≥ 3 frames of big change with unrelated content before and after (colour histogram and coarse picture both jump)</dd>
+      <dt>Stored as</dt><dd><code>slots[]</code>: <code>start</code> and <code>end</code> frame of every shot, <code>hidden_cuts</code></dd>
+    </dl>
+  </div>
+
+  <div class="inst" id="m-trans">
+    <span class="tag">Measurement 3 · cuts.py, layers.py, panes.py</span>
+    <h3>How one shot hands off to the next</h3>
+    <p>When only part of the picture changes and the rest follows within <span class="thr">12 frames</span>, and together those changes cover <span class="thr">≥ 80 %</span> of the frame, the copier treats it as a transition. For every frame of it, it saves a <b>mask</b>: which pixels already show the next shot. A pixel counts as the next shot when it is closer to the next shot's first clean frame than to the last shot's last frame by at least <span class="thr">10</span> levels.</p>
+    <div class="tbl"><table>
+      <tr><th>Type</th><th>How it is recognised</th><th>What is saved per frame</th></tr>
+      <tr><td><span style="color:var(--t-inset)">■</span> inset</td><td>the mask is one straight box or band</td><td>the box as fractions of the frame (<code>rect</code>)</td></tr>
+      <tr><td><span style="color:var(--t-panels)">■</span> panels</td><td>2 or more tilted windows on ≥ 30 % of its frames</td><td>each window's four corners (<code>polys</code>), windows added one after another</td></tr>
+      <tr><td><span style="color:var(--t-cutout)">■</span> cut-out</td><td>an odd-shaped mask: a person or object</td><td>the mask as a PNG, the subject's own mask, its box, person or object, the outline stroke</td></tr>
+      <tr><td><span style="color:var(--t-layered)">■</span> layered</td><td>a box whose subject breaks out of it</td><td>the band, plus the subject drawn over it</td></tr>
+      <tr><td>carry</td><td>the old shot's subject stays over the new shot, then hands off</td><td>same as cut-out, from the other side</td></tr>
+      <tr><td>wipe</td><td>one solid shape (≥ 93 % solid) that keeps growing to ≥ 1.5× its size</td><td>the mask per frame</td></tr>
+      <tr><td>dissolve</td><td>the whole picture is a blend: 8–92 % of the next shot on ≥ 70 % of its frames</td><td>one blend amount per frame (<code>alpha</code>)</td></tr>
+    </table></div>
+    <div class="ex"><b>Real example (DboT, 12.35 s):</b> a 3-pane reveal. Windows on screen per frame: <code>1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3</code>; on frame 300 the three windows' corners are saved, e.g. the first one <code>[0.19, 0.09] [0.40, 0.09] [0.33, 0.89] [0.11, 0.90]</code>.</div>
+  </div>
+
+  <div class="inst" id="m-fx">
+    <span class="tag">Measurement 4 · template.py</span>
+    <h3>Effects around the cuts</h3>
+    <dl class="kv">
+      <dt>Whip pan</dt><dd>≥ 3 frames in a row moving over <span class="thr">4.5 %</span> of the frame width per frame, one direction, with a cut inside. Saved: direction, axis, and the exact shift on every frame (also diagonal x/y).</dd>
+      <dt>Flash</dt><dd>a frame within 2 frames of a cut that is <span class="thr">35 %</span> brighter than both neighbours and above <span class="thr">170</span> brightness</dd>
+      <dt>Fade</dt><dd>a shot whose last frame drops below <span class="thr">25 %</span> of its starting brightness; the fade's length (≥ 4 frames) and the brightness on every frame are saved</dd>
+      <dt>Stored as</dt><dd><code>timeline[]</code> and <code>fx[]</code>: type, start, end, the cut frame, values per frame</dd>
+    </dl>
+    <div class="ex"><b>Real examples (DboT):</b> whip left at 4.96 s with shifts <code>-0.063, -0.083, -0.057</code> of the width per frame. Fade-out from 20.23 s with brightness per frame <code>0.96, 0.91, 0.87 … 0.07, 0.03, 0</code>.</div>
+  </div>
+
+  <div class="inst" id="m-motion">
+    <span class="tag">Measurement 5 · template.py → motion()</span>
+    <h3>Motion on every single frame</h3>
+    <p>Between each frame and the one before it, six numbers are measured and kept for the whole reel (<code>motion[]</code>). Everything about speed, zoom and pans is worked out from these.</p>
+    <div class="tbl"><table>
+      <tr><th>Field</th><th>Meaning</th><th>How</th><th>DboT frame 121</th></tr>
+      <tr><td class="f">dx, dy</td><td>how far the whole picture slid (fraction of width/height)</td><td>phase correlation</td><td class="num">-0.083, -0.020</td></tr>
+      <tr><td class="f">resp</td><td>how confident that slide measurement is</td><td>correlation peak</td><td class="num">0.706</td></tr>
+      <tr><td class="f">flow</td><td>typical movement of things in the picture (px)</td><td>optical flow, median</td><td class="num">5.221</td></tr>
+      <tr><td class="f">diff</td><td>how much the picture changed overall</td><td>mean pixel difference</td><td class="num">37.42</td></tr>
+      <tr><td class="f">zoom</td><td>scale change per frame (+ = pushing in)</td><td>radial part of the flow</td><td class="num">-0.0093</td></tr>
+    </table></div>
+  </div>
+
+  <div class="inst" id="m-shot">
+    <span class="tag">Measurement 6 · template.py, plates.py</span>
+    <h3>What each shot needs from your clip</h3>
+    <dl class="kv">
+      <dt>Kind</dt><dd><b>photo</b> when the picture barely changes (median change <span class="thr">&lt; 0.35</span> and never over <span class="thr">1.5</span>), otherwise <b>video</b></dd>
+      <dt>Orientation</dt><dd>landscape, portrait or square (more than 10 % wider or taller)</dd>
+      <dt>Length</dt><dd><code>t0</code>, <code>t1</code>, <code>frames</code>, <code>duration</code></dd>
+      <dt>Speed ramp</dt><dd>the flow, smoothed over 5 frames. A ramp is kept when its fastest part is <span class="thr">≥ 2.5×</span> its slowest, the change follows a steady trend (straight-line fit <span class="thr">r² ≥ 0.75</span>) and spans <span class="thr">≥ 3×</span>. Saved as playback-rate keyframes every ¼ s.</dd>
+      <dt>Clip length needed</dt><dd><code>needs_seconds</code>: how much of your clip the shot uses at that speed curve</dd>
+      <dt>Zoom</dt><dd>scale changes by <span class="thr">≥ 8 %</span>, steadily (<span class="thr">r² ≥ 0.8</span>, or 65 % of frames the same way). Saved as magnification keyframes every ⅙ s.</dd>
+      <dt>Pan</dt><dd>the picture travels <span class="thr">≥ 25 %</span> of the frame in one direction at ≥ 0.12 of the frame per second (slow drift ignored). Saved as the path of a sliding window.</dd>
+      <dt>Look</dt><dd>colour in Lab: average and spread of lightness and the two colour axes, sampled every 3rd frame (<code>look</code>)</dd>
+      <dt>Thumbnail</dt><dd>the middle frame of the shot (<code>thumbs/slotNN.jpg</code>)</dd>
+    </dl>
+    <pre><span class="c">// DboT shot 6, as stored</span>
+{ "id": 6, "start": 210, "end": 228, "t0": 8.759, "duration": 0.751,
+  "kind": "video", "orientation": "landscape", "speed_kind": "ramp-down",
+  "speed": [ {"t":0.0,"rate":1.0}, {"t":0.25,"rate":0.558}, {"t":0.501,"rate":0.312}, {"t":0.667,"rate":0.211} ],
+  "needs_seconds": 0.37,
+  "look": { "mean": [164.59, 137.26, 150.12], "std": [63.78, 6.44, 15.68] },
+  "thumb": "thumbs/slot06.jpg", "fill": null }</pre>
+    <p class="cap">Shot 6 slows down to about a fifth of its starting speed, so it only needs 0.37 s of your clip to fill 0.75 s on screen.</p>
+  </div>
+
+  <div class="inst" id="m-layout">
+    <span class="tag">Measurement 7 · canvas.py, overlays.py, insets.py, cards.py</span>
+    <h3>Where the footage sits, and what's layered over it</h3>
+    <dl class="kv">
+      <dt>Canvas box</dt><dd>Footage inside bars (DeDAu: video between black bars). Per pixel, the brightness spread across all shots: footage pixels vary by more than <span class="thr">12</span>, bars and fixed captions don't. Rows and columns where over half the pixels vary form the box. Saved: <code>canvas.box</code> and the bar colour.</dd>
+      <dt>A-roll groups</dt><dd>Footage that keeps coming back (a talking head). Two shots match when their colour layout correlates <span class="thr">≥ 0.65</span> <i>and</i> their edge structure correlates <span class="thr">≥ 0.45</span>; it needs <span class="thr">≥ 3</span> shots all matching one hub shot. Saved: <code>groups</code>, so one clip fills them all, in sync.</dd>
+      <dt>Overlays</dt><dd>Picture-in-picture boxes, screenshots and graphics. Long straight edges are paired into boxes, then each box is followed frame by frame. It counts only if its inside and outside change independently, so a TV in the footage isn't mistaken for one. Saved per box: position and size keyframes, opacity, corner radius, border width and colour, the time spans it appears, and its kind (video, photo, card, graphic).</dd>
+      <dt>Embedded posts</dt><dd>A steady rectangle (20–92 % of the frame, in ≥ 3 of 8 sampled frames) over footage that keeps playing around it. Saved as a footage layer; the app frame around it is drawn fresh, never copied.</dd>
+      <dt>Cards</dt><dd>A layer that is mostly one flat colour (<span class="thr">≥ 45 %</span> of pixels in one colour bin) is a stat card or chart. It is rebuilt (background, panels, bars) with its words and photos painted out.</dd>
+    </dl>
+    <div class="ex"><b>Real example (De_Aq):</b> overlay 1 is a photo box at the top left, 352×624 px, square corners, shown during 0–2.70 s, 15.40–16.07 s and 25.80–27.20 s.</div>
+  </div>
+
+  <div class="inst" id="m-text">
+    <span class="tag">Measurement 8 · text.py, stacked.py, captions.py, statictext.py, glyphs.py, outline.py, textroles.py</span>
+    <h3>Every word on screen</h3>
+    <p>Reels put text on screen in four ways, so there are four detectors. Each looks for ink of one colour class: <b>white</b> (every colour channel over 205, nearly grey), <b>black</b> (every channel under 52), or <b>white with a dark outline</b>.</p>
+    <div class="tbl"><table>
+      <tr><th>Detector</th><th>Finds</th><th>Signal</th></tr>
+      <tr><td class="f">text.py</td><td>pop-on words</td><td>ink that switches on in one frame and stays ≥ 3 frames</td></tr>
+      <tr><td class="f">stacked.py</td><td>words piling up into a sentence</td><td>the frame each pixel turns on; letters revealed together are one word</td></tr>
+      <tr><td class="f">captions.py</td><td>one word at a time in a band</td><td>the band's ink changes all at once when the word changes</td></tr>
+      <tr><td class="f">statictext.py</td><td>text that never changes</td><td>ink that stays put while the footage changes from shot to shot</td></tr>
+    </table></div>
+    <dl class="kv">
+      <dt>Reading</dt><dd>OCR (tesseract) on a clean black-and-white crop. A word is kept only if OCR confidence is <span class="thr">≥ 40</span> and drawing the word it read matches the ink's shape (overlap <span class="thr">≥ 0.45</span>, <span class="thr">≥ 0.8</span> for a single letter). This throws away OCR junk.</dd>
+      <dt>Position</dt><dd>the exact ink box in pixels (<code>box</code>), its line and place in the line</dd>
+      <dt>Timing</dt><dd>first and last frame on screen (<code>start</code>, <code>end</code>)</dd>
+      <dt>Colour</dt><dd>class and exact RGB</dd>
+      <dt>Font</dt><dd>The reel's real letter shapes are captured as an image (<code>glyph</code>). A stand-in font is also picked by scoring fonts against captions across the reel (<code>font_fallback</code>; DeDAu's is Caladea). The size and letter spacing are fitted so the drawn word fills the measured box.</dd>
+      <dt>Outline</dt><dd>rings 1–16 px around white words; the outline is as wide as the rings stay dark (any channel under 80) on ≥ 75 % of their pixels</dd>
+      <dt>Animation</dt><dd>a line that grows from its centre (<code>zoom</code>, its scale per frame) or types on letter by letter (<code>type-on</code>, with a cursor)</dd>
+      <dt>Role</dt><dd><b>main</b> (the reel's words, which yours replace in order), <b>label</b> on a graphic, <b>ui</b> text inside embedded footage, or noise (thrown away)</dd>
+    </dl>
+    <div class="tbl"><table>
+      <tr><th>DeDAu word</th><th>Ink box (x0, y0, x1, y1)</th><th>On screen</th><th>Line</th></tr>
+      <tr><td>Loremaxxing</td><td class="num">281, 293, 583, 344</td><td class="num">frame 0 → 322</td><td>1</td></tr>
+      <tr><td>with</td><td class="num">600, 292, 704, 331</td><td class="num">frame 0 → 322</td><td>1</td></tr>
+      <tr><td>bro</td><td class="num">721, 292, 798, 331</td><td class="num">frame 0 → 322</td><td>1</td></tr>
+      <tr><td>before</td><td class="num">237, 358, 381, 398</td><td class="num">frame 0 → 322</td><td>2</td></tr>
+      <tr><td>marriage</td><td class="num">402, 361, 603, 411</td><td class="num">frame 0 → 322</td><td>2</td></tr>
+      <tr><td>nerfes</td><td class="num">624, 358, 759, 399</td><td class="num">frame 0 → 322</td><td>2</td></tr>
+      <tr><td>us:</td><td class="num">780, 373, 839, 399</td><td class="num">frame 0 → 322</td><td>2</td></tr>
+    </table></div>
+    <p class="note"><b>The original words are then removed.</b> The template keeps each word's box, timing, colour, font and animation, but its text is emptied. The reel's wording is kept only as a hint for the editor, so your render shows your words, never the original creator's.</p>
+  </div>
+
+  <div class="inst" id="m-audio">
+    <span class="tag">Measurement 9 · template.py, beatgrid.py</span>
+    <h3>The sound</h3>
+    <dl class="kv">
+      <dt>Song</dt><dd>pulled out once into the template (<code>audio/original.m4a</code>), played from frame 0 so every cut still lands on its beat</dd>
+      <dt>Swapping songs</dt><dd>When you pick another song, its beats are found from the loudness onsets and a tempo between 70 and 180 BPM. Each cut that sat on a beat of the old song moves to the nearest beat or half-beat of the new one, at most a quarter beat away.</dd>
+      <dt>Stored as</dt><dd><code>audio</code>: original, swap, offset, gain</dd>
+    </dl>
+  </div>
+
+  <div class="inst" id="m-hook">
+    <span class="tag">Measurement 10 · hooks.py</span>
+    <h3>The opening (the hook)</h3>
+    <p>The first seconds of each reel are scored from the measurements above, so a template can be described and reused as an opening.</p>
+    <div class="tbl"><table>
+      <tr><th>Field</th><th>Meaning</th><th>DZ-In</th></tr>
+      <tr><td class="f">seconds</td><td>how long the opening runs</td><td class="num">2.77</td></tr>
+      <tr><td class="f">first_cut_s</td><td>when the first cut comes</td><td class="num">1.83</td></tr>
+      <tr><td class="f">cuts_in_3s, cuts_per_s</td><td>pace</td><td class="num">3, 1.0</td></tr>
+      <tr><td class="f">text_first, words_per_s</td><td>does text appear in the first 0.3 s; reading speed</td><td class="num">no, 0</td></tr>
+      <tr><td class="f">motion_open, motion_vs_reel</td><td>how much the opening moves, compared with the whole reel</td><td class="num">0.169, 0.84</td></tr>
+      <tr><td class="f">transitions, effects, speed_ramps, overlays, talking_head</td><td>what happens in the opening</td><td class="num">none</td></tr>
+    </table></div>
+    <p class="cap">Labels for DZ-In: "visual-first", "rapid-fire montage".</p>
+  </div>
+</section>
+
+<section class="part" id="template">
+  <span class="eyebrow">Part 2</span>
+  <h2>How the measurements become a template</h2>
+  <p>After measuring, <code>copy_reel</code> turns the numbers into <code>templates/&lt;reel id&gt;/template.json</code>, the edit with empty, numbered slots for your footage. In order:</p>
+  <ol>
+    <li><b>Shots become slots.</b> Every shot gets an id, its frames, kind, orientation, speed curve, zoom, pan, look and thumbnail, and an empty <code>fill</code> for your clip.</li>
+    <li><b>Cuts and effects become one timeline.</b> Transitions get their type and a plain label ("the next clip's subject cut out over the previous one"). Whips, flashes and fades go in <code>fx</code>. Every remaining cut is listed too.</li>
+    <li><b>Layout is attached:</b> the canvas box, A-roll groups, overlay boxes, embedded posts, rebuilt cards.</li>
+    <li><b>Text is cleaned and labelled:</b> words merged by mistake are split, duplicates and specks are removed, roles are assigned, and the original words are taken out.</li>
+    <li><b>Test footage is cut.</b> Each shot is cut out of the original with its text painted over (<code>plates/</code>). This is used only to prove the template can rebuild the original exactly. Your render never uses it.</li>
+    <li><b>It is packaged:</b> the song, fonts, transition masks and captured letter shapes are copied into the template folder, so it renders on any computer.</li>
+  </ol>
+  <pre><span class="c">// template.json, trimmed (DeDAuufgn2C)</span>
+{
+  "w": 1080, "h": 1920, "fps": 24, "n_frames": 322, "duration": 13.417,
+  "canvas":  { "box": [0.0, 0.2188, 1.0, 0.7812], "rgb": [0, 0, 0] },      <span class="c">// footage band between the black bars</span>
+  "slots":   [ { "id": 1, "start": 0, "end": 56, "kind": "video", "speed": [...], "look": {...}, "fill": null }, ... 8 ],
+  "timeline":[ { "type": "cut", "cut": 56 }, ... ],
+  "overlays":[],
+  "text":    [ { "text": "", "box": [281, 293, 583, 344], "start": 0, "end": 322, "font": "original",
+                 "font_fallback": "Caladea-Regular", "role": "main" }, ... 7 ],
+  "audio":   { "original": "audio/original.m4a", "swap": null, "offset": 0.0 },
+  "motion":  [ { "dx": 0, "dy": 0, "flow": 0, "diff": 0, "zoom": 0 }, ... one per frame ]
+}</pre>
+  <p><code>fill</code> is the only part of a slot that changes when your videos go in: which file, from which second (<code>in</code>), and which part of the picture (<code>crop</code>). Everything else stays the original's measurements.</p>
+</section>
+
+<section class="part" id="fill">
+  <span class="eyebrow">Part 3</span>
+  <h2>Putting your videos into the template</h2>
+  <p>Your clips are measured too (<code>media.py</code>), four samples a second at 320 px. This happens in the background right after each upload.</p>
+  <div class="tbl"><table>
+    <tr><th>Per sample</th><th>Meaning</th></tr>
+    <tr><td class="f">bright</td><td>average brightness; too dark scores low</td></tr>
+    <tr><td class="f">sharp</td><td>focus and motion blur, against the clip's own sharpest frames</td></tr>
+    <tr><td class="f">motion</td><td>movement since the last sample, against your other clips (some is good, heavy shake is bad)</td></tr>
+    <tr><td class="f">face</td><td>the largest face: size and position</td></tr>
+    <tr><td class="f">cx</td><td>where the subject is across the frame, for cropping</td></tr>
+    <tr><td class="f">score</td><td>0–1, from all of the above</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Auto-assign</b> gives every slot the best stretch of a clip at exactly that slot's length and speed curve (<code>needs_seconds</code>). Talking-head groups get the clip with the most front-on face. Photo slots get photos first. It avoids reusing the same clip or the same moment back to back.</li>
+    <li><b>Dragging a clip onto a shot</b> does the same for one shot and one clip.</li>
+    <li><b>Cropping</b> follows the face or the motion, not the centre. On a template with a canvas box (DeDAu), your clip keeps its own shape: horizontal clips play full width at 16:9, and vertical clips get the box turned upright.</li>
+    <li><b>Your words</b> fill the <b>main</b> text boxes in on-screen order, at the original position and size, with an outline added when they'd disappear on your footage.</li>
+  </ul>
+</section>
+
+<section class="part" id="render">
+  <span class="eyebrow">Part 4</span>
+  <h2>Drawing the reel again, frame by frame</h2>
+  <p><code>render.py</code> builds each output frame from the template, in this order:</p>
+  <ol class="steps">
+    <li><b>Your clip for this shot</b>, read at <code>in</code> + time into the shot, through the speed curve, scaled and cropped (or placed in the canvas box)</li>
+    <li><b>Transition mask:</b> the next shot inside, the last shot outside; cut-out masks are traced again on your clip's own subject</li>
+    <li><b>Zoom and pan</b> keyframes applied to your clip</li>
+    <li><b>Colour:</b> matched to the shot's measured look if switched on</li>
+    <li><b>Whip blur, flash, fade</b> using the per-frame values</li>
+    <li><b>Overlays</b> at their tracked boxes, radius, border and opacity</li>
+    <li><b>Text</b> at the measured boxes, timing, colour, outline and animation</li>
+    <li><b>Final size and grade</b>, then the original song (or your swap) is added</li>
+  </ol>
+</section>
+
+<section class="part" id="check">
+  <span class="eyebrow">Part 5</span>
+  <h2>Checking the copy</h2>
+  <p>The measurements are only trusted because they are checked against the original with different methods than the ones that made them.</p>
+  <div class="tbl"><table>
+    <tr><th>Check</th><th>Passes when</th></tr>
+    <tr><td class="f">verify.py</td><td>the remake, rebuilt from the original's own footage, matches: every cut within 1 frame, picture similarity frame by frame, the words (OCR), the audio lined up</td></tr>
+    <tr><td class="f">structure.py</td><td>the original, measured again a different way, has the same cuts and transition layers as the template</td></tr>
+    <tr><td class="f">ownclips.py</td><td>rendered with fake barcode clips, every pixel comes from the right clip and nothing of the original leaks through</td></tr>
+    <tr><td class="f">regress.py</td><td>all 8 templates still pass the checks above</td></tr>
+  </table></div>
+</section>
+</main>
+
+<script>
+(function(){
+  var D={dur:21.355,slots:[[1,0,4.963,"video","normal",0,0],[2,4.963,0.667,"video","normal",0,0],[3,5.631,0.792,"video","ramp-up",1,0],[4,6.423,0.959,"video","normal",1,1],[5,7.633,1.126,"video","ramp-up",0,0],[6,8.759,0.751,"video","ramp-down",0,0],[7,9.718,0.542,"video","normal",0,0],[8,10.511,1.084,"video","normal",0,0],[9,11.887,0.459,"video","normal",0,0],[10,12.846,0.834,"video","normal",0,0],[11,13.847,0.667,"video","normal",0,0],[12,14.515,0.751,"video","normal",0,0],[13,15.265,0.375,"photo","still",0,0],[14,15.891,1.001,"video","normal",0,0],[15,17.267,0.501,"photo","still",0,0],[16,18.018,0.501,"video","normal",0,0],[17,18.769,0.542,"video","normal",0,0],[18,19.311,0.459,"photo","still",0,0],[19,19.77,1.585,"video","normal",0,1]],
+    tl:[["whip",4.963,5.088],["whip",6.298,6.548],["cutout",7.382,7.633],["cutout",9.51,9.718],["layered",10.26,10.511],["layered",11.595,11.887],["panels",12.346,12.846],["cutout",13.68,13.847],["cutout",15.641,15.891],["inset",16.892,17.267],["cutout",17.768,18.018],["layered",18.519,18.769],["fade",20.229,21.355]]};
+  var pc=function(t){return (t/D.dur*100).toFixed(3)+"%"};
+  var sh=document.getElementById("shots"), fx=document.getElementById("fx"), ru=document.getElementById("ruler");
+  D.slots.forEach(function(s){var e=document.createElement("div"); e.className="shot"+(s[3]==="photo"?" photo":"");
+    e.style.left=pc(s[1]); e.style.width="calc("+pc(s[2])+" - 2px)";
+    e.title="Shot "+s[0]+" · "+s[2].toFixed(2)+" s · "+s[3]+(s[4]!=="normal"&&s[4]!=="still"?" · "+s[4]:"")+(s[5]?" · zoom":"")+(s[6]?" · pan":"");
+    e.textContent=s[0]; if(s[4].indexOf("ramp")===0){var r=document.createElement("i"); r.className="ramp"; e.appendChild(r)}
+    if(s[5]||s[6]){var z=document.createElement("span"); z.className="z"; z.textContent=(s[5]?"Z":"")+(s[6]?"P":""); e.appendChild(z)}
+    sh.appendChild(e)});
+  D.tl.forEach(function(t){var e=document.createElement("div"); e.className="fxm"; e.style.left=pc(t[1]); e.style.width=pc(Math.max(0.06,t[2]-t[1]));
+    e.style.background="var(--t-"+t[0]+")"; e.title=t[0]+" "+t[1].toFixed(2)+"–"+t[2].toFixed(2)+" s"; fx.appendChild(e)});
+  for(var t=0;t<=21;t+=3){var s=document.createElement("span"); s.style.left=pc(t); s.textContent=t+"s"; ru.appendChild(s)}
+  function grid(id,on){var g=document.getElementById(id); for(var i=0;i<144;i++){var c=document.createElement("i"); if(on(i%16,Math.floor(i/16),i)) c.className="on"; g.appendChild(c)}}
+  grid("g-cut",function(x,y,i){return (i*7)%10<8});
+  grid("g-part",function(x,y){return x>=5&&x<=10&&y>=2&&y<=7});
+  grid("g-none",function(){return false});
+})();
+</script>
+
+</body></html>

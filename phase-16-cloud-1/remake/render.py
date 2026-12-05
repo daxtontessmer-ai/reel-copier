@@ -69,10 +69,19 @@ class Source:
             else:
                 self.still = cover(np.asarray(im.convert("RGB")), W, H, self.crop)
             return
+        if fill.get("still"):
+            # one frame of a video held for the whole shot (a photo shot filled from a clip)
+            g_ = read_frames(p, start=self.inp if self.inp > 0 else None, count=1)
+            fr = next(g_, None)
+            g_.close()
+            if fr is not None:
+                self.still = cover(fr, W, H, self.crop)
+                return
         info = probe(p)
         self.cfps = info["fps"]
         self.gen = read_frames(p)
         self.k, self.cur, self.done = -1, None, False
+        self.prev = None
         self._table = None
 
     def _src_time(self, i):
@@ -90,17 +99,36 @@ class Source:
             return self.inp + i / self.fps
         return self.inp + self._table[min(i, len(self._table) - 1)]
 
+    def _slow(self, i):
+        """True while the slot's speed curve plays the clip clearly slower than real time (a ramp's slow part)."""
+        if self.pretimed or not self.speed or i < 0:
+            return False
+        from .template import rate_at
+        return rate_at(self.speed, i / self.fps) < 0.9
+
     def get(self, i):
         if self.still is not None:
             return self.still
-        j = max(0, int(round(self._src_time(i) * self.cfps)))
+        x = max(0.0, self._src_time(i) * self.cfps)
+        slow = self._slow(i)
+        # slow motion: blend the two clip frames around the wanted moment instead of showing each one several
+        # times and then jumping (a 30 fps clip at 0.1x showed every frame ~8 times: a stutter; Dec 4 iter 011)
+        j = int(np.floor(x)) + 1 if slow else int(round(x))
         while self.k < j and not self.done:
             try:
-                self.cur = cover(next(self.gen), self.W, self.H, self.crop)
+                nxt = cover(next(self.gen), self.W, self.H, self.crop)
+                self.prev, self.cur = self.cur, nxt
                 self.k += 1
             except StopIteration:
                 self.done = True
-        return self.cur if self.cur is not None else placeholder(self.W, self.H, "")
+        if self.cur is None:
+            return placeholder(self.W, self.H, "")
+        if slow and self.k == j and getattr(self, "prev", None) is not None:
+            a = float(x - np.floor(x))
+            if 0.02 < a < 0.98:
+                return cv2.addWeighted(self.prev, 1.0 - a, self.cur, a, 0.0)
+            return self.cur if a >= 0.98 else self.prev
+        return self.cur
 
 
 class Boxed:
@@ -432,6 +460,26 @@ def reel_look(frame, rl):
     return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
+def shot_look(frame, look, strength=None):
+    """Part of the original shot's look on a user clip: Lab mean moved `strength` of the way to the shot's,
+    contrast / colour spread scaled toward it within limits (never flattened or boosted hard)."""
+    if strength is None:
+        from .auto import SHOT_LOOK
+        strength = SHOT_LOOK
+    lab = cv2.cvtColor(frame, cv2.COLOR_RGB2LAB)
+    # the frame's colour statistics from every 4th pixel each way (same numbers to a fraction of a level, 16x
+    # less work), and the per-channel straight-line change done as a lookup table on the 8-bit Lab values:
+    # the same result as the float maths, about 3x faster on a full-size frame (Dec 4 iteration 017)
+    flat = lab[::4, ::4].reshape(-1, 3).astype(np.float32)
+    m, sd = flat.mean(0), flat.std(0) + 1e-3
+    tm, ts = np.array(look["mean"], np.float32), np.array(look["std"], np.float32)
+    k = np.clip(ts / sd, [0.75, 0.6, 0.6], [1.35, 1.5, 1.5])
+    k = 1 + (k - 1) * strength
+    v = np.arange(256, dtype=np.float32)[:, None]
+    lut = np.clip((v - m) * k + m + (tm - m) * strength + 0.5, 0, 255).astype(np.uint8).reshape(256, 1, 3)
+    return cv2.cvtColor(cv2.LUT(lab, lut), cv2.COLOR_LAB2RGB)
+
+
 def match_look(frame, look):
     """Reinhard colour transfer (Lab mean/std) toward the original slot's look."""
     if not look:
@@ -643,6 +691,8 @@ def render(spec, out, base=None, crf=None, progress=None, info=None):
             frame = match_look(frame, s["look"])
         elif g_all.get("match_reel") and g_all.get("reel_look") and not _is_original_fill(s.get("fill")):
             frame = reel_look(frame, g_all["reel_look"])
+        elif g_all.get("match_shots") and s.get("look") and s.get("fill") and not _is_original_fill(s.get("fill")):
+            frame = shot_look(frame, s["look"])
         for e in fx.get(t, []):
             if e["type"] == "whip" and e.get("shifts_xy"):
                 c, sv = e["cut"], e["shifts_xy"]

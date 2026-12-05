@@ -166,7 +166,7 @@ class Planner:
     # -- videos -------------------------------------------------------------------------------------------
     def best_window(self, dur, prefer_person=False, exclude=(), step=0.25, near=None, people=0, level=None,
                     no_people=False, lateral=0.0, arrive=False, subject_box=None, subject_at=(0.0, 0.0),
-                    text_bands=None, subject_area=None):
+                    text_bands=None, subject_area=None, people_like=None, orig_bands=None, contrast_with=None):
         best = None
         for m in self.videos:
             if m["path"] in exclude:
@@ -226,6 +226,24 @@ class Planner:
                     w2 = _window(m, t0, d)
                     lat = float(np.mean([abs(x.get("pan", [0, 0])[0]) for x in w2])) * md.SAMPLE_FPS if w2 else 0
                     sc += 0.35 * min(1.0, lat / lateral) - 0.15
+                if people_like is not None and not prefer_person and not no_people:
+                    # people in the original shot (share of its frames) vs people in this window: a shot of two
+                    # friends at sunset wants people, a landscape wants none (DboT shot 6, Dec 4 iteration 002:
+                    # a close-up of rock filled the handshake shot)
+                    w3 = _window(m, t0, d)
+                    have = float(np.mean([min(1, x.get("people", 0)) for x in w3])) if w3 else 0.0
+                    sc -= PEOPLE_MATCH_W * abs(have - people_like)
+                if contrast_with is not None:
+                    # the next shot of a tilted-panel transition shows in panes over the previous one: alike in
+                    # colour and light, the panes vanish (the copy draws no frame of its own, and neither does
+                    # the original, where cool mountains sit over a warm sunset) - Dec 4 iteration 009
+                    w5 = _window(m, t0, d)
+                    lab = np.mean([x["lab"] for x in w5 if x.get("lab")] or [contrast_with], axis=0)
+                    sc -= PANES_CONTRAST_W * max(0.0, 1.0 - float(np.linalg.norm(lab - np.asarray(contrast_with))) / 30.0)
+                if orig_bands:
+                    # sky over land stays sky over land: the original's light layout (DboT: bright sunset skies
+                    # over dark ground) - Dec 4 iteration 004
+                    sc -= BANDS_W * bands_gap(_window(m, t0, d), orig_bands)
                 if no_people:
                     # the empty landing shot of a teleport: scenery, nobody in it (the people arrive next)
                     sc -= 0.5 * (np.mean([min(1, x.get("people", 0)) for x in w_]) if w_ else 0)
@@ -337,6 +355,84 @@ def _hud_slots(tpl):
     return out
 
 
+SHOT_LOOK = 0.85         # how far a user clip moves toward the original shot's look (0 = not at all; 0.7 before iteration 012)
+
+
+PEOPLE_MATCH_W = 0.35     # how much a window loses when its people / no people differs from the original shot
+
+
+def original_people(tpl, base=None):
+    """{slot index: share of the original shot that shows people (0-1)}, from 3 frames per shot of the original
+    reel, with the same person model and frame size the clip scan uses. {} when the original is not on disk."""
+    from . import assets
+    from . import media as md_
+    try:
+        ref = assets.reference(tpl)
+    except Exception:
+        return {}
+    if not ref or not os.path.isfile(ref):
+        return {}
+    import subprocess
+    fps = tpl["fps_num"] / tpl["fps_den"]
+    W, H = tpl["w"], tpl["h"]
+    aw = md_.AW if W >= H else int(md_.AW * W / H) // 2 * 2
+    ah = int(round(aw * H / W / 2)) * 2
+    out = {}
+    import cv2
+    for s in tpl["slots"]:
+        hits, bands, pboxes = [], [], []
+        for q in (0.25, 0.5, 0.75):
+            t = (s["start"] + q * (s["end"] - s["start"])) / fps
+            raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{t:.3f}", "-i", ref, "-frames:v", "1",
+                                  "-vf", f"scale={aw}:{ah}:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                                 capture_output=True).stdout
+            if len(raw) < aw * ah * 3:
+                continue
+            f = np.frombuffer(raw[:aw * ah * 3], np.uint8).reshape(ah, aw, 3)
+            c_, pb_, _ = md_._people(f, box=True)
+            hits.append(min(1, c_))
+            if pb_:
+                pboxes.append(pb_)
+            g = cv2.cvtColor(f, cv2.COLOR_RGB2GRAY)
+            bands.append([float(g[k * ah // 3:(k + 1) * ah // 3].mean()) for k in range(3)])
+        if hits:
+            out[s["index"]] = float(np.mean(hits))
+            tpl.setdefault("_orig_bands", {})[s["index"]] = [round(float(v), 1) for v in np.mean(bands, axis=0)]
+            if len(pboxes) >= 2:
+                tpl.setdefault("_orig_pbox", {})[s["index"]] = [round(float(v), 3) for v in np.median(pboxes, axis=0)]
+        # the shot's motion in the clip scan's own units (grey change over 1 / SAMPLE_FPS s at the scan's size),
+        # measured on two frames of the original inside the shot (the cut's own frames left out)
+        a = s["start"] + 2
+        b = min(a + int(round(fps / md_.SAMPLE_FPS)), s["end"] - 1)
+        if b > a:
+            fr = []
+            for k in (a, b):
+                raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{k / fps:.4f}", "-i", ref, "-frames:v",
+                                      "1", "-vf", f"scale={aw}:{ah}:flags=area", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                                     capture_output=True).stdout
+                if len(raw) >= aw * ah:
+                    fr.append(np.frombuffer(raw[:aw * ah], np.uint8).reshape(ah, aw))
+            if len(fr) == 2:
+                mv = float(cv2.absdiff(fr[0], fr[1]).mean() / 255) * (fps / md_.SAMPLE_FPS) / (b - a)
+                tpl.setdefault("_orig_motion", {})[s["index"]] = round(mv, 4)
+    return out
+
+
+PANES_CONTRAST_W = 0.4    # a panel transition's next shot loses this when it looks like the shot under it
+BANDS_W = 0.3             # how much a window loses when its light layout (top / middle / bottom) differs
+
+
+def bands_gap(w, ob):
+    """0-1: how different a window's light layout (brightness of the top, middle and bottom thirds, each minus
+    the frame's own average, so a dark clip with a bright sky still matches a bright sunset with a bright sky)
+    is from the original shot's."""
+    if not w or not ob:
+        return 0.0
+    u = np.mean([x["bands"] for x in w if x.get("bands")] or [[0, 0, 0]], axis=0)
+    o = np.asarray(ob, float)
+    return float(min(1.0, np.abs((u - u.mean()) - (o - o.mean())).mean() / 40.0))
+
+
 def reel_grade(tpl, log=None):
     """A reel with a muted cinematic grade (DZ-In: colour spread a* 2.9 / b* 6.8 in Lab, where ordinary footage
     is 5-9 / 9-22) gets that grade on the user's clips: their colour is pulled down to the reel's spread and
@@ -351,6 +447,11 @@ def reel_grade(tpl, log=None):
     g["match_reel"] = bool(look["a_std"] < 4.5 and look["b_std"] < 9)
     if g["match_reel"] and log is not None:
         log.append(f"grade: the reel's muted colour (Lab spread {look['a_std']:.1f}/{look['b_std']:.1f}) applied to every clip")
+    # every other reel: each shot gets part of the original shot's own look (its light and colour cast), so a
+    # golden-hour reel stays golden with cool footage (DboT Dec 4 benchmark: Delta E 24.9 per shot without it)
+    g["match_shots"] = not g["match_reel"]
+    if g["match_shots"] and log is not None:
+        log.append(f"grade: each shot pulled {int(SHOT_LOOK * 100)} % toward the original shot's light and colour")
 
 
 def _motion_levels(tpl, P=None):
@@ -378,6 +479,10 @@ def _motion_levels(tpl, P=None):
         # grey levels per frame -> the media samples' unit (0-1, change over 1 / SAMPLE_FPS s); motion adds up
         # less than linearly over frames, so this is an upper estimate (it never makes a shot look calmer)
         same_units = v * fps / md.SAMPLE_FPS / 255.0
+        if k in (tpl.get("_orig_motion") or {}):
+            # measured on the original in the scan's own units (Dec 4 iteration 006): the estimate above runs
+            # high, so calm shots asked for busy handheld windows (DboT: the copy moved more in 17 of 19 shots)
+            same_units = tpl["_orig_motion"][k]
         pct = float(np.searchsorted(P.motion_sorted, same_units) / len(P.motion_sorted))
         out[k] = min(rank[k], pct + 0.25)
     return out
@@ -861,6 +966,7 @@ def _plan(tpl, media, base, force):
     obj_to = _object_targets(tpl) - cut_to
     hud = _hud_slots(tpl)
     roles = _game_roles(tpl)
+    orig_people = original_people(tpl, tdir)
     levels = _motion_levels(tpl, P)
     lateral = _lateral(tpl)
     cut_to |= {k for k, v in roles.items() if v == "arrive"}
@@ -982,10 +1088,14 @@ def _plan(tpl, media, base, force):
                        f"matches {vfit:.2f}), slow push-in")
             continue
         sb, sat = _subject_target(tpl, s)
+        contrast = _panes_under(tpl, s, P)
         b = P.best_window(need, text_bands=text_bands(tpl, s), prefer_person=s["index"] in cut_to, people=hud.get(s["index"], 0),
                           subject_box=sb, subject_at=sat, subject_area=subject_area(tpl, s, tdir),
                           level=levels.get(s["index"]), no_people=roles.get(s["index"]) == "land" or s["index"] in obj_to,
                           lateral=lateral.get(s["index"], 0.0), arrive=roles.get(s["index"]) == "arrive",
+                          people_like=orig_people.get(s["index"]),
+                          orig_bands=(tpl.get("_orig_bands") or {}).get(s["index"]),
+                          contrast_with=contrast,
                           exclude={x for x in done} if len(P.videos) > len(done) + 1 else ())
         if b is None:
             m = P.best_photo(slot_aspect, s.get("t0"))
@@ -1024,6 +1134,24 @@ def _plan(tpl, media, base, force):
                            f"slow push-in")
                 continue
         _set(s, m, round(t0, 3), need, slot_aspect, P)
+        still_note = ""
+        rc = None if s["fill"].get("crop") else reframe_to(tpl, s, m, t0, need)
+        if rc:
+            s["fill"]["crop"] = rc
+            still_note += ", reframed so the person sits where the original's does"
+        if s.get("kind") == "photo" and enabled(tpl, "photo_video"):
+            # a photo shot with no photo uploaded: one sharp frame of the clip, held, like the original's still
+            # (DboT 15.3, 17.3, 19.3 s moved 3-10 grey levels a frame in the copy vs 0.1 in the original; Dec 4
+            # iteration 013). The same slow push-in a photo gets when the original's still drifts a little.
+            w_ = _window(m, t0, need)
+            if w_:
+                k = int(np.argmax([x["sharp"] - 20 * x["motion"] for x in w_]))
+                s["fill"]["in"] = round(t0 + k / md.SAMPLE_FPS, 3)
+            s["fill"]["still"] = True
+            mo = (tpl.get("motion") or [])[s["start"] + 2:s["end"]]
+            if mo and not s.get("zoom") and np.mean([x.get("diff", 0) for x in mo]) > 0.2:
+                s["zoom"] = [{"t": 0.0, "mag": 1.0}, {"t": round(s["duration"], 3), "mag": 1.04}]
+            still_note = f", held as a still at {s['fill']['in']:.2f} s (the original shot is a photo)"
         if s.get("pan"):
             # the original's camera move is made by a crop-pan, unless the user's own window already moves so
             w_ = _window(m, t0, need)
@@ -1037,7 +1165,8 @@ def _plan(tpl, media, base, force):
                    + (f" (subject box match {subject_fit(m, t0 + sat[0], sb, sat[1]):.2f} IoU with the original's)" if sb else "")
                    + (", people at the start for the teleport arrival" if roles.get(s["index"]) == "arrive" else "")
                    + (", an empty spot for the pearls to land" if roles.get(s["index"]) == "land" else "")
-                   + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else ""))
+                   + (f", motion rank {levels[s['index']]:.2f} in the original" if s["index"] in levels else "")
+                   + still_note)
     seg = out[seg0:]
     out[seg0:] = sorted(seg, key=lambda x: int(x.split()[1].rstrip(":")) if x.startswith("slot ") and
                         x.split()[1].rstrip(":").isdigit() else 10 ** 6)
@@ -1109,6 +1238,49 @@ def text_clash(w, bands):
 
 def _name(p):
     return re.sub(r"^\d{10,}_", "", os.path.basename(p))
+
+
+def _panes_under(tpl, s, P):
+    """Mean Lab colour of the clip window already under shot `s` when `s` is the next shot of a tilted-panel
+    transition (its panes show over that clip), else None."""
+    for t in tpl.get("transitions", []):
+        if t.get("type") != "panels" or t.get("to_slot") != s["index"]:
+            continue
+        a = next((x for x in tpl["slots"] if x["index"] == t.get("from_slot")), None)
+        f = (a or {}).get("fill") or {}
+        m = next((v for v in P.videos if v["path"] == f.get("path")), None)
+        if m is None:
+            return None
+        w = _window(m, float(f.get("in", 0)), a.get("needs_seconds", a["duration"]))
+        labs = [x["lab"] for x in w if x.get("lab")]
+        return np.mean(labs, axis=0) if labs else None
+    return None
+
+
+REFRAME_ZOOM = 1.18      # a reframe crops to 1 / 1.18 of the clip (85 %) so the person can move toward the original's spot
+
+
+def reframe_to(tpl, s, m, t0, need):
+    """Crop [x0, y0, x1, y1] that moves the person in this clip window toward where the original shot has its
+    person (a friend on the left third stays on the left third), or None when either has no person, they
+    already line up, or the shot takes part in a transition (its mattes are traced on the uncropped frame)."""
+    ob = (tpl.get("_orig_pbox") or {}).get(s["index"])
+    if not ob or s.get("zoom") or any(t.get("from_slot") == s["index"] or t.get("to_slot") == s["index"]
+                                      for t in tpl.get("transitions", [])):
+        return None
+    w = [x for x in _window(m, t0, need) if x.get("pbox") and x.get("people", 0) > 0]
+    if len(w) < max(1, len(_window(m, t0, need)) // 2):
+        return None
+    ub = np.median([x["pbox"] for x in w], axis=0)
+    ucx, ucy = (ub[0] + ub[2]) / 2, (ub[1] + ub[3]) / 2
+    ocx, ocy = (ob[0] + ob[2]) / 2, (ob[1] + ob[3]) / 2
+    if abs(ucx - ocx) < 0.08 and abs(ucy - ocy) < 0.08:
+        return None
+    f = 1.0 / REFRAME_ZOOM
+    # the crop's own place for the person = the original's place: x0 + ocx * f = ucx
+    x0 = float(np.clip(ucx - ocx * f, 0, 1 - f))
+    y0 = float(np.clip(ucy - ocy * f, 0, 1 - f))
+    return [round(x0, 4), round(y0, 4), round(x0 + f, 4), round(y0 + f, 4)]
 
 
 def _set(s, m, t0, need, aspect, P):

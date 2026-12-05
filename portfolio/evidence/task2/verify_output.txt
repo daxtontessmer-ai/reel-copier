@@ -1,0 +1,9 @@
+PASS (rendered with the original clips)
+
+cuts  PASS  ref 10, test 10, matched 10 (max err 0 fr), missing [], extra []
+ssim  PASS  mean 0.9892, p5 0.985, min 0.9822; worst [[324, 0.982], [600, 0.983], [621, 0.984], [323, 0.984], [148, 0.984], [149, 0.984]]
+audio PASS  lag 0.0 ms, corr 1.0
+OVERALL PASS
+transition	template frames	render frames	matte IoU per frame	
+
+shot boundaries: all match

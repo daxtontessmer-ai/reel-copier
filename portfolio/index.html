@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reel Copier Handoff</title>
+<style>
+:root{--bg:#f7f5fa;--card:#fff;--ink:#1a1522;--muted:#5e5470;--line:#e2dbea;--accent:#c2306b;--grad:linear-gradient(90deg,#f7893b,#e2407a 50%,#8e3bd8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0b12;--card:#17131f;--ink:#f3eff8;--muted:#b0a4c4;--line:#33294a;--accent:#ff6fa3}}
+:root[data-theme="dark"]{--bg:#0d0b12;--card:#17131f;--ink:#f3eff8;--muted:#b0a4c4;--line:#33294a;--accent:#ff6fa3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 16px 56px}
+h1{font-size:clamp(30px,5vw,44px);margin:0 0 6px}.bar{height:6px;width:180px;border-radius:3px;background:var(--grad);margin-bottom:14px}
+p{color:var(--muted)}a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:24px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-decoration:none;color:var(--ink)}
+a.card:hover,a.card:focus-visible{border-color:var(--accent)}
+a.card b{display:block;font-size:18px;margin:4px 0}a.card span{color:var(--muted);font-size:14px}
+.n{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--accent)}
+img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);margin-top:24px}
+</style>
+</head>
+<body><main>
+<h1>Reel Copier: handoff package</h1><div class="bar"></div>
+<p>Everything a new teammate or user needs to pick up Reel Copier. All screenshots, footage and test results are real, captured from the running app on Nov 13, 2026 (branch <code>claude</code> @ <code>5f3a46e</code>). Items 1 to 7 are documented at <code>5f3a46e</code> and were not re-run on the iteration-run code; items 8 and 9 are the 5-hour iteration run.</p>
+<div class="grid">
+<a class="card" href="diagram/how-it-works.png"><span class="n">1 · VISUAL</span><b>How it works</b><span>Copy → Auto-fill → Render → Check</span></a>
+<a class="card" href="website/index.html"><span class="n">2 · WEBSITE</span><b>One-page interactive site</b><span>What, who, works now, not yet, next</span></a>
+<a class="card" href="guide/HOW_TO.md"><span class="n">3 · GUIDE</span><b>How to make your first reel</b><span>8 real screenshots + troubleshooting/FAQ</span></a>
+<a class="card" href="video/reel-copier-demo.mp4"><span class="n">4 · VIDEO</span><b>Demo video</b><span>Problem → using it → result, with captions</span></a>
+<a class="card" href="tests/TEST_REPORT.md"><span class="n">5 · PROOF</span><b>Test report</b><span>2 real tasks, both PASS, 1 defect found</span></a>
+<a class="card" href="CHANGELOG.md"><span class="n">5 · CHANGELOG</span><b>Added, fixed, still broken</b><span>11 known issues listed</span></a>
+<a class="card" href="AI_TOOLS_LOG.md"><span class="n">6 · AI LOG</span><b>AI tools log</b><span>Claude Code, ChatGPT used · Cursor tried</span></a>
+<a class="card" href="REFLECTION.md"><span class="n">7 · REFLECTION</span><b>Reflection</b><span>282 words</span></a>
+<a class="card" href="../iterations/progress.html"><span class="n">8 · ITERATION RUN</span><b>Iteration run progress</b><span>Copy Fidelity 5.96 → 7.92, 10 kept · 12 reverted</span></a>
+<a class="card" href="../iterations/BEFORE_AFTER.md"><span class="n">9 · BEFORE / AFTER</span><b>First reel with my clips</b><span>Real numbers, frames and app screenshots</span></a>
+<a class="card" href="evidence/"><span class="n">EVIDENCE</span><b>Raw outputs</b><span>reel.mp4, side-by-side, verify output</span></a>
+</div>
+<img src="diagram/how-it-works.png" alt="Diagram of how Reel Copier works: Copy, Auto-fill, Render, Check">
+</main></body></html>
