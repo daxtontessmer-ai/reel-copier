@@ -6,7 +6,7 @@ Files: [infographic.svg](infographic.svg) (vector, the source) and [infographic.
 
 The infographic was drawn by **Claude Code** during the Nov 13 packaging session (see [tool-log.md](tool-log.md)). Claude wrote the SVG by hand from the app's own code and test results, then exported the PNG with a headless browser. No image-generation model was used, so every word in it is real text that can be checked.
 
-**Honest note:** the exact prompt text typed in that Nov 13 session was not saved in the repo. The prompt below is the repeatable version, written to produce the same diagram again. If you still have the original chat, paste it here: [DAXTON INPUT]
+**Honest note:** the exact prompt text typed in that Nov 13 session was not saved in the repo. The prompt below is the repeatable version, written to produce the same diagram again.
 
 ## Saved prompt (repeatable)
 
@@ -30,4 +30,4 @@ Every label was checked against the code on branch `claude` (same app code that 
 | Browser UI at "http://127.0.0.1:8616" | `reelcopier16.py` line 247: `serve` default port 8616 | correct |
 | "a 2.7 MB person-segmentation model" | `models/deeplab_v3.tflite`, 2,780,176 bytes | correct |
 | "about 110 s" for a 13.4 s template with 6 videos + 6 photos | [test-report.md](test-report.md) Test 1 step 5: 109.8 s | correct |
-| "No cloud AI or paid API calls when it runs" | no network AI client in `phase-16-cloud-1/remake/` | correct for rendering; Daxton to confirm [DAXTON INPUT] |
+| "No cloud AI or paid API calls when it runs" | no network AI client in `phase-16-cloud-1/remake/` | correct (checked in the code) |

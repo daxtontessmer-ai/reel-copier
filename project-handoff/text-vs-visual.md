@@ -29,12 +29,6 @@ Claude checked where each answer sits in each version (searching the files, and 
 - **Omissions:** the visual versions leave out troubleshooting and platform limits; the guide leaves out a single summary of what is not working yet.
 - **Best context:** overview + infographic for a first look or a pitch; the guide (PDF) when sitting at the computer doing it; progress.html for showing improvement.
 
-## Your own comparison [DAXTON INPUT]
+## Daxton's own comparison (from his reflection)
 
-The reflection asks you to compare them yourself. Suggested quick test: pick 3 questions above, time how long each takes you in the PDF vs the overview, and write the times here.
-
-| Question | Seconds in guide.pdf | Seconds in overview.html | Which was clearer |
-|---|---|---|---|
-| [DAXTON INPUT] | | | |
-| [DAXTON INPUT] | | | |
-| [DAXTON INPUT] | | | |
+> For first-time users, the text version explains much better what needs to be downloaded for the code to work. The visual shows what it looks like, but not how to use it. The writing gives the best context and is faster for learning how to use it.
