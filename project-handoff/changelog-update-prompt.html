@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Reel Copier changelog-update-prompt</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font:15px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#15121c;max-width:820px;margin:0 auto;padding:28px 20px;background:#fff}
+h1{font-size:30px;margin:0 0 8px;color:#1b0b2e}h2{font-size:21px;margin:28px 0 8px;padding-top:10px;border-top:2px solid #e2407a33;color:#3b1360}
+img{max-width:100%;border:1px solid #ddd;border-radius:8px;display:block;margin:10px 0}
+code{background:#f3eef8;padding:1px 4px;border-radius:4px;font-size:.9em}pre{background:#f3eef8;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6f2fa}
+details{border:1px solid #e6dfee;border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}
+figure{margin:10px 0}figcaption{font-size:13px;color:#5e5470}
+@media print{h2{break-after:avoid}img,figure,table,details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1 id="changelog-update-prompt-repeatable">Changelog update prompt
+(repeatable)</h1>
+<p>Paste this into Claude Code on the repo when there is new work to
+log:</p>
+<blockquote>
+<p>Update <code>portfolio/CHANGELOG.md</code>. Read
+<code>git log --date=short</code> on branch <code>claude</code> and on
+<code>iterate-dec4-claude</code> (and any newer <code>iterate-*</code>
+branch) since the newest entry here, plus <code>CLOUD_LOG.md</code> and
+<code>iterations/PROGRESS.md</code>. Add one dated entry per day with
+Added / Fixed / Tried and reverted, each line with its short commit
+hash. Only use numbers from real output in the repo (scores.json, test
+logs). Mark anything not re-run as &quot;in repo, not re-tested&quot;. Add new
+problems to &quot;Still broken&quot; with where they were found. Plain, simple
+words. Do not touch REFLECTION.md or the AI tool ratings.</p>
+</blockquote>
+<h2 id="the-workflow-around-the-prompt">The workflow around the
+prompt</h2>
+<ol type="1">
+<li>Pull the latest branches: <code>git fetch origin</code>.</li>
+<li>Paste the prompt above into Claude Code in the repo folder.</li>
+<li>Check every new line against its commit
+(<code>git show &lt;hash&gt;</code>) and the numbers against the files
+they cite. Remove anything you cannot point to.</li>
+<li>Commit as &quot;changelog: <what changed>&quot; on your working branch (never
+<code>main</code>).</li>
+</ol>
+<p>Used for real: the iteration-run entry in <a href="changelog.html">changelog.md</a> was added this way, with the
+short commit hash on every line.</p>
+</body>
+</html>

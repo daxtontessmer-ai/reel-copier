@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Reel Copier changelog</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font:15px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#15121c;max-width:820px;margin:0 auto;padding:28px 20px;background:#fff}
+h1{font-size:30px;margin:0 0 8px;color:#1b0b2e}h2{font-size:21px;margin:28px 0 8px;padding-top:10px;border-top:2px solid #e2407a33;color:#3b1360}
+img{max-width:100%;border:1px solid #ddd;border-radius:8px;display:block;margin:10px 0}
+code{background:#f3eef8;padding:1px 4px;border-radius:4px;font-size:.9em}pre{background:#f3eef8;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6f2fa}
+details{border:1px solid #e6dfee;border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}
+figure{margin:10px 0}figcaption{font-size:13px;color:#5e5470}
+@media print{h2{break-after:avoid}img,figure,table,details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1 id="changelog">Changelog</h1>
+<p>The Nov 13 entries cover the version tested for this portfolio:
+branch <code>claude</code>, commit <code>5f3a46e</code>. The
+iteration-run entry covers the 5-hour iteration run on branch
+<code>iterate-dec4-claude</code> (based on <code>claude</code> @
+<code>b238283</code>). The guide, tests and video below are
+<strong>documented at <code>5f3a46e</code></strong> and were not re-run
+on the iteration-run code. Entries come from the git history and
+<code>CLOUD_LOG.md</code>. Items marked <strong>(found Nov 13)</strong>
+were discovered while packaging and testing for this portfolio.</p>
+<h2 id="iteration-run-branch-iterate-dec4-claude-0031-to-0315-ct">[Iteration
+run] (branch <code>iterate-dec4-claude</code>, 00:31 to 03:15 CT)</h2>
+<p>One fixed test: the first reel copied (<code>DboTvwWBLWT</code>)
+filled with Daxton&#39;s own 11 clips by Auto-assign, then rendered and
+scored by <code>iterations/score.py</code>. <strong>Copy Fidelity 5.96
+-&gt; 7.92 / 10</strong> (measured), Judge 4 -&gt; 6.5 / 10 (AI
+opinion). 10 changes kept, 12 tried and reverted. Every row: <a href="evidence/before-after-reel1/PROGRESS.md">PROGRESS.md</a>. Before
+/ after with frames: <a href="before-after.html">before-after.md</a>.
+Chart: <a href="evidence/before-after-reel1/progress.html">progress.html</a>.</p>
+<h3 id="added">Added</h3>
+<ul>
+<li><code>iterations/</code>: <code>score.py</code> (the benchmark
+score), <code>SCORING.md</code>, <code>bench.sh</code>, one folder per
+iteration with notes, scores, contact sheet and side-by-side video, plus
+real app screenshots in <code>iterations/ui/</code>.</li>
+<li>Shot colour match: each of your shots is pulled toward the original
+shot&#39;s own light and colour (<code>096b232</code>, iter 001; 85 %
+strength <code>8e67f0b</code>, iter 012). Colour difference Delta E 24.9
+-&gt; 4.4.</li>
+<li>Auto-assign picks clips with people where the original shot has
+people, and empty scenery where it has none (<code>92a5cc2</code>, iter
+003).</li>
+<li>Auto-assign prefers clip moments with the original shot&#39;s light
+layout, like bright sky over dark ground (<code>c834ab5</code>, iter
+004).</li>
+<li>A photo shot filled from a video holds one sharp frame as a still
+(<code>3caab5c</code>, iter 013). Biggest single gain, +0.38.</li>
+<li>Reframing: a shot is cropped a little so your person sits where the
+original&#39;s person does (<code>721d8bf</code>, iter 016).</li>
+<li>Panel transition guard: the shot shown in tilted panels gets a clip
+that stands out from the clip under it (<code>9265c4a</code>, fixed in
+<code>79db45a</code>, iter 009). The panel self-check now passes (11/12
+-&gt; 12/12).</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>Each original shot&#39;s motion is now measured in the clip scan&#39;s own
+units instead of estimated; the estimate ran 3-7x high
+(<code>bfdeb2c</code>, iter 006).</li>
+<li>Slow parts of speed ramps no longer stutter: in-between frames are
+blended instead of shown twice (<code>45f951b</code>, iter 011).</li>
+<li>The shot colour match is about 18x faster per frame (0.25 -&gt;
+0.014 s), benchmark render 345 -&gt; 235 s (<code>47abc54</code>, iter
+017).</li>
+</ul>
+<h3 id="tried-and-reverted-kept-on-record-in-iterations">Tried and
+reverted (kept on record in <code>iterations/</code>)</h3>
+<ul>
+<li>One grade per shot (002), colour-cast clip choice (005), person-size
+match (007), stronger clip-reuse penalty three times (008, 010, 018),
+3x3 light grid (014), heavier motion weight (015), hard-cut contrast
+(019), heavier light layout weight (020), full 100 % colour match (021),
+heavier people weight (022). Each one lowered the score.</li>
+</ul>
+<h2 id="portfolio-package---2026-11-13">[Portfolio package] -
+2026-11-13</h2>
+<h3 id="added-1">Added</h3>
+<ul>
+<li><code>portfolio/</code>: how-it-works diagram, one-page interactive
+site, how-to guide (8 real screenshots plus troubleshooting and FAQ),
+demo video with captions, test report (2 real tasks), AI tools log,
+reflection, and an index page.</li>
+<li>Real evidence from this session&#39;s runs: <code>evidence/task1/</code>
+(reel, side-by-side, contact sheet, report) and
+<code>evidence/task2/</code> (verify output).</li>
+</ul>
+<h3 id="fixed-environment-only-no-app-code-changed">Fixed (environment
+only, no app code changed)</h3>
+<ul>
+<li>The Python environment for the test box. The first install put two
+OpenCV builds side by side (<code>cv2</code> had no
+<code>__version__</code>). I uninstalled both and force-reinstalled
+<code>opencv-python-headless&lt;5</code>.</li>
+</ul>
+<h2 id="app---2026-11-12">[App] - 2026-11-12</h2>
+<h3 id="added-2">Added</h3>
+<ul>
+<li><strong>Hook library:</strong> 42 starter word hooks in 9 styles,
+plus every template&#39;s opening measured as a &quot;video hook&quot;. New
+<code>auto --hook</code> / <code>--hook-video</code> options and
+<code>hook_drawn</code> / <code>hook_readable</code> /
+<code>hook_joined</code> checks (<code>tests/test_hooks.py</code>
+28/28).</li>
+<li>Merged the ChatGPT branch: Trim First editor (<code>/simple</code>),
+Phone Editor, Sony PCM audio previews, scene delete with undo, and the
+<strong>Editing Skills</strong> on/off switches shown on every template
+page.</li>
+</ul>
+<h2 id="app---2026-11-10">[App] - 2026-11-10</h2>
+<h3 id="added-3">Added</h3>
+<ul>
+<li>Phone media is shown upright: rotation flags and EXIF orientation
+are respected (13 of 27 test photos were rotated).</li>
+<li>Object reveals trace the user&#39;s own object instead of reusing the
+original&#39;s outline.</li>
+</ul>
+<h3 id="fixed-1">Fixed</h3>
+<ul>
+<li>The CLI refuses a Python that has OpenCV 5 (it segfaulted and lost
+face finding) and re-runs itself under <code>setup_env.sh</code>&#39;s
+Python.</li>
+<li>Reframed person reveals now span the original&#39;s height (DboT 11.60 s
+breakout box IoU 0.25 → 0.40).</li>
+</ul>
+<h2 id="app---2026-11-06-to-11-07">[App] - 2026-11-06 to 11-07</h2>
+<h3 id="added-4">Added</h3>
+<ul>
+<li>Phone Editor pill, automatic browser previews for camera files, and
+mixed-orientation clips rendered with a blurred fill.</li>
+</ul>
+<h3 id="fixed-2">Fixed</h3>
+<ul>
+<li>iPhone playback seeking, audio and viewport issues.</li>
+<li>Scenes that were extended without being re-trimmed are now rejected
+server-side.</li>
+</ul>
+<h2 id="app---2026-11-04-to-11-05">[App] - 2026-11-04 to 11-05</h2>
+<h3 id="fixed-after-chatgpt-review-round-1">Fixed (after ChatGPT review
+round 1)</h3>
+<ul>
+<li>DZ-InDltsgq: split screen goes full frame at 10.50 s (HIGH).</li>
+<li>DdTe6VgI2Zh: dropped items after the death are found and drawn
+(MED).</li>
+<li>DZ0du4_x9jX caption OCR F1 went from 0.831 to 0.928 (PASS).</li>
+<li>Merge damage from the Nov 5 merges (<code>captions_filled</code>,
+<code>card_text</code>, <code>best_font</code>) that broke every auto
+run was restored.</li>
+</ul>
+<hr />
+<h2 id="still-broken--known-issues">Still broken / known issues</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Issue</th>
+<th>Severity</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Typing more words than the template holds silently drops the extra
+words. The warning is generic and doesn&#39;t say which word</td>
+<td>Medium</td>
+<td><strong>found Nov 13</strong>, Test 1</td>
+</tr>
+<tr class="even">
+<td>On <code>main</code>, <code>web/ui3.html</code> (in both
+<code>app-latest/</code> and <code>phase-16-cloud-1/</code>) is the
+2-button &quot;Choose your version&quot; page, so <code>serve</code> on main
+doesn&#39;t show the app</td>
+<td>High for new users</td>
+<td><strong>found Nov 13</strong></td>
+</tr>
+<tr class="odd">
+<td>A plain <code>pip install -r requirements.txt</code> ends up with
+conflicting OpenCV packages. <code>setup_env.sh</code> repairs this
+automatically (verified on a fresh copy), so it only bites people who
+skip the script</td>
+<td>Low</td>
+<td><strong>found Nov 13</strong></td>
+</tr>
+<tr class="even">
+<td>The word hint under &quot;Your words&quot; shows the original&#39;s words out of
+order, with OCR typos (DdttsZCqYA5: &quot;girfriend&quot;)</td>
+<td>Low</td>
+<td><strong>found Nov 13</strong>, Test 2</td>
+</tr>
+<tr class="odd">
+<td>&quot;Every shot&quot; says &quot;0 with your clips&quot; after &quot;Fill with original
+clips&quot;, which reads as if nothing was filled</td>
+<td>Low</td>
+<td><strong>found Nov 13</strong>, Test 2</td>
+</tr>
+<tr class="even">
+<td>&quot;Fill with original clips&quot; doesn&#39;t render. You have to click Render
+after it, and nothing on the page says so</td>
+<td>Low</td>
+<td><strong>found Nov 13</strong>, Test 2</td>
+</tr>
+<tr class="odd">
+<td>Shot content and motion can differ a lot from the original when your
+footage doesn&#39;t have similar action (ChatGPT review: HIGH on DeDAu
+3.37–4.37 s)</td>
+<td>Footage-dependent</td>
+<td><code>reviews/DeDAuufgn2C_chatgpt_2026-11-04.md</code></td>
+</tr>
+<tr class="even">
+<td>Some captions over white water or bright rock are missed
+(DZ0du)</td>
+<td>Medium</td>
+<td><code>CLOUD_LOG.md</code> open gaps</td>
+</tr>
+<tr class="odd">
+<td>Brown or leather dropped items are rejected on DdTe6VgI2Zh</td>
+<td>Low</td>
+<td><code>CLOUD_LOG.md</code></td>
+</tr>
+<tr class="even">
+<td>Cold first renders of long templates can be very slow (104 min
+logged for De_Aq under memory pressure)</td>
+<td>Medium</td>
+<td><code>CLOUD_LOG.md</code> run 30</td>
+</tr>
+<tr class="odd">
+<td>Only runs locally. There&#39;s no hosted version to share with a
+link</td>
+<td>By design for now</td>
+<td><code>README.md</code></td>
+</tr>
+<tr class="even">
+<td>Copied shots line up only loosely in shape with the original (layout
+SSIM 0.29 on the iteration-run test)</td>
+<td>Footage-dependent</td>
+<td><strong>found in the iteration run</strong>,
+<code>iterations/024</code></td>
+</tr>
+<tr class="odd">
+<td>4 extra cuts on the iteration-run test come from fast changes inside
+the clips, not the edit</td>
+<td>Low</td>
+<td><strong>found in the iteration run</strong>,
+<code>iterations/024</code></td>
+</tr>
+<tr class="even">
+<td>The panel self-check can fail on busy textures even when the panes
+are visible</td>
+<td>Low</td>
+<td><strong>found in the iteration run</strong>,
+<code>iterations/010/panes_298-305.jpg</code></td>
+</tr>
+<tr class="odd">
+<td>Tight face close-ups (DboT 6.0 s sunglasses) still get a texture
+clip: the people finder misses close-ups</td>
+<td>Medium</td>
+<td><strong>found in the iteration run</strong>,
+<code>iterations/007</code>, <code>022</code></td>
+</tr>
+<tr class="even">
+<td>Rendering the iteration-run test is slower than before the run (176
+s -&gt; 244 s) because of the shot colour match and smooth slow
+motion</td>
+<td>Low</td>
+<td><strong>found in the iteration run</strong>,
+<code>iterations/000</code>, <code>024</code></td>
+</tr>
+</tbody>
+</table>
+<p>To add new entries, use the prompt in <a href="changelog-update-prompt.html">changelog-update-prompt.md</a>.</p>
+</body>
+</html>

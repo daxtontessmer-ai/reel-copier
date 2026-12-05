@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Reel Copier infographic-prompts</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font:15px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#15121c;max-width:820px;margin:0 auto;padding:28px 20px;background:#fff}
+h1{font-size:30px;margin:0 0 8px;color:#1b0b2e}h2{font-size:21px;margin:28px 0 8px;padding-top:10px;border-top:2px solid #e2407a33;color:#3b1360}
+img{max-width:100%;border:1px solid #ddd;border-radius:8px;display:block;margin:10px 0}
+code{background:#f3eef8;padding:1px 4px;border-radius:4px;font-size:.9em}pre{background:#f3eef8;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6f2fa}
+details{border:1px solid #e6dfee;border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}
+figure{margin:10px 0}figcaption{font-size:13px;color:#5e5470}
+@media print{h2{break-after:avoid}img,figure,table,details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1 id="infographic-how-it-was-made-saved-prompts-and-label-fact-check">Infographic:
+how it was made, saved prompts, and label fact-check</h1>
+<p>Files: <a href="infographic.svg">infographic.svg</a> (vector, the
+source) and <a href="infographic.png">infographic.png</a> (1600x1060
+export).</p>
+<h2 id="how-it-was-made-ai-assisted">How it was made (AI-assisted)</h2>
+<p>The infographic was drawn by <strong>Claude Code</strong> during the
+Nov 13 packaging session (see <a href="tool-log.md">tool-log.md</a>).
+Claude wrote the SVG by hand from the app&#39;s own code and test results,
+then exported the PNG with a headless browser. No image-generation model
+was used, so every word in it is real text that can be checked.</p>
+<p><strong>Honest note:</strong> the exact prompt text typed in that Nov
+13 session was not saved in the repo. The prompt below is the repeatable
+version, written to produce the same diagram again. If you still have
+the original chat, paste it here: [DAXTON INPUT]</p>
+<h2 id="saved-prompt-repeatable">Saved prompt (repeatable)</h2>
+<blockquote>
+<p>Make a one-page infographic, &quot;How Reel Copier works&quot;, as a
+hand-written SVG (1600x1060, dark purple background, the app&#39;s
+orange-pink-purple gradient, Inter font). Show the 4 stages left to
+right with arrows: 1 COPY (<code>reelcopier16.py copy reel.mp4</code>:
+what it measures), 2 AUTO-FILL (&quot;Auto-make my reel&quot;: how clips are
+scored and picked), 3 RENDER (what is copied exactly), 4 CHECK
+(self-checks and Verify). Show the inputs (a finished reel, your clips,
+photos and words) and each stage&#39;s output file (template.json,
+plan.json, reel.mp4 + cover.jpg, compare.mp4 + report). Add an &quot;Under
+the hood&quot; strip: runs locally, no cloud AI calls, the libraries used,
+and one measured speed. Use only facts you can point to in the code or
+in a real test run. Then export a PNG.</p>
+</blockquote>
+<h2 id="label-fact-check">Label fact-check</h2>
+<p>Every label was checked against the code on branch
+<code>claude</code> (same app code that the iteration run started from)
+or a real test result.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Label in the infographic</th>
+<th>Checked against</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cuts found on a &quot;16x9 block-change grid&quot;</td>
+<td><code>remake/cuts.py</code> line 15:
+<code>BX, BY = 16, 9</code></td>
+<td>correct</td>
+</tr>
+<tr class="even">
+<td>&quot;motion blur and whip pans are not cuts&quot;</td>
+<td><code>remake/cuts.py</code> docstring lines 5-6 and the
+whip/hidden-cut handling at line 251</td>
+<td>correct</td>
+</tr>
+<tr class="odd">
+<td>Words read with &quot;local OCR&quot;</td>
+<td><code>remake/text.py</code>: tesseract on a clean binary crop</td>
+<td>correct</td>
+</tr>
+<tr class="even">
+<td>Output &quot;template.json: slots, text, layers, audio&quot;</td>
+<td><code>templates/DeDAuufgn2C/template.json</code> keys</td>
+<td>correct</td>
+</tr>
+<tr class="odd">
+<td>&quot;Scores each clip 4x/second&quot;</td>
+<td><code>remake/media.py</code> line 28:
+<code>SAMPLE_FPS = 4.0</code></td>
+<td>correct</td>
+</tr>
+<tr class="even">
+<td>&quot;faces (OpenCV)&quot;</td>
+<td><code>remake/media.py</code> line 36-40: OpenCV Haar face
+cascade</td>
+<td>correct</td>
+</tr>
+<tr class="odd">
+<td>Output &quot;plan.json&quot;</td>
+<td>written by every auto run
+(<code>evidence/task1/plan.json</code>)</td>
+<td>correct</td>
+</tr>
+<tr class="even">
+<td>&quot;song (or yours, cuts snapped to its beats)&quot;</td>
+<td><code>remake/render.py</code> line 597-598 (<code>snap_beats</code>,
+<code>remake/beats.py</code>)</td>
+<td>correct (song swap not re-tested)</td>
+</tr>
+<tr class="odd">
+<td>Self-checks &quot;all slots filled / no original footage / no original
+words / text drawn&quot;</td>
+<td><code>remake/autorun.py</code> lines 313-326</td>
+<td>correct</td>
+</tr>
+<tr class="even">
+<td>Browser UI at &quot;<a href="http://127.0.0.1:8616&quot;">http://127.0.0.1:8616&quot;</a></td>
+<td><code>reelcopier16.py</code> line 247: <code>serve</code> default
+port 8616</td>
+<td>correct</td>
+</tr>
+<tr class="odd">
+<td>&quot;a 2.7 MB person-segmentation model&quot;</td>
+<td><code>models/deeplab_v3.tflite</code>, 2,780,176 bytes</td>
+<td>correct</td>
+</tr>
+<tr class="even">
+<td>&quot;about 110 s&quot; for a 13.4 s template with 6 videos + 6 photos</td>
+<td><a href="test-report.html">test-report.md</a> Test 1 step 5: 109.8
+s</td>
+<td>correct</td>
+</tr>
+<tr class="odd">
+<td>&quot;No cloud AI or paid API calls when it runs&quot;</td>
+<td>no network AI client in <code>phase-16-cloud-1/remake/</code></td>
+<td>correct for rendering; Daxton to confirm [DAXTON INPUT]</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>
