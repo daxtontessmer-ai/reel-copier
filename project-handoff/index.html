@@ -14,48 +14,58 @@ a.card:hover,a.card:focus-visible{border-color:var(--accent)}a.card b{display:bl
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}th{color:var(--muted)}
 .ok{color:var(--ok);font-weight:700;white-space:nowrap}.todo{color:var(--todo);font-weight:700;white-space:nowrap}
 img{width:100%;border-radius:14px;border:1px solid var(--line);margin-top:12px}
+.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}.vids figure{margin:0}.vids video{width:100%;max-height:420px;background:#000;border-radius:12px;display:block}.vids figcaption{font-size:14px;color:var(--muted);margin-top:6px}
 </style></head><body><main>
 <h1>Reel Copier: project handoff</h1><div class="bar"></div>
 <p>Reel Copier copies the <i>edit</i> of a finished Instagram reel (cuts, shot lengths, transitions, text boxes, the song) into a template, then rebuilds that same edit with your own clips and words. It runs locally on your computer. This page links every part of the handoff. Everything here is real output from the running app; anything not re-run is labelled.</p>
-<p><b>Open this page from inside the unzipped <code>project-handoff</code> folder</b> so the links work. <a href="overview.html">overview.html</a> and <a href="guide.pdf">guide.pdf</a> also work on their own.</p>
+<p><b>Open this page from inside the unzipped <code>project-handoff</code> folder</b> so the links work. <a href="files/overview.html">overview.html</a> and <a href="guide.pdf">guide.pdf</a> also work on their own.</p>
 <p><b>Versions:</b> the guide, tests and video are <b>documented at commit 5f3a46e</b> (branch <code>claude</code>). The before/after and the score chart come from the later iteration run (branch <code>iterate-dec4-claude</code>), which started from commit <code>b238283</code>.</p>
+
+<h2>Videos</h2>
+<div class="vids">
+<figure><video controls preload="metadata" src="showcase.mp4"></video><figcaption><b>Showcase (68 s):</b> the problem, using the app, the result</figcaption></figure>
+<figure><video controls preload="metadata" src="files/evidence/before-after-reel1/side_by_side_000_before.mp4"></video><figcaption><b>Before:</b> original (left) and the copy at the start of the iteration run (right)</figcaption></figure>
+<figure><video controls preload="metadata" src="files/evidence/before-after-reel1/side_by_side_024_after.mp4"></video><figcaption><b>After:</b> original (left) and the copy after the iteration run (right)</figcaption></figure>
+<figure><video controls preload="metadata" src="files/evidence/before-after-reel2/three_way_original_before_after.mp4"></video><figcaption><b>Second reel:</b> original, before, after</figcaption></figure>
+</div>
+<p>Everything else (documents, screenshots, evidence, source) is in the <code>files</code> folder and linked below.</p>
 
 <h2>1 · Visualize</h2>
 <div class="grid">
-<a class="card" href="infographic.png"><span class="n">INFOGRAPHIC</span><b>How Reel Copier works</b><span>PNG export · <u>SVG source</u> in infographic.svg</span></a>
-<a class="card" href="infographic-prompts.html"><span class="n">PROMPTS + FACT-CHECK</span><b>How the infographic was made</b><span>Saved prompt and every label checked against the code</span></a>
-<a class="card" href="overview.html"><span class="n">INTERACTIVE OVERVIEW</span><b>What, who, works now, not yet, next</b><span>Self-contained · audience tabs, expandable lists, saved checklist, theme switch</span></a>
-<a class="card" href="how-it-copies.html"><span class="n">HOW IT COPIES</span><b>What the app measures, step by step</b><span>To-scale reel timeline, every measurement explained</span></a>
-<a class="card" href="text-vs-visual.md"><span class="n">TEXT VS VISUAL</span><b>The same information two ways</b><span>Where each answer is, what each version leaves out</span></a>
+<a class="card" href="files/infographic.png"><span class="n">INFOGRAPHIC</span><b>How Reel Copier works</b><span>PNG export · <u>SVG source</u> in infographic.svg</span></a>
+<a class="card" href="files/infographic-prompts.html"><span class="n">PROMPTS + FACT-CHECK</span><b>How the infographic was made</b><span>Saved prompt and every label checked against the code</span></a>
+<a class="card" href="files/overview.html"><span class="n">INTERACTIVE OVERVIEW</span><b>What, who, works now, not yet, next</b><span>Self-contained · audience tabs, expandable lists, saved checklist, theme switch</span></a>
+<a class="card" href="files/how-it-copies.html"><span class="n">HOW IT COPIES</span><b>What the app measures, step by step</b><span>To-scale reel timeline, every measurement explained</span></a>
+<a class="card" href="files/text-vs-visual.html"><span class="n">TEXT VS VISUAL</span><b>The same information two ways</b><span>Where each answer is, what each version leaves out</span></a>
 </div>
 
 <h2>2 · Document</h2>
 <div class="grid">
 <a class="card" href="guide.pdf"><span class="n">TUTORIAL (PDF)</span><b>How to make your first reel</b><span>Setup, 9 numbered steps with expected results, troubleshooting, FAQ, 8 real screenshots</span></a>
-<a class="card" href="guide.html"><span class="n">TUTORIAL (HTML)</span><b>Same guide, standalone web page</b><span>Images built in · <u>guide.md</u> is the text source</span></a>
-<a class="card" href="screenshots/"><span class="n">SCREENSHOTS</span><b>28 real app screenshots</b><span>guide/ (9), tests/ (12), iteration-run/ (7)</span></a>
+<a class="card" href="files/guide.html"><span class="n">TUTORIAL (HTML)</span><b>Same guide, standalone web page</b><span>Images built in · <u>guide.md</u> is the text source</span></a>
+<a class="card" href="files/screenshots/index.html"><span class="n">SCREENSHOTS</span><b>28 real app screenshots</b><span>guide/ (9), tests/ (12), iteration-run/ (7)</span></a>
 </div>
 
 <h2>3 · Showcase</h2>
 <div class="grid">
 <a class="card" href="showcase.mp4"><span class="n">VIDEO · 68 s</span><b>Problem → using it → result</b><span>Real screen footage, captions burned in · <u>showcase.srt</u></span></a>
-<a class="card" href="showcase-notes.html"><span class="n">SCENE LIST</span><b>What is in each scene, and its source</b><span>Every clip traced to a real recording</span></a>
+<a class="card" href="files/showcase-notes.html"><span class="n">SCENE LIST</span><b>What is in each scene, and its source</b><span>Every clip traced to a real recording</span></a>
 </div>
 
 <h2>4 · Prove</h2>
 <div class="grid">
-<a class="card" href="test-report.html"><span class="n">TESTS</span><b>2 real workflows tested</b><span>Setup, version, steps, expected vs actual, pass/fail, screenshots</span></a>
-<a class="card" href="before-after.html"><span class="n">BEFORE / AFTER</span><b>Copy Fidelity 5.96 → 7.92</b><span>Same reel, same 11 clips, real frames, numbers and app screenshots</span></a>
-<a class="card" href="evidence/before-after-reel1/progress.html"><span class="n">SCORE CHART</span><b>All 25 iterations</b><span>Chart, table, before/after slider</span></a>
-<a class="card" href="evidence/"><span class="n">EVIDENCE</span><b>Raw outputs</b><span>Test runs, both before/after reels, videos, scores</span></a>
-<a class="card" href="changelog.html"><span class="n">CHANGELOG</span><b>Added, fixed, still broken</b><span>Dates or times and commit hashes · <u>changelog-update-prompt.md</u></span></a>
+<a class="card" href="files/test-report.html"><span class="n">TESTS</span><b>2 real workflows tested</b><span>Setup, version, steps, expected vs actual, pass/fail, screenshots</span></a>
+<a class="card" href="files/before-after.html"><span class="n">BEFORE / AFTER</span><b>Copy Fidelity 5.96 → 7.92</b><span>Same reel, same 11 clips, real frames, numbers and app screenshots</span></a>
+<a class="card" href="files/evidence/before-after-reel1/progress.html"><span class="n">SCORE CHART</span><b>All 25 iterations</b><span>Chart, table, before/after slider</span></a>
+<a class="card" href="files/evidence/index.html"><span class="n">EVIDENCE</span><b>Raw outputs</b><span>Test runs, both before/after reels, videos, scores</span></a>
+<a class="card" href="files/changelog.html"><span class="n">CHANGELOG</span><b>Added, fixed, still broken</b><span>Dates or times and commit hashes · <u>changelog-update-prompt.md</u></span></a>
 </div>
 
 <h2>Across all parts</h2>
 <div class="grid">
-<a class="card" href="tool-log.md"><span class="n">TOOL LOG</span><b>4 tools tried, 3 used</b><span>Claude, Codex, ChatGPT used · Cursor Agent tried</span></a>
-<a class="card" href="reflection.md"><span class="n">REFLECTION</span><b>200-300 words</b><span>In Daxton's own words, 273 words</span></a>
-<a class="card" href="source/README.md"><span class="n">SOURCE</span><b>Where the code lives</b><span>Repo, branches, commits, scoring scripts</span></a>
+<a class="card" href="files/tool-log.html"><span class="n">TOOL LOG</span><b>4 tools tried, 3 used</b><span>Claude, Codex, ChatGPT used · Cursor Agent tried</span></a>
+<a class="card" href="files/reflection.html"><span class="n">REFLECTION</span><b>200-300 words</b><span>In Daxton's own words, 273 words</span></a>
+<a class="card" href="files/source/README.md"><span class="n">SOURCE</span><b>Where the code lives</b><span>Repo, branches, commits, scoring scripts</span></a>
 </div>
 
 <h2>Checklist</h2>
@@ -75,5 +85,5 @@ img{width:100%;border-radius:14px;border:1px solid var(--line);margin-top:12px}
 <tr><td>One index, working relative links, no secrets</td><td>this page</td><td class="ok">done (links checked)</td></tr>
 </table></div>
 
-<img src="infographic.png" alt="Diagram of how Reel Copier works: Copy, Auto-fill, Render, Check">
+<img src="files/infographic.png" alt="Diagram of how Reel Copier works: Copy, Auto-fill, Render, Check">
 </main></body></html>

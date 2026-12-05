@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Reel Copier reflection</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font:15px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:#15121c;max-width:820px;margin:0 auto;padding:28px 20px;background:#fff}
+h1{font-size:30px;margin:0 0 8px;color:#1b0b2e}h2{font-size:21px;margin:28px 0 8px;padding-top:10px;border-top:2px solid #e2407a33;color:#3b1360}
+img{max-width:100%;border:1px solid #ddd;border-radius:8px;display:block;margin:10px 0}
+code{background:#f3eef8;padding:1px 4px;border-radius:4px;font-size:.9em}pre{background:#f3eef8;padding:10px;border-radius:8px;overflow-x:auto;white-space:pre-wrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f6f2fa}
+details{border:1px solid #e6dfee;border-radius:8px;padding:8px 12px;margin:8px 0}summary{cursor:pointer}
+figure{margin:10px 0}figcaption{font-size:13px;color:#5e5470}
+@media print{h2{break-after:avoid}img,figure,table,details{break-inside:avoid}}
+</style>
+</head>
+<body>
+<h1 id="reflection">Reflection</h1>
+<p>The next person is a first-time user who has Instagram and wants to
+copy a reel&#39;s edit to make their own. For now they need a computer. They
+download a reel, get the code from GitHub, set up a Python environment,
+run the app locally, and upload the reel.</p>
+<p>I tried and used Codex and Claude. Claude helped me find extra cuts
+the code was putting into videos. In an edit it all blended together, so
+you couldn&#39;t tell a cut from a chunky part of the video. Claude pointed
+out cuts that didn&#39;t need to be there, and missing cuts the edit needed
+for the reels to match.</p>
+<p>For first-time users, the text version explains much better what
+needs to be downloaded for the code to work. The visual shows what it
+looks like, but not how to use it. The writing gives the best context
+and is faster for learning how to use it.</p>
+<p>I reused visuals from my McMillon Innovation Studio pitch deck, and a
+Claude artifact I made while learning how the code works.</p>
+<p>The app still runs only locally and needs a Python environment, so
+there are multiple steps. Nobody will use it in this state. There are
+also detection gaps in difficult reels with many splices and cuts at
+once. I checked these by hand; fixing them means defining which part of
+each frame needs to be spliced.</p>
+<p>I will keep using the local Python workflow because it works without
+another app. The next phase is a phone version for easy access. I&#39;ve
+started it, but it&#39;s glitchier and the small widgets, toggles and pills
+need fine-tuning.</p>
+</body>
+</html>
