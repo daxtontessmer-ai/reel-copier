@@ -40,13 +40,15 @@ cd phase-16-cloud-1 && ./setup_env.sh
 
 This makes a private Python environment in `.venv` with numpy, scipy, Pillow and **OpenCV 4**. It prints the path of the Python it set up.
 
-## Step 3: Start the app
+## Step 3: Start it from the terminal
+
+There is nothing to install as an app. Reel Copier is code that runs in your terminal, on your own computer, and you use it through your web browser.
 
 ```bash
 .venv/bin/python reelcopier16.py serve
 ```
 
-When you see `edit templates: http://127.0.0.1:8616/`, open that address in your browser. Leave the terminal open while you work.
+When you see `edit templates: http://127.0.0.1:8616/`, open that address in your browser. The page only works on this computer. Leave the terminal open while you work: closing it stops Reel Copier.
 
 ## Step 4: Pick a template
 
@@ -56,7 +58,9 @@ The home page shows every reel that's already been copied into a template. Each 
 
 Click a card. For your first try, use **DeDAuufgn2C** (13 seconds, 8 shots), since it's short and renders fast.
 
-## Step 5: Read "the formula"
+## Step 5 (optional): Look at "the formula"
+
+You can skip this step. Auto-make (Step 8) works without it. It is only there if you want to see how the original was edited.
 
 The template page shows the original on the left, with the shot strip and a colour-coded timeline under it. On the right, **The formula** sums up the edit: number of shots, cut style, how many words, zooms, speed ramps and the song. **Editing Skills** lets you switch individual effects off.
 
@@ -77,6 +81,8 @@ Tip: give it **more footage than it needs**. It picks the best few seconds of ea
 ## Step 7: Type your words
 
 In **2 · Your words**, type your caption. The grey hint underneath tells you how many words the original shows. **Type about that many.** Extra words are dropped from the end.
+
+> **Known issue:** in a personal test on a Mac, the words box was there and accepted text, but the words did not show up in the finished reel. A dropped extra word was also found in the Nov 13 test (see the test report). Check the finished reel for your words. If they are missing, see Troubleshooting below.
 
 ![Words typed](screenshots/guide/05_words_typed.jpg)
 
@@ -139,6 +145,12 @@ The template has a fixed number of word slots, the same as the original. If you 
 </details>
 
 <details>
+<summary><b>None of my words show up in the reel</b></summary>
+
+This is a known issue found in personal testing: you can type words in step 7, but the finished reel can come out without them. It is not fixed yet. Make sure you typed in the words box before clicking Auto-make, and check that the template actually has words on screen (the grey hint says how many). If the words are still missing, add your caption in Instagram when you post.
+</details>
+
+<details>
 <summary><b>"Fill with original clips" did nothing visible</b></summary>
 
 It only fills the slots. It doesn't render. Click **Render** afterwards, then use **Verify against the original** to compare.
@@ -172,20 +184,20 @@ Click **＋ New**, choose the reel's MP4 file, and click **Copy**. It becomes a 
 
 ---
 
-## Personal validation checklist [DAXTON INPUT]
+## Personal validation (done by Daxton, on his Mac)
 
-The rubric asks that the steps are *personally* checked against the real app as a new user. The screenshots above are real (captured from the running app on the version named at the top), but only you can confirm you followed the steps yourself. Tick each one after you do it, and note anything that was different:
+Daxton followed this guide himself as a new user. His results:
 
-| Step | I did it myself and it matched (yes / no) | What was different |
+| Step | Worked? | What was different |
 |---|---|---|
-| 1. Get the code | [DAXTON INPUT] | |
-| 2. Install | [DAXTON INPUT] | |
-| 3. Start the app | [DAXTON INPUT] | |
-| 4. Pick a template | [DAXTON INPUT] | |
-| 5. Read the formula | [DAXTON INPUT] | |
-| 6. Add clips and photos | [DAXTON INPUT] | |
-| 7. Type your words | [DAXTON INPUT] | |
-| 8. Auto-make | [DAXTON INPUT] | |
-| 9. Check and download | [DAXTON INPUT] | |
+| 1. Get the code | Yes | |
+| 2. Install | Yes | His AI agent found the right packages and installed them. |
+| 3. Start it | Yes | There is no app to install. It is code running in the terminal, locally on his Mac. (Step 3 now says this.) |
+| 4. Pick a template | Yes | |
+| 5. The formula | Not needed | He didn't have to read it to make a reel. (Step 5 is now optional.) |
+| 6. Add clips | Yes | |
+| 7. Type your words | Partly | The words box is there, but the words didn't show up in the reel. (Known issue added to Step 7 and Troubleshooting.) |
+| 8. Auto-make | Yes | |
+| 9. Download | Yes | |
 
 How the app copies a reel, step by step (what it measures, how the template is built, how it renders and checks): see [how-it-copies.html](how-it-copies.html).
